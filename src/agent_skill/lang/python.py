@@ -25,6 +25,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
+from string import digits
 from types import MappingProxyType
 from typing import Any
 lazy from collections.abc import Iterable, Iterator, Mapping
@@ -610,9 +611,6 @@ def _snippet(skill: Skill) -> PythonSnippet:
 #: that family — including one to a code that does not exist.
 CODE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{1,5}[0-9]{3,4})(?![0-9])")
 
-#: What a code's family is left as once these are stripped from its end.
-DIGITS = "0123456789"
-
 #: The asset that enables ruff's rules.
 RUFF_TOML = "assets/ruff.toml"
 
@@ -632,8 +630,8 @@ def _codes_in(text: str, catalogue: Mapping[str, str]) -> set[str]:
     family rather than by code, a code ruff never had is still read as
     a citation, and reported as one.
     """
-    families = {code.rstrip(DIGITS) for code in catalogue}
-    return {code for code in CODE.findall(text) if code.rstrip(DIGITS) in families}
+    families = {code.rstrip(digits) for code in catalogue}
+    return {code for code in CODE.findall(text) if code.rstrip(digits) in families}
 
 
 def _enabled(config: Path) -> tuple[set[str], str]:

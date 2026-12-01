@@ -20,6 +20,7 @@ filled is never a finding but changing a word is.
 import difflib
 import re
 from dataclasses import dataclass
+from operator import itemgetter
 from pathlib import Path
 lazy from collections.abc import Iterator
 
@@ -183,7 +184,7 @@ def render(passage: Passage, values: dict[str, str]) -> tuple[Block, ...]:
         # An empty slot on a line of its own leaves the line out.
         # Substituted first, it would leave a blank line, which ends the
         # list it was in.
-        alone = re.fullmatch(r"\{([a-z_]+)\}", line.strip())
+        alone = _SLOT.fullmatch(line.strip())
         if alone and not values.get(alone.group(1), ""):
             continue
         lines.append(_SLOT.sub(lambda m: values.get(m.group(1), m.group(0)), line))
@@ -221,7 +222,7 @@ class Alignment:
         """
         out: list[tuple[int, list[int]]] = []
         prev = -1
-        anchors = sorted(self.pairs.items(), key=lambda kv: kv[1])
+        anchors = sorted(self.pairs.items(), key=itemgetter(1))
         for t, a in [*anchors, (len(self.template), len(self.actual))]:
             between = list(range(prev + 1, a))
             if between:

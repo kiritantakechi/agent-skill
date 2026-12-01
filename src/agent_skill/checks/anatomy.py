@@ -165,7 +165,7 @@ def anatomy(skill: Skill) -> Iterator[Finding]:
             yield from _rule(chapter, rule, toc)
             for label, part in (("Why", rule.why), ("Check", rule.check)):
                 if part:
-                    parts[(rule.id, label)] = _said(part)
+                    parts[rule.id, label] = _said(part)
 
     yield from structural(skill)
     yield from _contents_order(skill)
