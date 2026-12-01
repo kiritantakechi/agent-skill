@@ -277,10 +277,10 @@ class Step:
 def execute(step: Step, timeout: float | None = None) -> Ran:
     """Run `step` in its own time, or in `timeout` when one is given."""
     return run(
-        list(step.cmd),
+        step.cmd,
         cwd=step.cwd,
         timeout=step.timeout if timeout is None else timeout,
-        env=dict(step.env),
+        env=step.env,
     )
 
 
