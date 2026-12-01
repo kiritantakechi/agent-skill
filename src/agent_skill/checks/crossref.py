@@ -73,7 +73,7 @@ FIXTURES = ("checks/controls.py", "tests/test_crossref.py")
 def _apparatus_citations(
     known: dict[str, frozenset[RuleId]], root: Path
 ) -> Iterator[Finding]:
-    """A rule id named in the code or the README still has to resolve.
+    """Check that a rule id named in the code or the README resolves.
 
     `root` is the repository the checked tree sits in, not the one this
     file sits in: a control's copy holds the README beside the skills,
@@ -103,7 +103,7 @@ def _apparatus_citations(
     needs=("rg",),
 )
 def crossref(tree: Tree) -> Iterator[Finding]:
-    """Every citation across skills, and each delta's departures."""
+    """Check each citation across skills, and each delta's departure."""
     by_prefix = {s.prefix: s for s in tree}
     by_name = {s.name: s for s in tree}
     known = {p: s.ids for p, s in by_prefix.items()}
@@ -123,7 +123,7 @@ def crossref(tree: Tree) -> Iterator[Finding]:
 
 
 def _named(doc: Doc) -> Iterator[RuleId]:
-    """Every rule ID `doc` names, of any standard, block by block."""
+    """Yield every rule ID `doc` names, of any standard, by block."""
     for block in doc.blocks:
         yield from cited(text_of((block,)))
 
@@ -131,7 +131,7 @@ def _named(doc: Doc) -> Iterator[RuleId]:
 def _citations(
     skill: Skill, by_prefix: dict[str, Skill], known: dict[str, frozenset[RuleId]]
 ) -> Iterator[Finding]:
-    """Every id this skill cites in another skill names a rule there."""
+    """Check that each id cited in another skill names a rule there."""
     for path, doc in skill.docs.items():
         for rid in _named(doc):
             prefix = rid.standard
@@ -146,7 +146,7 @@ def _citations(
 
 
 def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Finding]:
-    """The other standard's own patterns, run over this one's examples.
+    """Run the other standard's own patterns over this one's examples.
 
     A delta claims that everything the anchor says still holds except
     the rows of its table. That claim is testable, and it was not being
@@ -199,7 +199,7 @@ def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Findin
 
 
 def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[Finding]:
-    """The anchor rule's decisive patterns, over the delta's corpus."""
+    """Run the anchor rule's decisive patterns over the delta."""
     for pattern in patterns_of(text_of(rule.check)):
         if pattern.kind != "command":
             continue
@@ -235,7 +235,7 @@ def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[F
 
 
 def _departures(skill: Skill, anchor: Skill | None) -> Iterator[Finding]:
-    """The delta's departures are one typed table its rules agree with.
+    """Check a delta's departures: one typed table, its rules agreeing.
 
     `| <anchor> rule | Relation | <delta> rule | Tier | Reason |`: each
     row an anchor rule, how the delta rule relates to it — it
@@ -272,7 +272,7 @@ def _departure(
     theirs: dict[RuleId, Rule],
     ours: dict[RuleId, Rule],
 ) -> Iterator[Finding]:
-    """One departure: its relation, its rule here, and its two tiers.
+    """Check a departure: its relation, its rule here, its two tiers.
 
     The relation is held to the law the abstract standard's realisations
     are held to (`ids.breaches`), over the tiers the two rules carry: a
@@ -334,7 +334,7 @@ DEPARTS_FROM = ("Departs", "from")
 
 
 def departs_from(rule: Rule) -> RuleId | None:
-    """The anchor rule `rule` opens by departing from, if it does.
+    """Return the anchor rule `rule` opens by departing from, if any.
 
     Its statement's first words are `Departs from RS-API-21.`
     """
@@ -347,7 +347,7 @@ def departs_from(rule: Rule) -> RuleId | None:
 
 
 def _departs(skill: Skill, rows: list[Departure]) -> Iterator[Finding]:
-    """The table's pairs and the rules that say they depart agree."""
+    """Check the table's pairs agree with the rules that depart."""
     listed = {(row.theirs, row.ours): row for row in rows}
     said: dict[tuple[str, str], Location] = {}
     for chapter in skill.chapters:
@@ -377,7 +377,7 @@ _TIERS = "1. Tiers"
 
 
 def _scope(skill: Skill) -> tuple[str, tuple[Block, ...]]:
-    """How a standard scopes `[M!]`: the code it binds in, its words.
+    """Return how a standard scopes `[M!]`: code it binds, its words.
 
     The words are what section 1 states in its own region, after the
     shared tier table.
@@ -392,7 +392,7 @@ def _scope(skill: Skill) -> tuple[str, tuple[Block, ...]]:
 
 
 def _redefines(skill: Skill, anchor: Skill) -> Iterator[Finding]:
-    """A delta's `[M!]` is its anchor's: one predicate, not two.
+    """Check that a delta's `[M!]` is its anchor's: one predicate.
 
     Its scope (`Profile.strict_scope`) and the words section 1 gives it
     are the anchor's; a delta that binds `[M!]` elsewhere has redefined

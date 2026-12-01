@@ -310,7 +310,7 @@ DEPARTURE = (
 
 
 def _delta(text: str) -> str:
-    """A demo file, as the delta states it: its own names and IDs."""
+    """Return a demo file as the delta states it: its names and IDs."""
     for old, new in (
         ("DS-", "DL-"),
         (PROFILE.name, DELTA.name),
@@ -322,7 +322,7 @@ def _delta(text: str) -> str:
 
 
 def _delta_files() -> dict[str, str]:
-    """The delta's files: the demo's, departing from DS-ERR-01."""
+    """Return the delta's files: the demo's, departing DS-ERR-01."""
     files = {rel: _delta(text) for rel, text in FILES.items()}
     files[SKILL_MD] = (
         files[SKILL_MD]

@@ -20,7 +20,7 @@ lazy from agent_skill.report import Finding
 @check("conventions", "the standard's own rules over its own examples")
 @per_skill
 def conventions(skill: Skill) -> Iterator[Finding]:
-    """The profile's own rules, applied to the skill's own examples.
+    """Apply the profile's own rules to the skill's own examples.
 
     Each profile declares the branches its rules fire through.
     """

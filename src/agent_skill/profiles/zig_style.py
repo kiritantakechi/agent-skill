@@ -90,7 +90,7 @@ PROSE = (
 
 
 def import_order(b: Block) -> Iterator[Finding]:
-    """ZS-MOD-09 — imports run `@This()`, `builtin`, `std`, then local.
+    """Check ZS-MOD-09: imports run `@This()`, `builtin`, `std`, local.
 
     The rule is [S], but a suggestion the library declines to follow in
     its own examples is not a suggestion. Which of two lines comes first

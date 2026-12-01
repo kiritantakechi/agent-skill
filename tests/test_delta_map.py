@@ -35,7 +35,7 @@ HELD = (
 
 @pytest.fixture
 def tree(tmp_path: Path) -> Tree:
-    """The demo and its delta, each read with its own profile.
+    """Return the demo and its delta, each read with its own profile.
 
     Laid out as a repository, with the demo abstract standard beside
     them, which `concepts` holds the two to.

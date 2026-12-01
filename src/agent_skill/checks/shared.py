@@ -18,5 +18,5 @@ lazy from agent_skill.report import Finding
 @check("shared-text", "every shared passage is the template, filled in")
 @per_skill
 def shared_text(skill: Skill) -> Iterator[Finding]:
-    """Every shared passage that is not its template, filled in."""
+    """Yield each shared passage that is not its template, filled."""
     yield from shared.compare(skill)

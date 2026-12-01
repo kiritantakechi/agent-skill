@@ -58,19 +58,19 @@ _PATH = re.compile(r"(?P<lead>[^`]*)`(?P<path>references/[^`\s]+\.md)`")
 
 
 def quoted(word: str) -> Iterator[RuleId]:
-    """Each rule ID `word` sets in a code span of its own."""
+    """Yield each rule ID `word` sets in a code span of its own."""
     for m in _SPAN.finditer(word):
         if (rid := RuleId.try_parse(m[1])) is not None:
             yield rid
 
 
 def _unquoted(word: str) -> str:
-    """`word` with each rule ID in a code span of its own set bare."""
+    """Return `word`, each rule ID alone in a code span set bare."""
     return _SPAN.sub(lambda m: m[1] if RuleId.try_parse(m[1]) else m[0], word)
 
 
 def qualified(run: Sequence[str]) -> Iterator[tuple[int, str, RuleId]]:
-    """Each chapter path `run` puts before a rule ID, as cited.
+    """Yield each chapter path `run` puts before a rule ID, as cited.
 
     The index of the path's word, the path, and the ID the next word
     opens with, quoted or not: `` `references/errors.md` RS-ERR-03 ``.
@@ -83,7 +83,7 @@ def qualified(run: Sequence[str]) -> Iterator[tuple[int, str, RuleId]]:
 
 
 def bare(run: Sequence[str]) -> tuple[str, ...]:
-    """`run` with every rule ID cited bare.
+    """Return `run` with every rule ID cited bare.
 
     Unquoted first, so a quoted ID after a path is an ID after a path;
     then each path before an ID is dropped, any punctuation opening its
@@ -98,7 +98,7 @@ def bare(run: Sequence[str]) -> tuple[str, ...]:
 
 
 def runs(block: Block) -> Iterator[tuple[int, tuple[str, ...]]]:
-    """Each run of words `block` cites in, nested ones too, by line.
+    """Yield each run of words `block` cites in, nested too, by line.
 
     A paragraph's words, a heading's, and a table cell's each; an
     example's are code, and none of them.
@@ -118,7 +118,7 @@ def runs(block: Block) -> Iterator[tuple[int, tuple[str, ...]]]:
 
 
 def _cited_bare(block: Block) -> Block:
-    """`block`, every run of words in it with its citations bare.
+    """Return `block`, every run of words in it with its citations bare.
 
     A heading or a cell already bare keeps its spelling, so only a
     citation moves anything.
@@ -149,7 +149,7 @@ def _cited_bare(block: Block) -> Block:
 
 
 def in_order(rule: Rule) -> Rule:
-    """`rule` with its elements in the order a rule states them.
+    """Return `rule` with its elements in the order a rule states them.
 
     A stray part moves with the element before it, so prose after an
     example stays beside that example; the sort is stable, so two
@@ -169,7 +169,7 @@ def in_order(rule: Rule) -> Rule:
 
 
 def normal(doc: Doc, *, chapter: bool) -> Doc:
-    """`doc` with its citations bare, and a chapter's rules in order.
+    """Return `doc` with citations bare, and a chapter's rules in order.
 
     A chapter the chapter layer refuses keeps its rules as they are;
     `skeleton` reports why it does not read.
@@ -201,7 +201,7 @@ type Mapped = tuple[str, tuple[Entry, ...]]
 
 
 def listed(blocks: Sequence[Block]) -> tuple[RuleId, ...] | None:
-    """The rules section 4 lists, read from the blocks under its title.
+    """Return the rules section 4 lists, read from the blocks under it.
 
     Section 4 is one list of chapter titles over contents lines, or
     nothing at all; the IDs the lines name are what it lists, and what
@@ -231,7 +231,7 @@ def listed(blocks: Sequence[Block]) -> tuple[RuleId, ...] | None:
 
 
 def projection(ids: Iterable[RuleId], chapters: Sequence[Mapped]) -> tuple[Block, ...]:
-    """Section 4: `ids` grouped by chapter, in `chapters`' order.
+    """Project section 4: `ids` by chapter, in `chapters`' order.
 
     `chapters` is section 6's order, each with its rules in its own
     order, so the result is a function of the set of IDs alone: every
@@ -255,7 +255,7 @@ SHELL = "sh"
 
 
 def sought(rows: Sequence[Migration]) -> tuple[str, ...]:
-    """The old spellings a reader searches a codebase for, in row order.
+    """Return the old spellings a reader searches for, in row order.
 
     Each `gone` or `alias` row's: a spelling to rewrite wherever it
     stands. One that changed behaviour, or is deprecated and still
@@ -275,7 +275,7 @@ def sought(rows: Sequence[Migration]) -> tuple[str, ...]:
 
 
 def command(spellings: Sequence[str]) -> Fence | None:
-    """The reader's command: every spelling, as a whole word; or None.
+    """Return the reader's command: each spelling, as a word; or None.
 
     One pattern a line, so a row added is a line added. Generated from
     the table rather than kept beside it, so the two cannot disagree.
@@ -290,12 +290,12 @@ def command(spellings: Sequence[str]) -> Fence | None:
 
 
 def _shell(word: str) -> str:
-    """`word` as one single-quoted shell word."""
+    """Quote `word` as one single-quoted shell word."""
     return "'" + word.replace("'", "'\\''") + "'"
 
 
 def generated(doc: Doc, header: Sequence[str]) -> tuple[int, Fence | None] | None:
-    """Where the migration table stands in `doc`, and what follows it.
+    """Return where `doc`'s migration table stands, and what follows.
 
     The index of the one top-level table headed `header`, and the
     command its rows generate; None when there is not exactly one.
@@ -311,13 +311,13 @@ def generated(doc: Doc, header: Sequence[str]) -> tuple[int, Fence | None] | Non
 
 
 def stated(doc: Doc, after: int) -> Fence | None:
-    """The command `doc` states after block `after`, if any."""
+    """Return the command `doc` states after block `after`, if any."""
     held = doc.blocks[after + 1] if after + 1 < len(doc.blocks) else None
     return held if isinstance(held, Fence) and held.info == SHELL else None
 
 
 def with_command(doc: Doc, header: Sequence[str]) -> Doc:
-    """`doc` with its migration table's command right after the table.
+    """Return `doc`, its migration table's command right after it.
 
     The fence there is the command's place: one standing there is
     replaced, and none is written for a table with nothing to seek.
@@ -338,7 +338,7 @@ def with_command(doc: Doc, header: Sequence[str]) -> Doc:
 def landed(
     rows: Iterable[Migration], since: Collection[Version], status: str
 ) -> tuple[Migration, ...]:
-    """The rows of `status` whose Since is one of `since`, in order."""
+    """Return the rows of `status` with a Since in `since`, in order."""
     return tuple(r for r in rows if r.status == status and r.landed in since)
 
 
@@ -357,7 +357,7 @@ _FOUND = {
 
 
 def older(family: str, status: str) -> Paragraph:
-    """The line after a subsection's table: where an older change is.
+    """Return the line after a subsection's table: older changes' home.
 
     `family` is the migration chapter's, `PS-MIG`: section 6 maps it to
     its file, so the line names no path. A `changed` row is found by
@@ -380,7 +380,7 @@ def reality(
     family: str,
     status: str,
 ) -> tuple[Block, ...]:
-    """Section 2.1 or 2.2: the migration table restricted to the target.
+    """Return section 2.1 or 2.2: the migration table for the target.
 
     Each row of `status` whose Since is the target's, its Old, target
     spelling and rule, in the table's order, so the subsection is a

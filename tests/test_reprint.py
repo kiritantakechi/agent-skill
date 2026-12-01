@@ -41,7 +41,7 @@ def git(*args: str) -> str:
 
 @pytest.fixture(scope="module")
 def reprint() -> str:
-    """The re-print commit; skips when the clone does not hold it."""
+    """Return the re-print commit; skip if the clone lacks it."""
     found = git("log", "--format=%H", f"--grep=^{SUBJECT}$")
     commits = found.split()
     if not commits:
@@ -64,7 +64,7 @@ def changed(reprint: str) -> list[str]:
 
 
 def fences(blocks: tuple[Block, ...]) -> Iterator[Fence]:
-    """Every fence in `blocks`, nested ones included, in order."""
+    """Yield every fence in `blocks`, nested ones included, in order."""
     for block in blocks:
         match block:
             case Fence():

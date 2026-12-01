@@ -9,7 +9,7 @@ lazy from collections.abc import Iterator
 
 
 def group(m: re.Match[str] | None, key: int | str = 1) -> str:
-    """What group `key` of `m` matched, or "" when it matched nothing.
+    """Return what group `key` of `m` matched, or "" if nothing.
 
     "" both without a match and for a group that took no part in it.
     The stubs type every group as possibly absent, even one the pattern
@@ -42,7 +42,7 @@ def _code_at(text: str, quotes: str) -> Iterator[int]:
 
 
 def strip_comment(line: str, comment: str, quotes: str) -> str:
-    """Everything before the first `comment` token outside a string.
+    """Return what precedes the first `comment` token outside a string.
 
     `const url = "https://example.com";` keeps its value. Splitting on
     the token does not, and a Check searching for a path would miss it.
@@ -64,5 +64,5 @@ def unquoted(code: str, quotes: str) -> str:
 
 
 def code_only(body: str, comment: str, quotes: str) -> str:
-    """`body` with every comment removed and the line count kept."""
+    """Return `body`, every comment removed, its line count kept."""
     return "\n".join(strip_comment(line, comment, quotes) for line in body.split("\n"))

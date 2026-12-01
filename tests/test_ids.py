@@ -46,7 +46,7 @@ SAMPLES = 400
 
 
 def seeded(seed: int) -> random.Random:
-    """A generator that draws the same cases on every run."""
+    """Return a generator that draws the same cases on every run."""
     return random.Random(seed)  # noqa: S311 — reproducible test cases, not secrets
 
 

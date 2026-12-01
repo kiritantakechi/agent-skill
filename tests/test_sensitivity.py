@@ -34,7 +34,7 @@ def fake(
     check: str = TWO_PATTERNS,
     unproven: frozenset[str] = frozenset(),
 ) -> SimpleNamespace:
-    """A stand-in skill with one rule, its Check, and its fixtures.
+    """Return a stand-in skill with one rule, its Check and fixtures.
 
     Its profile's maps are read as a profile's are, by `keyed` and
     `rules`, so a test spells a rule as the profiles do.

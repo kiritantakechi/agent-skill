@@ -80,7 +80,7 @@ LONG = "`rg -n '" + "x" * 120 + "'`"
 
 
 def seeded(seed: int) -> random.Random:
-    """A generator that draws the same cases on every run."""
+    """Return a generator that draws the same cases on every run."""
     return random.Random(seed)  # noqa: S311 — reproducible test cases, not secrets
 
 
@@ -117,7 +117,7 @@ def _table(rng: random.Random) -> Table:
 
 
 def _blocks(rng: random.Random, depth: int, *, top: bool = False) -> tuple[Block, ...]:
-    """Blocks as a container holds them.
+    """Return blocks as a container holds them.
 
     Two lists of one kind side by side read back as one list, and a
     file whose text opens with a rule opens with frontmatter, so
@@ -188,7 +188,7 @@ def test_parsing_a_printed_tree_gives_the_tree_back() -> None:
 
 
 def _noise(rng: random.Random) -> str:
-    """Text no printer wrote: each construct, misspelt and misplaced."""
+    """Return text no printer wrote: each construct, misspelt, moved."""
     pool = (
         "",
         "",

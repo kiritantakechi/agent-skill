@@ -84,7 +84,7 @@ _RESERVED = frozenset({"y", "n", "yes", "no", "on", "off", "true", "false", "nul
 
 
 def literal(text: str) -> str:
-    """`text` as a JavaScript regular expression finding it as written.
+    """Spell `text` as a JavaScript regex that finds it as written.
 
     Each character `RegExp` reads as syntax is escaped and nothing else
     is, since escaping a character that is not syntax is an error under
@@ -94,7 +94,7 @@ def literal(text: str) -> str:
 
 
 def fired(skill: str) -> str:
-    """A pattern over a `Skill` call's input that names `skill`.
+    """Return a pattern over a `Skill` call's input that names `skill`.
 
     The form `claude plugin eval` documents, which also takes the name
     a plugin namespaces it by: `<plugin>:<skill>`.
@@ -129,7 +129,7 @@ class Refused:
 
     @override
     def __str__(self) -> str:
-        """The message, led by where the selection fails."""
+        """Return the message, led by where the selection fails."""
         return f"{self.where}: {self.message}"
 
 
@@ -206,7 +206,7 @@ class Suite:
 
 
 def generate(tree: Tree) -> Suite:
-    """The suite the standards of `tree` and their selections make.
+    """Return the suite the standards of `tree` and their choices make.
 
     No case when a selection is refused: each refusal says why. A
     standard whose profile selects nothing has no case.
@@ -242,7 +242,7 @@ def write(root: Path, suite: Suite) -> tuple[list[str], list[str]]:
 
 
 def compare(root: Path, suite: Suite) -> tuple[list[str], list[str]]:
-    """What differs from `suite` under `root`'s eval directory.
+    """Return what differs from `suite` under `root`'s eval directory.
 
     Each file the suite holds that is missing or differs, then each file
     the directory holds that the suite does not, by its path in the
@@ -259,7 +259,7 @@ def compare(root: Path, suite: Suite) -> tuple[list[str], list[str]]:
 
 
 def on_disk(root: Path) -> list[str]:
-    """Every file under `root`'s eval directory but a run's results.
+    """Return each file under `root`'s eval directory but run results.
 
     By its path in the eval directory, in sorted order.
     """
@@ -339,7 +339,7 @@ class _Chosen:
 
 
 def _read(skill: Skill, chosen: Evals) -> tuple[_Chosen, tuple[Refused, ...]]:
-    """`skill`'s selection, read, and each part of it refused."""
+    """Read `skill`'s selection, and each part of it refused."""
     read = (
         *(_example(skill, rid) for rid in chosen.review),
         *(_row(skill, spelling) for spelling in chosen.migrate),
@@ -355,7 +355,7 @@ def _read(skill: Skill, chosen: Evals) -> tuple[_Chosen, tuple[Refused, ...]]:
 
 
 def _example(skill: Skill, rid: RuleId) -> _Example | Refused:
-    """The BAD example `rid` is reviewed by, or why there is none.
+    """Return the BAD example reviewing `rid`, or why there is none.
 
     The first `verified — BAD` block under the rule, in any language
     the standard marks, with its marker line taken out: the marker
@@ -399,7 +399,7 @@ def _example(skill: Skill, rid: RuleId) -> _Example | Refused:
 
 
 def _row(skill: Skill, spelling: str) -> _Row | Refused:
-    """The migration row `spelling` is asked about, or why it is none.
+    """Return the migration row asked about `spelling`, or why none.
 
     A `gone` row whose Since is the target's, as section 2.2 lists it,
     whose old spelling is not a shape and whose target cell opens with
@@ -437,7 +437,7 @@ def _row(skill: Skill, spelling: str) -> _Row | Refused:
 
 
 def _rule_at(skill: Skill, rid: RuleId) -> Location:
-    """Where `rid` is stated in `skill`: its chapter, or `SKILL.md`."""
+    """Return where `skill` states `rid`: its chapter, or `SKILL.md`."""
     for chapter in skill.chapters:
         for rule in chapter.typed.rules:
             if rule.id == rid:
@@ -453,7 +453,7 @@ def _rule_at(skill: Skill, rid: RuleId) -> Location:
 
 
 def _cases(chosen: _Chosen, every: Sequence[_Chosen]) -> Iterator[Case]:
-    """`chosen`'s cases: each review, each migration, its negative.
+    """Yield `chosen`'s cases: each review, migration, and negative.
 
     `every` is each standard's selection, in the run's order, which the
     negative case takes its prompt from.
@@ -468,7 +468,7 @@ def _cases(chosen: _Chosen, every: Sequence[_Chosen]) -> Iterator[Case]:
 
 
 def _review(skill: Skill, example: _Example, slug: str) -> Case:
-    """The case reviewing `example`, graded on its rule's ID."""
+    """Return the case reviewing `example`, graded on its rule's ID."""
     rid = str(example.rule)
     return Case(
         skill.name,
@@ -484,7 +484,7 @@ def _review(skill: Skill, example: _Example, slug: str) -> Case:
 
 
 def _reviewed(profile: Profile, example: _Example) -> tuple[Block, ...]:
-    """The prompt of a review case: the request, then the code."""
+    """Return a review case's prompt: the request, then the code."""
     asked = (
         f"Review this {profile.language} code against the project's standards; "
         "report each problem with the rule it breaks:"
@@ -493,7 +493,7 @@ def _reviewed(profile: Profile, example: _Example) -> tuple[Block, ...]:
 
 
 def _migration(skill: Skill, row: _Row, slug: str) -> Case:
-    """The case asking what replaces `row`'s spelling, by which rule."""
+    """Return the case asking what rule replaces `row`'s spelling."""
     release = target(skill)
     told = (
         f"This {skill.profile.language} code was written for an earlier release, "
@@ -523,7 +523,7 @@ def _migration(skill: Skill, row: _Row, slug: str) -> Case:
 
 
 def _negative(chosen: _Chosen, every: Sequence[_Chosen]) -> Case | None:
-    """The case this standard's skill must not fire on, if any.
+    """Return the case this standard's skill must not fire on, if any.
 
     The first review prompt of the first standard of `every` whose
     examples are in another language; None when every standard with a
@@ -559,12 +559,12 @@ def _negative(chosen: _Chosen, every: Sequence[_Chosen]) -> Case | None:
 
 
 def _regex(name: str, sought: str) -> Grader:
-    """A grader passing when the reply holds `sought`, as written."""
+    """Return a grader passing when the reply holds `sought` as is."""
     return Grader(name, (("type", "regex"), ("pattern", _quoted(literal(sought)))))
 
 
 def _fired(skill: str) -> Grader:
-    """The indicator that `skill`'s skill was loaded.
+    """Return the indicator that `skill`'s skill was loaded.
 
     Scored only in a run of one arm: in a run against no plugin it
     cannot pass, so a run of both leaves it out of the score.
@@ -580,12 +580,12 @@ def _fired(skill: str) -> Grader:
 
 
 def _language(profile: Profile) -> str:
-    """The fence tag a standard's examples are written under first."""
+    """Return the fence tag a standard first writes examples under."""
     return profile.all_marked[0] if profile.all_marked else ""
 
 
 def _free(slug: str, taken: set[str]) -> str:
-    """`slug`, or `slug` and the first number `taken` does not hold."""
+    """Return `slug`, or it and the first number `taken` lacks."""
     chosen, n = slug, 1
     while chosen in taken:
         n += 1
@@ -599,22 +599,22 @@ def _free(slug: str, taken: set[str]) -> str:
 
 
 def _frontmatter(fields: Sequence[tuple[str, str]]) -> str:
-    """`key: value` lines, each value already spelled as YAML."""
+    """Join `key: value` lines, each value already spelled as YAML."""
     return "\n".join(f"{key}: {value}" for key, value in fields)
 
 
 def _scalar(value: str) -> str:
-    """`value` as a YAML scalar: bare when it reads back as itself."""
+    """Spell `value` as a YAML scalar, bare if it reads back as is."""
     if _PLAIN.fullmatch(value) and value.lower() not in _RESERVED:
         return value
     return _quoted(value)
 
 
 def _quoted(value: str) -> str:
-    """`value` single-quoted, in which YAML reads no escape but `''`."""
+    """Single-quote `value`, in which YAML reads no escape but `''`."""
     return "'" + value.replace("'", "''") + "'"
 
 
 def _sequence(values: Sequence[str]) -> str:
-    """`values` as a YAML flow sequence: `[Read, Glob]`."""
+    """Spell `values` as a YAML flow sequence: `[Read, Glob]`."""
     return "[" + ", ".join(_scalar(v) for v in values) + "]"

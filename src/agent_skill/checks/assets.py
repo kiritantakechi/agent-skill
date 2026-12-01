@@ -55,7 +55,7 @@ DELTA_UNNAMED = declare("assets", "delta_unnamed", Level.FAIL)
 )
 @per_skill
 def assets(skill: Skill) -> Iterator[Finding]:
-    """Each asset: well formed, referenced, and citing real rules."""
+    """Check each asset: well formed, referenced, citing real rules."""
     directory = skill.root / "assets"
     if not directory.is_dir():
         yield fail("no assets/ directory", skill.at(), NO_DIRECTORY)
@@ -71,7 +71,7 @@ def assets(skill: Skill) -> Iterator[Finding]:
 
 
 def _delta(skill: Skill, referenced: str) -> Iterator[Finding]:
-    """A delta's assets are its anchor's, replaced where it departs.
+    """Check a delta's assets: its anchor's, replaced where it departs.
 
     So it ships an asset only where its own differs from its anchor's,
     and every one of its anchor's it does not ship is named in its
@@ -101,7 +101,7 @@ def _delta(skill: Skill, referenced: str) -> Iterator[Finding]:
 
 
 def _same(a: Path, b: Path) -> bool:
-    """One asset: equal as data where both are TOML, else as text."""
+    """Return whether `a` equals `b`: as data if TOML, else as text."""
     if a.suffix == ".toml":
         try:
             return tomllib.loads(a.read_text()) == tomllib.loads(b.read_text())
@@ -111,7 +111,7 @@ def _same(a: Path, b: Path) -> bool:
 
 
 def _asset(skill: Skill, path: Path, referenced: str) -> Iterator[Finding]:
-    """One asset: its whitespace, its kind's checks, its citations."""
+    """Check an asset: whitespace, its kind's checks, citations."""
     tag = skill.at(path)
     text = path.read_text()
     if "\t" in text:
@@ -134,7 +134,7 @@ def _asset(skill: Skill, path: Path, referenced: str) -> Iterator[Finding]:
 
 
 def _kind(skill: Skill, path: Path, text: str) -> Iterator[Finding]:
-    """What one asset's kind asks of it.
+    """Check what one asset's kind asks of it.
 
     A toolchain reads the assets in its own language; a manifest is
     parsed, and built if it describes a project; a workflow is read for
@@ -229,7 +229,7 @@ def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
 
 
 def _workflow(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
-    """A workflow has its top-level keys and indents in steps of two.
+    """Check that a workflow has its top-level keys and indents by two.
 
     `at` locates a line of it, or the whole file given no line.
     """

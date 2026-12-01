@@ -16,7 +16,7 @@ LONG = "x" * (WIDTH + 1)
 
 
 def found(tmp_path: Path, text: str) -> list[Finding]:
-    """What `layout` reports for a skill whose `SKILL.md` is `text`."""
+    """Return what `layout` reports for a `SKILL.md` of `text`."""
     root = tmp_path / "demo-style"
     root.mkdir(parents=True)
     (root / "SKILL.md").write_text(text)

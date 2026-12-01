@@ -57,7 +57,7 @@ SCOPE = declare("documented", "scope", Level.FAIL)
 
 
 def readme(tree: Tree) -> Path:
-    """Beside the tree being checked, not beside this file.
+    """Return the README beside the tree checked, not beside this file.
 
     `controls` copies the tree, injects a defect and re-runs the check
     over the copy. A check that reads a path fixed at import time reads
@@ -69,7 +69,7 @@ def readme(tree: Tree) -> Path:
 
 
 def documented_rows(text: str) -> dict[str, tuple[str, str]]:
-    r"""Each documented check: what it catches, and why it was added.
+    r"""Return each documented check: what it catches, and why added.
 
     Both as the table states them, read from the README's tree, whose
     table cells are split only at an unescaped `|`. A GFM table needs
@@ -93,7 +93,7 @@ def documented_rows(text: str) -> dict[str, tuple[str, str]]:
 
 @check("documented", "the README's claims about the checks, against the checks")
 def documented(tree: Tree) -> Iterator[Finding]:
-    """The README's table of checks, against the checks registered."""
+    """Check the README's table of checks against those registered."""
     source = readme(tree)
     where = Location(file=README)
     if not source.is_file():

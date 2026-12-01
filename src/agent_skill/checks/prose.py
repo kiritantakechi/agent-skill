@@ -109,7 +109,7 @@ def prose(skill: Skill) -> Iterator[Finding]:
 
 
 def dated(skill: Skill) -> Iterator[Finding]:
-    """Each statement dated by its writing (decision 13).
+    """Yield each statement dated by its writing (decision 13).
 
     "currently", "not yet", "as of", "compiled against", "measured", or
     a date: what was true when the line was written and is false a
@@ -140,7 +140,7 @@ def dated(skill: Skill) -> Iterator[Finding]:
 
 
 def _provenance(text: str, at: At) -> Iterator[Finding]:
-    """Each line that narrates how the standard was built."""
+    """Yield each line that narrates how the standard was built."""
     for i, line in enumerate(text.split("\n"), 1):
         for pattern, why in PROVENANCE:
             if re.search(pattern, line):
@@ -149,7 +149,7 @@ def _provenance(text: str, at: At) -> Iterator[Finding]:
 
 
 def _broken_quotes(doc: Doc, at: At) -> Iterator[Finding]:
-    """Each blockquote continuation that lost its `>`.
+    """Yield each blockquote continuation that lost its `>`.
 
     Whether a renderer reads such a line into the quote or out of it
     differs between renderers, and the parser records it on the quote
@@ -164,7 +164,7 @@ def _broken_quotes(doc: Doc, at: At) -> Iterator[Finding]:
 
 
 def _positional(text: str, at: At, prefix: str) -> Iterator[Finding]:
-    """Each cross-reference by position rather than by ID.
+    """Yield each cross-reference by position rather than by ID.
 
     A cross-reference is an ID; `the rule below` breaks when a rule
     moves.

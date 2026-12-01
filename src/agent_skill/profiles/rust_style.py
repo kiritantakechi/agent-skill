@@ -90,7 +90,7 @@ CONVENTIONS = (
 
 
 def unused_defaults(b: Block) -> Iterator[Finding]:
-    """A derived `Default` nobody can reach is dead weight.
+    """Flag a derived `Default` nobody can reach: it is dead weight.
 
     Read across the whole example rather than a line: whether anything
     reaches the derive is a fact about every other line of it.

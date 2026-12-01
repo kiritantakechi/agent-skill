@@ -57,7 +57,7 @@ _RENAME_CELLS = 2
 
 
 def _code_id(text: str) -> RuleId | None:
-    """The rule ID a code span spells, as `` `RS-ERR-03` `` does."""
+    """Return the rule ID a code span spells, as `` `RS-ERR-03` ``."""
     inner = text.removeprefix("`").removesuffix("`")
     return RuleId.try_parse(inner) if f"`{inner}`" == text else None
 
@@ -77,7 +77,7 @@ class Rule:
     line: int = field(default=0, compare=False)
 
     def _part(self, label: str) -> tuple[Block, ...]:
-        """The blocks a label opens, up to the next label or example.
+        """Return the blocks a label opens, up to a label or example.
 
         A heading ends it too. A paragraph without a label carries the
         part on, as a second paragraph of a Why does.
@@ -150,12 +150,12 @@ class Rule:
         return tuple(out)
 
     def heading(self) -> Heading:
-        """The `###` heading this rule is read from."""
+        """Return the `###` heading this rule is read from."""
         return Heading(3, f"{self.id} {self.tier} {self.title}", self.line)
 
 
 def _ends_part(block: Block) -> bool:
-    """Does `block` end the labelled part before it?"""
+    """Return whether `block` ends the labelled part before it."""
     if isinstance(block, Paragraph):
         return bool(LABEL.match(block.text))
     return isinstance(block, (Fence, Heading))
@@ -201,7 +201,7 @@ class Part:
 
 
 def _opens(block: Block) -> Element | None:
-    """The element `block` opens, or None when it carries one on.
+    """Return the element `block` opens, or None when it carries one on.
 
     A fence is an example and a label opens its element; a heading, or
     a label the shape does not have, opens a stray run.
@@ -227,13 +227,13 @@ class Section:
     line: int = field(default=0, compare=False)
 
     def blocks(self) -> tuple[Block, ...]:
-        """The section as blocks, its heading first."""
+        """Return the section as blocks, its heading first."""
         rules = (b for r in self.rules for b in (r.heading(), *r.body))
         return (Heading(2, self.title, self.line), *self.lead, *rules)
 
 
 def _sections(blocks: tuple[Block, ...]) -> tuple[Section, ...]:
-    """`blocks` read as sections, each opening with its `##` heading.
+    """Read `blocks` as sections, each opening with its `##` heading.
 
     A block before the first heading belongs to no section, and is
     refused rather than dropped.
@@ -251,7 +251,7 @@ def _sections(blocks: tuple[Block, ...]) -> tuple[Section, ...]:
 
 
 def _grow(section: Section, block: Block) -> Section:
-    """`section` with `block` added to its lead or to its last rule."""
+    """Return `section`, `block` added to its lead or its last rule."""
     if (found := _rule_heading(block)) is not None:
         rule = Rule(*found, (), block.line)
         return Section(
@@ -269,7 +269,7 @@ _SECTION, _RULE = 2, 3
 
 
 def _rule_heading(block: Block) -> tuple[RuleId, Tier, str] | None:
-    """The ID, tier and title a `###` heading names, if any."""
+    """Return the ID, tier and title a `###` heading names, if any."""
     if not isinstance(block, Heading) or block.level != _RULE:
         return None
     found = entry(words(block.text))
@@ -286,7 +286,7 @@ class Entry:
     line: int = field(default=0, compare=False)
 
     def item(self) -> Item:
-        """The list item this entry is read from."""
+        """Return the list item this entry is read from."""
         text = f"{self.id} {self.tier} {self.title}"
         return Item((Paragraph(words(text), self.line),), self.line)
 
@@ -309,7 +309,7 @@ class Group:
         return _entries(self.children)
 
     def item(self) -> Item:
-        """The list item this group is read from."""
+        """Return the list item this group is read from."""
         label = Paragraph(words(self.label), self.line)
         if not self.children:
             return Item((label,), self.line)
@@ -318,7 +318,7 @@ class Group:
 
 
 def _entries(items: tuple[Group | Entry, ...]) -> tuple[Entry, ...]:
-    """The entries among `items` and under their labels, in order."""
+    """Return the entries in `items` and under their labels, ordered."""
     return tuple(
         e for i in items for e in (i.entries if isinstance(i, Group) else (i,))
     )
@@ -338,14 +338,14 @@ class Contents:
         return _entries(self.items)
 
     def block(self) -> ListBlock:
-        """The list this contents is read from."""
+        """Return the list this contents is read from."""
         return ListBlock(
             tuple(i.item() for i in self.items), None, self.loose, self.line
         )
 
     @classmethod
     def read(cls, block: ListBlock) -> Self:
-        """The contents a list states.
+        """Return the contents a list states.
 
         Each item is an entry, or a label with entries nested under it.
         """
@@ -355,7 +355,7 @@ class Contents:
 
 
 def _contents_item(item: Item) -> Group | Entry:
-    """A contents item: an entry, or a label over a tight list."""
+    """Read a contents item: an entry, or a label over a tight list."""
     match item.blocks:
         case (Paragraph() as p,) if (found := entry(p.words)) is not None:
             return Entry(*found, item.line)
@@ -403,7 +403,7 @@ _REMOVED = re.compile(r"removed —\s*(?P<reason>.*)")
 
 
 def parse_becomes(cell: str) -> Becomes | None:
-    """What a rename row's `Now` cell says the old ID became.
+    """Return what a rename row's `Now` cell says the old ID became.
 
     None when it says none of the three, which a table can be written
     to say and a check has to be able to report.
@@ -418,7 +418,7 @@ def parse_becomes(cell: str) -> Becomes | None:
 
 
 def print_becomes(becomes: Becomes) -> str:
-    """The `Now` cell saying `becomes`, which `parse_becomes` reads."""
+    """Return the `Now` cell saying `becomes`, for `parse_becomes`."""
     match becomes:
         case RuleId():
             return f"`{becomes}`"
@@ -483,7 +483,7 @@ class RenameTable:
 
     @classmethod
     def read(cls, section: Section) -> Self:
-        """The rename table a section holds, and the ranges above it."""
+        """Return a section's rename table, and the ranges above it."""
         tables = [i for i, b in enumerate(section.lead) if isinstance(b, Table)]
         lead = section.lead[: tables[0]] if tables else section.lead
         text = " ".join(b.text for b in lead if isinstance(b, Paragraph))
@@ -515,7 +515,7 @@ class Chapter:
 
     @classmethod
     def read(cls, doc: Doc) -> Self:
-        """The chapter `doc` is.
+        """Return the chapter `doc` is.
 
         A rule heading before the first section is refused rather than
         read as scope, where every reader of rules would miss it.
@@ -541,7 +541,7 @@ class Chapter:
                 return cls(title, scope, None, _sections(rest))
 
     def doc(self) -> Doc:
-        """The blocks this chapter is read from."""
+        """Return the blocks this chapter is read from."""
         head: list[Block] = [Heading(1, self.title)] if self.title else []
         head.extend(self.scope)
         if self.contents is not None:
@@ -577,12 +577,12 @@ class Chapter:
 
 
 def _is_h2(block: Block) -> bool:
-    """Is `block` a section heading?"""
+    """Return whether `block` is a section heading."""
     return isinstance(block, Heading) and block.level == _SECTION
 
 
 def _rows(block: Block) -> tuple[tuple[int, tuple[str, ...]], ...]:
-    """The body rows of a table, each on its line.
+    """Return the body rows of a table, each on its line.
 
     Each escaped pipe is read as a pipe. A table's header and delimiter
     take its first two lines, and each row one line after them.
@@ -609,7 +609,7 @@ class SkillMd:
 
     @classmethod
     def read(cls, doc: Doc) -> Self:
-        """The `SKILL.md` `doc` is."""
+        """Return the `SKILL.md` `doc` is."""
         blocks = doc.blocks
         title = ""
         if blocks and isinstance(blocks[0], Heading) and blocks[0].level == 1:
@@ -618,7 +618,7 @@ class SkillMd:
         return cls(doc.frontmatter, title, blocks[:first], _sections(blocks[first:]))
 
     def doc(self) -> Doc:
-        """The blocks this file is read from."""
+        """Return the blocks this file is read from."""
         head: list[Block] = [Heading(1, self.title)] if self.title else []
         head.extend(self.preamble)
         body = (b for s in self.sections for b in s.blocks())
@@ -647,7 +647,7 @@ _CORE_TIERS = {f"`{t}`**": t for t in Tier}
 
 
 def core_rule(item: Item) -> Rule | None:
-    """The core rule a list item states, if it states one.
+    """Return the core rule a list item states, if it states one.
 
     Its paragraph opens with the two words `**XS-CORE-01 `[M]`**`.
     """
@@ -690,7 +690,7 @@ ELIDED = "\u2026"
 
 
 def migration_header(target: str) -> tuple[str, str, str, str, str]:
-    """A migration table's columns: old, target, status, since, rule.
+    """Return the migration columns: old, target, status, since, rule.
 
     `target` is what the standard is for, as section 2 names it:
     `Python 3.15`. Since is the release — or, for a language with
@@ -700,7 +700,7 @@ def migration_header(target: str) -> tuple[str, str, str, str, str]:
 
 
 def reality_header(target: str) -> tuple[str, str, str]:
-    """Section 2.1's and 2.2's columns: the migration table's, less two.
+    """Return section 2.1's and 2.2's columns: migration's, less two.
 
     Each is the migration table restricted to one status and to the
     rows whose Since is the target, rendered from it: the subsection
@@ -749,7 +749,7 @@ class Migration:
 
 
 def migrations(table: Table) -> tuple[Migration, ...]:
-    """The rows of `table`, read as a migration table's."""
+    """Return the rows of `table`, read as a migration table's."""
     return tuple(
         Migration(*cells, line=line)
         for line, cells in _rows(table)
@@ -762,7 +762,7 @@ ARROW = "\u2192"
 
 
 def departures_header(anchor: str, delta: str) -> tuple[str, ...]:
-    """A delta's departures: anchor rule, relation, rule here, why."""
+    """Return a delta's departures: anchor rule, relation, rule, why."""
     return (f"{anchor} rule", "Relation", f"{delta} rule", "Tier", "Reason")
 
 
@@ -797,7 +797,7 @@ class Departure:
 
 
 def departures(table: Table) -> tuple[Departure, ...]:
-    """The rows of `table`, read as a departures table's."""
+    """Return the rows of `table`, read as a departures table's."""
     width = len(departures_header("", ""))
     return tuple(
         Departure(*cells, line=line)
@@ -807,7 +807,7 @@ def departures(table: Table) -> tuple[Departure, ...]:
 
 
 def history(doc: Doc) -> Iterator[tuple[Block, bool]]:
-    """Each top-level block of `doc`, and whether it is history.
+    """Yield each top-level block of `doc`, and whether it is history.
 
     History is what a rename table's section holds: IDs that no longer
     exist, listed on purpose, for a reader holding an old citation to
@@ -821,7 +821,7 @@ def history(doc: Doc) -> Iterator[tuple[Block, bool]]:
 
 
 def owned(doc: Doc) -> Iterator[tuple[Block, RuleId | None]]:
-    """Each top-level block of `doc`, and the rule it sits under.
+    """Yield each top-level block of `doc`, and the rule it sits under.
 
     A rule runs from its `###` heading, which is its own, to the next
     heading of a rule, a section or the title. A block outside every
@@ -840,7 +840,7 @@ def owned(doc: Doc) -> Iterator[tuple[Block, RuleId | None]]:
 
 
 def citing(doc: Doc) -> Iterator[Block]:
-    """Every top-level block of `doc` whose rule IDs are citations.
+    """Return each top-level block of `doc` whose IDs are citations.
 
     That is every block but the history a rename table's section holds.
     """

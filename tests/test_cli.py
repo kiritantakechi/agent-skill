@@ -101,7 +101,7 @@ def test_skill_chooses_findings_and_never_what_a_check_reads(
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    """A repository of one demo standard, apart from this checkout."""
+    """Return a repository of one demo standard, off this checkout."""
     build(tmp_path / SKILLS)
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()

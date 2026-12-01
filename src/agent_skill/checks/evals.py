@@ -48,7 +48,7 @@ REFUSED = {
 
 @check("evals", "the eval suite under the plugin, against what the standards generate")
 def evals(tree: Tree) -> Iterator[Finding]:
-    """Each refused selection, then each file that is not as generated.
+    """Yield each refused selection, then each file not as generated.
 
     A refused selection leaves the suite undefined, so nothing is
     compared, and that is said where every run shows it: a run choosing

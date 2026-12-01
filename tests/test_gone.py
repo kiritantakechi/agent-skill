@@ -27,7 +27,7 @@ pytestmark = pytest.mark.toolchain
 
 
 def provides(step: Step | None) -> bool | None:
-    """Whether a probe found its name: None for no probe at all."""
+    """Return whether a probe found its name; None for no probe."""
     if step is None:
         return None
     assert isinstance(step, Step)
@@ -153,7 +153,7 @@ def test_rust_compiles_a_row_the_edition_made_under_both_editions(
 
 
 def with_call(skill: Skill, spelling: str, call: str) -> Skill:
-    """`skill`, its crate also giving `call` for `spelling`."""
+    """Return `skill`, its crate also giving `call` for `spelling`."""
     crate = skill.profile.crate
     assert crate is not None
     calls = {**crate.unsafe_calls, spelling: call}

@@ -78,7 +78,7 @@ REQUIRED: tuple[str, ...] = (MIGRATION, REVIEW)
 
 
 def code_for(stem: str) -> str:
-    """The family code of a chapter.
+    """Return the family code of a chapter.
 
     "" for a chapter the table does not name.
     """
@@ -86,5 +86,5 @@ def code_for(stem: str) -> str:
 
 
 def allowed(stem: str) -> bool:
-    """May a file under `references/` be called this?"""
+    """Return whether a file under `references/` may be called this."""
     return stem in CHAPTERS or stem in UNCODED

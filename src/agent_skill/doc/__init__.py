@@ -174,7 +174,7 @@ class Doc:
 
     @classmethod
     def parse(cls, text: str) -> Self:
-        """The tree `text` is read as. Every text is read as some tree.
+        """Return the tree `text` is read as. Every text reads as one.
 
         A file whose first line of text is `---` opens with
         frontmatter, which runs to the next `---` line, or to the end.
@@ -193,14 +193,14 @@ class Doc:
 
     @override
     def __str__(self) -> str:
-        """The canonical text of this tree."""
+        """Return the canonical text of this tree."""
         parts = [] if self.frontmatter is None else [f"---\n{self.frontmatter}\n---"]
         parts.extend("\n".join(printed(block)) for block in self.blocks)
         return "\n\n".join(parts) + "\n" if parts else ""
 
 
 def canonical(text: str) -> str:
-    """`text` in its canonical form: the tree it is read as, printed.
+    """Return `text` in canonical form: the tree it reads as, printed.
 
     Every writer of a standard's markdown ends here, so a file a writer
     produced and the same file formatted are one text, and formatting a
@@ -210,7 +210,7 @@ def canonical(text: str) -> str:
 
 
 def walk(blocks: Iterable[Block]) -> Iterator[Block]:
-    """Every block in `blocks`, nested ones included, in order.
+    """Yield every block in `blocks`, nested ones included, in order.
 
     A list item's blocks and a quote's follow the list or quote that
     holds them, as they follow it in the file.
@@ -228,7 +228,7 @@ def walk(blocks: Iterable[Block]) -> Iterator[Block]:
 
 
 def text_of(blocks: Iterable[Block]) -> str:
-    """The canonical text of `blocks`, a blank line between each two.
+    """Return the canonical text of `blocks`, a blank line between two.
 
     For reading what the tree keeps whole: a citation inside a
     paragraph, a path in a table cell, a pattern in a Check. A block's
@@ -251,7 +251,7 @@ _LEADS = re.compile(
 
 
 def words(text: str) -> tuple[str, ...]:
-    """The words of running text, split at whitespace.
+    """Return the words of running text, split at whitespace.
 
     A code span and a link are each one word with the spaces inside
     them kept, and a line break inside one becomes a space.
@@ -278,7 +278,7 @@ def words(text: str) -> tuple[str, ...]:
 
 
 def opening_span(text: str) -> str | None:
-    """The code of the span `text` opens with, or None if it has none.
+    """Return the code of the span `text` opens with, or None.
 
     As CommonMark reads a code span: a run of backticks, closed by the
     next run of exactly as many, its line breaks read as spaces and one
@@ -298,7 +298,7 @@ def opening_span(text: str) -> str | None:
 
 
 def _inline_end(text: str, i: int) -> int:
-    """Where the code span, link or escape starting at `i` ends.
+    """Return where the code span, link or escape starting at `i` ends.
 
     `i` itself when none starts there.
     """
@@ -314,7 +314,7 @@ def _inline_end(text: str, i: int) -> int:
 
 
 def _run(text: str, i: int) -> int:
-    """The length of the run of backticks starting at `i`."""
+    """Return the length of the run of backticks starting at `i`."""
     j = i
     while j < len(text) and text[j] == "`":
         j += 1
@@ -322,7 +322,7 @@ def _run(text: str, i: int) -> int:
 
 
 def _closing(text: str, i: int, run: int) -> int:
-    """Where the next run of exactly `run` backticks starts, or -1."""
+    """Find where the next run of exactly `run` backticks is, or -1."""
     while (i := text.find("`", i)) >= 0:
         found = _run(text, i)
         if found == run:
@@ -332,7 +332,7 @@ def _closing(text: str, i: int, run: int) -> int:
 
 
 def _link_end(text: str, i: int) -> int:
-    """Where `[text](target)` or `![text](target)` at `i` ends.
+    """Return where `[text](target)` or `![text](target)` at `i` ends.
 
     `i` when no link starts there.
     """
@@ -344,7 +344,7 @@ def _link_end(text: str, i: int) -> int:
 
 
 def _matching(text: str, i: int, opener: str, closer: str) -> int:
-    """The `closer` that balances the `opener` at `i`, or -1.
+    """Return the `closer` that balances the `opener` at `i`, or -1.
 
     Code spans and escapes inside are stepped over, and a blank line
     ends the search, as it ends a paragraph.
@@ -365,7 +365,7 @@ def _matching(text: str, i: int, opener: str, closer: str) -> int:
 
 
 def wrap(words: Sequence[str], width: int = WIDTH) -> list[str]:
-    """`words` filled greedily into lines of at most `width` columns.
+    """Fill `words` greedily into lines of at most `width` columns.
 
     A word that would begin a block if it began a line is kept with the
     word before it, or, first in the paragraph, with the word after it.
@@ -399,12 +399,12 @@ _ALERT = re.compile(rf"\[!(?P<kind>{'|'.join(a.value for a in Alert)})\]")
 
 
 def _indent(line: str) -> int:
-    """How many spaces `line` starts with."""
+    """Return how many spaces `line` starts with."""
     return len(line) - len(line.lstrip(" "))
 
 
 def _interrupts(line: str) -> bool:
-    """Does `line` end the paragraph above it and begin a block?"""
+    """Return whether `line` breaks the paragraph above with a block."""
     s = line.lstrip(" ")
     return bool(
         _FENCE.fullmatch(s)
@@ -416,7 +416,7 @@ def _interrupts(line: str) -> bool:
 
 
 def _blocks(lines: list[str], first: int) -> tuple[Block, ...]:
-    """The blocks of `lines`, whose first is line `first` of its file.
+    """Return the blocks of `lines`, whose first is its file's `first`.
 
     Each reader takes the lines from `i` and says where it stopped. Two
     lists of one kind with nothing between them are one list: no way of
@@ -459,7 +459,7 @@ def _blocks(lines: list[str], first: int) -> tuple[Block, ...]:
 
 
 def _fence(lines: list[str], i: int, at: int) -> tuple[Fence, int]:
-    """The fence opening at `i`, up to its closing line or the end.
+    """Return the fence opening at `i`, to its closing line or the end.
 
     A body line loses as much indentation as the opening line had.
     """
@@ -481,12 +481,12 @@ def _fence(lines: list[str], i: int, at: int) -> tuple[Fence, int]:
 
 
 def _is_delimiter(lines: list[str], i: int) -> bool:
-    """Is line `i` a table's delimiter row?"""
+    """Return whether line `i` is a table's delimiter row."""
     return i < len(lines) and bool(_DELIMITER.fullmatch(lines[i].strip()))
 
 
 def _cells(row: str) -> tuple[str, ...]:
-    r"""The cells of a table row, split at each unescaped pipe.
+    r"""Return the cells of a table row, split at each unescaped pipe.
 
     A pipe inside a cell is written `\|`, as markdown requires even
     inside a code span.
@@ -505,7 +505,7 @@ def _cells(row: str) -> tuple[str, ...]:
 
 
 def _table(lines: list[str], i: int, at: int) -> tuple[Table, int]:
-    """The table whose header is line `i`."""
+    """Return the table whose header is line `i`."""
     header = _cells(lines[i])
     align = tuple(
         Align(f"{':' if c.startswith(':') else ''}---{':' if c.endswith(':') else ''}")
@@ -520,7 +520,7 @@ def _table(lines: list[str], i: int, at: int) -> tuple[Table, int]:
 
 
 def _quote(lines: list[str], i: int, at: int) -> tuple[Quote, int]:
-    """The block quote at `i`: its `>` lines, read as blocks."""
+    """Return the block quote at `i`: its `>` lines, read as blocks."""
     inner: list[str] = []
     j = i
     while j < len(lines) and lines[j].lstrip(" ").startswith(">"):
@@ -534,7 +534,7 @@ def _quote(lines: list[str], i: int, at: int) -> tuple[Quote, int]:
 
 
 def _paragraph(lines: list[str], i: int, at: int) -> tuple[Paragraph, int]:
-    """The paragraph starting at `i`, up to a blank line or a block."""
+    """Return the paragraph at `i`, up to a blank line or a block."""
     j = i + 1
     while j < len(lines) and lines[j].strip() and not _interrupts(lines[j]):
         j += 1
@@ -543,7 +543,7 @@ def _paragraph(lines: list[str], i: int, at: int) -> tuple[Paragraph, int]:
 
 
 def _list(lines: list[str], i: int, first: int) -> tuple[ListBlock, int]:
-    """The list whose first item is line `i`.
+    """Return the list whose first item is line `i`.
 
     It runs while items of the same kind follow at the same indent. An
     item holds every line indented to its content, and blank lines
@@ -578,7 +578,7 @@ def _list(lines: list[str], i: int, first: int) -> tuple[ListBlock, int]:
 def _item_at(
     lines: list[str], i: int, indent: int, *, ordered: bool
 ) -> re.Match[str] | None:
-    """The item of this list on line `i`, if one is there."""
+    """Return the item of this list on line `i`, if one is there."""
     if i >= len(lines) or _indent(lines[i]) != indent:
         return None
     m = _ITEM.fullmatch(lines[i].lstrip(" "))
@@ -588,7 +588,7 @@ def _item_at(
 
 
 def _next_content(lines: list[str], j: int, content_indent: int) -> int | None:
-    """The next line of an item's content at or after `j`, if any.
+    """Return the next line of an item's content from `j`, if any.
 
     Blank lines are passed over only when a line indented to the
     content follows them.
@@ -606,7 +606,7 @@ def _next_content(lines: list[str], j: int, content_indent: int) -> int | None:
 
 
 def printed(block: Block, width: int = WIDTH) -> list[str]:
-    """The canonical lines of `block`, filled to `width`."""
+    """Return the canonical lines of `block`, filled to `width`."""
     out: list[str]
     match block:
         case Heading(level, text):
@@ -635,7 +635,7 @@ _TIERS = frozenset(str(t) for t in Tier)
 
 
 def entry(words: Sequence[str]) -> tuple[RuleId, Tier, str] | None:
-    """The ID, tier and title `words` open with, if they open so.
+    """Return the ID, tier and title `words` open with, if they open so.
 
     As a rule's heading and its contents entry both do: `RS-ERR-03 [M]
     Name the error`. The title is the words after the tier, and may be
@@ -651,7 +651,7 @@ def entry(words: Sequence[str]) -> tuple[RuleId, Tier, str] | None:
 
 
 def _is_entry(words: tuple[str, ...]) -> bool:
-    """Do `words` open with an ID and a tier, as a contents entry does?
+    """Return whether `words` open with an ID and tier, as entries do.
 
     An entry names its rule as the rule's heading does, so like a
     heading it is one line, however long: an entry split across lines
@@ -661,7 +661,7 @@ def _is_entry(words: tuple[str, ...]) -> bool:
 
 
 def _fence_lines(info: str, body: str) -> list[str]:
-    """A fence long enough that no line of its body closes it."""
+    """Return a fence long enough that no line of its body closes it."""
     body_lines = body.split("\n")[:-1] if body else []
     closers = [len(s) for b in body_lines if (s := b.lstrip(" ")) and set(s) == {"`"}]
     ticks = "`" * max([3, *(n + 1 for n in closers)])
@@ -669,12 +669,12 @@ def _fence_lines(info: str, body: str) -> list[str]:
 
 
 def _row(cells: tuple[str, ...]) -> str:
-    """`| a | b |`, and `| |` for an empty cell."""
+    """Render a row as `| a | b |`, and `| |` for an empty cell."""
     return "|" + "|".join(f" {cell} " if cell else " " for cell in cells) + "|"
 
 
 def _list_lines(block: ListBlock, width: int) -> list[str]:
-    """Each item under its marker, its content indented to match."""
+    """Return each item under its marker, its content indented to it."""
     out: list[str] = []
     for k, item in enumerate(block.items):
         if k and block.loose:
@@ -688,7 +688,7 @@ def _list_lines(block: ListBlock, width: int) -> list[str]:
 
 
 def _joined(blocks: tuple[Block, ...], width: int, *, in_item: bool) -> Iterator[str]:
-    """The lines of `blocks`, with a blank line between each two.
+    """Yield the lines of `blocks`, with a blank line between each two.
 
     In a list item a list follows its paragraph directly, as a nested
     list does in every standard's contents.

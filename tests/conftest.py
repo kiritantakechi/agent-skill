@@ -17,13 +17,13 @@ SKILLS_DIR = REPO / SKILLS
 
 @pytest.fixture(scope="session")
 def skills() -> list[Skill]:
-    """Every shipped skill, parsed once for the whole session."""
+    """Return every shipped skill, parsed once for the whole session."""
     return discover(SKILLS_DIR)
 
 
 @pytest.fixture
 def scratch(tmp_path: Path) -> Path:
-    """A throwaway copy of the skills tree, for injecting a defect into.
+    """Return a throwaway copy of the skills tree, to inject defects.
 
     Built by the same function `controls` uses, so a control cannot fire
     in one runner and not the other.
@@ -32,7 +32,7 @@ def scratch(tmp_path: Path) -> Path:
 
 
 def _agents() -> dict[Path, dict[str, str] | None]:
-    """Each agent's skills directory here, and what each entry is."""
+    """Return each agent's skills directory here, and what each is."""
     return {
         t.skills: {
             p.name: str(p.readlink()) if p.is_symlink() else "a directory"
@@ -46,7 +46,7 @@ def _agents() -> dict[Path, dict[str, str] | None]:
 
 @pytest.fixture(autouse=True)
 def _no_install_into_this_machine() -> Iterator[None]:
-    """No test installs into an agent on this machine.
+    """Keep every test from installing into an agent on this machine.
 
     `install` links into the user's own skills directories; a test
     gives it a target under its temporary directory, and fails here if

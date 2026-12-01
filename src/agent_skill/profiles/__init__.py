@@ -64,14 +64,14 @@ PROFILES: Mapping[str, Profile] = {
 
 
 def profile_for(name: str) -> Profile:
-    """`name`'s profile, or a bare one if it has none."""
+    """Return `name`'s profile, or a bare one if it has none."""
     if name in PROFILES:
         return PROFILES[name]
     return Profile(name=name, prefix=_guess_prefix(name))
 
 
 def _guess_prefix(name: str) -> str:
-    """`rust-style` -> `RS`.
+    """Guess the prefix: `rust-style` -> `RS`.
 
     Only used for a skill that ships no profile.
     """

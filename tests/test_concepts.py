@@ -43,7 +43,7 @@ EMPTY = "# {0}\n\nScope: s.\n\n## Contents\n\n- **Concepts**\n\n---\n\n## Concep
 
 
 def _unheld(scratch: Path, chapter: str) -> Tree:
-    """The copy with `chapter` emptied, so its pairs are noted again."""
+    """Return the copy, `chapter` emptied so its pairs note again."""
     root = root_of(scratch)
     (root / ABSTRACT / f"{chapter}.md").write_text(EMPTY.format(chapter.title()))
     return Tree.of(discover(scratch))

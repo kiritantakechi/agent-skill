@@ -61,7 +61,7 @@ TABLE_CELLS = declare("layout", "table_cells", Level.FAIL)
 @check("layout", "canonical form, examples' tabs and width, table cells")
 @per_skill
 def layout(skill: Skill) -> Iterator[Finding]:
-    """The physical shape of every markdown file in the skill.
+    """Check the physical shape of every markdown file in the skill.
 
     The file is read as it is on disk, newlines untranslated: read the
     usual way, every CR became a line break before anything could see
@@ -87,12 +87,12 @@ def layout(skill: Skill) -> Iterator[Finding]:
 
 
 def _open(block: Block) -> bool:
-    """Is `block` a fence its file or list item ends inside?"""
+    """Return whether `block` is a fence its file or item ends in."""
     return isinstance(block, Fence) and not block.closed
 
 
 def _code(tree: Doc) -> set[int]:
-    """Every line a fence of `tree` is printed on, its own included."""
+    """Return every line a fence of `tree` is on, its own included."""
     return {
         i
         for b in walk(tree.blocks)
@@ -102,7 +102,7 @@ def _code(tree: Doc) -> set[int]:
 
 
 def _canonical(text: str, want: str, at: At) -> Iterator[Finding]:
-    """The first line where the file is not what `fmt` would print."""
+    """Yield the first line where the file is not as `fmt` prints."""
     if text == want:
         return
     have, wanted = text.split("\n"), want.split("\n")
@@ -122,7 +122,7 @@ def _canonical(text: str, want: str, at: At) -> Iterator[Finding]:
 
 
 def _shown(lines: list[str], i: int) -> str:
-    """Line `i` of `lines` quoted, its tabs and CRs made visible."""
+    """Quote line `i` of `lines`, its tabs and CRs made visible."""
     if i >= len(lines):
         return "the end of the file"
     line = lines[i][:60].replace("\t", "\\t").replace("\r", "\\r")
@@ -130,7 +130,7 @@ def _shown(lines: list[str], i: int) -> str:
 
 
 def _kept(want: str, at: At) -> Iterator[Finding]:
-    """A tab or a CR the printer keeps: in an example, a span, a cell.
+    """Yield a tab or CR the printer keeps: in an example, span, cell.
 
     One in running text is whitespace the printer removes, which
     `_canonical` reports.
@@ -141,7 +141,7 @@ def _kept(want: str, at: At) -> Iterator[Finding]:
 
 
 def _titles(blocks: tuple[Block, ...]) -> Iterator[int]:
-    """Every line a rule's heading or a contents entry is printed on.
+    """Yield each line a rule's heading or contents entry is on.
 
     Each names its rule by ID, tier and title, and is one line by
     construction, so a long one is a title that is long: a note, not
@@ -168,7 +168,7 @@ def _titles(blocks: tuple[Block, ...]) -> Iterator[int]:
 
 
 def _lone(line: str) -> bool:
-    """Is `line`, past its markers, one word filling cannot split?"""
+    """Return whether `line`, past markers, is one unsplittable word."""
     found = list(words(line))
     while found and _MARKS.fullmatch(found[0]):
         found.pop(0)
@@ -176,7 +176,7 @@ def _lone(line: str) -> bool:
 
 
 def _widths(want: str, tree: Doc, at: At) -> Iterator[Finding]:
-    """Lines past `WIDTH` that no fill could bring under it.
+    """Yield each line past `WIDTH` that no fill could bring under it.
 
     An example's line is the example's to shorten, and fails. A rule
     title is one line by construction, and a code span or link is never
@@ -213,7 +213,7 @@ def _widths(want: str, tree: Doc, at: At) -> Iterator[Finding]:
 
 
 def _inline_fences(want: str, tree: Doc, at: At) -> Iterator[Finding]:
-    """Three backticks inside running text, read differently by each."""
+    """Yield three backticks in running text, read apart by each."""
     code = _code(tree)
     for i, line in enumerate(want.split("\n"), 1):
         if i not in code and re.search(r"\S```", line):
@@ -221,7 +221,7 @@ def _inline_fences(want: str, tree: Doc, at: At) -> Iterator[Finding]:
 
 
 def _table_cells(tree: Doc, at: At) -> Iterator[Finding]:
-    r"""Every row of a table has as many cells as its header.
+    r"""Check that every row of a table has as many cells as its header.
 
     A `|` inside a code span in a cell, `X | None`, splits that cell on
     GitHub, and nothing else measured it. The printer keeps the cells it

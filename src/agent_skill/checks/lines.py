@@ -23,7 +23,7 @@ lazy from agent_skill.profiles import LineRule, Near, Unless
 
 
 def near(found: Near, lines: Sequence[str], j: int) -> bool:
-    """Is `found`'s pattern on line `j`, or on the lines it names?"""
+    """Return whether `found`'s pattern is on line `j`, or one named."""
     if found.own and re.search(found.pattern, lines[j]):
         return True
     for k in range(j - 1, max(-1, j - 1 - found.above), -1):
@@ -40,7 +40,7 @@ def near(found: Near, lines: Sequence[str], j: int) -> bool:
 def excused(
     unless: Unless, lines: Sequence[str], j: int, tests: Collection[int]
 ) -> bool:
-    """Is a hit on line `j` the case its rule permits?
+    """Return whether a hit on line `j` is the case its rule permits.
 
     `tests` are the indices of `lines` inside a test.
     """
@@ -68,7 +68,7 @@ class _Line:
 def _broken(
     rules: Iterable[LineRule], line: _Line, where: Location
 ) -> Iterator[Finding]:
-    """What `line` breaks: each branch once, at its leftmost hit.
+    """Yield what `line` breaks: each branch once, at its leftmost hit.
 
     A rule stated as two patterns through one branch — a `catch` with
     no comment, one pattern for `unreachable` and one for `{}` — is one
@@ -92,7 +92,7 @@ def _broken(
 
 
 def examples(skill: Skill) -> Iterator[Finding]:
-    """Each of the profile's own rules each advice example breaks.
+    """Yield each of the profile's own rules each advice example breaks.
 
     Line by line, in the order the profile states them, then each rule
     that reads the example's structure.
@@ -112,7 +112,7 @@ def examples(skill: Skill) -> Iterator[Finding]:
 
 
 def prose(skill: Skill) -> Iterator[Finding]:
-    """Each of the profile's own rules a line of its prose breaks.
+    """Yield each of the profile's own rules a line of its prose breaks.
 
     Outside the paragraph a **Check:** label opens, which hunts the
     spelling a rule forbids, and under the rule each line sits in, since
@@ -137,5 +137,5 @@ def prose(skill: Skill) -> Iterator[Finding]:
 
 
 def _checks(block: Block) -> bool:
-    """Is `block` the paragraph a **Check:** label opens?"""
+    """Return whether `block` is the paragraph **Check:** opens."""
     return isinstance(block, Paragraph) and block.text.startswith(CHECK)

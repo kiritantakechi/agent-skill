@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def enabled(config: Path, cwd: Path) -> set[str]:
-    """Every code ruff resolves as enabled, as ruff reports them."""
+    """Return every code ruff resolves as enabled, as ruff spells it."""
     out = subprocess.run(  # noqa: S603 — the repo's own pinned ruff, fixed arguments
         [
             str(RUFF),

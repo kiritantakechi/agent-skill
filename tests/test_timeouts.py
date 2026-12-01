@@ -29,7 +29,7 @@ HUNG = Ran(None, "", "", timed_out=True)
 
 
 def answers(*ran: Ran) -> Callable[..., Ran]:
-    """A `run` answering with each of `ran` in turn, then the last."""
+    """Return a `run` answering each of `ran` in turn, then the last."""
     queue = list(ran)
 
     def fake(*_: object, **__: object) -> Ran:
@@ -88,7 +88,7 @@ KINDS = {
 
 
 def extraction(tmp_path: Path, kind: str) -> tuple[Toolchain, Extraction]:
-    """A demo standard holding one block of `kind`, extracted."""
+    """Return a demo standard holding one block of `kind`, extracted."""
     config, fence, body = KINDS[kind]
     profile = replace(DEMO, languages=(fence,), toolchain=config)
     demo = build(tmp_path, profile)

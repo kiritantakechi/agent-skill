@@ -31,12 +31,12 @@ class Span:
     end: int  #: 1-based and inclusive; equal to `start` for a single line
 
     def __len__(self) -> int:
-        """How many lines the span covers, both ends included."""
+        """Return how many lines the span covers, both ends included."""
         return self.end - self.start + 1
 
 
 def searcher_problem() -> str:
-    """Why the pinned searcher cannot be trusted right now, or "".
+    """Return why the pinned searcher cannot be trusted now, or "".
 
     Absent, or present at a version nobody verified against — both mean
     the patterns did not run the way this repository claims they run,
@@ -51,7 +51,7 @@ def searcher_problem() -> str:
 
 
 def find(corpus: Corpus, pattern: Pattern) -> tuple[list[Span] | None, str]:
-    """The spans this pattern matched, and the dialect it was run in.
+    """Return the spans this pattern matched, and the dialect it ran in.
 
     The spans are None when the search did not answer.
 
@@ -126,7 +126,7 @@ def find(corpus: Corpus, pattern: Pattern) -> tuple[list[Span] | None, str]:
 
 
 def matches(snippet: str, pattern: Pattern, lang: str) -> bool | None:
-    """Does this pattern fire on this text?
+    """Return whether this pattern fires on this text.
 
     None when the search did not answer.
 

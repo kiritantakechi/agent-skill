@@ -95,7 +95,7 @@ def test_a_second_displacement_refuses_rather_than_clobbering(
 
 
 def installed(target: Target, skills: Path) -> int:
-    """`agent-skill install`, with `target` the only agent there is."""
+    """Run `agent-skill install` with `target` the only agent."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(build, "TARGETS", (target,))
         return cli.main(["--skills", str(skills), "install"])

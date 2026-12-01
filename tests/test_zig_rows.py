@@ -24,7 +24,7 @@ type Said = dict[str, list[str] | None]
 
 
 def compiler(said: Said) -> Callable[[str], list[str] | None]:
-    """A stand-in compiler: each probe source maps to what it prints."""
+    """Return a stand-in compiler: probe source to what it prints."""
     return said.__getitem__
 
 

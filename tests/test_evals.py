@@ -89,32 +89,32 @@ READ_ONLY = frozenset(
 
 @pytest.fixture(scope="module")
 def suite(skills: list[Skill]) -> Suite:
-    """The suite the shipped standards generate, once."""
+    """Return the suite the shipped standards generate, once."""
     return generate(Tree.of(skills))
 
 
 def frontmatter(text: str) -> dict[str, str]:
-    """Each key of a file's frontmatter, and its value as written."""
+    """Return each frontmatter key of a file, its value as written."""
     held = Doc.parse(text).frontmatter
     assert held is not None, text
     return dict(line.split(": ", 1) for line in held.split("\n"))
 
 
 def unquoted(value: str) -> str:
-    """A single-quoted YAML scalar, read."""
+    """Return a single-quoted YAML scalar, read."""
     assert value.startswith("'"), value
     assert value.endswith("'"), value
     return value[1:-1].replace("''", "'")
 
 
 def fence(case: Case) -> Fence:
-    """The one example a case's prompt sends."""
+    """Return the one example a case's prompt sends."""
     (found,) = (b for b in case.prompt if isinstance(b, Fence))
     return found
 
 
 def graders(case: Case) -> dict[str, dict[str, str]]:
-    """Each grader of `case`, by name, as its frontmatter reads."""
+    """Return each grader of `case`, by name, as frontmatter reads."""
     return {g.name: frontmatter(g.text) for g in case.graders}
 
 
@@ -294,7 +294,7 @@ LITERALS = (
 
 
 def sought(suite: Suite) -> list[str]:
-    """Each literal a grader of the suite seeks, read back from it."""
+    """Return each literal a grader of the suite seeks, read back."""
     out = []
     for case in suite.cases:
         for g in case.graders:
@@ -308,7 +308,7 @@ def sought(suite: Suite) -> list[str]:
 
 
 def perturbed(text: str) -> list[str]:
-    """`text` with each character in turn replaced, then removed."""
+    """Return `text`, each character in turn replaced, then removed."""
     swapped = [
         text[:i] + ("x" if c != "x" else "y") + text[i + 1 :]
         for i, c in enumerate(text)

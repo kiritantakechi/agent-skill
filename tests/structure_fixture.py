@@ -32,12 +32,12 @@ def build(root: Path, profile: Profile | None = None) -> Skill:
 
 
 def reparse(skill: Skill) -> Skill:
-    """The same skill read again, after a test edited its files."""
+    """Return the same skill read again, after a test edited it."""
     return Skill(skill.root, skill.profile)
 
 
 def edit(skill: Skill, rel: str, old: str, new: str) -> Skill:
-    """`skill` with the first `old` in `rel` replaced, read again."""
+    """Return `skill`, the first `old` in `rel` replaced, read again."""
     path = skill.root / rel
     text = path.read_text()
     assert old in text, f"{rel}: {old!r} not found"
@@ -46,7 +46,7 @@ def edit(skill: Skill, rel: str, old: str, new: str) -> Skill:
 
 
 def repository(root: Path) -> Tree:
-    """The demo, its delta and the demo abstract standard, laid out.
+    """Lay out the demo, its delta and the demo abstract standard.
 
     Laid out as a repository is, under `root`: the skills where a
     plugin keeps them, the abstract standard beside them at the root,

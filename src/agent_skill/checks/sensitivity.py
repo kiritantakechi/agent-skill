@@ -63,7 +63,7 @@ FIXTURE_UNCOVERED = declare("sensitivity", "fixture_uncovered", Level.FAIL)
 )
 @per_skill
 def sensitivity(skill: Skill) -> Iterator[Finding]:
-    """Each rule's patterns against its fixtures, as a two-way cover.
+    """Check each rule's patterns against its fixtures, both ways.
 
     And every rule that ships a pattern either has fixtures or is
     listed as unproven: a rule with neither used to be skipped without
@@ -98,7 +98,7 @@ def sensitivity(skill: Skill) -> Iterator[Finding]:
 
 
 def _accounted(skill: Skill) -> Iterator[Finding]:
-    """Each rule that ships a pattern is proven, or listed as not yet.
+    """Check each rule shipping a pattern is proven, or listed as not.
 
     Both directions, as the cover is: a rule neither proven nor listed
     fails, and so does an entry that has stopped being true — a rule
@@ -137,7 +137,7 @@ def _accounted(skill: Skill) -> Iterator[Finding]:
 def _fixtures(
     skill: Skill, rule: Rule, fixtures: tuple[str, ...], lang: str
 ) -> Iterator[Finding]:
-    """One rule's fixtures, against the commands its Check ships."""
+    """Check a rule's fixtures against the commands its Check ships."""
     rid = rule.id
     check = check_text(rule)
     if not check:
@@ -166,7 +166,7 @@ def _cover(
     fixtures: tuple[str, ...],
     lang: str,
 ) -> Iterator[Finding]:
-    """Every pattern hits a fixture, and every fixture a pattern."""
+    """Check each pattern hits a fixture, and each fixture a pattern."""
     rid = rule.id
     # A grid rather than a list: one row per pattern, one column per
     # fixture, so both directions of the cover are read off the same

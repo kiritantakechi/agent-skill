@@ -46,13 +46,13 @@ PARTS = ("plugins", "src", "tests", "abstract")
 
 
 def seeded(seed: int) -> random.Random:
-    """A generator that draws the same plan every run."""
+    """Return a generator that draws the same plan every run."""
     return random.Random(seed)  # noqa: S311 — reproducible test cases, not secrets
 
 
 @pytest.fixture(scope="module")
 def shipped(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The standards, sources, tests and README, copied once."""
+    """Return the standards, sources, tests and README, copied once."""
     root = tmp_path_factory.mktemp("shipped")
     for part in PARTS:
         ignore = shutil.ignore_patterns("__pycache__")
@@ -63,7 +63,7 @@ def shipped(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture
 def repo(shipped: Path, tmp_path: Path) -> Path:
-    """A copy of the shipped repository to revise."""
+    """Return a copy of the shipped repository to revise."""
     return shutil.copytree(shipped, tmp_path / "repo")
 
 
@@ -87,7 +87,7 @@ def apply(
 
 
 def renamings(shipped: Path, seed: int) -> tuple[str, dict[str, str]]:
-    """A skill, and an injective renaming of some of its chapters.
+    """Return a skill, and an injective renaming of some chapters.
 
     Targets are drawn from the chosen chapters and the names no chapter
     of the skill has, so a draw can rename, swap or cycle.
@@ -150,7 +150,7 @@ def test_renaming_errors_and_testing_then_back_restores_every_byte(
 
 
 def moves(shipped: Path, seed: int) -> tuple[str, RuleId, revise.Moved, revise.Moved]:
-    """A skill, one of its rules, a move, and the move back.
+    """Return a skill, one of its rules, a move, and the move back.
 
     The rule is one of two or more in its section, so the move leaves
     the section standing for the move back to return it to. The move
@@ -185,7 +185,7 @@ def moves(shipped: Path, seed: int) -> tuple[str, RuleId, revise.Moved, revise.M
 
 
 def respelled(after: RuleId | str, revision: revise.Revision) -> RuleId | str:
-    """`after` as the revision left it: a rule's new ID, or a title."""
+    """Return `after` as revised: a rule's new ID, or a title."""
     if isinstance(after, RuleId):
         now = revision.renamed.get(after, after)
         assert isinstance(now, RuleId)
@@ -285,7 +285,7 @@ NAMED = (
 
 
 def named(repo: Path) -> dict[str, RuleId]:
-    """The rule each base standard gives `NAMED`'s title, by name."""
+    """Return the rule each base standard gives `NAMED`'s title."""
     title, *standards = NAMED
     return {
         name: next(r.id for r in skill(repo, name).chapter_rules if r.title == title)
@@ -368,7 +368,7 @@ def test_renumbering_a_dense_standard_says_so_and_writes_nothing(
 
 
 def corpus_citations(repo: Path, prefix: str) -> dict[Path, list[RuleId]]:
-    """Every ID each file cites under `prefix`, in order.
+    """Return every ID each file cites under `prefix`, in order.
 
     A standard's markdown is read through its tree, its rename tables
     left out: they list old IDs on purpose.
@@ -386,13 +386,13 @@ def corpus_citations(repo: Path, prefix: str) -> dict[Path, list[RuleId]]:
 
 
 def titled(standard: Skill) -> dict[RuleId, str]:
-    """Each rule's title, any ID in it taken out; a core rule's ID."""
+    """Return each rule's title, IDs taken out; a core rule's ID."""
     titles = {r.id: uncited(r.title) for r in standard.chapter_rules}
     return titles | {r.id: str(r.id) for r in standard.core}
 
 
 def history(standard: Skill) -> dict[RuleId, Becomes]:
-    """Where the table for the revision `standard` is at sends each ID.
+    """Return where the table for `standard`'s revision sends each ID.
 
     A target with no table yet has changed no ID: each rule is itself.
     """
@@ -405,13 +405,13 @@ def history(standard: Skill) -> dict[RuleId, Becomes]:
 
 
 def mapped(table: RenameTable) -> dict[RuleId, Becomes]:
-    """What `table` says each original is now."""
+    """Return what `table` says each original is now."""
     listed = {r.before: r.now for r in table.rows}
     return {o: listed.get(o, o) for o in table.originals}
 
 
 def plans(repo: Path, seed: int) -> tuple[str, revise.Plan]:
-    """A skill, and a plan of merges, removals and demotions in it.
+    """Return a skill, and a plan of merges, removals and demotions.
 
     A rule removed or demoted is one nothing cites but its own heading
     and contents entry, since a citation of it stops the revision; a
@@ -441,7 +441,7 @@ def plans(repo: Path, seed: int) -> tuple[str, revise.Plan]:
 
 
 def follows(plan: revise.Plan, rid: RuleId) -> RuleId:
-    """The rule a citation of `rid` names after the plan, merged."""
+    """Return the rule a citation of `rid` names after the merge."""
     into = plan.get(rid)
     return into if isinstance(into, RuleId) else rid
 
@@ -494,7 +494,7 @@ def test_every_citation_names_its_rule_after_or_the_table_says_why(
 
 
 def deleted(text: str, rid: RuleId) -> str:
-    """A chapter's `text`, rule `rid` deleted by hand, entry and all."""
+    """Return a chapter's `text`, rule `rid` deleted by hand, whole."""
     read = Chapter.read(Doc.parse(text))
     sections = tuple(
         Section(s.title, s.lead, tuple(r for r in s.rules if r.id != rid), s.line)
@@ -507,7 +507,7 @@ def deleted(text: str, rid: RuleId) -> str:
 
 
 def _listed(items: tuple[Group | Entry, ...], rid: RuleId) -> Iterator[Group | Entry]:
-    """Contents `items` without the entry for `rid`."""
+    """Yield contents `items` without the entry for `rid`."""
     for item in items:
         if isinstance(item, Group):
             yield Group(item.label, tuple(_listed(item.children, rid)), item.line)
@@ -516,7 +516,7 @@ def _listed(items: tuple[Group | Entry, ...], rid: RuleId) -> Iterator[Group | E
 
 
 def capture(repo: Path, seed: int) -> tuple[str, dict[str, str], RuleId, RuleId]:
-    """A renaming, an ID it would give a rule, and that rule's ID now.
+    """Return a renaming, an ID it would give a rule, and its ID now.
 
     Cited before the renaming, the ID names nothing; left as it was, it
     would name a rule nobody chose for it.
@@ -532,7 +532,7 @@ def capture(repo: Path, seed: int) -> tuple[str, dict[str, str], RuleId, RuleId]
 
 
 def refusal(captive: RuleId, owner: RuleId) -> str:
-    """The refusal naming `captive`, which the README cites."""
+    """Return the refusal naming `captive`, which the README cites."""
     return (
         rf"{captive}, cited in [^\n]*README\.md[^\n]*, names no rule, and would "
         rf"name the rule that is {owner} now"

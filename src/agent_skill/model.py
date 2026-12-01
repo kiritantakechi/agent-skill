@@ -137,7 +137,7 @@ def located(
     line: int | None = None,
     rule: RuleId | None = None,
 ) -> Location:
-    """`line` of `document` in `skill`, under `rule`, as far as known.
+    """Locate `line` of `document` in `skill`, under `rule`, if known.
 
     A block or a chapter names its document by file name alone —
     `SKILL.md`, or a chapter's `errors.md` — while a location names a
@@ -173,7 +173,7 @@ class Block:
         return self.where_at(0)
 
     def where_at(self, index: int) -> Location:
-        """Body line `index` of the block, under its rule."""
+        """Locate body line `index` of the block, under its rule."""
         return located(self.skill, self.file, self.at(index), self.rule)
 
     @property
@@ -191,12 +191,12 @@ class Block:
         return language(self.lang).code(self.body)
 
     def at(self, index: int) -> int:
-        """The file line number of body line `index`."""
+        """Return the file line number of body line `index`."""
         return self.line + index
 
 
 def marker_line(body: str) -> str:
-    """The block's marker line, or "" when it has none.
+    """Return the block's marker line, or "" when it has none.
 
     The first line of the body that is not `//!` container
     documentation.
@@ -226,7 +226,7 @@ class Chapter:
         return self.path.name
 
     def where(self, line: int | None = None, rule: RuleId | None = None) -> Location:
-        """`line` of this chapter under `rule`, or the chapter."""
+        """Locate this chapter's `line`, under `rule` or the chapter."""
         return located(self.skill, self.name, line, rule)
 
     @cached_property
@@ -263,7 +263,7 @@ class Chapter:
         return self._layer[1]
 
     def blocks(self, lang: str) -> list[Block]:
-        """Every fenced `lang` example, with the rule it sits under.
+        """Return each fenced `lang` example, with the rule it is under.
 
         Found in the tree, where a fence is recognised before anything
         else, so a fence inside an example is part of it and an example
@@ -303,7 +303,7 @@ class Skill:
 
     @override
     def __repr__(self) -> str:
-        """The skill's name, as `Skill(<name>)`."""
+        """Return the skill's name, as `Skill(<name>)`."""
         return f"Skill({self.name})"
 
     @property
@@ -322,7 +322,7 @@ class Skill:
         return self.root / REFERENCES / RENAMES_MD
 
     def asset(self, rel: str) -> Path:
-        """The file this skill applies under `rel`: `assets/ci.yml`.
+        """Return the file this skill applies at `rel`: `assets/ci.yml`.
 
         Its own; or, for a delta that does not ship one, its anchor's.
         A delta ships only the assets it departs in, so one it does not
@@ -390,7 +390,7 @@ class Skill:
         return [Chapter(self.skill_md, self.name), *self.chapters]
 
     def path_of(self, document: str) -> Path:
-        """The file a block's `file` names: `SKILL.md`, or a chapter."""
+        """Return the path `document` names: `SKILL.md` or a chapter."""
         if document == self.skill_md.name:
             return self.skill_md
         return self.root / REFERENCES / document
@@ -401,7 +401,7 @@ class Skill:
         line: int | None = None,
         rule: RuleId | None = None,
     ) -> Location:
-        """A location in this skill: `line` of `file`, under `rule`.
+        """Locate `line` of `file` in this skill, under `rule`.
 
         `file` is a path in the skill, or a document as a block or a
         chapter names it; "" is the skill as a whole.
@@ -425,7 +425,7 @@ class Skill:
         return sorted(p for p in d.glob("*") if p.is_file()) if d.is_dir() else []
 
     def blocks(self, lang: str = "", *, verified: bool = False) -> list[Block]:
-        """Every fenced example, or only the `verified` ones.
+        """Return every fenced example, or only the `verified` ones.
 
         `lang` limits them to one language; without it they are drawn
         from each language the profile names.
@@ -435,7 +435,7 @@ class Skill:
         return [b for b in out if b.marker.verified] if verified else out
 
     def advice(self, lang: str = "", *, verified: bool = False) -> list[Block]:
-        """The blocks this standard offers as advice, not as evidence.
+        """Return the blocks this standard gives as advice, not proof.
 
         `// verified — BAD` compiles, which is what the marker claims,
         and exists to contain the shape a rule forbids — which is what
@@ -455,12 +455,12 @@ class Skill:
 
 
 def load(root: Path) -> Skill:
-    """The skill at `root`, read with its registered profile."""
+    """Return the skill at `root`, read with its registered profile."""
     return Skill(root)
 
 
 def discover(skills_dir: Path) -> list[Skill]:
-    """Every skill in `skills_dir`, in name order.
+    """Return every skill in `skills_dir`, in name order.
 
     A skill is a directory there that holds a `SKILL.md`.
     """
@@ -481,11 +481,11 @@ class Tree:
 
     @classmethod
     def of(cls, skills: Iterable[Skill]) -> Self:
-        """The tree holding `skills`, in the order given."""
+        """Return the tree holding `skills`, in the order given."""
         return cls(tuple(skills))
 
     def __iter__(self) -> Iterator[Skill]:
-        """Each skill, in order."""
+        """Iterate over each skill, in order."""
         return iter(self.skills)
 
     @property
@@ -510,5 +510,5 @@ class Tree:
         return root_of(skills)
 
     def only(self, names: Collection[str]) -> Tree:
-        """The skills called one of `names`, in order."""
+        """Return the skills called one of `names`, in order."""
         return Tree(tuple(s for s in self.skills if s.name in names))

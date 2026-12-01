@@ -87,7 +87,7 @@ class Installed:
 
 
 def shipped(root: Path) -> Iterator[Path]:
-    """Each file below `root` a package holds, as its path below `root`.
+    """Yield each file a package holds, as its path below `root`.
 
     Only the path below the skill is matched against `EXCLUDE`: matched
     whole, a checkout under a directory named `dist` would have packaged
@@ -127,7 +127,7 @@ def package(skill: Skill, out_dir: Path) -> tuple[Path, ...]:
 
 
 def identical(copy: Path, skill: Path) -> bool:
-    """Whether `copy` holds what a package of `skill` holds, exactly."""
+    """Return whether `copy` holds exactly what `skill` packages."""
     files = list(shipped(skill))
     return list(shipped(copy)) == files and all(
         (copy / f).read_bytes() == (skill / f).read_bytes() for f in files

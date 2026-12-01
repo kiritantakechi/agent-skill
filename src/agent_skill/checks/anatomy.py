@@ -129,20 +129,20 @@ ADVICE_TITLE = declare("anatomy", "advice_title", Level.FAIL)
 
 
 def shingles(s: str, n: int = 4) -> set[tuple[str, ...]]:
-    """Every run of `n` consecutive words in `s`, minus stop words."""
+    """Return each run of `n` words in `s`, minus stop words."""
     words = [w for w in re.findall(r"[a-z]+", s.lower()) if w not in STOP]
     return {tuple(words[i : i + n]) for i in range(max(0, len(words) - n + 1))}
 
 
 def overlap[T](a: set[T], b: set[T]) -> float:
-    """The Jaccard index of `a` and `b`; 0.0 when either is empty."""
+    """Return `a` and `b`'s Jaccard index; 0.0 when either is empty."""
     return len(a & b) / len(a | b) if a and b else 0.0
 
 
 @check("anatomy", "rule anatomy, ToC agreement, cross-references")
 @per_skill
 def anatomy(skill: Skill) -> Iterator[Finding]:
-    """Each rule's shape, and every map and citation of the rules."""
+    """Check each rule's shape, and every map and citation of rules."""
     seen: dict[RuleId, str] = {}
     titles: dict[str, list[RuleId]] = defaultdict(list)
     parts: dict[tuple[RuleId, str], str] = {}
@@ -178,18 +178,18 @@ def anatomy(skill: Skill) -> Iterator[Finding]:
 
 
 def _toc(chapter: Chapter) -> dict[RuleId, Entry]:
-    """The chapter's contents entries, by the ID each lists."""
+    """Return the chapter's contents entries, by the ID each lists."""
     contents = chapter.typed.contents
     return {e.id: e for e in contents.entries} if contents is not None else {}
 
 
 def _said(part: Iterable[Block]) -> str:
-    """What a labelled part says, on one line, its label left out."""
+    """Return a labelled part's words on one line, less its label."""
     return " ".join(text_of(part).split()[1:])
 
 
 def _bold_definitions(chapter: Chapter, prefix: str) -> bool:
-    """Does a paragraph open with a bold rule ID, defining a rule there?
+    """Return whether a paragraph defines a rule: a bold ID first.
 
     A bold ID inside a paragraph is a citation, wherever filling happens
     to break its line.
@@ -201,7 +201,7 @@ def _bold_definitions(chapter: Chapter, prefix: str) -> bool:
 
 
 def _opens_bold_id(text: str, prefix: str) -> bool:
-    """Does `text` open with an ID of this standard set in bold?"""
+    """Return whether `text` opens with a bold ID of this standard."""
     inner, bold, _ = text.removeprefix("**").partition("**")
     rid = RuleId.try_parse(inner) if text.startswith("**") and bold else None
     return rid is not None and rid.standard == prefix
@@ -216,7 +216,7 @@ _RELAXED = re.compile(r"\*{1,2}Relaxed\s+form:?\*{1,2}:?")
 
 
 def _rule(chapter: Chapter, rule: Rule, toc: dict[RuleId, Entry]) -> Iterator[Finding]:
-    """One rule against its contents line, its tier and its parts."""
+    """Check a rule against its contents line, tier and parts."""
     where = chapter.where(rule.line)
     entry = toc.get(rule.id)
     if entry is None:
@@ -238,7 +238,7 @@ def _rule(chapter: Chapter, rule: Rule, toc: dict[RuleId, Entry]) -> Iterator[Fi
 
 
 def _relaxed(rule: Rule, where: Location) -> Iterator[Finding]:
-    """An `[M!]` rule's relaxed form: stated, labelled, and first."""
+    """Check an `[M!]` rule's relaxed form: stated, labelled, first."""
     found = next(
         (
             (i, m)
@@ -274,7 +274,7 @@ def _relaxed(rule: Rule, where: Location) -> Iterator[Finding]:
 
 
 def _contents_order(skill: Skill) -> Iterator[Finding]:
-    """The contents list keeps the chapter's order, or it is no map."""
+    """Check that the contents list keeps the chapter's order."""
     for chapter in skill.chapters:
         listed = list(_toc(chapter))
         if listed and listed != [r.id for r in chapter.typed.rules]:
@@ -284,7 +284,7 @@ def _contents_order(skill: Skill) -> Iterator[Finding]:
 
 
 def _unique_titles(skill: Skill, titles: dict[str, list[RuleId]]) -> Iterator[Finding]:
-    """A title is an anchor, so it has to be unique.
+    """Check that each title is unique: a title is an anchor.
 
     `titles[title] = rid` silently kept whichever chapter sorted last.
     """
@@ -300,7 +300,7 @@ def _unique_titles(skill: Skill, titles: dict[str, list[RuleId]]) -> Iterator[Fi
 
 
 def _shape(rule: Rule, where: Location) -> Iterator[Finding]:
-    """A rule states its own Why and Check.
+    """Check that a rule states its own Why and Check.
 
     A rule that only names the rule owning its topic is a second place
     to read and keep in step: a zig-style rule pointed at the migration
@@ -313,7 +313,7 @@ def _shape(rule: Rule, where: Location) -> Iterator[Finding]:
 
 
 def _references(skill: Skill, seen: dict[RuleId, str]) -> Iterator[Finding]:
-    """Every cited id resolves, in the chapter the citation names."""
+    """Check that each cited id resolves in the chapter cited."""
     yield from _dangling(skill)
     yield from _paths(skill, dict(seen.items()))
 
@@ -330,7 +330,7 @@ _ABBREVIATED = re.compile(
 
 
 def _abbreviated(skill: Skill) -> Iterator[Finding]:
-    """Every cited ID is written whole, for a renumbering to follow.
+    """Check that cited IDs are whole, for a renumbering to follow.
 
     A line is counted in its block as printed, which is the file's own
     line in every file `layout` passes.
@@ -348,7 +348,7 @@ def _abbreviated(skill: Skill) -> Iterator[Finding]:
 
 
 def _dangling(skill: Skill) -> Iterator[Finding]:
-    """An id cited anywhere in the skill names a rule it defines."""
+    """Check that an id cited in the skill names a rule it defines."""
     named = {
         rid
         for doc in skill.docs.values()
@@ -360,7 +360,7 @@ def _dangling(skill: Skill) -> Iterator[Finding]:
 
 
 def _paths(skill: Skill, home: dict[RuleId, str]) -> Iterator[Finding]:
-    """A named file exists, and a chapter cited for an id holds it.
+    """Check that a named file exists and holds the id it is cited for.
 
     A citation may break across lines, as filling breaks any paragraph,
     but never across a blank line, which ends the paragraph. Its line is
@@ -388,7 +388,7 @@ def _paths(skill: Skill, home: dict[RuleId, str]) -> Iterator[Finding]:
 
 
 def _counts(skill: Skill) -> Iterator[Finding]:
-    """The reference map's counts, per family and in total, are true.
+    """Check the reference map's counts, per family and in total.
 
     A count is written after its family, `` `RS-ERR` (12) ``.
     """
@@ -419,7 +419,7 @@ def _counts(skill: Skill) -> Iterator[Finding]:
 def _near_duplicates(
     skill: Skill, parts: dict[tuple[RuleId, str], str]
 ) -> Iterator[Finding]:
-    """No two rules share a Why or a Check, and no junk is shipped."""
+    """Refuse two rules sharing a Why or a Check, and shipped junk."""
     shingled = {k: shingles(v) for k, v in parts.items() if len(v) > SHORT_SECTION}
     for (k1, a), (k2, b) in itertools.combinations(shingled.items(), 2):
         if k1[1] == k2[1] and overlap(a, b) > NEAR_DUPLICATE:
@@ -446,7 +446,7 @@ _SPAN = re.compile(r"(`+)[^`\n]*?\1")
 
 
 def _prose(blocks: Iterable[Block]) -> Iterator[str]:
-    """The running text of `blocks`, every example left out.
+    """Yield the running text of `blocks`, every example left out.
 
     A fenced example is content rather than prose, wherever it sits: a
     manifest's `rust-version`, a reproduction on an older release.
@@ -466,7 +466,7 @@ def _prose(blocks: Iterable[Block]) -> Iterator[str]:
 
 
 def _below_target(skill: Skill) -> Iterator[Finding]:
-    """A rule whose prose names an older release.
+    """Yield each rule whose prose names an older release.
 
     The subject's own versions only, read from the pin: `3.13` in a
     Python 3.15 standard, `0.19` in a Bevy 0.20 one. Code, fenced or
@@ -500,7 +500,7 @@ def _below_target(skill: Skill) -> Iterator[Finding]:
 
 
 def structural(skill: Skill) -> Iterator[Finding]:
-    """The rule-shape half of standard-structure.
+    """Check the rule-shape half of standard-structure.
 
     Dense numbering, a short Why, and no release older than the target
     in a rule's prose. Appending a rule in the middle passes every other
@@ -539,7 +539,7 @@ def structural(skill: Skill) -> Iterator[Finding]:
 
 
 def _normal_form(skill: Skill) -> Iterator[Finding]:
-    """Each rule in one shape, and every citation a bare ID."""
+    """Hold each rule to one shape, and every citation to a bare ID."""
     for chapter in skill.chapters:
         for rule in chapter.typed.rules:
             where = chapter.where(rule.line)
@@ -550,7 +550,7 @@ def _normal_form(skill: Skill) -> Iterator[Finding]:
 
 
 def plain(text: str) -> list[str]:
-    """The words of `text`, lowercase, code ticks and emphasis left out.
+    """Return `text`'s words in lowercase, ticks and emphasis dropped.
 
     What a title and a statement are compared as: a statement that
     quotes its title's code, or sets a word of it in bold, still says it
@@ -560,7 +560,7 @@ def plain(text: str) -> list[str]:
 
 
 def restates(rule: Rule) -> bool:
-    """Does the rule's statement open by saying its title again?
+    """Return whether the rule's statement opens by restating its title.
 
     The title is the statement's first words, however the sentence goes
     on: "Never use features for mutually exclusive choices." after the
@@ -579,7 +579,7 @@ def restates(rule: Rule) -> bool:
 
 
 def disorder(rule: Rule) -> tuple[Element, Element] | None:
-    """The first element the rule states after one that follows it.
+    """Return the first element stated after one that should follow it.
 
     The element out of place, and the one it comes after. A stray block
     has no place to be out of, and the relaxed form's place beside the
@@ -597,7 +597,7 @@ def disorder(rule: Rule) -> tuple[Element, Element] | None:
 
 
 def _stray(rule: Rule) -> str | None:
-    """The rule's first stray block, said for a reader; or None."""
+    """Describe the rule's first stray block for a reader, or None."""
     part = next((p for p in rule.parts if p.element is Element.STRAY), None)
     if part is None:
         return None
@@ -611,7 +611,7 @@ def _stray(rule: Rule) -> str | None:
 
 
 def _shaped(rule: Rule, where: Location) -> Iterator[Finding]:
-    """Statement, relaxed form, Why, Check, examples: in order, once.
+    """Check that a rule's parts come in order, and each comes once.
 
     Out of order is `fmt`'s to fix and reported until it has; a stray
     block, a restated title and a second example of one side are a
@@ -669,7 +669,7 @@ _SEARCH = re.compile(
 
 
 def _checked(rule: Rule, where: Location) -> Iterator[Finding]:
-    """A Check that names a pattern runs it (decision 4).
+    """Hold a Check that names a pattern to running it (decision 4).
 
     A Check is judgement in prose, or `rg` commands and the finding
     each reports. "grep for `X`" is neither: it reads like a command,
@@ -701,7 +701,7 @@ ADVICE = (
 
 
 def _one_predicate(rule: Rule, where: Location) -> Iterator[Finding]:
-    """`[M!]` is section 1's scope, and a mandatory title commands.
+    """Check `[M!]`'s scope and that each mandatory title commands.
 
     A rule that says where `[M!]` applies redefines the tier for itself;
     a condition on its subject belongs in its statement (decision 6).
@@ -725,7 +725,7 @@ def _one_predicate(rule: Rule, where: Location) -> Iterator[Finding]:
 
 
 def _cited_bare(skill: Skill) -> Iterator[Finding]:
-    """Every rule is cited by its bare ID (decision 3).
+    """Check that every rule is cited by its bare ID (decision 3).
 
     Never quoted, never behind its chapter's path: section 6 maps each
     family to its file. An example's words are code, and a rename
@@ -754,7 +754,7 @@ def _cited_bare(skill: Skill) -> Iterator[Finding]:
 
 
 def _line(block: Block, text: str, said: str) -> int:
-    """The line of `block` on which `said` first appears in `text`.
+    """Return the line of `block` where `said` first appears in `text`.
 
     `text` is the block as printed, which is the file's own in every
     file `layout` passes.

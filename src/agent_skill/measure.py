@@ -61,7 +61,7 @@ _REALITY: tuple[tuple[str, Branch], ...] = (
 
 
 def found(skill: Skill) -> Counter[Branch]:
-    """What the normal form's checks find in `skill`.
+    """Return what the normal form's checks find in `skill`.
 
     `anatomy` and `skeleton`, the lint bijection of `citations`, and
     `prose`'s dated statements: the checks that need no tool to say it.
@@ -76,7 +76,7 @@ def found(skill: Skill) -> Counter[Branch]:
 
 
 def measured(skill: Skill) -> dict[str, str]:
-    """Each count, by what it counts, for one standard."""
+    """Return each count, by what it counts, for one standard."""
     by = found(skill)
 
     def counted(rows: Iterable[tuple[str, Branch]]) -> dict[str, str]:
@@ -111,7 +111,7 @@ def measured(skill: Skill) -> dict[str, str]:
 
 
 def concepts_measured(skills: Sequence[Skill]) -> dict[str, dict[str, str]]:
-    """The abstract standard's counts per standard, by what each is.
+    """Return the abstract standard's counts per standard, by kind.
 
     Read against every standard at once (one-abstract-standard, decision
     12): realisations by relation, a delta's derived through its anchor;
@@ -148,7 +148,7 @@ def concepts_measured(skills: Sequence[Skill]) -> dict[str, dict[str, str]]:
 
 
 def table(skills: Sequence[Skill]) -> str:
-    """Every count, a row each, a column per standard, as markdown."""
+    """Return every count as markdown: per row, a column a standard."""
     abstract = concepts_measured(skills)
     columns = [measured(s) | abstract[s.name] for s in skills]
     head = ["Measure", *(s.name for s in skills)]
@@ -158,7 +158,7 @@ def table(skills: Sequence[Skill]) -> str:
 
 
 def entries(skills: Sequence[Skill]) -> str:
-    """The abstract standard's entries, one row per chapter."""
+    """Return the abstract standard's entries, one row per chapter."""
     abstract = abstract_of(Tree.of(skills))
     held = Counter(c.path.stem for c, _ in abstract.concepts)
     lines = [_row(["Abstract chapter", "Entries"]), _row(["---"] * 2)]
@@ -168,12 +168,12 @@ def entries(skills: Sequence[Skill]) -> str:
 
 
 def _row(cells: Iterable[str]) -> str:
-    """One row of a markdown table."""
+    """Return one row of a markdown table."""
     return "| " + " | ".join(cells) + " |"
 
 
 def _orders(skill: Skill) -> int:
-    """How many orders the rules state their elements in.
+    """Return how many orders the rules state their elements in.
 
     A run of one element counts once: two examples are one place.
     """
@@ -181,7 +181,7 @@ def _orders(skill: Skill) -> int:
 
 
 def _runs(elements: Iterable[Element]) -> Iterator[Element]:
-    """`elements`, each run of one element once."""
+    """Yield `elements`, each run of one element once."""
     last: Element | None = None
     for element in elements:
         if element is not last:
@@ -190,7 +190,7 @@ def _runs(elements: Iterable[Element]) -> Iterator[Element]:
 
 
 def _bare(skill: Skill) -> int:
-    """How many citations name a rule by its bare ID.
+    """Return how many citations name a rule by its bare ID.
 
     A heading, a contents entry and a core rule's bold label name their
     own rule rather than cite one, and an ID after a chapter's path is
@@ -210,12 +210,12 @@ def _bare(skill: Skill) -> int:
 
 
 def _labels(run: Sequence[str]) -> bool:
-    """Does `run` open with a core rule's bold label, `**XS-CORE-01`?"""
+    """Return whether `run` opens with a core rule's bold label."""
     return bool(run) and run[0].startswith("**") and leading(run[0][2:]) is not None
 
 
 def _core_tiers(skill: Skill) -> int:
-    """How many core rules carry a tier other than a rule they cite."""
+    """Count the core rules whose tier differs from a rule they cite."""
     tiers = {r.id: r.tier for r in skill.chapter_rules}
     return sum(
         1
@@ -228,7 +228,7 @@ def _core_tiers(skill: Skill) -> int:
 
 
 def _lints(skill: Skill) -> str:
-    """The lints owed a row that no row lists (`citations.unrowed`).
+    """Return the lints owed a row that no row lists (`unrowed`).
 
     "n of m", where m is every lint the configuration sets one by one
     to fail a run and this standard owes a row — a delta none it sets as
@@ -239,7 +239,7 @@ def _lints(skill: Skill) -> str:
 
 
 def _only_lints(skill: Skill) -> int:
-    """How many rules have a Check that is a lint and nothing more.
+    """Count the rules whose Check is a lint and nothing more.
 
     `citations.only_lint`: such a rule is that lint's row (decision 8).
     """
@@ -259,7 +259,7 @@ _SUBSECTION = 3
 
 
 def _migration(skill: Skill) -> tuple[int, int, int]:
-    """The migration chapter's statuses, and old spellings given twice.
+    """Return the migration statuses, and old spellings given twice.
 
     How many status values it uses and declares, and how many old
     spellings two of its rows give. A status is a cell under `Status`;
@@ -289,18 +289,18 @@ def _migration(skill: Skill) -> tuple[int, int, int]:
 
 
 def _plain(cell: str) -> str:
-    """A cell as a status is compared: no emphasis, no case."""
+    """Return a cell as a status is compared: no emphasis, no case."""
     return " ".join(cell.replace("*", "").replace("`", "").split()).lower()
 
 
 def _spelling(cell: str) -> str:
-    """The first code span of `cell`, or the cell when it has none."""
+    """Return the first code span of `cell`, or the cell if none."""
     m = re.search(r"`([^`]+)`", cell)
     return cell[m.start(1) : m.end(1)] if m else cell.strip()
 
 
 def _reality(skill: Skill) -> tuple[int, int]:
-    """Section 2's subsections, and the lines it runs to in the file."""
+    """Return section 2's subsections, and the lines it runs to."""
     title = shared.skill_sections(skill)[2]
     sections = skill.typed.sections
     at = next((i for i, s in enumerate(sections) if s.title == title), None)

@@ -95,7 +95,7 @@ def test_the_repository_runs_a_workflow_python_style_ships_one_for() -> None:
 
 
 def _drift(scratch: Path, old: str, new: str) -> list[tuple[str, int | None]]:
-    """What `self-application` says once the workflow says `new`."""
+    """Return what `self-application` says if the workflow is `new`."""
     path = root_of(scratch) / ".github" / "workflows" / "check.yml"
     text = path.read_text()
     assert old in text

@@ -39,7 +39,7 @@ def chapter(title: str, rules: list[tuple[str, str]], extra: str = "") -> str:
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    """A repository with one standard, part-way through a revision.
+    """Return a repository with one standard, part-way through revising.
 
     Its errors chapter has lost its first rule, and its concurrency
     chapter is still called `free-threading.md`.
@@ -96,7 +96,7 @@ def run(
 
 
 def tables(repo: Path) -> tuple[RenameTable, ...]:
-    """Every rename table, read where it lives."""
+    """Return every rename table, read where it lives."""
     renames = demo(repo).renames_md
     return Chapter.read(Doc.parse(renames.read_text())).renames
 
@@ -106,12 +106,12 @@ def rows(table: RenameTable) -> dict[str, Becomes]:
 
 
 def titles(skill: Skill) -> dict[str, str]:
-    """Each chapter rule's title, by its ID, in order."""
+    """Return each chapter rule's title, by its ID, in order."""
     return {str(r.id): r.title for r in skill.chapter_rules}
 
 
 def tools(skill: Skill) -> list[LintRow]:
-    """Every row of every chapter's `Decided by tools`."""
+    """Return every row of every chapter's `Decided by tools`."""
     return [row for c in skill.chapters for row in c.typed.tools]
 
 
@@ -460,7 +460,7 @@ ROW = LintRow("clippy", "unwrap_used", "deny", "an `unwrap` on a `Result` | `Opt
 
 @pytest.fixture
 def planned(tmp_path: Path) -> Path:
-    """A standard whose `SKILL.md` cites its last errors rule."""
+    """Return a standard whose `SKILL.md` cites its last errors rule."""
     root = tmp_path / SKILLS / "demo-style"
     (root / "references").mkdir(parents=True)
     (root / "SKILL.md").write_text(
@@ -605,7 +605,7 @@ CORE = """## 4. Core rules
 
 @pytest.fixture
 def cored(planned: Path) -> Path:
-    """`planned`, its `SKILL.md` stating two core rules, one cited."""
+    """Return `planned`, its `SKILL.md` stating two core rules."""
     skill_md = planned / SKILLS / "demo-style/SKILL.md"
     skill_md.write_text(f"{skill_md.read_text()}\n{CORE}\nAs DS-CORE-01 says.\n")
     return planned

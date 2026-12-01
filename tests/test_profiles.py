@@ -139,7 +139,7 @@ OWNERS = ("profiles", "lang")
 
 
 def _names() -> tuple[set[str], set[str]]:
-    """Every skill's name, and every toolchain's, as the profiles say.
+    """Return each skill's name and each toolchain's, as profiles say.
 
     A toolchain is named by its module and by the fence its examples
     are written in.
@@ -152,7 +152,7 @@ def _names() -> tuple[set[str], set[str]]:
 
 
 def _literals(path: Path) -> Iterator[tuple[int, str]]:
-    """Each string literal in `path` and its line, docstrings left out.
+    """Yield each string literal in `path` and its line, but docstrings.
 
     A comment is not in the tree, and a docstring says why, which may
     need a name; a literal is what the code acts on.
@@ -177,7 +177,7 @@ def _literals(path: Path) -> Iterator[tuple[int, str]]:
 
 
 def _naming(skills: set[str], toolchains: set[str]) -> re.Pattern[str]:
-    """A literal that is a toolchain's name, or that names a skill."""
+    """Return a literal naming a toolchain or a skill."""
     words = "|".join(re.escape(s) for s in sorted(skills))
     whole = "|".join(re.escape(t) for t in sorted(toolchains))
     return re.compile(rf"(?<![\w-])(?:{words})(?![\w-])|\A(?:{whole})\Z")
@@ -217,7 +217,7 @@ def test_no_generic_module_names_a_skill_or_a_toolchain() -> None:
 
 
 def _compared(path: Path) -> Iterator[tuple[int, str]]:
-    """Each literal `path` compares with, matches on, or indexes by."""
+    """Yield each literal `path` compares with, matches or indexes."""
     for node in ast.walk(ast.parse(path.read_text())):
         match node:
             case ast.Compare(left=left, comparators=rest):

@@ -85,19 +85,19 @@ def test_releases_still_order(lower: str, higher: str) -> None:
 
 
 def _ruff_pin() -> str:
-    """The version the source tree pins `ruff` to."""
+    """Return the version the source tree pins `ruff` to."""
     pin = pinned("ruff")
     assert pin is not None, "the source tree declares the ruff pin"
     return str(pin.version)
 
 
 def _ruff_alone() -> Harness:
-    """The harness, pinning `ruff` and nothing else."""
+    """Return the harness, pinning `ruff` and nothing else."""
     return Harness((harness.HARNESS.tool("ruff"),), harness.HARNESS.declared_in)
 
 
 def canned(index_answer: str, pinned: str) -> Callable[..., Ran]:
-    """A `run` that reports the pinned version, then one index line."""
+    """Return a `run` printing the pinned version and one index line."""
 
     def fake(cmd: list[str], **_kw: object) -> Ran:
         if "--version" in cmd:
@@ -242,7 +242,7 @@ COMMIT = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 
 
 def _actions_of(text: str) -> list[tuple[str, int | None]]:
-    """Each finding about the actions in `text`: its branch and line."""
+    """Return each finding on the actions in `text`: branch and line."""
 
     def at(line: int | None = None) -> Location:
         return Location("python-style", "assets/ci.yml", line)

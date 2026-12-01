@@ -94,7 +94,7 @@ class Passage:
     template: str  #: file under this package
 
     def text(self) -> str:
-        """The template, read from this package."""
+        """Return the template, read from this package."""
         return (HERE / self.template).read_text()
 
 
@@ -117,7 +117,7 @@ DESCRIPTION = "description.md"
 
 
 def description(skill: Skill) -> re.Pattern[str]:
-    """The template `skill`'s description fills, as a pattern.
+    """Return the template `skill`'s description fills, as a pattern.
 
     Each fixed word as written, any run of spaces as one, and each `…`
     a region of the standard's own that says something.
@@ -130,7 +130,7 @@ def description(skill: Skill) -> re.Pattern[str]:
 
 
 def skill_sections(skill: Skill) -> tuple[str, ...]:
-    """The H2s of a conforming `SKILL.md`, in order."""
+    """Return the H2s of a conforming `SKILL.md`, in order."""
     target = f"{skill.profile.language} {skill.profile.target}"
     return (
         "How to use this standard",
@@ -145,12 +145,12 @@ def skill_sections(skill: Skill) -> tuple[str, ...]:
 
 
 def title(skill: Skill) -> Heading:
-    """The H1 of a conforming `SKILL.md`."""
+    """Return the H1 of a conforming `SKILL.md`."""
     return Heading(1, f"{skill.profile.language} Style — {skill.profile.target}")
 
 
 def slots(skill: Skill) -> dict[str, str]:
-    """Every value a template may name, for one skill."""
+    """Return every value a template may name, for one skill."""
     profile = skill.profile
     toolchain = profile.toolchain
     comment = language(profile.languages[0] if profile.languages else "").comment
@@ -174,7 +174,7 @@ _SLOT = re.compile(r"\{([a-z_]+)\}")
 
 
 def render(passage: Passage, values: dict[str, str]) -> tuple[Block, ...]:
-    """The passage's blocks, filled in: fixed blocks, or `FREE`.
+    """Return the passage's blocks, filled in: fixed blocks, or `FREE`.
 
     A list an optional item was left out of has no gap to close: a
     list's numbers are printed from its start, not kept as written.
@@ -192,12 +192,12 @@ def render(passage: Passage, values: dict[str, str]) -> tuple[Block, ...]:
 
 
 def normal(block: str) -> str:
-    """`block` with every run of whitespace collapsed to one space."""
+    """Collapse every run of whitespace in `block` to one space."""
     return " ".join(block.split())
 
 
 def flat(block: Block) -> str:
-    """`block` printed on one line, to quote it or measure a likeness.
+    """Print `block` on one line, to quote it or measure a likeness.
 
     Never to compare: two blocks are the same when their trees are.
     """
@@ -215,7 +215,7 @@ class Alignment:
     pairs: dict[int, int]
 
     def gaps(self) -> list[tuple[int, list[int]]]:
-        """The unpaired actual blocks at each template position.
+        """Return the unpaired actual blocks at each template position.
 
         A gap is keyed by the template index of the block that follows
         it, or by `len(template)` for the tail.
@@ -231,7 +231,7 @@ class Alignment:
         return out
 
     def free_before(self, t: int) -> bool:
-        """Is there a free region immediately before index `t`?
+        """Return whether a free region ends right before index `t`.
 
         In the template, with only unpaired blocks between the two.
         """
@@ -281,7 +281,7 @@ def align(template: tuple[Block, ...], actual: tuple[Block, ...]) -> Alignment:
 
 
 def first_difference(want: Block, got: Block) -> str:
-    """The first word where two blocks part, with a little context."""
+    """Return the first word where two blocks part, with context."""
     a, b = flat(want).split(), flat(got).split()
     i = next(
         (k for k, (x, y) in enumerate(zip(a, b, strict=False)) if x != y),
@@ -303,13 +303,13 @@ class Copy:
     alignment: Alignment
 
     def where(self, block: Block | None = None) -> Location:
-        """The line `block` of the copy is on, or its heading's."""
+        """Return the copy's line `block` is on, or its heading's."""
         at = block or self.doc.blocks[self.span[0] - 1]
         return located(self.skill, self.passage.document, at.line or None)
 
 
 def _span(doc: Doc, heading: str) -> tuple[int, int] | None:
-    """The blocks under the H2 `heading`, up to the next H2 or H1.
+    """Return the blocks under the H2 `heading`, to the next H2 or H1.
 
     None when `doc` has no such heading.
     """
@@ -330,7 +330,7 @@ def _span(doc: Doc, heading: str) -> tuple[int, int] | None:
 
 
 def copies(skill: Skill) -> Iterator[Copy]:
-    """Every shared passage the skill carries, aligned.
+    """Yield every shared passage the skill carries, aligned.
 
     A missing section is skipped: the skeleton check owns the shape, and
     reporting it twice is one defect as two. Each file is read when its
@@ -352,7 +352,7 @@ def copies(skill: Skill) -> Iterator[Copy]:
 
 
 def compare(skill: Skill) -> Iterator[Finding]:
-    """Every way a skill's copies differ from the template."""
+    """Yield every way a skill's copies differ from the template."""
     for copy in copies(skill):
         al = copy.alignment
         for t, block in enumerate(al.template):

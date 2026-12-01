@@ -44,7 +44,7 @@ type Row = tuple[Location, LintRow]
 
 
 def rows_of(skill: Skill) -> list[Row]:
-    """Every `Decided by tools` row, chapter by chapter, where it is."""
+    """Return each `Decided by tools` row, and where, by chapter."""
     return [
         (chapter.where(row.line), row)
         for chapter in skill.chapters
@@ -53,7 +53,7 @@ def rows_of(skill: Skill) -> list[Row]:
 
 
 def levels() -> dict[str, frozenset[str]]:
-    """The levels a row may state, per tool: those that fail a run.
+    """Return the levels a row may state per tool: those failing a run.
 
     A row at a level that lets the run pass is a lint nothing enforces,
     which is a rule with its Why and Check deleted. Each toolchain says
@@ -63,7 +63,7 @@ def levels() -> dict[str, frozenset[str]]:
 
 
 def row_shape(rows: Iterable[Row], tools: tuple[str, ...]) -> Iterator[Finding]:
-    """Each row whose tool or level enforces nothing.
+    """Yield each row whose tool or level enforces nothing.
 
     Such a row names a tool the standard does not require, or a level at
     which the tool would let the run pass.
@@ -92,7 +92,7 @@ def row_shape(rows: Iterable[Row], tools: tuple[str, ...]) -> Iterator[Finding]:
 )
 @per_skill
 def citations(skill: Skill) -> Iterator[Finding]:
-    """Every lint row and cited code, against the shipped config."""
+    """Check each lint row and cited code against the shipped config."""
     yield from row_shape(rows_of(skill), skill.profile.tools)
     yield from bijection(skill)
     yield from _excused(skill)
@@ -101,7 +101,7 @@ def citations(skill: Skill) -> Iterator[Finding]:
 
 
 def _excused(skill: Skill) -> Iterator[Finding]:
-    """Each lint the examples are excused from says why (decision 12).
+    """Require a reason for each lint the examples skip (decision 12).
 
     A standard's examples are linted with the configuration it ships,
     less an allowlist of rules about a project's shape, which a fenced
@@ -132,7 +132,7 @@ type Lint = tuple[str, str]
 
 
 def configured(skill: Skill) -> dict[Lint, str]:
-    """Each lint `skill`'s configuration sets one by one to fail a run.
+    """Return each lint `skill` sets one by one to fail a run.
 
     At the level it sets: a lint set to `allow` forbids nothing, so a
     row could only say what the build lets through.
@@ -149,7 +149,7 @@ def configured(skill: Skill) -> dict[Lint, str]:
 
 
 def owed(skill: Skill) -> tuple[dict[Lint, str], frozenset[Lint]]:
-    """The lints owed a row here, and those whose row is the anchor's.
+    """Return the lints owed a row here, and those the anchor rows.
 
     Every lint the configuration sets one by one is owed exactly one
     row. A delta's configuration repeats its anchor's where it does not
@@ -171,7 +171,7 @@ def owed(skill: Skill) -> tuple[dict[Lint, str], frozenset[Lint]]:
 
 
 def bijection(skill: Skill) -> Iterator[Finding]:
-    """Each configured lint has one row, and each row a reason.
+    """Require one row per configured lint, and a reason in each row.
 
     A lint the configuration sets one by one has exactly one row, in
     the chapter that owns its subject — which chapter that is, is a
@@ -233,7 +233,7 @@ def bijection(skill: Skill) -> Iterator[Finding]:
 
 
 def _reasoned(row: LintRow) -> bool:
-    """Does `row` say why it is listed, after what it forbids?"""
+    """Return whether `row` gives a reason after what it forbids."""
     said, listed, reason = row.forbids.lower().partition(LISTED)
     return bool(said.strip() and listed and reason.strip(" :—-"))
 
@@ -250,7 +250,7 @@ _CODE = re.compile(r"[A-Z]+\d+")
 
 
 def only_lint(rule: Rule) -> bool:
-    """Is the rule's Check a lint and nothing more?
+    """Return whether the rule's Check is a lint and nothing more.
 
     Its words, its label and code spans aside, are tools' names, codes
     and the words that join them: `**Check:** ruff `UP040`.` Such a
@@ -267,7 +267,7 @@ def only_lint(rule: Rule) -> bool:
 
 
 def unrowed(skill: Skill) -> tuple[int, int]:
-    """How many lints owed a row have none, of how many are owed."""
+    """Count the lints owed a row that have none, and those owed."""
     due, _ = owed(skill)
     rows = {(row.tool, row.lint) for _, row in rows_of(skill)}
     return len(set(due) - rows), len(due)

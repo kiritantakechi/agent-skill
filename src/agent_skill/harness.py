@@ -53,7 +53,7 @@ class Harness:
         return tuple(t.binary for t in self.tools)
 
     def tool(self, binary: str) -> Tool:
-        """The pinned tool `binary` runs, or one named as it is."""
+        """Return the pinned tool `binary` runs, or one named so."""
         return next((t for t in self.tools if t.binary == binary), Tool(binary))
 
 
@@ -64,7 +64,7 @@ HARNESS = Harness(
 
 
 def declared_pins() -> str | None:
-    """The file declaring the tool pins, or None when it cannot be read.
+    """Return the file declaring the tool pins, or None if unreadable.
 
     It sits beside the package in the source tree and nowhere at all
     once the package is installed: `uv build --wheel` does not ship
@@ -84,7 +84,7 @@ def declared_pins() -> str | None:
 
 
 def pinned(binary: str) -> Pin | None:
-    """The pin `pyproject.toml` declares for this tool, or None.
+    """Return the pin `pyproject.toml` declares for this tool, or None.
 
     Read rather than repeated, so it is declared once. A constant here
     and a pin there is two declarations that agree until someone edits
@@ -103,7 +103,7 @@ def pinned(binary: str) -> Pin | None:
 
 
 def version_mismatch(binary: str, reported: str) -> str:
-    """The complaint, if the binary that will run is not the one pinned.
+    """Complain if the binary that will run is not the one pinned.
 
     "" when it is.
 

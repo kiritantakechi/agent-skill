@@ -30,13 +30,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def tree(tmp_path: Path) -> Tree:
-    """The demo and its delta, laid out as a repository."""
+    """Return the demo and its delta, laid out as a repository."""
     return repository(tmp_path)
 
 
 @pytest.fixture
 def abstract(tree: Tree) -> Abstract:
-    """The demo abstract standard, beside the demo and its delta."""
+    """Return the demo abstract standard, beside the demo and delta."""
     return abstract_of(tree)
 
 
