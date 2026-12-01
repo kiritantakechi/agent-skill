@@ -33,7 +33,7 @@ NUMBER = r"\d+[a-z]?"
 
 
 def rule_id(prefix: str = STANDARD, family: str = FAMILY) -> str:
-    """A regex, with no groups, for a whole rule ID under `prefix`.
+    """Return a group-free regex for a whole rule ID under `prefix`.
 
     The one pattern a rule ID is matched with. `RuleId.parse` reads
     through it too, so a scanner and the parser cannot disagree about
@@ -69,7 +69,7 @@ class RuleId:
 
     @classmethod
     def parse(cls, text: str) -> Self:
-        """The rule ID `text` spells: `RS-ERR-03`, `XS-ERR-12a`."""
+        """Read the rule ID `text` spells: `RS-ERR-03`, `XS-ERR-12a`."""
         if not re.fullmatch(rule_id(), text):
             msg = f"not a rule ID: {text!r}"
             raise ValueError(msg)
@@ -79,7 +79,7 @@ class RuleId:
 
     @classmethod
     def try_parse(cls, text: str) -> Self | None:
-        """The rule ID `text` spells whole, or None when it is not one.
+        """Read the rule ID `text` spells whole, or None if not one.
 
         For a token that may or may not be an ID, such as a table cell
         or a paragraph's first word: not being one is an answer there,
@@ -92,12 +92,12 @@ class RuleId:
 
     @override
     def __str__(self) -> str:
-        """`RS-ERR-03`: the number in two digits, then any letter."""
+        """Spell it `RS-ERR-03`: the number in two digits, a letter."""
         return f"{self.standard}-{self.family}-{self.number:02d}{self.suffix}"
 
 
 def _whole(standard: str) -> re.Pattern[str]:
-    """An ID under `standard` with no word character on either side.
+    """Return an ID under `standard` with no word character beside it.
 
     A word character beside it would make it part of something else.
     """
@@ -105,7 +105,7 @@ def _whole(standard: str) -> re.Pattern[str]:
 
 
 def cited(text: str, standard: str = STANDARD) -> Iterator[RuleId]:
-    """Each rule ID `text` names under `standard`, in order.
+    """Yield each rule ID `text` names under `standard`, in order.
 
     For text the document model keeps whole rather than splitting into
     tokens: a paragraph's citations, a table cell, an example, a source
@@ -116,7 +116,7 @@ def cited(text: str, standard: str = STANDARD) -> Iterator[RuleId]:
 
 
 def cited_at(text: str, standard: str = STANDARD) -> Iterator[tuple[RuleId, int]]:
-    """Each rule ID `text` names under `standard`, and where it ends.
+    """Yield each rule ID `text` names under `standard`, and its end.
 
     For a reader of what follows a citation: `RS-ERR-03 below` points by
     position, which breaks when the rule moves, and only the text after
@@ -127,7 +127,7 @@ def cited_at(text: str, standard: str = STANDARD) -> Iterator[tuple[RuleId, int]
 
 
 def cited_lines(text: str, standard: str = STANDARD) -> Iterator[tuple[RuleId, int]]:
-    """Each rule ID `text` names under `standard`, and its line, from 1.
+    """Yield each rule ID `text` names under `standard`, and its line.
 
     For a file read whole, outside the document model, whose findings
     still need a line: an ID never spans one, so each line is searched
@@ -140,12 +140,12 @@ def cited_lines(text: str, standard: str = STANDARD) -> Iterator[tuple[RuleId, i
 
 
 def uncited(text: str, standard: str = STANDARD) -> str:
-    """`text` with each rule ID it names under `standard` taken out."""
+    """Return `text` with each ID under `standard` taken out."""
     return _whole(standard).sub("", text)
 
 
 def leading(text: str) -> RuleId | None:
-    """The rule ID `text` opens with, or None when it opens otherwise.
+    """Read the rule ID `text` opens with, or None if it does not.
 
     As a word citing a rule does, whatever follows the ID: `RS-ERR-03),`
     or `ZS-ERR-01's`. A word character after the ID and its inserted
@@ -166,7 +166,7 @@ _RANGE = re.compile(rf"`({rule_id()})`(?:{DASH}`({rule_id()})`)?")
 
 
 def ranges(text: str) -> Iterator[tuple[RuleId, RuleId]]:
-    """Each range of IDs `text` states, as its first and its last.
+    """Yield each range of IDs `text` states, as its first and its last.
 
     A rename table opens with the ranges its families ran before the
     revision, and an ID in range that no row lists still names its rule,
@@ -177,7 +177,7 @@ def ranges(text: str) -> Iterator[tuple[RuleId, RuleId]]:
 
 
 def print_range(first: RuleId, last: RuleId) -> str:
-    """The range from `first` to `last`, as `ranges` reads one.
+    """Return the range from `first` to `last`, as `ranges` reads one.
 
     The two IDs in code spans joined by `DASH`, or the one ID alone for
     a range of one; so a table a revision writes reads back as the
@@ -194,7 +194,7 @@ _TOKEN = re.compile(rf"\b(?P<family>{STANDARD}-{FAMILY})(?:-(?P<number>{NUMBER})
 def respell(
     text: str, ids: Mapping[RuleId, RuleId], families: Mapping[str, str]
 ) -> str:
-    """`text` with each ID `ids` maps and each family `families` maps.
+    """Return `text`, each ID and family respelled as the maps say.
 
     One pass over the text, from one dictionary. Dense numbering reuses
     IDs — the old `-03` is the new `-02` while another rule becomes the
@@ -227,7 +227,7 @@ class Tier(Enum):
 
     @classmethod
     def parse(cls, text: str) -> Tier:
-        """The tier `text` spells, brackets included."""
+        """Return the tier `text` spells, brackets included."""
         inner = text.removeprefix("[").removesuffix("]")
         if f"[{inner}]" != text or inner not in {t.value for t in cls}:
             msg = f"not a tier: {text!r}"
@@ -246,7 +246,7 @@ class Tier(Enum):
 
     @override
     def __str__(self) -> str:
-        """`[M]`, `[M!]` or `[S]`."""
+        """Return the tier as `[M]`, `[M!]` or `[S]`."""
         return f"[{self.value}]"
 
 
@@ -274,7 +274,7 @@ class Relation(Enum):
 
     @classmethod
     def parse(cls, text: str) -> Relation:
-        """The relation `text` spells, as a table cell spells it."""
+        """Read the relation `text` spells, as a table cell does."""
         if text not in {r.value for r in cls}:
             msg = f"not a relation: {text!r}"
             raise ValueError(msg)
@@ -282,7 +282,7 @@ class Relation(Enum):
 
     @classmethod
     def try_parse(cls, text: str) -> Relation | None:
-        """The relation `text` spells, or None when it spells none."""
+        """Read the relation `text` spells, or None if it is none."""
         try:
             return cls.parse(text)
         except ValueError:
@@ -308,7 +308,7 @@ class Relation(Enum):
 
     @override
     def __str__(self) -> str:
-        """The relation as a table cell spells it: `tightens`."""
+        """Return the relation as a table cell spells it: `tightens`."""
         return self.value
 
 
@@ -330,7 +330,7 @@ class Breach(Enum):
 def breaches(
     relation: Relation, held: Tier | None, tier: Tier | None, reason: str
 ) -> tuple[Breach, ...]:
-    """Each way a row of `relation` breaks the law, or none.
+    """Return each way a row of `relation` breaks the law, or none.
 
     `held` is the tier of what the rule is held against — the concept's,
     or the anchor rule's — and `tier` is the rule's own, None for a row
@@ -400,7 +400,7 @@ class Location:
 
     @classmethod
     def parse(cls, text: str) -> Self:
-        """The location `text` spells, as `__str__` prints one."""
+        """Read the location `text` spells, as `__str__` prints one."""
         head, rule = text, None
         if text.endswith("]") and "[" in text:
             head, _, bracketed = text.rpartition("[")
@@ -425,7 +425,7 @@ class Location:
 
     @override
     def __str__(self) -> str:
-        """`rust-style/references/errors.md:42 [RS-ERR-03]`, or less."""
+        """Spell it `rust-style/references/errors.md:42 [RS-ERR-03]`."""
         if self.skill is not None:
             path = self.skill if self.file is None else f"{self.skill}/{self.file}"
         else:
@@ -446,7 +446,7 @@ class Stage(Enum):
     FINAL = ""
 
     def __lt__(self, other: Stage) -> bool:
-        """Is this stage reached before `other`?"""
+        """Return whether this stage is reached before `other`."""
         order = list(Stage)
         return order.index(self) < order.index(other)
 
@@ -518,7 +518,7 @@ class Version:
 
     @classmethod
     def parse(cls, text: str) -> Self:
-        """The version `text` spells: `0.17.3`, `3.15.0rc1`, `2024`."""
+        """Read the version `text` spells: `0.17.3`, `3.15.0rc1`."""
         if _EDITION.fullmatch(text):
             return cls((int(text),))
         m = _VERSION.fullmatch(text)
@@ -533,7 +533,7 @@ class Version:
 
     @classmethod
     def try_parse(cls, text: str) -> Self | None:
-        """The version `text` spells whole, or None when it is not one.
+        """Read the version `text` spells whole, or None if not one.
 
         For an answer from outside — an index, a channel, a release list
         — where not being a version is an answer to report, not an
@@ -546,7 +546,7 @@ class Version:
 
     @classmethod
     def search(cls, text: str) -> Self | None:
-        """The first version `text` names, or None when it names none.
+        """Return the first version `text` names, or None if none.
 
         As a tool's `--version` line names its own, among other words:
         `ripgrep 15.2.0 (rev e89fff89ac)`, `rustc 1.99.0-nightly (…)`.
@@ -558,7 +558,7 @@ class Version:
 
     @classmethod
     def released(cls, text: str) -> Self | None:
-        """`text` as a release a pin is compared with, or None.
+        """Read `text` as a release a pin is compared with, or None.
 
         Three numbers and at most a pre-release stage: the precision a
         pin and the place that publishes releases share. Anything else
@@ -605,7 +605,7 @@ class Version:
 
     @override
     def __str__(self) -> str:
-        """`0.17.3`, `1.99`, `3.15.0rc1`, `3.15.2+freethreaded`."""
+        """Print it: `0.17.3`, `1.99`, `3.15.2+freethreaded`."""
         printed = ".".join(str(n) for n in self.release)
         if self.stage is not Stage.FINAL:
             printed += f"{self.stage.value}{self.candidate}"
@@ -613,7 +613,7 @@ class Version:
 
 
 def releases(text: str, major: int) -> Iterator[Version]:
-    """Each release of `major` that prose names, as its major.minor.
+    """Yield each release of `major` that prose names, as major.minor.
 
     `3.13` in a Python standard, `since 3.9`, `0.19` in a Bevy one. The
     minor is any number that does not start with `0`, which keeps a
@@ -680,7 +680,7 @@ class Pin:
 
     @classmethod
     def parse(cls, text: str) -> Self:
-        """The pin `text` spells: `ruff==0.17.3`, `bevy=0.20.1`, …."""
+        """Read the pin `text` spells: `ruff==0.17.3`, `bevy=0.20.1`."""
         m = _PIN.fullmatch(text)
         if m is None:
             msg = f"not a pin: {text!r}"
@@ -696,7 +696,7 @@ class Pin:
 
     @override
     def __str__(self) -> str:
-        """`ruff==0.17.3`, `ty>=0.0.60`, `bevy=0.20.1`, `pypy-3.11`."""
+        """Spell it: `ruff==0.17.3`, `ty>=0.0.60`, `bevy=0.20.1`."""
         return f"{self.tool}{self.op.value}{self.version}"
 
 
@@ -708,7 +708,7 @@ class Answered[T]:
 
     @override
     def __str__(self) -> str:
-        """The answer, printed as its own type prints it."""
+        """Return the answer, printed as its own type prints it."""
         return str(self.value)
 
 
@@ -728,7 +728,7 @@ class NoAnswer:
 
     @override
     def __str__(self) -> str:
-        """`no answer: ` and the reason."""
+        """Return `no answer: ` and the reason."""
         return f"{_NO_ANSWER}{self.reason}"
 
 
@@ -736,7 +736,7 @@ type Answer[T] = Answered[T] | NoAnswer
 
 
 def parse_answer[T](text: str, parse: Callable[[str], T]) -> Answer[T]:
-    """The answer `text` spells, its value read with `parse`.
+    """Return the answer `text` spells, its value read with `parse`.
 
     A sum over another type, so its parser takes that type's.
     """
@@ -772,7 +772,7 @@ class Branch:
 
     @classmethod
     def parse(cls, text: str) -> Self:
-        """The branch `text` spells, `check.name`."""
+        """Return the branch `text` spells, `check.name`."""
         check, dot, name = text.partition(".")
         if not dot:
             msg = f"not a branch: {text!r}"
@@ -781,5 +781,5 @@ class Branch:
 
     @override
     def __str__(self) -> str:
-        """`check.name`."""
+        """Return `check.name`."""
         return f"{self.check}.{self.name}"

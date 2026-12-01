@@ -19,7 +19,7 @@ ENTRY = {"name": PLUGIN.name, "source": f"./{PLUGIN.as_posix()}"}
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A repository laid out as this one is, holding the demo skill."""
+    """Return a repository laid out as this one, holding the demo."""
     build(tmp_path / SKILLS)
     write(tmp_path / PLUGIN / mod.MANIFEST, MANIFEST)
     write(tmp_path / mod.MARKETPLACE, {"name": "m", "owner": {}, "plugins": [ENTRY]})

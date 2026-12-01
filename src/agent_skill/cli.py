@@ -73,7 +73,7 @@ def _emit(result: Result, *, verbose: bool, limit: int = 25) -> None:
 
 
 def _unknown(flag: str, asked: list[str] | None, known: list[str]) -> str:
-    """The complaint about each name in `asked` that `known` lacks.
+    """Return the complaint about each name in `asked` not in `known`.
 
     "" when every name is known. A name that matches nothing used to
     select nothing, and nothing selected passes: `--only no-such-check`
@@ -215,7 +215,7 @@ def cmd_fmt(args: argparse.Namespace) -> int:
 
 
 def _chapter_rename(pair: str) -> tuple[str, str]:
-    """`OLD=NEW` as the pair it names.
+    """Read `OLD=NEW` as the pair it names.
 
     Anything else is a usage error, which argparse reports.
     """
@@ -227,7 +227,7 @@ def _chapter_rename(pair: str) -> tuple[str, str]:
 
 
 def _repo_for(command: str, args: argparse.Namespace) -> Path | None:
-    """The repository whose skill `args.skill` names, or None.
+    """Return the repository whose skill `args.skill` names, or None.
 
     None, having said why, when `--skills` is not a repository's skills
     directory or holds no such skill. A rewrite reaches the repository's
@@ -250,7 +250,7 @@ def _repo_for(command: str, args: argparse.Namespace) -> Path | None:
 
 
 def _plan(command: str, args: argparse.Namespace, skill: Skill) -> revise.Plan | None:
-    """The plan `args.plan` states, empty if there is none.
+    """Return the plan `args.plan` states, empty if there is none.
 
     None, having said why, when the file is not there or is not a plan.
     """
@@ -264,7 +264,7 @@ def _plan(command: str, args: argparse.Namespace, skill: Skill) -> revise.Plan |
 
 
 def _show(repo: Path, plan: revise.Plan, revision: revise.Revision) -> None:
-    """What a revision moves, renames, writes and leaves to a person."""
+    """Show a person what a revision moves, renames, writes, leaves."""
     for old, new in revision.moves.items():
         print(f"  move    {old.relative_to(repo)} -> {new.name}")
     for rid in plan:

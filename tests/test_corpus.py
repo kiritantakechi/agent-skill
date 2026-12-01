@@ -13,7 +13,7 @@ from agent_skill.ids import Location, RuleId
 
 
 def corpus_of(*sizes: int) -> Corpus:
-    """A corpus of units with the given line counts.
+    """Return a corpus of units with the given line counts.
 
     Each unit's lines are numbered from 100.
     """

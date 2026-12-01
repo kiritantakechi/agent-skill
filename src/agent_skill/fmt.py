@@ -117,7 +117,7 @@ def format_abstract(abstract: Abstract, skills: Iterable[Skill]) -> list[Finding
 
 
 def _projected(skill: Skill, tree: Doc) -> tuple[Doc, list[Finding]]:
-    """`SKILL.md` with section 4 rendered from the rules it lists.
+    """Return `SKILL.md`, section 4 rendered from the rules it lists.
 
     Each listed rule's line is its chapter's ID, tier and title, grouped
     by chapter in section 6's order (decision 7). A section 4 that
@@ -149,7 +149,7 @@ def _projected(skill: Skill, tree: Doc) -> tuple[Doc, list[Finding]]:
 
 
 def _reality_rendered(skill: Skill, tree: Doc) -> Doc:
-    """`SKILL.md`, sections 2.1 and 2.2 rendered from migration rows.
+    """Return `SKILL.md`, sections 2.1 and 2.2 rendered from migrations.
 
     Each its status's rows whose Since is the target's, and the line
     saying where the rest are (decision 9): whatever stood under the
@@ -179,7 +179,7 @@ def _reality_rendered(skill: Skill, tree: Doc) -> Doc:
 
 
 def _examples(skill: Skill) -> list[Finding]:
-    """Each verified block, as its toolchain's formatter prints it."""
+    """Return each verified block as its toolchain formats it."""
     tc = toolchain_for(skill.profile.toolchain)
     if tc is None:
         return []
@@ -239,7 +239,7 @@ def put_back(skill: Skill, bodies: Mapping[Block, str]) -> list[Finding]:
 
 
 def _swapped(block: doc.Block, bodies: Mapping[int, str]) -> doc.Block:
-    """`block`, each fence it is or holds given its line's new body."""
+    """Return `block`, each fence in it given its line's new body."""
     match block:
         case Fence(info, _, line, closed) if line in bodies:
             return Fence(info, bodies[line], line, closed)

@@ -77,7 +77,7 @@ class Realisation:
 
 
 def tier_cell(row: Realisation, tiers: Mapping[RuleId, Tier]) -> str | None:
-    """The Tier cell `row` holds, rendered from what it names.
+    """Return the Tier cell `row` holds, rendered from what it names.
 
     A row naming a rule shows that rule's tier, so the cell cannot
     drift from the rule; a `decided` or `absent` row names none and
@@ -94,7 +94,7 @@ def tier_cell(row: Realisation, tiers: Mapping[RuleId, Tier]) -> str | None:
 
 
 def with_tiers(doc: Doc, tiers: Mapping[RuleId, Tier]) -> Doc:
-    """`doc` with each realisation row's Tier cell rendered.
+    """Return `doc` with each realisation row's Tier cell rendered.
 
     A cell that cannot be rendered is left as written.
     """
@@ -118,7 +118,7 @@ def with_tiers(doc: Doc, tiers: Mapping[RuleId, Tier]) -> Doc:
 
 
 def _read(table: Table) -> Iterator[Realisation | None]:
-    """Each row of `table` as a realisation; None where it is not."""
+    """Yield each `table` row as a realisation, None where not one."""
     for k, row in enumerate(table.rows):
         cells = tuple(c.replace("\\|", "|") for c in row)
         if len(cells) == len(HEADER):
@@ -128,7 +128,7 @@ def _read(table: Table) -> Iterator[Realisation | None]:
 
 
 def realisations(table: Table) -> tuple[Realisation, ...]:
-    """The rows of `table`, read as a realisation table's."""
+    """Return the rows of `table`, read as a realisation table's."""
     return tuple(r for r in _read(table) if r is not None)
 
 
@@ -210,7 +210,7 @@ _BOLD = re.compile(r"\*\*(?P<question>.+?)\*\*\s*(?P<rest>.*)", re.DOTALL)
 
 
 def questions(blocks: Iterable[Block]) -> tuple[Question, ...]:
-    """The questions the first numbered list among `blocks` asks.
+    """Return the questions the first numbered list among `blocks` asks.
 
     Each item opens with its question in bold; what follows is its
     sentence. Read the same way from `principles.md` and from a
@@ -294,7 +294,7 @@ class Abstract:
     def at(
         self, file: str | Path = "", line: int | None = None, rule: RuleId | None = None
     ) -> Location:
-        """A location in the abstract standard, named from the root.
+        """Locate a place in the abstract standard, named from the root.
 
         It lies in no skill, so no choice of skills hides a finding in
         it.
@@ -304,7 +304,7 @@ class Abstract:
         return Location(file=where, line=line, rule=rule)
 
     def doc(self, path: Path) -> Doc:
-        """The tree of one of its files, as read once."""
+        """Return the tree of one of its files, as read once."""
         return next(c.doc for c in self._files if c.path == path)
 
     @property
@@ -316,7 +316,7 @@ class Abstract:
 
 
 def abstract_of(tree: Tree) -> Abstract:
-    """The abstract standard beside the skills of `tree`.
+    """Return the abstract standard beside the skills of `tree`.
 
     It sits at the root of the repository the skills sit in, as the
     README does, so a control's copy reads its own. A tree outside a

@@ -22,7 +22,7 @@ type Structural = Callable[[Block], Iterable[Finding]]
 
 
 def keyed[T](spelled: Mapping[str, T]) -> Mapping[RuleId, T]:
-    """`spelled`, each key read as the rule it names.
+    """Return `spelled`, each key read as the rule it names.
 
     A profile is written by hand, so it spells a rule as a reader cites
     one, and the record holds the rule: a key that is not a rule ID
@@ -34,12 +34,12 @@ def keyed[T](spelled: Mapping[str, T]) -> Mapping[RuleId, T]:
 
 
 def rules(*spelled: str) -> frozenset[RuleId]:
-    """The rules `spelled` names, each read as `keyed` reads a key."""
+    """Return the rules `spelled` names, keys read as `keyed` does."""
     return frozenset(RuleId.parse(text) for text in spelled)
 
 
 def listed(*spelled: str) -> tuple[RuleId, ...]:
-    """The rules `spelled` names, in the order it names them."""
+    """Return the rules `spelled` names, in the order it names them."""
     return tuple(RuleId.parse(text) for text in spelled)
 
 

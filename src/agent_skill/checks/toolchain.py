@@ -94,7 +94,7 @@ def toolchain(skill: Skill) -> Iterator[Finding]:
 
 
 def gone(tc: Toolchain, skill: Skill, out: Path) -> Iterator[Finding]:
-    """Each migration row marked `gone` the pinned release provides.
+    """Yield each migration row marked `gone` that the pin provides.
 
     A row says the target rejects its old spelling; the toolchain looks
     it up there, or compiles it under the edition its Since names
@@ -142,7 +142,7 @@ def gone(tc: Toolchain, skill: Skill, out: Path) -> Iterator[Finding]:
 )
 @per_skill
 def mutation(skill: Skill) -> Iterator[Finding]:
-    """Statements no shipped test notices being deleted."""
+    """Find each statement no shipped test notices being deleted."""
     tc = toolchain_for(skill.profile.toolchain)
     if tc is None:
         return
@@ -200,7 +200,7 @@ def verify(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
 
 
 def _unformatted(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
-    """Each block its formatter would rewrite.
+    """Yield each block its formatter would rewrite.
 
     The formatter writes the extraction, and `restore` reads it back,
     so a block is judged exactly as `fmt` would rewrite it: at its own
@@ -230,7 +230,7 @@ class Verdict(Enum):
 
 
 def mutate(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
-    """A shipped test must be able to fail.
+    """Check that a shipped test is able to fail.
 
     Every unit whose block ships a test has each line `deletable` picks
     deleted in turn, and its tests run. The unmutated tests run first,
@@ -266,7 +266,7 @@ def mutate(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
 
 
 def _mutants(tc: Toolchain, unit: Unit, step: Step) -> Iterator[Finding]:
-    """Each line of `unit` whose deletion its tests do not notice."""
+    """Yield each line of `unit` its tests let be deleted unnoticed."""
     original = unit.path.read_text()
     lines = original.split("\n")
     for i, statement in deletable(tc.language, unit.block.body):
@@ -290,7 +290,7 @@ def _mutants(tc: Toolchain, unit: Unit, step: Step) -> Iterator[Finding]:
 
 
 def _verdict(step: Step, timeout: float) -> Verdict:
-    """Killed, survived, or neither: its tests did not finish.
+    """Return killed, survived, or neither: its tests did not finish.
 
     Deleting a loop increment turns a test into a hang, so a timeout is
     often the tests failing; but a busy machine times out too. Counted

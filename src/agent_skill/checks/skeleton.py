@@ -114,7 +114,7 @@ SKILL_MD_BOUND = 500
 @check("skeleton", "every standard has the same shape")
 @per_skill
 def skeleton(skill: Skill) -> Iterator[Finding]:
-    """Departures from the shared shape."""
+    """Find each departure from the shared shape."""
     yield from _skill_md(skill)
     yield from _chapters(skill)
     yield from _review(skill)
@@ -125,7 +125,7 @@ def skeleton(skill: Skill) -> Iterator[Finding]:
 
 
 def _history(skill: Skill) -> tuple[RenameTable, ...]:
-    """The rename tables `renames.md` holds; none when there is none.
+    """Return the rename tables `renames.md` holds, if there are any.
 
     A table anywhere else is read by nothing but `_home`, which says
     where it belongs: `revise` carries only these through a revision.
@@ -135,7 +135,7 @@ def _history(skill: Skill) -> tuple[RenameTable, ...]:
 
 
 def _home(skill: Skill) -> Iterator[Finding]:
-    """Every rename table is in `renames.md`, named once, off the path.
+    """Check each rename table is in `renames.md`, named once, unlinked.
 
     The rename history was most of a migration chapter, loaded on every
     lookup of an old spelling. It lives apart now: the migration chapter
@@ -174,7 +174,7 @@ def _home(skill: Skill) -> Iterator[Finding]:
 
 
 def _rows(skill: Skill) -> set[tuple[str, str]]:
-    """The lint rows a rename may lead to: its own, and its anchor's.
+    """Return the lint rows a rename may lead to: its own, its anchor's.
 
     A lint a delta sets as its anchor does is the anchor's row, one
     lint and one owner (normalize-the-standards, decision 8), so a delta
@@ -188,7 +188,7 @@ def _rows(skill: Skill) -> set[tuple[str, str]]:
 
 
 def _renames(skill: Skill) -> Iterator[Finding]:
-    """Every rename row leads somewhere a reader can follow."""
+    """Check that each rename row leads where a reader can follow."""
     rows = _rows(skill)
     where = skill.at(RENAMES)
     for table in _history(skill):
@@ -230,7 +230,7 @@ def _renames(skill: Skill) -> Iterator[Finding]:
 
 
 def _unchanged(skill: Skill) -> Iterator[Finding]:
-    """A table states its ranges, and an unlisted ID in range is a rule.
+    """Check a table states its ranges; an unlisted ID there is a rule.
 
     An ID in range without a row is still a rule: the table says that ID
     is unchanged.
@@ -255,7 +255,7 @@ def _unchanged(skill: Skill) -> Iterator[Finding]:
 
 
 def _skill_md(skill: Skill) -> Iterator[Finding]:
-    """`SKILL.md`'s title, sections, reference map and review order."""
+    """Check `SKILL.md`'s title, sections, map, and review order."""
     md = skill.typed
     where = skill.at(SKILL_MD)
     if md.title != (want := shared.title(skill)).text:
@@ -304,7 +304,7 @@ def _skill_md(skill: Skill) -> Iterator[Finding]:
 
 
 def _chapters(skill: Skill) -> Iterator[Finding]:
-    """Each chapter reads as one, has a shared name, holds its family.
+    """Check each chapter reads as one, is named, and holds its family.
 
     A chapter the chapter layer refuses reads as one with no rules, so
     every other check passes over it; this is where the run fails.
@@ -343,7 +343,7 @@ def _chapters(skill: Skill) -> Iterator[Finding]:
 
 
 def _review(skill: Skill) -> Iterator[Finding]:
-    """The review protocol's title, sections and severity model."""
+    """Check the review protocol's title, sections, severity model."""
     if (review := _protocol(skill)) is None:
         return
     protocol = review.typed
@@ -377,29 +377,29 @@ def _review(skill: Skill) -> Iterator[Finding]:
 
 
 def _h1(title: str) -> str:
-    """`title` as the file's first line spells it, "" for none."""
+    """Return `title` as the file's first line spells it, or ""."""
     return printed(Heading(1, title))[0] if title else ""
 
 
 def _protocol(skill: Skill) -> Chapter | None:
-    """The skill's review protocol, if it ships one."""
+    """Return the skill's review protocol, if it ships one."""
     path = skill.root / shared.REVIEW
     return next((c for c in skill.chapters if c.path == path), None)
 
 
 def _section(sections: Iterable[Section], title: str) -> Section | None:
-    """The section titled `title`, if there is one."""
+    """Return the section titled `title`, if there is one."""
     return next((s for s in sections if s.title == title), None)
 
 
 def _tables(section: Section | None) -> Iterator[Table]:
-    """Each table a section holds before its first rule."""
+    """Yield each table a section holds before its first rule."""
     if section is not None:
         yield from (b for b in section.lead if isinstance(b, Table))
 
 
 def _severity_rows(section: Section | None) -> list[tuple[str, str]]:
-    """Each severity a table states: its bold label, and its meaning."""
+    """Return each severity a table states: bold label and meaning."""
     return [
         (m.group(1), row[1])
         for table in _tables(section)
@@ -409,7 +409,7 @@ def _severity_rows(section: Section | None) -> list[tuple[str, str]]:
 
 
 def _items(section: Section | None) -> list[str]:
-    """The bold titles of a section's numbered items.
+    """Return the bold titles of a section's numbered items.
 
     `1. **Soundness.**` -> `Soundness.`.
     """
@@ -430,7 +430,7 @@ def _items(section: Section | None) -> list[str]:
 
 
 def _normal_form(skill: Skill) -> Iterator[Finding]:
-    """One chapter template, and sections 2 and 4 as projections."""
+    """Check a chapter's template, and sections 2 and 4 as projected."""
     yield from _template(skill)
     yield from _named(skill)
     yield from _reality(skill)
@@ -450,7 +450,7 @@ SCOPE = "Scope:"
 
 
 def _template(skill: Skill) -> Iterator[Finding]:
-    """Each chapter opens with its concept and its scope (decision 1).
+    """Check each chapter opens with its concept and scope (decision 1).
 
     A title, with no family code: the code is the file's, through the
     vocabulary. Then a `Scope:` paragraph; then the contents and the
@@ -489,7 +489,7 @@ def _template(skill: Skill) -> Iterator[Finding]:
 
 
 def coded(title: str, prefix: str) -> bool:
-    """Does `title` open with a family code: `RS-BUILD — Cargo`?"""
+    """Return whether `title` opens with a code: `RS-BUILD — Cargo`."""
     first = title.split(maxsplit=1)[0] if title else ""
     standard, dash, family = first.partition("-")
     codes = {*vocabulary.CHAPTERS.values(), vocabulary.CORE}
@@ -497,7 +497,7 @@ def coded(title: str, prefix: str) -> bool:
 
 
 def is_scope(block: Block) -> bool:
-    """Is `block` the paragraph that scopes a chapter?"""
+    """Return whether `block` is the paragraph that scopes a chapter."""
     return isinstance(block, Paragraph) and block.text.startswith(SCOPE)
 
 
@@ -507,7 +507,7 @@ _FILE = re.compile(r"`(?:references/)?(?P<stem>[a-z0-9-]+)\.md`")
 
 
 def _named(skill: Skill) -> Iterator[Finding]:
-    """A chapter is named only in section 6 and in a `Scope:` paragraph.
+    """Check a chapter is named only in section 6 and a `Scope:` line.
 
     Section 6 maps each family to its file, which is the one place a
     reader needs the path; a scope says which chapters neighbour this
@@ -532,7 +532,7 @@ def _named(skill: Skill) -> Iterator[Finding]:
 
 
 def _naming(doc: Doc, *, skill_md: bool) -> Iterator[Block]:
-    """Each top-level block of `doc` in which naming a chapter is one.
+    """Yield each top-level block of `doc` that may name a chapter.
 
     Every block but an example, the history a rename table keeps,
     `SKILL.md`'s section 6, and a chapter's `Scope:` paragraph.
@@ -553,7 +553,7 @@ SECTION_LEVEL, SUBSECTION_LEVEL = 2, 3
 
 
 def target(skill: Skill) -> str:
-    """What the standard is for, as section 2 names it.
+    """Return what the standard is for, as section 2 names it.
 
     The language and the series its pin belongs to: `Python 3.15`.
     """
@@ -561,7 +561,7 @@ def target(skill: Skill) -> str:
 
 
 def reality_titles(skill: Skill) -> tuple[str, str, str]:
-    """Section 2's three subsections, in their order (decision 5)."""
+    """Return section 2's three subsections, in order (decision 5)."""
     return (
         "2.1 Compiles, and behaves differently",
         "2.2 No longer compiles",
@@ -570,7 +570,7 @@ def reality_titles(skill: Skill) -> tuple[str, str, str]:
 
 
 def _reality(skill: Skill) -> Iterator[Finding]:
-    """Section 2 is three subsections, and indexes the chapters.
+    """Check section 2 is three subsections and indexes the chapters.
 
     What compiles and behaves differently, what no longer compiles, what
     the target gained, in that order (decision 5). Sections 2.1 and 2.2
@@ -611,7 +611,7 @@ def _reality(skill: Skill) -> Iterator[Finding]:
 
 
 def reality_rendered(skill: Skill) -> dict[str, tuple[Block, ...]] | None:
-    """Sections 2.1 and 2.2, each as the migration table renders it.
+    """Return sections 2.1 and 2.2, as the migration table renders them.
 
     Each by its title: the rows of the status it projects (`PROJECTED`)
     whose Since is the target's — the series its pin belongs to, or its
@@ -643,7 +643,7 @@ def _drifted(
     rendered: Sequence[Block],
     status: str,
 ) -> Finding:
-    """A projected subsection is not its rendering: say how, where."""
+    """Say how and where a projected subsection is not its rendering."""
     rows = {tuple(r) for b in held if isinstance(b, Table) for r in b.rows}
     want = {tuple(r) for b in rendered if isinstance(b, Table) for r in b.rows}
     extra, missing = sorted(rows - want), sorted(want - rows)
@@ -668,7 +668,7 @@ def _drifted(
 def subsections(
     lead: Sequence[Block],
 ) -> tuple[tuple[Block, ...], list[tuple[Heading, tuple[Block, ...]]]]:
-    """A section's lead: what precedes its first `###`, then each `###`.
+    """Return a section's lead, all before its first `###`, then each.
 
     Each subsection is its heading and the blocks under it.
     """
@@ -685,7 +685,7 @@ def subsections(
 
 
 def _owned(skill: Skill, blocks: Sequence[Block]) -> Iterator[Finding]:
-    """Each item of a subsection names one of this standard's rules.
+    """Check each subsection item names one of this standard's rules.
 
     An item is a paragraph, a list item or a table row, and its owner
     is any rule of this standard it cites. A row of a migration table
@@ -715,7 +715,7 @@ def _owned(skill: Skill, blocks: Sequence[Block]) -> Iterator[Finding]:
 
 
 def _stated(block: Paragraph | ListBlock | Table) -> Iterator[tuple[int, str]]:
-    """Each item `block` states, as text, and its line."""
+    """Yield each item `block` states, as text, and its line."""
     match block:
         case Paragraph(line=line):
             yield line, block.text
@@ -728,13 +728,13 @@ def _stated(block: Paragraph | ListBlock | Table) -> Iterator[tuple[int, str]]:
 
 
 def core_section(skill: Skill) -> Section | None:
-    """`SKILL.md`'s section 4, if it has one."""
+    """Return `SKILL.md`'s section 4, if it has one."""
     title = shared.skill_sections(skill)[4]
     return next((s for s in skill.typed.sections if s.title == title), None)
 
 
 def mapped(skill: Skill) -> tuple[Chapter, ...]:
-    """The coded chapters section 6 maps, in the order it maps them.
+    """Return the coded chapters section 6 maps, in the order it does.
 
     A row names its chapter's file, `` `references/errors.md` ``; a file
     no chapter of the skill is, or one with no family code, maps no
@@ -750,7 +750,7 @@ def mapped(skill: Skill) -> tuple[Chapter, ...]:
 
 
 def chapters_mapped(skill: Skill) -> tuple[Mapped, ...]:
-    """Each chapter section 6 maps: its title, and its rules' lines."""
+    """Return each chapter section 6 maps: title, and rules' lines."""
     return tuple(
         (c.typed.title, tuple(Entry(r.id, r.tier, r.title) for r in c.typed.rules))
         for c in mapped(skill)
@@ -758,7 +758,7 @@ def chapters_mapped(skill: Skill) -> tuple[Mapped, ...]:
 
 
 def _core(skill: Skill) -> Iterator[Finding]:
-    """Section 4 is a projection of the chapters (decision 7).
+    """Check section 4 is a projection of the chapters (decision 7).
 
     It lists chapter rules by ID, grouped by chapter in section 6's
     order, each line's tier and title its chapter rule's, so the two
@@ -808,12 +808,12 @@ MIGRATION_STEM = vocabulary.MIGRATION
 
 
 def migration_chapter(skill: Skill) -> Chapter | None:
-    """The skill's migration chapter, if it ships one."""
+    """Return the skill's migration chapter, if it ships one."""
     return next((c for c in skill.chapters if c.path.stem == MIGRATION_STEM), None)
 
 
 def _migration_rows(skill: Skill) -> tuple[Chapter, tuple[Migration, ...]] | None:
-    """The migration chapter and the rows of its one table.
+    """Return the migration chapter and the rows of its one table.
 
     None when it holds no table headed as a migration table, or more
     than one: `migration_table` reports which.
@@ -829,7 +829,7 @@ def _migration_rows(skill: Skill) -> tuple[Chapter, tuple[Migration, ...]] | Non
 
 
 def gone_rows(skill: Skill) -> Iterator[tuple[Migration, Location]]:
-    """Each `gone` row of the migration table, where it stands.
+    """Yield each `gone` row of the migration table, where it stands.
 
     What each toolchain verifies against its pinned release: a row
     whose old spelling the release still provides is not gone.
@@ -844,7 +844,7 @@ def gone_rows(skill: Skill) -> Iterator[tuple[Migration, Location]]:
 
 
 def _migration(skill: Skill) -> Iterator[Finding]:
-    """The migration chapter is one function from old spelling to row.
+    """Check the migration chapter maps each old spelling to one row.
 
     One table, `| Old | <target> | Status | Since | Rule |`, keyed
     uniquely by its old spelling, each row giving one of four statuses,
@@ -905,7 +905,7 @@ def _migration(skill: Skill) -> Iterator[Finding]:
 def _rows_read(
     skill: Skill, chapter: Chapter, rows: Iterable[Migration]
 ) -> Iterator[Finding]:
-    """Each row whose spelling, status, since or rule cannot be read."""
+    """Yield each row whose spelling, status, since or rule is bad."""
     for row in rows:
         owner = row.owner
         wrong = (
@@ -929,7 +929,7 @@ def _rows_read(
 
 
 def _since_wrong(skill: Skill, row: Migration) -> str:
-    """What is wrong with `row`'s Since, or "" when nothing is.
+    """Return what is wrong with `row`'s Since, or "" when nothing is.
 
     One form per standard: a release as its series, `3.15`, or, in a
     standard whose profile names an edition, an edition, `2024`. A

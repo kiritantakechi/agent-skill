@@ -58,7 +58,7 @@ _TEST = re.compile(r"^\s*#\[(?:cfg\(test\)|test)\]")
 
 
 def inside_tests(body: str) -> set[int]:
-    """Body-line indices inside a test, by brace depth.
+    """Return body-line indices inside a test, by brace depth.
 
     From a `#[cfg(test)]` or `#[test]` to the brace that closes the item
     it marks: a test module, or a test function outside one.
@@ -132,7 +132,7 @@ class Library:
             raise ValueError(msg)
 
     def dependency(self) -> str:
-        """Its line under `[dependencies]`."""
+        """Return the library's line under `[dependencies]`."""
         features = ", ".join(f'"{f}"' for f in self.features)
         return (
             f'{self.pin.tool} = {{ version = "{self.pin.op.value}{self.pin.version}", '
@@ -213,14 +213,14 @@ class RustCrate:
         return {"CARGO_TARGET_DIR": str(self.target), "CARGO_INCREMENTAL": "0"}
 
     def profiles(self) -> list[Path]:
-        """The profile directories Cargo builds the crate in, sorted.
+        """Return the profile directories Cargo builds in, sorted.
 
         A directory Cargo builds in is one it locks: `debug`, not `doc`.
         """
         return sorted(lock.parent for lock in self.target.glob(f"*/{CARGO_LOCK}"))
 
     def superseded(self) -> Iterator[Path]:
-        """What earlier builds of the crate left in its build directory.
+        """Yield what earlier builds left in the crate's build folder.
 
         Each run extracts the crate to a new temporary directory, so
         Cargo hashes it afresh and keeps every earlier build beside the
@@ -237,7 +237,7 @@ class RustCrate:
             yield from profile.glob(f"incremental/{ident}-*")
 
     def clippy_toml(self) -> str:
-        """The `clippy.toml` written beside the manifest."""
+        """Return the `clippy.toml` written beside the manifest."""
 
         def value(v: object) -> str:
             return (
@@ -251,7 +251,7 @@ class RustCrate:
         return "".join(f"{k} = {value(v)}\n" for k, v in self.clippy.items())
 
     def manifest(self) -> str:
-        """The `Cargo.toml` the extracted crate is built from."""
+        """Return the `Cargo.toml` the extracted crate is built from."""
         lints = "\n".join(
             f"[lints.{section}]\n" + "\n".join(f"{k} = {v}" for k, v in table.items())
             for section, table in self.lints.items()
@@ -425,7 +425,7 @@ class Rust:
     outside: re.Pattern[str] | None = None
 
     def missing(self) -> list[str]:
-        """`cargo` itself, when it is not on PATH."""
+        """Return `cargo` itself, when it is not on PATH."""
         return [f"`{tool}` is not on PATH" for tool in self.needs if not have(tool)]
 
     def extract(self, skill: Skill, out: Path) -> Extraction:
@@ -482,7 +482,7 @@ class Rust:
         return ex
 
     def restore(self, ex: Extraction) -> dict[Block, str]:
-        """Each block's module file, its paths rebased back."""
+        """Return each block's module file, its paths rebased back."""
         crate = _crate(ex.skill)
         return {
             u.block: unrebase(
@@ -504,11 +504,11 @@ class Rust:
         yield self._cargo(ex, "intra-doc links", "doc", "--no-deps", diagnostics=True)
 
     def formatter(self, ex: Extraction) -> Step:
-        """`cargo fmt`, over every module file."""
+        """Return `cargo fmt`, over every module file."""
         return self._cargo(ex, "rustfmt", "fmt")
 
     def tests(self, ex: Extraction, unit: Unit) -> Step:  # noqa: ARG002 — a crate's tests run whole
-        """The crate's tests: every unit's are one run."""
+        """Return the crate's tests: every unit's are one run."""
         return self._cargo(ex, "tests", "test")
 
     def _cargo(
@@ -520,7 +520,7 @@ class Rust:
         diagnostics: bool = False,
         then: tuple[str, ...] = (),
     ) -> Step:
-        """`cargo command` over the extracted crate, in its build cache.
+        """Return `cargo command` over the crate, in its build cache.
 
         A step whose tool names lines prints them one to a line
         (`--message-format=short`), as `path:line:col: message`.
@@ -546,7 +546,7 @@ class Rust:
         )
 
     def cite(self, skill: Skill) -> Iterator[Finding]:
-        """The Rust rows, against the shipped `[workspace.lints]`."""
+        """Check the Rust rows against the shipped workspace lints."""
         # Asked before looking for rows: a check that declares a tool
         # and returns early without it reports clean while it could not
         # have looked.
@@ -582,7 +582,7 @@ class Rust:
         yield from rust_rows(rows, shipped, catalogue)
 
     def pins(self, skill: Skill) -> Iterator[Finding]:
-        """The `rust-version`, and the library's pin when it has one."""
+        """Check the `rust-version`, and any pin of the library."""
         crate = skill.profile.crate
         if crate is None:
             return
@@ -593,7 +593,7 @@ class Rust:
             yield from library_pin(pin, _crates_io(pin.tool), where)
 
     def asset(self, path: Path, where: Location) -> Iterator[Finding]:  # noqa: ARG002 — no asset is Rust's to read
-        """Nothing: `assets` reads a manifest as TOML, as any other."""
+        """Return nothing: `assets` reads a manifest as TOML."""
         return iter(())
 
     def probe(
@@ -642,11 +642,11 @@ class Rust:
         return Step("probe", (*cmd, *map(str, sources)), out, 120)
 
     def excused(self, skill: Skill) -> Mapping[str, str]:  # noqa: ARG002 — no example is excused
-        """Nothing: each example builds under what the skill ships."""
+        """Return nothing: each example builds under what ships."""
         return dict[str, str]()
 
     def configured(self, skill: Skill) -> dict[tuple[str, str], str]:
-        """Each lint the shipped `[workspace.lints]` sets, at its level.
+        """Return each lint the shipped workspace lints set, and level.
 
         A table value, such as clippy's `pedantic` with its priority,
         sets a group; a delta that ships no manifest applies its
@@ -719,7 +719,7 @@ IDENT = re.compile(r"[A-Za-z_]\w*")
 
 
 def _edition_source(spelling: str) -> str | None:
-    """`spelling` as a crate root an edition can reject, or None.
+    """Return `spelling` as a crate root an edition can reject, or None.
 
     An item with its body left out, `extern "C" { … }`, with the body
     empty; a name, as a function's. Any other spelling — a call, a
@@ -734,7 +734,7 @@ def _edition_source(spelling: str) -> str | None:
 
 
 def _compiled(source: str, out: Path, error: str | None = None) -> Step:
-    """A step that exits 0 while the target edition accepts `source`.
+    """Return a step exiting 0 while the target edition takes `source`.
 
     The crate root is compiled under the edition before the target's,
     then under the target's: 1 when only the older edition accepts it,
@@ -762,7 +762,7 @@ def _compiled(source: str, out: Path, error: str | None = None) -> Step:
 
 
 def _defines(name: str) -> str:
-    """A line defining `name` where a reader of the crate can reach it.
+    """Return a line defining `name` where the crate's readers can.
 
     A public item, an exported macro, or a method of a trait or impl —
     in code, not in a comment: a doc example's `/// pub struct Parent`
@@ -779,7 +779,7 @@ def _defines(name: str) -> str:
 
 
 def _implements(owner: str) -> str:
-    """A line opening an `impl` of `owner`, its own or a trait's."""
+    """Return a line opening an `impl` of `owner`, inherent or trait."""
     return rf"^[^/]*\bimpl\b[^{{;]*\b{owner}\b"
 
 
@@ -794,7 +794,7 @@ _METHOD = (
 
 
 def _within(name: str, sources: list[Path]) -> list[Path]:
-    """Where `name` can be defined: its crate, if it names one.
+    """Return where `name` can be defined: its crate, if it names one.
 
     A crate's directory is `<crate>-<version>`; a path whose first
     segment is a crate of the library (`bevy_math::curve`), but not the
@@ -808,7 +808,7 @@ def _within(name: str, sources: list[Path]) -> list[Path]:
 
 
 def _sources(skill: Skill) -> list[Path]:
-    """The source of the release `skill` is pinned to, as found here.
+    """Return the source of the release `skill` pins, as found here.
 
     A library's crates in Cargo's registry at its pin; the standard
     library's when the language itself is the subject and the toolchain
@@ -830,7 +830,7 @@ def _sources(skill: Skill) -> list[Path]:
 
 @cache
 def _sysroot() -> Path:
-    """Where the toolchain here keeps its files; "." if it says not."""
+    """Return where the toolchain here keeps its files, or "."."""
     ran = run(["rustc", "--print", "sysroot"], timeout=60)
     return Path(ran.out.strip()) if ran.ok and ran.out.strip() else Path()
 
@@ -843,7 +843,7 @@ DENY = ("--", "-D", "warnings")
 
 
 def _crate(skill: Skill) -> RustCrate:
-    """The crate `skill`'s examples are compiled as."""
+    """Return the crate `skill`'s examples are compiled as."""
     crate = skill.profile.crate
     if crate is None:
         msg = f"{skill.name} compiles rust examples and its profile names no crate"
@@ -898,7 +898,7 @@ KEYWORDS = frozenset(
 
 
 def module_name(chapter: str) -> str:
-    """The module a chapter's blocks are compiled as.
+    """Return the module a chapter's blocks are compiled as.
 
     `unsafe.md` -> `unsafe_`: the shared vocabulary names a chapter
     `unsafe`, and `pub mod unsafe;` does not parse. `SKILL.md` ->
@@ -909,7 +909,7 @@ def module_name(chapter: str) -> str:
 
 
 def _rebasings(crate: RustCrate, stem: str, mod: str) -> tuple[tuple[str, str], ...]:
-    """Each path a block spells, and what it becomes in its module.
+    """Return each path a block spells, and what it is in its module.
 
     `mycrate::` is the placeholder a reader replaces with their own
     crate; it points at this one, so the doctest runs. `crate::` in a
@@ -923,14 +923,14 @@ def _rebasings(crate: RustCrate, stem: str, mod: str) -> tuple[tuple[str, str], 
 
 
 def rebase(body: str, crate: RustCrate, stem: str, mod: str) -> str:
-    """`body` with its paths pointed into module `stem::mod`."""
+    """Return `body` with its paths pointed into module `stem::mod`."""
     for spelled, rebased in _rebasings(crate, stem, mod):
         body = body.replace(spelled, rebased)
     return body
 
 
 def unrebase(text: str, crate: RustCrate, stem: str, mod: str) -> str:
-    """`rebase` undone: the block's paths as the skill spells them.
+    """Undo `rebase`: return the block's paths as the skill spells them.
 
     Writing the rebased form back would store the harness's own path in
     the skill — the leak the old apparatus had, arriving by the other
@@ -950,7 +950,7 @@ def rust_rows(
     shipped: dict[str, str],
     catalogue: dict[str, tuple[str, set[str]]],
 ) -> Iterator[Finding]:
-    """Each Rust row not enforced as the row states.
+    """Yield each Rust row not enforced as the row states.
 
     The shipped `[workspace.lints]` is what enforces them. `shipped` is
     the asset's table as `lints.table` reads it (`clippy.unwrap_used` ->
@@ -994,7 +994,7 @@ def _level(value: str) -> str:
 
 
 def rust_catalogue() -> dict[str, tuple[str, set[str]]] | None:
-    """Every lint the Rust toolchain knows, keyed as a `[lints]` entry.
+    """Return every lint the Rust toolchain knows, as a `[lints]` key.
 
     As `clippy-driver` and `rustdoc` list them; None when either cannot.
     """
@@ -1037,7 +1037,7 @@ def _read_help(
 
 
 def _key(name: str) -> str:
-    """A lint's name, spelled as a `[lints]` key.
+    """Return a lint's name, spelled as a `[lints]` key.
 
     `clippy::unwrap-used` -> `clippy.unwrap_used`; `unsafe-code` ->
     `rust.unsafe_code`.
@@ -1053,7 +1053,7 @@ STABLE = "https://static.rust-lang.org/dist/channel-rust-stable.toml"
 def rust_pin(
     pinned: Version, running: str, newest: str, where: Location
 ) -> Iterator[Finding]:
-    """What is wrong with a `rust-version` pin, if anything.
+    """Yield what is wrong with a `rust-version` pin, if anything.
 
     Compared at the pin's own precision. `running` is what `rustc -V`
     reports and `newest` what the stable channel names; either is ""
@@ -1091,7 +1091,7 @@ def rust_pin(
 
 
 def _series(answer: str) -> Version | None:
-    """The major.minor a version `rustc` or the channel gave belongs to.
+    """Return the major.minor of a version `rustc` or a channel gave.
 
     A Rust pin holds the minor, so a patch or a `-nightly` after it is
     the same series. None for an answer that names no version.
@@ -1109,7 +1109,7 @@ def _rustc() -> str:
 
 @cache
 def _stable() -> str:
-    """What the stable channel names, asked once a run.
+    """Return what the stable channel names, asked once a run.
 
     `pins` reads every skill even when a control broke one of them, so
     two Rust skills and four pin controls would otherwise ask the
@@ -1124,7 +1124,7 @@ def _stable() -> str:
 
 
 def library_pin(pin: Pin, newest: str, where: Location) -> Iterator[Finding]:
-    """What is wrong with the pin on the library the examples use.
+    """Yield what is wrong with the pin on the library the examples use.
 
     Exact by construction (`Library` refuses any other), so what is left
     to ask is whether a newer release is out.
@@ -1157,7 +1157,7 @@ def library_pin(pin: Pin, newest: str, where: Location) -> Iterator[Finding]:
 
 @cache
 def _crates_io(name: str) -> str:
-    """The newest release of crate `name`, asked once a run."""
+    """Return the newest release of crate `name`, asked once a run."""
     try:
         with urllib.request.urlopen(
             urllib.request.Request(

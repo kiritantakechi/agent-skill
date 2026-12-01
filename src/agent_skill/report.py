@@ -37,7 +37,7 @@ DECLARED: dict[Branch, Level] = {}
 
 
 def declare(check: str, name: str, level: Level) -> Branch:
-    """The branch `check.name`, declared as reporting at `level`.
+    """Return the branch `check.name`, declared as reporting at `level`.
 
     A branch reports at one level, so which branches can fail a run is
     read off their declarations rather than off the sites that report
@@ -79,18 +79,18 @@ class Finding:
 
     @override
     def __str__(self) -> str:
-        """The message, led by `where` when it names anything."""
+        """Return the message, led by `where` when it names anything."""
         where = str(self.where)
         return f"{where}: {self.message}" if where else self.message
 
 
 def fail(message: str, where: Location, branch: Branch) -> Finding:
-    """A defect: the finding that blocks the pass."""
+    """Return a defect: the finding that blocks the pass."""
     return Finding(Level.FAIL, message, where, branch)
 
 
 def unrun(message: str, where: Location, branch: Branch) -> Finding:
-    """The check could not be performed.
+    """Report that the check could not be performed.
 
     Not a pass, and not a defect either.
     """
@@ -98,7 +98,7 @@ def unrun(message: str, where: Location, branch: Branch) -> Finding:
 
 
 def note(message: str, where: Location, branch: Branch) -> Finding:
-    """Something worth saying that does not block the pass."""
+    """Note something worth saying that does not block the pass."""
     return Finding(Level.NOTE, message, where, branch)
 
 
@@ -143,7 +143,7 @@ class Result:
         return self
 
     def within(self, skills: Collection[str]) -> Result:
-        """Only the findings in one of `skills`, or in no skill at all.
+        """Keep only the findings in one of `skills`, or in no skill.
 
         A finding in no skill is about the repository or the run, so no
         selection of skills leaves it out.

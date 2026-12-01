@@ -46,7 +46,7 @@ BRE_ALTERNATION = declare("dialect", "bre_alternation", Level.FAIL)
 
 
 def outside_brackets(pattern: str, needle: str) -> bool:
-    """Does `needle` occur as an operator rather than as a literal?
+    """Return whether `needle` occurs as an operator, not a literal.
 
     Inside a bracket expression every character stands for itself, and
     `[[:space:]]` closes on its *outer* `]` — a scan that stops at the
@@ -79,7 +79,7 @@ def outside_brackets(pattern: str, needle: str) -> bool:
 @check("dialect", "a pattern carries no syntax from a grammar it will not be read in")
 @per_skill
 def dialect(skill: Skill) -> Iterator[Finding]:
-    """Each `rg` pattern a Check ships, in the grammar `rg` reads."""
+    """Check each `rg` pattern a Check ships, as `rg` reads it."""
     for rule in skill.chapter_rules:
         for command in RG_COMMAND.findall(check_text(rule)):
             for quoted in QUOTED.findall(command):

@@ -51,7 +51,7 @@ type Config = PythonSnippet | RustCrate | ZigBuild
 
 
 def no_tests(body: str) -> set[int]:  # noqa: ARG001 — the language marks no test
-    """No line: the harness reads no test in this language."""
+    """Return no line: the harness reads no test in this language."""
     return set()
 
 
@@ -93,15 +93,15 @@ class Language:
     equivalent: tuple[str, ...] = ()
 
     def uncommented(self, line: str) -> str:
-        """`line` without its comment, as this language spells one."""
+        """Return `line` without its comment, as this language says."""
         return strip_comment(line, self.comment, self.quotes)
 
     def code(self, body: str) -> str:
-        """`body` with every comment removed and the line count kept."""
+        """Return `body`, every comment removed, its line count kept."""
         return code_only(body, self.comment, self.quotes)
 
     def whole(self, body: str) -> set[int]:
-        """Body-line indices that each hold one whole statement."""
+        """Return the body-line indices holding a whole statement."""
         if self.statements is not None:
             return self.statements(body)
         return terminated(self, body)
@@ -112,7 +112,7 @@ _CLOSES = {")": "(", "]": "[", "}": "{"}
 
 
 def terminated(language: Language, body: str) -> set[int]:
-    """Lines whose code ends in `;` and opens no bracket it leaves open.
+    """Return lines ending in `;` whose code leaves no bracket open.
 
     A whole statement, in a language that ends one with `;`. A line that
     closes what an earlier one opened (`));`) is the tail of a
@@ -127,7 +127,7 @@ def terminated(language: Language, body: str) -> set[int]:
 
 
 def _balanced(code: str) -> bool:
-    """Does every bracket `code` opens close in it, in order?"""
+    """Return whether each bracket `code` opens closes, in order."""
     stack: list[str] = []
     for c in code:
         if c in "([{":
@@ -138,7 +138,7 @@ def _balanced(code: str) -> bool:
 
 
 def deletable(language: Language, body: str) -> Iterator[tuple[int, str]]:
-    """Each line of `body` a mutant deletes, and the statement on it.
+    """Yield each line of `body` a mutant deletes, and its statement.
 
     One grammar for every language, in that language's vocabulary: a
     line holding one whole statement, outside the block's tests, that
@@ -178,7 +178,7 @@ class Unit:
         return self.block.where
 
     def where_at(self, offset: int) -> Location:
-        """Line `offset` of the unit's file, in the markdown.
+        """Locate line `offset` of the unit's file, in the markdown.
 
         A line past the body is the harness's own, which no markdown
         line holds; it is placed at the block.
@@ -201,7 +201,7 @@ class Extraction:
     units: list[Unit] = field(default_factory=list)
 
     def __bool__(self) -> bool:
-        """Whether any block was extracted at all."""
+        """Return whether any block was extracted at all."""
         return bool(self.units)
 
     @property
@@ -210,13 +210,13 @@ class Extraction:
         return located(self.skill.name)
 
     def unit_at(self, path: Path) -> Unit | None:
-        """The unit written to `path`, if any is."""
+        """Return the unit written to `path`, if any is."""
         resolved = path.resolve()
         return next((u for u in self.units if u.path.resolve() == resolved), None)
 
 
 def first_error(ran: Ran) -> str:
-    """The line of a failed run's output that says what went wrong.
+    """Return the line of a failed run's output saying what went wrong.
 
     The first line that names an error or a formatting diff, else the
     start of the output, and the exit status when there was no output
@@ -276,7 +276,7 @@ CONTEXT = ("note:", "help:")
 def judged(
     step: Step, ran: Ran, ex: Extraction, *, failed: Branch, timeout: Branch
 ) -> list[Finding]:
-    """What one run of `step` says, by the policy every step is held to.
+    """Judge one run of `step` by the policy every step is held to.
 
     A step that did not finish in its time is a failure: nothing was
     verified, which is not a pass. There were four wordings for that —
@@ -298,7 +298,7 @@ def judged(
 
 
 def _named(step: Step, ran: Ran, ex: Extraction, branch: Branch) -> Iterator[Finding]:
-    """Each diagnostic `ran` printed, at the markdown line it names."""
+    """Yield each diagnostic `ran` printed, at its markdown line."""
     for line in f"{ran.out}\n{ran.err}".split("\n"):
         m = DIAGNOSTIC.match(line.strip())
         if m is None or m["rest"].startswith(CONTEXT):
@@ -344,7 +344,7 @@ class Toolchain(Protocol):
     outside: re.Pattern[str] | None
 
     def missing(self) -> list[str]:
-        """What this toolchain needs and cannot find.
+        """Return what this toolchain needs and cannot find.
 
         A `shutil.which` on one name answered for Rust and Zig, where
         one binary does everything. It cannot answer for a toolchain
@@ -359,37 +359,37 @@ class Toolchain(Protocol):
         ...
 
     def restore(self, ex: Extraction) -> Mapping[Block, str]:
-        """Each extracted block's body, read back from its file."""
+        """Return each extracted block's body, read from its file."""
         ...
 
     def steps(self, ex: Extraction) -> Iterable[Step]:
-        """What verifies the extraction: compile, lint, test."""
+        """Return what verifies the extraction: compile, lint, test."""
         ...
 
     def formatter(self, ex: Extraction) -> Step:
-        """What rewrites every unit's file as the formatter would."""
+        """Return what rewrites each unit's file as formatted."""
         ...
 
     def tests(self, ex: Extraction, unit: Unit) -> Step | None:
-        """What runs `unit`'s tests; None when they cannot run here."""
+        """Return what runs `unit`'s tests, or None if nothing can."""
         ...
 
     def cite(self, skill: Skill) -> Iterable[Finding]:
-        """Each row and citation the shipped assets do not enforce."""
+        """Return each row and citation the shipped assets miss."""
         ...
 
     def pins(self, skill: Skill) -> Iterable[Finding]:
-        """Each of `skill`'s pins that has fallen behind."""
+        """Return each of `skill`'s pins that has fallen behind."""
         ...
 
     def asset(self, path: Path, where: Location) -> Iterable[Finding]:
-        """What is wrong with a shipped asset of `asset_suffixes`."""
+        """Return what is wrong with a shipped asset of its kind."""
         ...
 
     def probe(
         self, skill: Skill, spelling: str, out: Path, since: Version | None = None
     ) -> Step | None:
-        """What looks `spelling` up in the release `skill` is pinned to.
+        """Return what looks `spelling` up in the release `skill` pins.
 
         A step that exits 0 when the release still provides it and 1
         when it does not, any file it needs written under `out` and any
@@ -403,7 +403,7 @@ class Toolchain(Protocol):
         ...
 
     def excused(self, skill: Skill) -> Mapping[str, str]:
-        """What `skill`'s examples are excused from of what it ships.
+        """Return what of its shipped config `skill`'s examples skip.
 
         Each lint code a fenced snippet cannot satisfy, with the reason
         (normalize-the-standards, decision 12); a reason left out fails
@@ -412,7 +412,7 @@ class Toolchain(Protocol):
         ...
 
     def configured(self, skill: Skill) -> Mapping[tuple[str, str], str]:
-        """Each lint `skill`'s shipped configuration sets one by one.
+        """Return each lint `skill`'s shipped config sets one by one.
 
         As a `Decided by tools` row names it — its tool, then the lint —
         and the level it is set to, as a row states one. A group, or a
@@ -424,7 +424,7 @@ class Toolchain(Protocol):
 
 
 def extracted(skill: Skill, language: Language) -> list[Block]:
-    """The blocks a toolchain extracts: every `verified` one, anywhere.
+    """Return the blocks a toolchain extracts: each `verified` one.
 
     `SKILL.md` included. Rust used to skip a block above every rule
     heading, which is where `SKILL.md` keeps its examples, while Zig
@@ -434,12 +434,12 @@ def extracted(skill: Skill, language: Language) -> list[Block]:
 
 
 def toolchains() -> tuple[Toolchain, ...]:
-    """Every toolchain the harness can verify examples with."""
+    """Return every toolchain the harness can verify examples with."""
     return (python.PYTHON_TOOLCHAIN, rust.RUST, zig.ZIG)
 
 
 def toolchain_for(config: Config | None) -> Toolchain | None:
-    """The toolchain `config` sets up, or None for a skill with none."""
+    """Return the toolchain `config` sets up, or None if it has none."""
     match config:
         case python.PythonSnippet():
             return python.PYTHON_TOOLCHAIN
@@ -452,16 +452,16 @@ def toolchain_for(config: Config | None) -> Toolchain | None:
 
 
 def needs(tools: Callable[[Toolchain], tuple[str, ...]]) -> tuple[str, ...]:
-    """What every toolchain asks for, once each, as `tools` reads it."""
+    """Return what each toolchain asks for, once, as `tools` reads."""
     return tuple(dict.fromkeys(t for tc in toolchains() for t in tools(tc)))
 
 
 def language(fence: str) -> Language:
-    """The language a fence tag names, or one read with the defaults."""
+    """Return the language a fence tag names, or one with defaults."""
     found = (tc.language for tc in toolchains() if tc.language.fence == fence)
     return next(found, Language(fence))
 
 
 def comments() -> tuple[str, ...]:
-    """Every token that opens a line comment in a declared language."""
+    """Return each token opening a line comment in a known language."""
     return tuple(dict.fromkeys(tc.language.comment for tc in toolchains()))

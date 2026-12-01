@@ -53,7 +53,7 @@ class Pattern:
     kind: str  #: "command" — the Check ships it; "prose" — a span it names
 
     def over_comments(self, lang: str) -> bool:
-        """Does this Check mean the comment, rather than the code?
+        """Return whether this Check means the comment, not the code.
 
         A fact about the pattern in `lang`, so it is asked here once.
         `hits` and `lines_for` each spelled it, ten lines apart, and
@@ -70,7 +70,7 @@ class Pattern:
 
 
 def check_text(rule: Rule) -> str:
-    """What a rule's **Check:** says, its label left out.
+    """Return what a rule's **Check:** says, its label left out.
 
     Every block of the Check as printed, up to the next label, example
     or heading, so a command is read whole: the printer never splits a
@@ -80,7 +80,7 @@ def check_text(rule: Rule) -> str:
 
 
 def dialect_of(command: str) -> str:
-    """Regex, or literal text — the only distinction left.
+    """Return the dialect, regex or literal: the only distinction left.
 
     Two values, not three. The library used to hold basic and extended
     expressions at once, selected by whether a command happened to carry
@@ -98,7 +98,7 @@ def dialect_of(command: str) -> str:
 
 
 def patterns_of(check_text: str) -> list[Pattern]:
-    """Every runnable pattern a Check names.
+    """Return every runnable pattern a Check names.
 
     A pattern quoted inside an `rg` command is what the Check tells the
     reader to run, in the dialect that command selects. A backticked
@@ -137,7 +137,7 @@ def patterns_of(check_text: str) -> list[Pattern]:
 
 
 def filtered_of(check_text: str) -> tuple[list[Pattern], list[Pattern]]:
-    """The patterns a Check searches for, and those it filters out.
+    """Return the patterns a Check searches for, and those it drops.
 
     `rg -n 'pub use' src/ | rg -v '^src/lib.rs'` searches for the
     first and drops what the second matches — here by which file a hit

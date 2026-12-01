@@ -80,7 +80,7 @@ LOOKS_ALIKE = 0.5
     "every shared concept stated once, and each standard's realisation of it",
 )
 def concepts(tree: Tree) -> Iterator[Finding]:
-    """The abstract standard's form, its rows, and what looks alike."""
+    """Check the abstract standard's form, rows, and look-alikes."""
     abstract = abstract_of(tree)
     yield from _form(abstract)
     yield from _rows(abstract, tree)
@@ -95,7 +95,7 @@ def concepts(tree: Tree) -> Iterator[Finding]:
 
 
 def _form(abstract: Abstract) -> Iterator[Finding]:
-    """Each file as `fmt` prints it, each chapter in its template."""
+    """Check files are as `fmt` prints them, chapters as templated."""
     for chapter in [*abstract.chapters, *filter(None, (abstract.principles,))]:
         if chapter.text != canonical(chapter.text):
             yield fail(
@@ -127,7 +127,7 @@ def _form(abstract: Abstract) -> Iterator[Finding]:
 
 
 def _template(abstract: Abstract, chapter: Chapter) -> Iterator[Finding]:
-    """A title naming the concept, its scope, and contents that agree.
+    """Check for a title naming the concept, a scope, agreeing contents.
 
     The template every standard's chapter is in: a title with no family
     code, a `Scope:` paragraph, then a contents list that lists each
@@ -163,7 +163,7 @@ _CODE = re.compile(r"`[^`]+`")
 def _entry(
     abstract: Abstract, chapter: Chapter, code: str, k: int, rule: Rule
 ) -> Iterator[Finding]:
-    """One entry's ID, its shape, and a statement in no one language."""
+    """Check an entry's ID, shape, and language-neutral statement."""
     where = abstract.at(chapter.path, rule.line, rule.id)
     if rule.id.standard != abstract.prefix or rule.id.family != code:
         yield fail(
@@ -202,7 +202,7 @@ def _entry(
 
 
 def _rows(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
-    """Every entry has one row per base standard, and each row holds.
+    """Check each entry for one row per base standard, each holding.
 
     A delta realises a concept through its anchor, so it has none. A
     rule realises one concept, so no two entries name it.
@@ -253,7 +253,7 @@ def _answered(
     base: Mapping[str, Skill],
     found: Mapping[str, list[Realisation]],
 ) -> Iterator[Finding]:
-    """Each base standard has exactly one row of the entry."""
+    """Check for exactly one row of the entry per base standard."""
     where = abstract.at(chapter.path, concept.rule.line, concept.id)
     for name in base:
         rows = found.get(name, [])
@@ -274,7 +274,7 @@ def _answered(
 
 
 def _home(skill: Skill) -> dict[RuleId, tuple[Rule, Chapter]]:
-    """Each chapter rule of `skill`, and the chapter that holds it."""
+    """Return each chapter rule of `skill`, and its chapter."""
     return {r.id: (r, c) for c in skill.chapters for r in c.typed.rules}
 
 
@@ -287,7 +287,7 @@ class _Standard:
 
 
 def _named(row: Realisation, skill: Skill, chapter: Chapter) -> str | None:
-    """What a row names that no other entry may: a rule, or a lint."""
+    """Return what a row names that no other entry may: rule or lint."""
     relation = row.related
     if relation is None or relation is Relation.ABSENT:
         return None
@@ -299,7 +299,7 @@ def _named(row: Realisation, skill: Skill, chapter: Chapter) -> str | None:
 
 
 def _lints(skill: Skill, stem: str) -> set[str]:
-    """The lints `skill`'s chapter `stem` lists as decided by tools."""
+    """Return the lints chapter `stem` of `skill` leaves to tools."""
     return {
         row.lint for c in skill.chapters if c.path.stem == stem for row in c.typed.tools
     }
@@ -312,7 +312,7 @@ def _row(
     row: Realisation,
     standard: _Standard,
 ) -> Iterator[Finding]:
-    """One row: what it names, where that stands, and its relation."""
+    """Check a row: what it names, where that stands, its relation."""
     skill, home = standard.skill, standard.home
     where = abstract.at(chapter.path, row.line, concept.id)
     relation = row.related
@@ -385,7 +385,7 @@ def _row(
 def _misplaced(
     skill: Skill, concept: Concept, rule: Rule, held: Chapter, stem: str
 ) -> Finding:
-    """A rule realising an entry from a chapter other than the entry's.
+    """Return a rule that realises an entry from outside its chapter.
 
     Its own domain's chapter, or another concept's: either way the
     entry's chapter is the concept's address, and `revise` moves it.
@@ -412,7 +412,7 @@ def _misplaced(
 
 
 def _domains(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
-    """Each chapter is an abstract chapter's, or a declared domain's.
+    """Check that each chapter is an abstract one's or a domain's.
 
     A chapter whose word names a chapter of the abstract standard holds
     the standard's realisations of its concepts; any other is declared
@@ -458,7 +458,7 @@ def _domains(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
 
 
 def _principles(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
-    """Section 3 of every base standard opens with the design questions.
+    """Check each base standard's section 3 opens with the questions.
 
     In their order, each question's bold wording the abstract
     standard's, and its answer the standard's own; a standard's own
@@ -506,7 +506,7 @@ _TEXT = {".md", ".toml", ".yml", ".yaml", ".zig", ".zon", ".py", ".rs", ".json",
 
 
 def _cited(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
-    """No file of a skill cites the abstract standard.
+    """Check that no file of a skill cites the abstract standard.
 
     A skill reads completely when it is installed alone, and the reader
     of an installed skill has no abstract standard to look in.
@@ -529,13 +529,13 @@ def _cited(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
 
 
 def _shingles(title: str, n: int = 3) -> frozenset[tuple[str, ...]]:
-    """The runs of `n` words a title holds, lowercased, letters only."""
+    """Return a title's runs of `n` words, lowercased, letters only."""
     words = re.findall(r"[a-z]+", title.lower())
     return frozenset(tuple(words[i : i + n]) for i in range(len(words) - n + 1))
 
 
 def _held(abstract: Abstract, tree: Tree) -> set[frozenset[RuleId]]:
-    """Every pair of rules an entry, or a delta's departure, relates.
+    """Return each pair of rules an entry, or a departure, relates.
 
     Two rules of one entry's rows realise one concept; a delta rule and
     the anchor rule its departures table names are one departure.
@@ -551,7 +551,7 @@ def _held(abstract: Abstract, tree: Tree) -> set[frozenset[RuleId]]:
 
 
 def departed(skill: Skill) -> dict[RuleId, tuple[Relation, RuleId]]:
-    """Each anchor rule a delta departs from: how, and by which rule.
+    """Return each anchor rule a delta departs from: how, by which rule.
 
     Empty for a base standard. A row whose relation or rules do not
     read is `crossref`'s to report, and departs from nothing here.
@@ -573,7 +573,7 @@ def departed(skill: Skill) -> dict[RuleId, tuple[Relation, RuleId]]:
 def realised(
     abstract: Abstract, tree: Tree
 ) -> dict[str, list[tuple[Concept, Relation, RuleId | None]]]:
-    """Each standard's realisation of each entry, by its name.
+    """Return each standard's realisation of each entry, by its name.
 
     A base standard's is its row: the relation, and the rule it names,
     if it names one. A delta's is its anchor's (decision 2): unless its
@@ -598,7 +598,7 @@ def realised(
 
 
 def compared(tree: Tree) -> Iterator[tuple[Skill, Skill]]:
-    """Each pair of standards the detector compares.
+    """Yield each pair of standards the detector compares.
 
     Every pair of base standards, not only rust-style with each other:
     a concept python-style and zig-style share is as much a pair. And
@@ -618,7 +618,7 @@ def compared(tree: Tree) -> Iterator[tuple[Skill, Skill]]:
 def look_alikes(
     abstract: Abstract, tree: Tree
 ) -> Iterator[tuple[Skill, Rule, Skill, Rule]]:
-    """Each pair of rules whose titles look alike, and no entry holds.
+    """Yield each pair of rules whose titles look alike, in no entry.
 
     Two titles look alike when their three-word runs overlap above
     `LOOKS_ALIKE`, which needs a run in common: each rule is compared
@@ -642,7 +642,7 @@ def look_alikes(
 
 
 def _look_alike(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
-    """A note for each pair of rules that look alike, held by none."""
+    """Note each pair of rules that look alike, held by no entry."""
     for a, rule, b, other in look_alikes(abstract, tree):
         yield note(
             f"{rule.id} and {other.id} look alike ({rule.title!r}), and no entry "

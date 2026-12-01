@@ -47,7 +47,7 @@ VALIDATE = declare("plugin", "validate", Level.FAIL)
     needs=("claude",),
 )
 def plugin(tree: Tree) -> Iterator[Finding]:
-    """The manifests agree with the layout, and the validator passes."""
+    """Check the manifests agree with the layout, and the validator."""
     if (root := tree.repository) is None:
         return
     manifest, unread = _load(root / PLUGIN / MANIFEST)
@@ -75,7 +75,7 @@ def plugin(tree: Tree) -> Iterator[Finding]:
 
 
 def _load(path: Path) -> tuple[dict[str, object] | None, str]:
-    """The manifest as an object, or None and why it is not one."""
+    """Return the manifest as an object, or None and why it is not."""
     try:
         text = path.read_text()
     except OSError:
@@ -90,7 +90,7 @@ def _load(path: Path) -> tuple[dict[str, object] | None, str]:
 
 
 def _manifest(manifest: dict[str, object], root: Path) -> Iterator[Finding]:
-    """The plugin is named by its directory, versioned, and licensed."""
+    """Check the plugin: named by its directory, versioned, licensed."""
     where = AT_MANIFEST
     if manifest.get("name") != PLUGIN.name:
         yield fail(
@@ -113,7 +113,7 @@ def _manifest(manifest: dict[str, object], root: Path) -> Iterator[Finding]:
 
 
 def _marketplace(market: dict[str, object]) -> Iterator[Finding]:
-    """One entry for this plugin, from its directory, versioned once."""
+    """Check for one entry of this plugin, by directory, one version."""
     where = AT_MARKETPLACE
     entries = market.get("plugins")
     found = (
@@ -140,7 +140,7 @@ def _marketplace(market: dict[str, object]) -> Iterator[Finding]:
 
 
 def _validate(root: Path) -> Iterator[Finding]:
-    """Claude Code's validator, over the marketplace and the plugin."""
+    """Run Claude Code's validator on the marketplace and the plugin."""
     if not have("claude"):
         yield unrun(
             "`claude` is not available, so no manifest was validated",

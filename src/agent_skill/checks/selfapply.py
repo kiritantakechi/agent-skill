@@ -62,14 +62,14 @@ DRIFTED_STEP = declare("self-application", "drifted_step", Level.FAIL)
     needs=("rg",),
 )
 def selfapply(tree: Tree) -> Iterator[Finding]:
-    """Each skill's own patterns, then the repository's workflows."""
+    """Run each skill's own patterns, then check the workflows here."""
     yield from own_patterns(tree)
     yield from _workflows(tree)
 
 
 @per_skill
 def own_patterns(skill: Skill) -> Iterator[Finding]:
-    """The skill's own Check patterns, over the skill's own examples."""
+    """Run the skill's own Check patterns over its own examples."""
     lang = skill.profile.languages[0] if skill.profile.languages else ""
     if not lang:
         return
@@ -132,7 +132,7 @@ def _run(skill: Skill, lang: str) -> Iterator[Finding]:
 def _filtered(
     skill: Skill, corpus: Corpus, rule: Rule, check: str
 ) -> Iterator[Finding]:
-    """A Check that drops hits with `rg -v`, run as far as it can be.
+    """Run a Check that drops hits with `rg -v`, as far as it can.
 
     `rg … | rg -v '^src/lib.rs'` asks *which file* a hit is in, and an
     example block is a single crate root, so whether a hit survives is
@@ -198,7 +198,7 @@ def _search(
 
 
 def _report(skill: Skill, corpus: Corpus, tiers: Tiers) -> Iterator[Finding]:
-    """Each tier as findings, the rows with the most hits first."""
+    """Report each tier as findings, rows with the most hits first."""
     tier1, tier2, tier3 = tiers
     for row in sorted(tier1, key=lambda r: -len(r[3])):
         yield fail(_render(corpus, row), skill.at(), DECIDES)
@@ -231,7 +231,7 @@ def _render(corpus: Corpus, row: Row, *, limit: int = 8) -> str:
 
 
 def _workflows(tree: Tree) -> Iterator[Finding]:
-    """Each step a repository workflow shares with its standard's.
+    """Check each step a repository workflow shares with its standard's.
 
     The standard is the one the harness is written to, as its profile
     says, and its workflows are those it ships in `assets/`. Two steps

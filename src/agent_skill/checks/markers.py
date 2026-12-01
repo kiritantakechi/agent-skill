@@ -16,7 +16,7 @@ lazy from agent_skill.model import Block, Skill
 
 
 def _stray_verdict() -> re.Pattern[str]:
-    """A verdict on its own line, after any language's comment token.
+    """Return a verdict on its own line, after any comment token.
 
     It used to open a section inside a fence: one standard spelled the
     two halves `// bad` / `// good` in one block, another `// BAD` /
@@ -37,7 +37,7 @@ SECOND_MARKER = declare("markers", "second_marker", Level.FAIL)
 
 
 def _leads(words: tuple[str, ...]) -> tuple[str, ...]:
-    """Each word, after each language's comment token.
+    """Return each word, after each language's comment token.
 
     Every marked fence takes either token, whatever its tag: a `toml`
     or `bash` block comments with `#`, which no toolchain declares.
@@ -48,7 +48,7 @@ def _leads(words: tuple[str, ...]) -> tuple[str, ...]:
 @check("markers", "one block, one marker, and the marker leads it")
 @per_skill
 def markers(skill: Skill) -> Iterator[Finding]:
-    """Every block's marker, held to its profile's marker grammar."""
+    """Hold every block's marker to its profile's marker grammar."""
     leads = _leads(MARKERS)
     named = " / ".join(f"`{w}`" for w in MARKERS)
     for lang in skill.profile.all_marked:
@@ -60,7 +60,7 @@ def markers(skill: Skill) -> Iterator[Finding]:
 def _leading(
     b: Block, skill: Skill, leads: tuple[str, ...], named: str
 ) -> Iterator[Finding]:
-    """What is wrong with the marker that opens `b`."""
+    """Yield what is wrong with the marker that opens `b`."""
     where = b.where
     if not b.marker.raw.startswith(leads):
         yield fail(f"no leading {named} marker", where, NO_MARKER)
@@ -85,7 +85,7 @@ def _leading(
 
 
 def _second(b: Block, leads: tuple[str, ...]) -> Iterator[Finding]:
-    """Every line in `b`, besides its marker, that reads as one."""
+    """Yield every line in `b`, but its marker, that reads as one."""
     stray = _stray_verdict()
     for j, line in enumerate(b.lines):
         if line == b.marker.raw:

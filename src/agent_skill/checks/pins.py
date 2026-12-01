@@ -45,7 +45,7 @@ UNVERSIONED_ACTION = declare("pins", "unversioned_action", Level.FAIL)
 
 
 def _tool_pins() -> Iterator[Finding]:
-    """Each tool pin against the running version and the newest release.
+    """Check each tool pin against what runs and the newest release.
 
     Both directions, because they fail differently. A running version
     that is not the pinned one means every claim about what was verified
@@ -128,7 +128,7 @@ def _tool_pins() -> Iterator[Finding]:
     ),
 )
 def pins(tree: Tree) -> Iterator[Finding]:
-    """Each skill's pins and the harness's, against what runs and ships.
+    """Check each skill's pins and the harness's against what runs.
 
     The harness's tool pins are asked once, when a skill verified with
     those tools is read; they pin the repository rather than a skill,
@@ -142,7 +142,7 @@ def pins(tree: Tree) -> Iterator[Finding]:
 
 
 def _actions(tree: Tree) -> Iterator[Finding]:
-    """Every action each workflow names, shipped or run, by its commit.
+    """Check each action a workflow names, shipped or run, by commit.
 
     The workflows a skill ships in `assets/`, and the repository's own.
     A tag or a branch can be moved after review, and the commit it
@@ -167,7 +167,7 @@ def _actions(tree: Tree) -> Iterator[Finding]:
 
 
 def _actions_in(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
-    """Each `uses:` of a workflow not named by commit and release.
+    """Yield each `uses:` of a workflow not named by commit and release.
 
     `at` locates a line of the workflow.
     """
@@ -193,12 +193,12 @@ def _actions_in(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
 
 
 def _skill_pins(skill: Skill) -> Iterator[Finding]:
-    """One skill's pins, as its toolchain compares them."""
+    """Check one skill's pins, as its toolchain compares them."""
     if (toolchain := toolchain_for(skill.profile.toolchain)) is not None:
         yield from toolchain.pins(skill)
 
 
 def _verifies_with(skill: Skill) -> tuple[str, ...]:
-    """The tools `skill`'s examples are verified with, if any."""
+    """Return the tools `skill`'s examples are verified with, if any."""
     toolchain = toolchain_for(skill.profile.toolchain)
     return toolchain.needs if toolchain is not None else ()

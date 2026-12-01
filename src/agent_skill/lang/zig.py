@@ -46,7 +46,7 @@ ASSET_AST = declare("assets", "zig_ast", Level.FAIL)
 
 
 def inside_tests(body: str) -> set[int]:
-    """Indices of the lines inside a `test` block, by brace depth.
+    """Return indices of the lines in a `test` block, by brace depth.
 
     Several rules are scoped to test bodies ("no `std.debug.print` in a
     test"), and a `const log = std.log.scoped(...)` at container scope
@@ -89,7 +89,7 @@ _EXTERN_FN = re.compile(r'\bextern\s+(?:"[^"]*"\s+)?fn\b')
 
 
 def needs_c_object(source: str) -> bool:
-    """Does this block declare a symbol only a C object can supply?
+    """Return whether this block needs a symbol only a C object has.
 
     `extern struct` and `extern union` are layout qualifiers and link
     fine. Testing for the substring `extern ` excluded two blocks whose
@@ -138,7 +138,7 @@ _LIBC = re.compile(r'\bstd\.c\b|\bextern\s+"c"|c_allocator\b|@cImport\b')
 
 
 def libc(source: str) -> list[str]:
-    """`-lc` for a block that names something only libc supplies."""
+    """Return `-lc` for a block naming something only libc supplies."""
     return ["-lc"] if _LIBC.search(LANGUAGE.code(source)) else []
 
 
@@ -152,7 +152,7 @@ _DECL = re.compile(
 
 
 def force_analysis(body: str) -> str:
-    """A file-scope `comptime` block naming each top-level declaration.
+    """Return a file-scope `comptime` block naming each declaration.
 
     `zig build-obj` analyses such a block, so forcing analysis costs a
     tenth of a second per block instead of a link and a launch. Without
@@ -198,7 +198,7 @@ class Zig:
     outside: re.Pattern[str] | None = None
 
     def missing(self) -> list[str]:
-        """`zig` itself, when it is not on PATH."""
+        """Return `zig` itself, when it is not on PATH."""
         return [f"`{tool}` is not on PATH" for tool in self.needs if not have(tool)]
 
     def extract(self, skill: Skill, out: Path) -> Extraction:
@@ -223,7 +223,7 @@ class Zig:
         return ex
 
     def restore(self, ex: Extraction) -> dict[Block, str]:
-        """Each block's file up to `SENTINEL`.
+        """Return each block's file up to `SENTINEL`.
 
         The blank line before it is the extractor's; one `zig fmt` drops
         is not taken from the block.
@@ -258,7 +258,7 @@ class Zig:
                 yield t
 
     def formatter(self, ex: Extraction) -> Step:
-        """`zig fmt`, over the whole directory.
+        """Return `zig fmt`, over the whole directory.
 
         One invocation: spawning it per block cost 215 process launches
         for a step that names each file anyway.
@@ -266,7 +266,7 @@ class Zig:
         return Step("zig fmt", ("zig", "fmt", str(ex.root)), ex.root, 180)
 
     def tests(self, ex: Extraction, unit: Unit) -> Step | None:
-        """`zig test` over the unit's file; None when it cannot link.
+        """Return `zig test` on the unit's file; None if it cannot link.
 
         A block that declares an `extern fn` needs a C object to link
         against. `extern struct` is a layout qualifier and links fine;
@@ -286,7 +286,7 @@ class Zig:
         )
 
     def cite(self, skill: Skill) -> Iterator[Finding]:
-        """The compiler rows, each against the probe that proves it."""
+        """Check each compiler row against the probe that proves it."""
         # Asked before looking for rows, as Rust's are.
         if not have("zig"):
             yield unrun(
@@ -299,7 +299,7 @@ class Zig:
         yield from zig_rows(rows, skill.profile.probes, compile_errors, skill.at())
 
     def pins(self, skill: Skill) -> Iterator[Finding]:
-        """The compiler pin, against the `zig` this machine runs.
+        """Check the compiler pin against the `zig` this machine runs.
 
         Compared with the running version only. Upstream releasing
         something newer is not a finding — the standard is verified
@@ -328,7 +328,7 @@ class Zig:
             )
 
     def asset(self, path: Path, where: Location) -> Iterator[Finding]:
-        """A zig asset is `zig fmt` clean and passes `zig ast-check`."""
+        """Check a zig asset passes `zig fmt` and `zig ast-check`."""
         if not have("zig"):
             # Silence is not success, and a `NOTE` is silence: it does
             # not withhold the pass. A shipped `build.zig` that nothing
@@ -376,16 +376,16 @@ class Zig:
         return Step("probe", cmd, out, 120, throwaway(out))
 
     def excused(self, skill: Skill) -> Mapping[str, str]:  # noqa: ARG002 — no example is excused
-        """Nothing: each example builds under what the skill ships."""
+        """Return nothing: each example builds under what ships."""
         return dict[str, str]()
 
     def configured(self, skill: Skill) -> dict[tuple[str, str], str]:  # noqa: ARG002 — the compiler's errors are its rows
-        """Nothing: a compiler ships no configuration to set it in."""
+        """Return nothing: a compiler ships no configuration."""
         return {}
 
 
 def _failed_test(ran: Ran) -> str:
-    """What a failed `zig test` said first: an error, or a test."""
+    """Return what a failed `zig test` said first: error or test."""
     return next(
         (ln.strip() for ln in ran.err.split("\n") if ": error:" in ln or "FAIL" in ln),
         ran.err.strip()[:100] or f"exited {ran.rc} and said nothing",
@@ -393,7 +393,7 @@ def _failed_test(ran: Ran) -> str:
 
 
 def _running() -> str:
-    """What `zig version` reports here, or "" if it cannot say."""
+    """Return what `zig version` reports here, or "" if it cannot."""
     if not have("zig"):
         return ""
     answered = run(["zig", "version"], timeout=30)
@@ -401,7 +401,7 @@ def _running() -> str:
 
 
 def phrase(lint: str) -> re.Pattern[str]:
-    """The `error:` line a compiler row's phrase stands for.
+    """Return the `error:` line a compiler row's phrase stands for.
 
     A phrase is the message from its start, with `…` for each
     identifier, type or literal in it. The match is anchored at
@@ -418,7 +418,7 @@ def zig_rows(
     compile_errors: Callable[[str], list[str] | None],
     profile: Location,
 ) -> Iterator[Finding]:
-    """Each row its probe does not prove, and each probe with no row.
+    """Yield each row its probe does not prove, and each unrowed probe.
 
     `compile_errors` returns the `error:` lines the compiler printed for
     a source, or `None` when it accepted it. A probe is declared by the
@@ -469,7 +469,7 @@ _CACHES = {
 
 
 def throwaway(work: Path) -> dict[str, str]:
-    """Zig's caches under `work`, gone when the directory is.
+    """Return Zig's caches under `work`, gone when the directory is.
 
     Every caller runs in a temporary directory that is removed when the
     run ends: the extraction, the probes' directory, a citation probe's.
@@ -480,7 +480,7 @@ def throwaway(work: Path) -> dict[str, str]:
 
 
 def compile_errors(source: str) -> list[str] | None:
-    """The `error:` lines zig prints for `source`; None if it builds."""
+    """Return the `error:` lines zig prints for `source`, or None."""
     with tempfile.TemporaryDirectory() as work:
         probe = Path(work) / "probe.zig"
         probe.write_text(source.rstrip("\n") + "\n" + force_analysis(source))

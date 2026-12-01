@@ -70,12 +70,12 @@ def structural_messages(skill: Skill) -> list[str]:
 
 
 def shape(skill: Skill) -> list[str]:
-    """What `skeleton` says of `skill`."""
+    """Return what `skeleton` says of `skill`."""
     return [f.message for f in skeleton.each(skill)]
 
 
 def rowed(skill: Skill, rows: str = ROWS) -> Skill:
-    """`skill` with `rows` in place of the errors chapter's one row."""
+    """Return `skill`, `rows` replacing the errors chapter's one row."""
     return edit(skill, ERRORS, ROW, rows)
 
 

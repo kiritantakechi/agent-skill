@@ -38,13 +38,13 @@ ERRORS = "references/errors.md"
 
 @pytest.fixture
 def built(tmp_path: Path) -> Skill:
-    """The demo standard, written and read with its own profile."""
+    """Return the demo standard, written and read by its own profile."""
     demo.build(tmp_path)
     return Skill(tmp_path / demo.PROFILE.name, demo.PROFILE)
 
 
 def edit(skill: Skill, rel: str, old: str, new: str) -> Skill:
-    """`skill` with one edit to `rel`, read again."""
+    """Return `skill` with one edit to `rel`, read again."""
     path = skill.root / rel
     text = path.read_text()
     assert old in text, f"{rel}: {old!r}"
@@ -53,14 +53,14 @@ def edit(skill: Skill, rel: str, old: str, new: str) -> Skill:
 
 
 def fired(skill: Skill, name: str) -> list[str]:
-    """The branch of each failure `name` reports in `skill`."""
+    """Return the branch of each failure `name` reports in `skill`."""
     check = by_name(name)
     assert check is not None, name
     return [str(f.branch) for f in check.run(Tree.of([skill])).fails]
 
 
 def fails(skill: Skill, name: str) -> list[str]:
-    """What `name` fails or could not look at in `skill`."""
+    """Return what `name` fails or could not look at in `skill`."""
     check = by_name(name)
     assert check is not None, name
     result = check.run(Tree.of([skill]))
@@ -74,12 +74,12 @@ def test_the_demo_holds_every_property(built: Skill, name: str) -> None:
 
 
 def rule(markdown: str, title: str = "Return the error", tier: Tier = Tier.M) -> Rule:
-    """A rule of the demo's family, its body read from `markdown`."""
+    """Return a rule of the demo's family, its body from `markdown`."""
     return Rule(RuleId("DS", "ERR", 1), tier, title, Doc.parse(markdown).blocks)
 
 
 def said(r: Rule) -> list[str]:
-    """Each block of the rule's body, as its first line prints."""
+    """Return each block of the rule's body, as its first line is."""
     return [text_of((b,)).split("\n")[0] for b in r.body]
 
 
@@ -287,7 +287,7 @@ def test_fmt_writes_the_command_the_migration_table_generates(built: Skill) -> N
 
 
 def _subsection(skill: Skill, title: str) -> str:
-    """A subsection of `skill`'s section 2, heading to next heading."""
+    """Return a subsection of `skill`'s section 2, up to the next."""
     text = (skill.root / "SKILL.md").read_text()
     start = text.index(f"### {title}")
     return text[start : text.index("### ", start + 4)]

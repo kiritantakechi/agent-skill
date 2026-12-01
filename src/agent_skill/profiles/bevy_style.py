@@ -64,7 +64,7 @@ CRATE = replace(BEVY_STYLE, clippy=RUST_STYLE.clippy)
 
 
 def component_shape(block: Block) -> Iterator[Finding]:
-    """What every component in this standard's examples must look like.
+    """Check each component in this standard's examples for its shape.
 
     BV-ECS-01 public fields, BV-ECS-03 `Debug` and `Reflect` with
     `#[reflect(Component)]`, BV-ECS-09 the marker set. None of the three
@@ -111,7 +111,7 @@ def component_shape(block: Block) -> Iterator[Finding]:
 
 
 def suffixes(block: Block) -> Iterator[Finding]:
-    """BV-ARCH-09 and BV-ARCH-10 — a plugin type's name and derives.
+    """Check BV-ARCH-09 and BV-ARCH-10: a plugin type's name, derives.
 
     A plugin written as a function is caught by BV-ARCH-09's own
     pattern, which the self-application check runs. What is left for

@@ -128,12 +128,12 @@ class Step:
 
 
 def shipped(assets: list[Path]) -> list[Path]:
-    """The workflows among a skill's assets."""
+    """Return the workflows among a skill's assets."""
     return [p for p in assets if p.suffix in SUFFIXES]
 
 
 def run_by(root: Path) -> list[Path]:
-    """The workflows the repository at `root` runs, in sorted order."""
+    """Return the workflows the repository at `root` runs, sorted."""
     directory = root / WORKFLOWS
     if not directory.is_dir():
         return []
@@ -141,7 +141,7 @@ def run_by(root: Path) -> list[Path]:
 
 
 def uses(text: str) -> Iterator[Uses]:
-    """Every `uses:` in a workflow, a commented-out one included.
+    """Yield every `uses:` in a workflow, a commented-out one included.
 
     A step kept as a comment, such as a job to enable later, is copied
     back in by whoever enables it, at whatever its ref names by then.
@@ -152,7 +152,7 @@ def uses(text: str) -> Iterator[Uses]:
 
 
 def steps(text: str) -> list[Step]:
-    """Every step of every job, in the order the workflow gives them.
+    """Return every step of every job, in the workflow's order.
 
     A step is an item of a `steps:` list. Its `with:` is a flow mapping
     on its line or a block mapping under it; its `run:` a scalar on its
@@ -169,7 +169,7 @@ def steps(text: str) -> list[Step]:
 
 
 def _spans(lines: list[str]) -> Iterator[tuple[int, int]]:
-    """Each step's first line, and the line after its last, as indices.
+    """Yield each step's first line, and the line after its last.
 
     A `steps:` list holds every line under its key that is indented
     deeper, or as deep and opening an item; an item runs to the next.
@@ -211,7 +211,7 @@ class _Draft:
     open: str = ""
 
     def take(self, number: int, line: str) -> None:
-        """One line: a key of the step's, or what goes on under one."""
+        """Take a line: a key of the step's, or what goes under one."""
         if number == self.line:
             line = " " * self.width + line[self.width :]
         bare = line.strip()
@@ -227,7 +227,7 @@ class _Draft:
             self._key(m["key"], group(m, "value"), number, line)
 
     def _key(self, key: str, value: str, number: int, line: str) -> None:
-        """A key of the step's own, and its value on the same line."""
+        """Take a key of the step's own, and its value on its line."""
         self.open = ""
         match key:
             case "uses":
@@ -242,13 +242,13 @@ class _Draft:
                 pass
 
     def done(self) -> Step:
-        """The step, now that all of its lines are read."""
+        """Return the step, now that all of its lines are read."""
         run = " ".join(" ".join(self.run).split())
         return Step(self.line, self.uses, tuple(sorted(self.inputs.items())), run)
 
 
 def _uses_on(line: str, number: int) -> Uses | None:
-    """The `uses:` `line` holds, or None when it holds none."""
+    """Return the `uses:` `line` holds, or None when it holds none."""
     m = _USES.match(line)
     if m is None:
         return None
@@ -257,23 +257,23 @@ def _uses_on(line: str, number: int) -> Uses | None:
 
 
 def _digit(word: str) -> bool:
-    """Does `word` hold a digit?"""
+    """Return whether `word` holds a digit."""
     return any(c.isdigit() for c in word)
 
 
 def _width(pattern: re.Pattern[str], line: str) -> int:
-    """How much of `line` `pattern` matches at its start."""
+    """Return how much of `line` `pattern` matches at its start."""
     m = pattern.match(line)
     return m.end() if m else 0
 
 
 def _uncommented(line: str) -> str:
-    """`line` without a comment after its content."""
+    """Return `line` without a comment after its content."""
     return strip_comment(line, " #", "\"'").rstrip()
 
 
 def _scalar(text: str) -> str:
-    """A scalar's text: unquoted, and without a comment after it."""
+    """Return a scalar's text: unquoted, without a comment after."""
     text = _uncommented(f" {text}").strip()
     if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'":
         return text[1:-1]
@@ -281,7 +281,7 @@ def _scalar(text: str) -> str:
 
 
 def _flow(text: str) -> dict[str, str]:
-    """The pairs of a one-line flow mapping: `{ version: "0.13.7" }`."""
+    """Return a flow mapping's pairs: `{ version: "0.13.7" }`."""
     inner = _uncommented(f" {text}").strip().removeprefix("{").removesuffix("}")
     pairs: dict[str, str] = {}
     for item in _items(inner):
@@ -292,7 +292,7 @@ def _flow(text: str) -> dict[str, str]:
 
 
 def _items(inner: str) -> Iterator[str]:
-    """`inner` split at each comma outside a string or a bracket."""
+    """Split `inner` at each comma outside a string or a bracket."""
     depth, opener, start = 0, "", 0
     for i, c in enumerate(inner):
         if opener:

@@ -28,7 +28,7 @@ CLIPPY_CONFIG = declare("lints", "clippy_config", Level.FAIL)
 
 
 def table(text: str, prefix: str = "") -> dict[str, str]:
-    """A manifest's lint table as `section.lint` -> its raw value."""
+    """Return a manifest's lint table: `section.lint` -> raw value."""
     out: dict[str, str] = {}
     section: str | None = None
     for line in text.split("\n"):
@@ -48,7 +48,7 @@ def table(text: str, prefix: str = "") -> dict[str, str]:
 @check("lints", "the shipped lint table equals the verified one")
 @per_skill
 def lints(skill: Skill) -> Iterator[Finding]:
-    """How the shipped lint tables differ from the verified ones."""
+    """Yield how the shipped lint tables differ from those verified."""
     manifest = skill.root / CARGO
     crate = skill.profile.crate
     if crate is None or not manifest.exists():

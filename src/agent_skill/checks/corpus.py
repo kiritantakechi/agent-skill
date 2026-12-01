@@ -97,7 +97,7 @@ class Corpus:
         return self
 
     def origin(self, line: int) -> tuple[Location, str]:
-        """Where a global line came from, and the start of what it says.
+        """Return a global line's origin, and the start of what it says.
 
         Derived rather than tabulated: the parallel array this replaces
         held one row per line and had to be appended in lockstep with
@@ -114,7 +114,7 @@ class Corpus:
         return where, unit.raw[local].strip()[:64]
 
     def lines_for(self, pattern: Pattern) -> list[str]:
-        """Every line, in the form `pattern` is searched against."""
+        """Return every line, as `pattern` is searched against it."""
         which = "raw" if pattern.over_comments(self.lang) else "code"
         return [line for unit in self.units for line in getattr(unit, which)]
 
@@ -135,7 +135,7 @@ _GUARD = threading.Lock()
 
 
 def corpus_for(skill: Skill, lang: str) -> Corpus:
-    """The corpus for this skill, built once and shared.
+    """Return the corpus for this skill, built once and shared.
 
     Each example is its own file, so a corpus is one file per block.
     `selfapply` and `crossref` each building their own wrote every one

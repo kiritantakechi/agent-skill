@@ -84,7 +84,7 @@ class Absent:
     asked: set[str] = field(default_factory=set)
 
     def tool_path(self, name: str) -> str | None:
-        """Where `name` really is, or None when it is gone."""
+        """Return where `name` really is, or None when it is gone."""
         self.asked.add(name)
         return None if self.gone(name) else REAL_TOOL_PATH(name)
 
@@ -137,7 +137,7 @@ def test_the_declared_set_covers_the_floor() -> None:
 
 
 def source_of(check: Check) -> Path:
-    """The file a check was defined in, asked of the function itself.
+    """Return the file a check was defined in, asked of the function.
 
     This used to search `checks/*.py` for the literal `@check("<name>"`,
     and skip on a miss. Three of the six checks that declare a tool
@@ -226,7 +226,7 @@ def test_every_recorded_exemption_names_a_check() -> None:
 
 
 def subjects(target: Check, tool: str, skills: list[Skill]) -> list[Skill]:
-    """The skills to run `target` over with `tool` absent.
+    """Return the skills to run `target` over with `tool` absent.
 
     All of them, unless the check compiles every example: then only the
     skills whose toolchain names `tool` among what it misses, so the run
@@ -248,7 +248,7 @@ PAIRS = [(c.name, tool) for c in declaring() for tool in c.needs]
 
 @cache
 def withheld(check: str, tool: str) -> Result:
-    """`check` over the shipped skills, with `tool` absent.
+    """Run `check` over the shipped skills, with `tool` absent.
 
     Once a process: the test of each pair and the test of every branch
     read the same runs.
@@ -352,7 +352,7 @@ NOT_BY_ABSENCE: dict[Branch, str] = {
 
 
 def unrun_branches() -> set[Branch]:
-    """Every branch a registered check declares at `UNRUN`."""
+    """Return every branch a registered check declares at `UNRUN`."""
     checks = {c.name for c in all_checks()}
     return {
         b for b, level in DECLARED.items() if level is Level.UNRUN and b.check in checks
@@ -360,7 +360,7 @@ def unrun_branches() -> set[Branch]:
 
 
 def reached() -> Iterator[Branch]:
-    """Every `UNRUN` branch some absent tool makes fire."""
+    """Yield every `UNRUN` branch some absent tool makes fire."""
     for check, tool in PAIRS:
         yield from (f.branch for f in withheld(check, tool).unrun)
 

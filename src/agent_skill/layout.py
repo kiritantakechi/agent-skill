@@ -41,7 +41,7 @@ WORKFLOWS = Path(".github") / "workflows"
 
 
 def root_of(skills: Path) -> Path:
-    """The repository root a skills directory sits in.
+    """Return the repository root a skills directory sits in.
 
     A copy of the tree is laid out the same way, so a check that reads
     the README beside the root reads the copy's, not the original's.
@@ -50,7 +50,7 @@ def root_of(skills: Path) -> Path:
 
 
 def in_repository(skills: Path) -> bool:
-    """Is `skills` a repository's skills directory, laid out as ours?
+    """Return whether `skills` is a skills directory laid out as ours.
 
     A test's tree written straight under its temporary directory is
     not, and has no root to read anything beside it from.

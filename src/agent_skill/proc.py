@@ -94,7 +94,7 @@ def _kill_tree(proc: subprocess.Popen[str]) -> None:
 
 
 def tool_path(tool: str) -> str | None:
-    """Where this tool actually is: the pinned copy before the host's.
+    """Return where this tool is: the pinned copy before the host's.
 
     `shutil.which` answers "what would a shell run", which is the host's
     binary whenever `PATH` puts it first. Measured: with `ripgrep-bin`
@@ -110,7 +110,7 @@ def tool_path(tool: str) -> str | None:
 
 
 def have(tool: str) -> bool:
-    """Is this tool available at all?
+    """Return whether this tool is available at all.
 
     By lookup, not by running it: `zig --version` is not how zig spells
     it, so probing with `--version` reported zig as absent and silently

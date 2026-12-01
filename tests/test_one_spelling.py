@@ -85,12 +85,12 @@ class Literal:
 
     @override
     def __str__(self) -> str:
-        """`module:line (name) 'text'`, as a failure lists it."""
+        """Return `module:line (name) 'text'`, as a failure lists it."""
         return f"{self.module}:{self.line} ({self.within}) {self.text!r}"
 
 
 def _docstrings(tree: ast.Module) -> set[int]:
-    """The ids of every docstring constant in `tree`."""
+    """Return the ids of every docstring constant in `tree`."""
     out: set[int] = set()
     for node in ast.walk(tree):
         if isinstance(
@@ -105,7 +105,7 @@ def _docstrings(tree: ast.Module) -> set[int]:
 
 
 def _within(node: ast.AST, scope: str) -> str:
-    """The name `node` introduces for what it holds, or `scope`."""
+    """Return the name `node` gives what it holds, or `scope`."""
     match node:
         case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name):
             return name
@@ -118,7 +118,7 @@ def _within(node: ast.AST, scope: str) -> str:
 
 
 def _text(node: ast.AST) -> str | None:
-    """The string `node` writes, a formatted value as `{}`."""
+    """Return the string `node` writes, a formatted value as `{}`."""
     match node:
         case ast.Constant(value=str() as value):
             return value
@@ -137,7 +137,7 @@ MODULE = "<module>"
 def _nodes(
     node: ast.AST, scope: str = MODULE, *, prefix: bool = False
 ) -> Iterator[tuple[ast.AST, str, bool]]:
-    """Each node under `node`, the name it is in, and if it is a prefix.
+    """Yield each node under `node`, its name, and if it is a prefix.
 
     A prefix is an argument of `startswith`, or an element of a tuple
     that is one. An f-string's text is its own: only the expressions
@@ -161,7 +161,7 @@ def _nodes(
 
 
 def read(source: str, module: str) -> tuple[list[Literal], list[Literal]]:
-    """The literals `source` writes, and its calls of `rule_id`.
+    """Return the literals `source` writes, and its calls of `rule_id`.
 
     A call is reported as a literal whose text is `rule_id(`, in the
     name it is built in.
@@ -183,13 +183,13 @@ def read(source: str, module: str) -> tuple[list[Literal], list[Literal]]:
 
 
 def modules() -> Iterator[tuple[str, str]]:
-    """Each module of the harness: its path, then its source."""
+    """Yield each module of the harness: its path, then its source."""
     for path in sorted(SRC.rglob("*.py")):
         yield path.relative_to(SRC).as_posix(), path.read_text()
 
 
 def _spelled(lit: Literal) -> Iterator[str]:
-    """What concept `lit` spells, if any, wherever it is written."""
+    """Yield what concept `lit` spells, if any, wherever written."""
     if RULE_ID.search(lit.text):
         yield "a rule-ID pattern"
     if VERSION.search(lit.text):
@@ -210,7 +210,7 @@ HOME = {
 
 
 def spellings(module: str, source: str) -> Iterator[tuple[str, Literal]]:
-    """Each second spelling `source` writes, and what it spells.
+    """Yield each second spelling `source` writes, and what it spells.
 
     The markdown a control injects is text, never a reader, so a fence
     or a heading in it is no spelling.

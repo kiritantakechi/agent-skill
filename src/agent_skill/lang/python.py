@@ -75,7 +75,7 @@ INTERPRETER_STALE = declare("pins", "interpreter_stale", Level.FAIL)
 
 
 def inside_tests(body: str) -> set[int]:
-    """Body-line indices inside a `def test_*` function, by indentation.
+    """Return body-line indices inside a `def test_*`, by indentation.
 
     Python has no block delimiter to count, so the end of a test is the
     next line at or below the `def`'s own indentation that is not blank.
@@ -98,7 +98,7 @@ def inside_tests(body: str) -> set[int]:
 
 
 def statements(body: str) -> set[int]:
-    """Body-line indices holding whole statements that do something.
+    """Return body-line indices of whole statements that do something.
 
     Python ends a statement at a line's end only outside brackets and
     strings, so its parser says which lines hold one: every statement
@@ -123,7 +123,7 @@ def statements(body: str) -> set[int]:
 
 
 def _inert(node: ast.stmt) -> bool:
-    """Does `node` do nothing when it runs?"""
+    """Return whether `node` does nothing when it runs."""
     match node:
         case ast.Pass() | ast.Expr(value=ast.Constant()):
             return True
@@ -267,7 +267,7 @@ class PythonSnippet:
         return self.interpreter
 
     def ruff_args(self, shipped: Path | None = None) -> list[str]:
-        """The `ruff check` arguments that apply this selection.
+        """Return the `ruff check` arguments that apply this selection.
 
         Given the configuration a standard ships, that configuration
         less the allowlist; for one that ships none, the narrower
@@ -291,7 +291,7 @@ class PythonSnippet:
         ]
 
     def ty_config(self) -> str:
-        """The `ty.toml` the examples are type-checked under."""
+        """Return the `ty.toml` the examples are type-checked under."""
         rules = "\n".join(f'{k} = "{v}"' for k, v in sorted(self.ty_rules.items()))
         return (
             '[environment]\npython-version = "3.15"\n\n'
@@ -351,7 +351,7 @@ TY_CONFIG = "ty.toml"
 
 
 def _last_line(ran: Ran) -> str:
-    """The last unindented line of a failed run: the exception raised.
+    """Return a failed run's last unindented line: the exception.
 
     A traceback, or pytest's report, ends in what went wrong.
     """
@@ -368,7 +368,7 @@ def _pinned() -> str:
 
 
 def _running() -> str:
-    """The version the venv's interpreter reports.
+    """Return the version the venv's interpreter reports.
 
     Spelled `3.15.0` or `3.15.0rc1`.
     """
@@ -403,7 +403,7 @@ class Python:
     )
 
     def missing(self) -> list[str]:
-        """The interpreter, venv and tools it needs and cannot find."""
+        """Return the interpreter, venv and tools it cannot find."""
         absent: list[str] = []
         rebuild = (
             f"`uv venv --python {INTERPRETER} {VENV}` "
@@ -446,7 +446,7 @@ class Python:
         return ex
 
     def restore(self, ex: Extraction) -> dict[Block, str]:
-        """Each block's file, as it stands: nothing was added to it."""
+        """Return each block's file as it stands: nothing was added."""
         return {u.block: u.path.read_text() for u in ex.units}
 
     def steps(self, ex: Extraction) -> Iterator[Step]:
@@ -485,7 +485,7 @@ class Python:
             yield Step("ruff", ruff, ex.root, 300, diagnostics=True)
 
     def formatter(self, ex: Extraction) -> Step:
-        """`ruff format`, under the configuration the skill ships."""
+        """Return `ruff format`, under the configuration shipped."""
         shipped = ex.skill.root / RUFF_TOML
         config = ("--config", str(shipped)) if shipped.exists() else ("--isolated",)
         return Step(
@@ -496,14 +496,14 @@ class Python:
         )
 
     def tests(self, ex: Extraction, unit: Unit) -> Step:
-        """`pytest` over the unit's file."""
+        """Return `pytest` over the unit's file."""
         pytest = (str(PYTHON), "-m", "pytest", "-q", "-p", "no:cacheprovider")
         return Step(
             "tests", (*pytest, unit.path.name), ex.root, 120, unit=unit, said=_last_line
         )
 
     def cite(self, skill: Skill) -> Iterator[Finding]:
-        """Each python row and cited code, against what is shipped."""
+        """Check each python row and cited code against the assets."""
         ruff_toml, ty_toml = skill.root / RUFF_TOML, skill.root / TY_TOML
         if not ruff_toml.exists() or not ty_toml.exists():
             return
@@ -541,13 +541,13 @@ class Python:
                 )
 
     def pins(self, skill: Skill) -> Iterator[Finding]:
-        """The interpreter, against the assets and `uv`'s releases."""
+        """Check the interpreter against the assets and `uv`."""
         interpreter = _snippet(skill).interpreter
         yield from _asset_pins(skill, interpreter)
         yield from _interpreter_pin(skill, interpreter)
 
     def asset(self, path: Path, where: Location) -> Iterator[Finding]:  # noqa: ARG002 — no asset is Python's to read
-        """Nothing: `assets` builds a `pyproject.toml` as any other."""
+        """Return nothing: `assets` builds `pyproject.toml` as any."""
         return iter(())
 
     def probe(
@@ -570,11 +570,11 @@ class Python:
         return Step("probe", (str(PYTHON), "-I", "-c", PROBE, name), out, 60)
 
     def excused(self, skill: Skill) -> Mapping[str, str]:
-        """What `skill`'s examples are excused from, and why."""
+        """Return what `skill`'s examples are excused from, and why."""
         return _snippet(skill).allowlist
 
     def configured(self, skill: Skill) -> dict[tuple[str, str], str]:
-        """Each `ty` rule the shipped `ty.toml` sets, at its level.
+        """Return each `ty` rule shipped `ty.toml` sets, at its level.
 
         ruff's codes are not set one by one: the shipped `ruff.toml`
         selects all of them and turns some off, and a row states what a
@@ -588,7 +588,7 @@ class Python:
 
 
 def _shipped(skill: Skill) -> Path | None:
-    """The `ruff.toml` a standard's examples are linted with.
+    """Return the `ruff.toml` a standard's examples are linted with.
 
     None when the standard ships none: its examples are linted with the
     selection its snippet declares.
@@ -598,7 +598,7 @@ def _shipped(skill: Skill) -> Path | None:
 
 
 def _snippet(skill: Skill) -> PythonSnippet:
-    """How `skill`'s examples are checked: its profile's snippet."""
+    """Return how `skill`'s examples are checked, from its profile."""
     config = skill.profile.toolchain
     if not isinstance(config, PythonSnippet):
         msg = f"{skill.name} is checked as Python and its profile names no snippet"
@@ -619,7 +619,7 @@ TY_TOML = "assets/ty.toml"
 
 
 def _codes_in(text: str, catalogue: Mapping[str, str]) -> set[str]:
-    """Every token in `text` spelled as a code of a ruff family.
+    """Return every token in `text` spelled as a code of a ruff family.
 
     A family is the letters a catalogued code starts with, read from
     ruff's own catalogue rather than written down here. The list that
@@ -635,7 +635,7 @@ def _codes_in(text: str, catalogue: Mapping[str, str]) -> set[str]:
 
 
 def _enabled(config: Path) -> tuple[set[str], str]:
-    """Every code the asset turns on, as ruff itself resolves them."""
+    """Return each code the asset turns on, as ruff resolves them."""
     r = run(
         [
             "ruff",
@@ -667,7 +667,7 @@ def _enabled(config: Path) -> tuple[set[str], str]:
 
 @cache
 def _ty_rules() -> dict[str, str] | None:
-    """Every rule the pinned ty knows, with its default level.
+    """Return every rule the pinned ty knows, with its default level.
 
     None if ty would not say.
     """
@@ -678,7 +678,7 @@ def _ty_rules() -> dict[str, str] | None:
 
 
 def _ty_levels(ty_toml: Path) -> dict[str, str] | None:
-    """Every rule the pinned ty knows, at its level as shipped.
+    """Return every rule the pinned ty knows, at its level as shipped.
 
     The asset's own entry where it has one, ty's default otherwise.
     """
@@ -690,7 +690,7 @@ def _ty_levels(ty_toml: Path) -> dict[str, str] | None:
 
 @cache
 def _catalogue() -> dict[str, str] | None:
-    """Every code the pinned ruff has ever had, with its status.
+    """Return every code the pinned ruff has ever had, with its status.
 
     None if ruff would not say. A status is `Stable`, `Preview` or
     `Removed`; selecting a removed code is a hard failure, not a
@@ -709,7 +709,7 @@ def _catalogue() -> dict[str, str] | None:
 def python_rows(
     rows: Iterable[Row], enabled: set[str], ty_levels: dict[str, str]
 ) -> Iterator[Finding]:
-    """Each python row not enforced as the row states.
+    """Yield each python row not enforced as the row states.
 
     The shipped configuration is what enforces them. `ty_levels` is
     every rule ty knows, at the level the asset leaves it — its own
@@ -740,7 +740,7 @@ def python_rows(
 
 
 def _rows_and_codes(skill: Skill, ruff_toml: Path, ty_toml: Path) -> Iterator[Finding]:
-    """The python rows and every cited code, against the enabled set."""
+    """Check the python rows and cited codes against those enabled."""
     enabled, problem = _enabled(ruff_toml)
     if problem:
         yield unrun(
@@ -801,7 +801,7 @@ def _rows_and_codes(skill: Skill, ruff_toml: Path, ty_toml: Path) -> Iterator[Fi
 def _ty_tables(
     skill: Skill, shipped: Mapping[str, object], declared: Mapping[str, str]
 ) -> Iterator[Finding]:
-    """The asset's ty levels, against those the harness verifies."""
+    """Check the asset's ty levels against those the harness checks."""
     where = skill.at(TY_TOML)
     for name in sorted(set(shipped) - set(declared)):
         yield fail(
@@ -835,7 +835,7 @@ _PLATFORM = 3
 
 
 def listed(key: str) -> tuple[str, str, str] | None:
-    """The interpreter, release and build a `uv python list` key names.
+    """Return the interpreter, release and build a uv key names.
 
     `cpython-3.15.0rc1+freethreaded-macos-aarch64-none` is (`cpython`,
     `3.15.0rc1`, `freethreaded`): the request an interpreter pin is
@@ -852,7 +852,7 @@ def listed(key: str) -> tuple[str, str, str] | None:
 
 
 def _asset_pins(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
-    """What the assets install, against what the harness verifies."""
+    """Check what the assets install against what the harness checks."""
     # Two declarations, compared — the harness verifies against one and
     # the reader copies the other, so an asset that installs a different
     # build than the one these examples were verified on is the defect
@@ -887,7 +887,7 @@ def _asset_pins(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
 
 
 def cooldown(project: dict[str, Any], where: Location) -> Iterator[Finding]:
-    """PS-BUILD-11 over a `pyproject.toml`: the week, and who skips it.
+    """Check PS-BUILD-11 in a `pyproject.toml`: the week, who skips it.
 
     Nothing is locked younger than `exclude-newer`, except by name the
     dependencies pinned with `==`: an exact pin is a review written
@@ -928,7 +928,7 @@ def cooldown(project: dict[str, Any], where: Location) -> Iterator[Finding]:
 
 
 def workflow_pins(text: str, interpreter: str, where: Location) -> Iterator[Finding]:
-    """What is wrong with the interpreter a workflow installs, if any.
+    """Yield what is wrong with the interpreter a workflow installs.
 
     It must install `interpreter` with `uv python install`, and nothing
     else. Comparing only the lines that were there passed a workflow
@@ -963,7 +963,7 @@ REQUIREMENT = re.compile(
 def project_pins(
     project: dict[str, Any], harness: dict[str, str], where: Location
 ) -> Iterator[Finding]:
-    """Each requirement on a harness tool that is not exactly its pin.
+    """Yield each requirement on a harness tool that is not its pin.
 
     `harness` maps a distribution to the version the harness verifies
     against. Only `==` that version will do: a floor such as
@@ -1004,7 +1004,7 @@ def project_pins(
 
 
 def _requirements(project: dict[str, Any]) -> Iterator[str]:
-    """Every requirement string a `pyproject.toml` declares.
+    """Yield every requirement string a `pyproject.toml` declares.
 
     The build system's, the project's, its extras' and its dependency
     groups'. An `include-group` table is not a requirement.
@@ -1021,7 +1021,7 @@ def _requirements(project: dict[str, Any]) -> Iterator[str]:
 
 
 def _interpreter_pin(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
-    """The interpreter pin against what `uv` offers in its series."""
+    """Check the interpreter pin against `uv`'s offer in its series."""
     if not have("uv"):
         yield unrun(
             "`uv` is not on PATH, so no release list was consulted",
@@ -1074,7 +1074,7 @@ def _interpreter_pin(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
 def _releases(
     listing: str, interpreter: Pin, here: Version
 ) -> tuple[dict[str, Version], set[str]]:
-    """Newer releases in `here`'s series, and any it cannot order.
+    """Return newer releases in `here`'s series, and any unordered.
 
     Of the interpreter and build `interpreter` names. Newer ones map to
     their order, so the best is picked without ordering by a key

@@ -40,7 +40,7 @@ def _read(chapter_text: str) -> Chapter:
 
 
 def _prose(blocks: tuple[Block, ...]) -> list[str]:
-    """The words of `blocks` as printed, with quote markers dropped."""
+    """Return the words of `blocks` as printed, less quote markers."""
     return [w for b in blocks for line in printed(b) for w in line.split() if w != ">"]
 
 
@@ -70,7 +70,7 @@ def test_every_skill_md_reads_back_as_its_tree(skills: list[Skill]) -> None:
 
 
 def _rule_headings(doc: Doc) -> list[tuple[RuleId, Tier, str, int]]:
-    """Every `###` heading of `doc` that names a rule, with its line."""
+    """Return each `###` heading of `doc` naming a rule, and line."""
     return [
         (*found, b.line)
         for b in doc.blocks

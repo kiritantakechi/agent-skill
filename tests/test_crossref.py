@@ -31,7 +31,7 @@ type Bevy = tuple[Skill, dict[str, Skill]]
 
 @pytest.fixture
 def bevy(skills: list[Skill]) -> Bevy:
-    """`bevy-style`, and every skill by name."""
+    """Return `bevy-style`, and every skill by name."""
     by_name = {s.name: s for s in skills}
     return by_name["bevy-style"], by_name
 

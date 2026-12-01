@@ -40,7 +40,7 @@ _COUNT = re.compile(r"\b\d+[- ]rules?\b", re.IGNORECASE)
 
 
 def described(body: str) -> str | None:
-    """The description a frontmatter block folds, on one line.
+    """Return the description a frontmatter block folds, on one line.
 
     None when it holds no `>-` folded description, which is the one
     shape every standard's takes.
@@ -56,7 +56,7 @@ def described(body: str) -> str | None:
 @check("frontmatter", "the block Claude Code reads first")
 @per_skill
 def frontmatter(skill: Skill) -> Iterator[Finding]:
-    """A missing or reshaped field is a finding, not a traceback.
+    """Report a missing or reshaped field as a finding, not a traceback.
 
     This was three unguarded `.group(1)` calls, so a malformed
     frontmatter crashed the checker instead of being reported by it.
@@ -89,7 +89,7 @@ def frontmatter(skill: Skill) -> Iterator[Finding]:
 
 
 def _templated(skill: Skill, desc: str) -> Iterator[Finding]:
-    """The description fills the shared template.
+    """Check that the description fills the shared template.
 
     The use case first, the artifacts that trigger it, the target
     (`shared/description.md`); no count of rules, which every revision

@@ -190,7 +190,7 @@ def drop_paragraph(tree: Path, rel: str, opening: str) -> Edited:
 
 
 def throwaway_tree(source: Path, into: Path) -> Path:
-    """A copy of the skills tree, plus what a check reads beside it.
+    """Copy the skills tree, and what a check reads beside it.
 
     One definition, because there were two: this loop and the `scratch`
     fixture in the tests, each deciding what a throwaway tree contains.
@@ -246,7 +246,7 @@ class Control:
 
 
 def exercise(control: Control, source: Path) -> list[Finding]:
-    """What `controls` says of one control: nothing, when it fires.
+    """Return what `controls` says of a control: nothing, if it fires.
 
     The one runner, which the `controls` check and the test suite both
     call. `source` is the skills tree to copy.
@@ -281,7 +281,7 @@ def exercise(control: Control, source: Path) -> list[Finding]:
 def _verdict(
     control: Control, target: Check, result: Result, read: set[str]
 ) -> Iterator[Finding]:
-    """What is wrong with how `target` answered `control`'s defect."""
+    """Yield what is wrong in how `target` met `control`'s defect."""
     nowhere = Location()
     fired = {f.branch for f in result.fails}
     if control.branch not in fired:
@@ -326,7 +326,7 @@ def _verdict(
 
 
 def _target(control: Control) -> Check:
-    """The check `control`'s branch belongs to.
+    """Return the check `control`'s branch belongs to.
 
     Always registered: the bijection test holds every control's branch
     to a declared branch of a registered check.
@@ -352,7 +352,7 @@ _TEST_BODY = "        let mut app = App::new();\n        app.add_plugins(HealthP
 
 
 def _unaccounted_anchor_rule(tree: Path) -> Edited:
-    """An anchor's defect in the delta's examples, unmentioned by it.
+    """Inject an anchor's defect into the delta's examples, unsaid.
 
     `crossref` reaches its verdict by four branches over the same input,
     and this control used to edit `SKILL.md` — which trips the citation
@@ -386,7 +386,7 @@ _DEPARTURES = f"| {RS} rule | Relation | {BV} rule | Tier | Reason |\n"
 
 
 def _no_departures(tree: Path) -> Edited:
-    """The delta's departures table, its rows kept as a paragraph.
+    """Turn the delta's departures table into a paragraph of its rows.
 
     The anchor used to be read off the table's rows, so deleting the
     table took the anchor with it: the sweep of the anchor's patterns
@@ -410,7 +410,7 @@ _DEMO_DEPARTS = "| DL-ERR-01 | [M!] → [M] |"
 
 
 def _no_uv_interpreter(tree: Path) -> Edited:
-    """Every `uv python install` in the workflow, gone.
+    """Remove every `uv python install` from the workflow.
 
     The interpreter half compared only the lines that were there, so a
     workflow with none — running whatever the runner had — passed.
@@ -441,7 +441,7 @@ def _row(tree: Path, rel: str, row: str) -> Edited:
 
 
 def _disabled_c4_citation(tree: Path) -> Edited:
-    """A rule citing `C408`, and the asset turning `C408` off.
+    """Make a rule cite `C408`, and the asset turn `C408` off.
 
     The family is the point. A token was classified by stripping its
     digits and looking the letters up in a hand-written list, which
@@ -461,7 +461,7 @@ def _disabled_c4_citation(tree: Path) -> Edited:
 
 
 def _rule(tree: Path, rel: str, rid: str) -> tuple[str, int, int]:
-    """The text of `rel`, and where rule `rid`'s section spans.
+    """Return the text of `rel`, and where rule `rid`'s section spans.
 
     It ends at the next heading of a rule or a section.
     """
@@ -494,14 +494,14 @@ def _why(tree: Path, rel: str, rid: str, why: str) -> Edited:
 
 
 def _why_of(tree: Path, rel: str, rid: str) -> str:
-    """Rule `rid`'s Why, on one line, its label left out."""
+    """Return rule `rid`'s Why, on one line, its label left out."""
     text, start, end = _rule(tree, rel, rid)
     at = text.find("\n**Why:**", start, end)
     return " ".join(text[at : text.find("\n\n", at + 1)].split()[1:])
 
 
 def retype(tree: Path, skill: str, lang: str) -> Edited:
-    """Every `lang` example in `skill`, fenced as text instead.
+    """Fence every `lang` example in `skill` as text instead.
 
     For a defect that is having no examples at all.
     """
@@ -514,7 +514,7 @@ def retype(tree: Path, skill: str, lang: str) -> Edited:
 
 
 def empty_assets(tree: Path, skill: str) -> Edited:
-    """Every file in `skill`'s `assets/`, deleted."""
+    """Delete every file in `skill`'s `assets/`."""
     return tuple(
         rel
         for path in sorted((tree / skill / "assets").iterdir())
@@ -523,7 +523,7 @@ def empty_assets(tree: Path, skill: str) -> Edited:
 
 
 def dangling_skill_md(tree: Path) -> Edited:
-    """A skill directory whose `SKILL.md` is a link to nothing."""
+    """Make a skill directory whose `SKILL.md` is a link to nothing."""
     (tree / "ghost-style").mkdir()
     (tree / "ghost-style" / "SKILL.md").symlink_to("nowhere.md")
     return ("ghost-style/SKILL.md",)
@@ -559,7 +559,7 @@ _SYSTEM_SET = "#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]"
 
 
 def _no_ranges(tree: Path) -> Edited:
-    """The paragraph stating the old ranges, left saying none."""
+    """Leave the paragraph stating the old ranges saying none."""
     rel = RENAMES_PY
     text = (tree / rel).read_text()
     start = text.find("Before the revision the families ran")
@@ -576,7 +576,7 @@ def _no_ranges(tree: Path) -> Edited:
 
 
 def _duplicate_id(tree: Path) -> Edited:
-    """`PS-MIG-09`, uncited, renamed to an ID `async.md` holds.
+    """Rename `PS-MIG-09`, uncited, to an ID `async.md` holds.
 
     The map moves with it, so only the duplicate is wrong.
     """
@@ -591,7 +591,7 @@ def _duplicate_id(tree: Path) -> Edited:
 
 
 def _contents_swapped(tree: Path) -> Edited:
-    """The contents lines of `PS-TEST-26` and `PS-TEST-27`, swapped."""
+    """Swap the contents lines of `PS-TEST-26` and `PS-TEST-27`."""
     lines = (tree / TESTING).read_text().splitlines(keepends=True)
     first = next(
         (i for i, ln in enumerate(lines) if ln.startswith("  - PS-TEST-26 ")), None
@@ -604,7 +604,7 @@ def _contents_swapped(tree: Path) -> Edited:
 
 
 def _orphan_exemption(tree: Path) -> Edited:
-    """`RS-PERF-08`'s Check unlabelled: its exemption claims nothing."""
+    """Unlabel `RS-PERF-08`'s Check, so its exemption claims nothing."""
     return edit(
         tree,
         f"{RS}/references/performance.md",
@@ -627,7 +627,7 @@ _PINNED = re.compile(
 
 
 def _pinned_use(tree: Path, rel: str, *, kept: bool = False) -> re.Match[str]:
-    """The first `uses:` of `rel` naming a commit and its release.
+    """Return the first `uses:` of `rel` naming a commit and release.
 
     The first on a commented-out line, when `kept`.
     """
@@ -640,7 +640,7 @@ def _pinned_use(tree: Path, rel: str, *, kept: bool = False) -> re.Match[str]:
 
 
 def _by_tag(tree: Path) -> Edited:
-    """python-style's first action, named by the release it was.
+    """Name python-style's first action by the release it was.
 
     `actions/checkout@v7.0.1`: a tag, which can be moved after review.
     """
@@ -651,7 +651,7 @@ def _by_tag(tree: Path) -> Edited:
 
 
 def _no_release(tree: Path) -> Edited:
-    """rust-style's commented-out job, its first action's release gone.
+    """Drop the release from rust-style's commented-out first action.
 
     Whoever enables the job copies the line as it stands, so a `uses:`
     commented out is held as one that runs.
@@ -669,7 +669,7 @@ _NO_UV = 'with: { version: "0.0.0" }'
 
 
 def _uv_elsewhere(tree: Path) -> Edited:
-    """The repository's workflow sets uv up at another version.
+    """Make the repository's workflow set uv up at another version.
 
     The asset's step otherwise, so it is the same step, moved.
     """
@@ -699,7 +699,7 @@ def _on_demo(
     also: Mapping[Branch, str] | None = None,
     profiles: Mapping[str, Profile] | None = None,
 ) -> Control:
-    """A control on the demo standards, in normal form, and `edits`.
+    """Return a control: the demo standards, normalised, and `edits`.
 
     The demo keeps every property, so one edit breaks one: `edits`
     makes a defect in a copy of it, and `profiles` reads a standard of
@@ -716,7 +716,7 @@ def _on_demo(
 
 
 def _on_delta(branch: Branch, rel: str, old: str, new: str) -> Control:
-    """A control on the demo's delta, beside the demo, and one edit."""
+    """Return a control: the demo's delta, by the demo, and an edit."""
 
     def edits(tree: Path) -> Edited:
         built = demo.build_delta(tree)
@@ -730,7 +730,7 @@ def _on_concepts(
     edits: Callable[[Path], Edited],
     profiles: Mapping[str, Profile] | None = None,
 ) -> Control:
-    """A control on the demo standards and their abstract standard.
+    """Return a control on the demo standards and their abstract one.
 
     The shipped standards go from the copy, and the demo abstract
     standard takes the shipped one's place: its entries name the demo's
@@ -752,7 +752,7 @@ def _on_concepts(
 
 
 def _abstract(rel: str, old: str, new: str, count: int = 1) -> Callable[[Path], Edited]:
-    """One edit to a file of the demo abstract standard."""
+    """Return one edit to a file of the demo abstract standard."""
     return lambda t: edit(root_of(t), f"{ABSTRACT}/{rel}", old, new, count)
 
 
@@ -919,7 +919,7 @@ def _on_selection(
     edits: Callable[[Path], Edited] = lambda _: (),
     chosen: Evals | None = None,
 ) -> Control:
-    """A control on the demo alone and its eval selection.
+    """Return a control on the demo alone and its eval selection.
 
     The shipped standards go from the copy, so the selection refused is
     the demo's and no other; `edits` breaks what it names, and `chosen`
@@ -945,7 +945,7 @@ _OLD_NAME = "| `old_name` | `new_name` | gone | 1.2 | DS-MIG-01 |\n"
 
 
 def _first_case(tree: Path) -> str:
-    """The first case of the copy's eval suite, by its path there."""
+    """Return the copy's first eval case, by its path there."""
     root = root_of(tree)
     found = sorted((root / EVALS).glob("*/*/prompt.md"))
     if not found:
@@ -1032,7 +1032,7 @@ def _normal(
     new: str,
     also: Mapping[Branch, str] | None = None,
 ) -> Control:
-    """A control on the demo standard, and one edit to its `rel`."""
+    """Return a control: the demo standard, and an edit to its `rel`."""
     return _on_demo(
         branch, lambda t: edit(t, f"{demo.PROFILE.name}/{rel}", old, new), also
     )
@@ -2748,7 +2748,7 @@ SCOPE = "every branch that can fail a run, except those exempted"
     covers=SCOPE,
 )
 def controls(tree: Tree, *, fast: bool = False) -> Iterator[Finding]:
-    """A finding for each control that no longer fires as its branch.
+    """Yield a finding for each control not firing as its branch.
 
     Nothing when they all do. The controls run at once, each over its
     own copy of the tree: nothing they share is written.
@@ -2763,7 +2763,7 @@ def controls(tree: Tree, *, fast: bool = False) -> Iterator[Finding]:
 
 
 def exercise_all(chosen: Sequence[Control], source: Path) -> Iterator[Finding]:
-    """What `controls` says of each of `chosen`, run at once, in order.
+    """Yield what `controls` says of each of `chosen`, in order.
 
     The one pool, which the `controls` check and the test suite both
     call, as they both call `exercise`: each control runs over its own
@@ -2775,7 +2775,7 @@ def exercise_all(chosen: Sequence[Control], source: Path) -> Iterator[Finding]:
 
 
 def _empty_corpus() -> Iterator[Finding]:
-    """An empty skill extracts no blocks, for every profile's toolchain.
+    """Check that an empty skill extracts no blocks, in any toolchain.
 
     Extraction is the only place that can tell "no defects" from "no
     input". Every profile that names a toolchain is exercised, not a

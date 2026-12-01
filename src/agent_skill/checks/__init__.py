@@ -28,7 +28,7 @@ class PerSkill:
     each: Callable[[Skill], Iterable[Finding]]
 
     def __call__(self, tree: Tree) -> Iterator[Finding]:
-        """What `each` finds in each skill of `tree`, skill by skill."""
+        """Yield what `each` finds in `tree`, skill by skill."""
         for skill in tree:
             yield from self.each(skill)
 
@@ -39,7 +39,7 @@ class PerSkill:
 
 
 def per_skill(each: Callable[[Skill], Iterable[Finding]]) -> PerSkill:
-    """`each`, a check of one skill, lifted to a check of the tree."""
+    """Lift `each`, a check of one skill, to a check of the tree."""
     return PerSkill(each)
 
 
@@ -70,7 +70,7 @@ class Check:
     covers: str = ""
 
     def wants(self, name: str) -> bool:
-        """Does this check take that keyword?
+        """Return whether this check takes that keyword.
 
         Asked of the function rather than answered by its name. The
         caller used to read `if c.name == "controls"`, which is a second
@@ -159,12 +159,12 @@ MODULES = (
 
 
 def all_checks() -> list[Check]:
-    """Every check, once each module that defines one is imported."""
+    """Return every check, importing each module that defines one."""
     for module in MODULES:
         importlib.import_module(f"agent_skill.checks.{module}")
     return REGISTRY
 
 
 def by_name(name: str) -> Check | None:
-    """The registered check called `name`, or None if there is none."""
+    """Return the registered check called `name`, or None."""
     return next((c for c in all_checks() if c.name == name), None)

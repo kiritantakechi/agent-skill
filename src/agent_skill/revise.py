@@ -160,12 +160,12 @@ _LINT_HEADER = ("Tool", "Lint", "Level", "Forbids")
 
 
 def compilers() -> frozenset[str]:
-    """Tools whose rows are errors the compiler always reports."""
+    """Return the tools whose rows are errors the compiler reports."""
     return frozenset(t for tc in toolchains() for t in tc.compilers)
 
 
 def heading(skill: Skill) -> str:
-    """The title of the rename table for the revision `skill` is at.
+    """Return the title of the rename table for `skill`'s revision.
 
     Named by the target, the pin's major.minor: a patch release moves
     the pin and is not a new revision, so it starts no second table.
@@ -247,7 +247,7 @@ def _move(repo: Path, old: Path, new: Path) -> None:
 def revise(
     tree: Tree, plan: Plan | None = None, chapters: Mapping[str, str] | None = None
 ) -> Revision:
-    """Everything revising `tree` by `plan` would do, checked.
+    """Return everything revising `tree` by `plan` would do, checked.
 
     Every standard in `tree` is renumbered densely, family by family;
     `plan` names chapter rules of those standards and what each becomes;
@@ -298,7 +298,7 @@ def revise(
 
 
 def _repo(tree: Tree) -> Path:
-    """The repository every skill in `tree` sits in.
+    """Return the repository every skill in `tree` sits in.
 
     A rewrite reaches the repository's `src/`, `tests/` and README as
     well as its skills, so a tree outside one has nowhere to rewrite.
@@ -321,7 +321,7 @@ def _repo(tree: Tree) -> Path:
 def _all_named(
     skills: Sequence[Skill], plan: Plan, chapters: Mapping[str, str]
 ) -> None:
-    """Every standard the plan names, and chapter renamed, is there."""
+    """Check each standard the plan names and chapter renamed exist."""
     prefixes = {s.prefix for s in skills}
     for rid in plan:
         if rid.standard not in prefixes:
@@ -369,7 +369,7 @@ class _Standard:
 
     @classmethod
     def read(cls, skill: Skill, plan: Plan, chapters: Mapping[str, str]) -> _Standard:
-        """The plan applied to `skill`, and the renumbering after it."""
+        """Return the plan applied to `skill`, and the renumbering."""
         if not skill.skill_md.is_file():
             msg = f"there is no skill called {skill.name}"
             raise ReviseError(msg)
@@ -464,7 +464,7 @@ class _Standard:
         return {old: new for old, new in self.sigma.items() if old != new} | self.merged
 
     def now(self, rid: RuleId) -> layer.Becomes | None:
-        """What `rid`, if it names a rule before the revision, is after.
+        """Return what `rid`, if it names a rule before, names after.
 
         A core rule keeps its ID unless the plan names it: core rules
         are `SKILL.md`'s, not a family's, so no renumbering moves one,
@@ -508,7 +508,7 @@ class _Standard:
         )
 
     def renames(self, doc: Doc | None) -> str | None:
-        """`renames.md` carried through the revision; None if unchanged.
+        """Carry `renames.md` through the revision; None if unchanged.
 
         `doc` is the file as it stands with its prose respelled, or None
         when there is no file yet. Each table maps the IDs from before
@@ -541,7 +541,7 @@ class _Standard:
         return None if on_disk.is_file() and text == on_disk.read_text() else text
 
     def _core_renamed(self) -> tuple[RuleId, ...]:
-        """Every core rule, when the plan names any of them; else none.
+        """Return every core rule if the plan names any, else none.
 
         A table that records one core rule states the core family's
         range, so its unlisted core IDs read as unchanged, which they
@@ -551,7 +551,7 @@ class _Standard:
         return core if any(rid in self.renamed for rid in core) else ()
 
     def _started(self, title: str) -> layer.Section:
-        """The table for this revision: the ranges, and what changed."""
+        """Return this revision's table: the ranges and what changed."""
         before = [*(r.id for r in self.skill.chapter_rules), *self._core_renamed()]
         rows = tuple(
             (f"`{rid}`", print_becomes(now))
@@ -563,7 +563,7 @@ class _Standard:
         return layer.Section(title, (lead, table), ())
 
     def verify(self, writes: Mapping[Path, str], swap: Callable[[str], str]) -> None:
-        """Each kept rule has its title under its new ID, and only they.
+        """Check each kept rule, and only they, keep their title.
 
         Read from the text that would be written, so the whole rewrite
         is checked and not only the map it was built from. A title can
@@ -602,7 +602,7 @@ class _Standard:
 
 
 def _reprojected(std: _Standard, writes: Mapping[Path, str]) -> str | None:
-    """`SKILL.md` with section 4 rendered from the chapters as written.
+    """Return `SKILL.md`, section 4 rendered from the chapters as is.
 
     As `fmt` renders it (normalize-the-standards, decision 7): the rules
     section 4 lists, grouped by chapter in section 6's order, each line
@@ -639,7 +639,7 @@ _MAPPED = re.compile(rf"`{REFERENCES}/(?P<stem>[a-z0-9-]+)\.md`")
 
 
 def _map_stems(md: layer.SkillMd) -> list[str]:
-    """The chapter each row of section 6 names, in its order."""
+    """Return the chapter each row of section 6 names, in its order."""
     section = next((s for s in md.sections if s.title == shared.MAP), None)
     tables = [b for b in section.lead if isinstance(b, Table)] if section else []
     rows = tables[0].rows if tables else ()
@@ -647,7 +647,7 @@ def _map_stems(md: layer.SkillMd) -> list[str]:
 
 
 def _readable(skill: Skill) -> None:
-    """Every chapter reads as one, and only `renames.md` has a table.
+    """Check each chapter reads as one; only `renames.md` has a table.
 
     A chapter the layer refuses reads as one with no rules, which would
     renumber as if it had none. A rename table anywhere else would not
@@ -671,7 +671,7 @@ def _readable(skill: Skill) -> None:
 
 
 def _stems(skill: Skill, chapters: Mapping[str, str]) -> dict[str, str]:
-    """The chapters of `skill` that `chapters` renames, stem to stem."""
+    """Return the chapters of `skill` `chapters` renames, by stem."""
     have = {c.path.stem for c in skill.chapters}
     stems = {old: new for old, new in chapters.items() if old in have and old != new}
     for old, new in stems.items():
@@ -691,7 +691,7 @@ def _stems(skill: Skill, chapters: Mapping[str, str]) -> dict[str, str]:
 def _rows(
     skill: Skill, asked: Mapping[RuleId, Becomes], home: Mapping[RuleId, Chapter]
 ) -> dict[Path, list[LintRow]]:
-    """Each chapter's new lint rows, every entry of `asked` checked.
+    """Return each chapter's new lint rows, checking each of `asked`.
 
     A rule merges into a chapter rule this standard keeps; a row it
     becomes is added to its chapter unless the standard lists that lint
@@ -739,7 +739,7 @@ def _rows(
 
 
 def _without(chapter: layer.Chapter, gone: Collection[RuleId]) -> layer.Chapter:
-    """`chapter` without the rules in `gone` and their contents entries.
+    """Return `chapter` without the rules in `gone` and their entries.
 
     A section left with nothing in it goes too, with its label in the
     contents. A section that says something besides its rules stays.
@@ -764,7 +764,7 @@ def _without(chapter: layer.Chapter, gone: Collection[RuleId]) -> layer.Chapter:
 def _core_edited(
     skill: Skill, core: Mapping[RuleId, Becomes], home: Mapping[RuleId, Chapter]
 ) -> Doc:
-    """`SKILL.md` with each core rule `core` names turned into a line.
+    """Return `SKILL.md`, each core rule `core` names made a line.
 
     A core rule merged into the chapter rule it abbreviated becomes that
     rule's line, `ID [T] title`, as section 4 lists a chapter rule once
@@ -795,7 +795,7 @@ def _core_edited(
 
 
 def _core_lines(block: Block, lines: Mapping[RuleId, Item | None]) -> Block | None:
-    """`block` with each core rule `lines` names as its line.
+    """Return `block` with each core rule `lines` names as its line.
 
     None when that leaves a list with no item.
     """
@@ -818,7 +818,7 @@ def _pruned(
     gone: Collection[RuleId],
     emptied: Collection[str],
 ) -> tuple[layer.Group | layer.Entry, ...]:
-    """Contents `items` without `gone`'s entries and emptied labels."""
+    """Prune `gone`'s entries and emptied labels from `items`."""
     out: list[layer.Group | layer.Entry] = []
     for item in items:
         if isinstance(item, layer.Entry):
@@ -835,7 +835,7 @@ def _pruned(
 def _with_rows(
     chapter: layer.Chapter, rows: Sequence[LintRow], name: str
 ) -> layer.Chapter:
-    """`chapter` with `rows` in its `Decided by tools` table.
+    """Return `chapter` with `rows` in its `Decided by tools` table.
 
     The table is started if there is none — in a section of its own at
     the chapter's end, named last in its contents, or under a `Decided
@@ -942,7 +942,7 @@ def _placed(
 def _inserted(
     chapter: layer.Chapter, rule: layer.Rule, after: RuleId | str
 ) -> layer.Chapter:
-    """`chapter` with `rule` after `after`, or opening a section.
+    """Return `chapter` with `rule` after `after`, or opening a section.
 
     A section title the chapter has no section for opens a new one,
     before `Decided by tools`, which a chapter states last. The rule's
@@ -988,7 +988,7 @@ def _inserted(
 def _listed_after(
     items: tuple[layer.Group | layer.Entry, ...], after: RuleId, entry: layer.Entry
 ) -> tuple[layer.Group | layer.Entry, ...]:
-    """Contents `items`, `entry` after `after`'s line, where it is."""
+    """List `items`, `entry` after `after`'s line, where it is."""
     out, found = _after(items, after, entry)
     if not found:
         msg = f"{entry.id}: the contents list no line for {after} to follow"
@@ -999,7 +999,7 @@ def _listed_after(
 def _after(
     items: tuple[layer.Group | layer.Entry, ...], after: RuleId, entry: layer.Entry
 ) -> tuple[tuple[layer.Group | layer.Entry, ...], bool]:
-    """Contents `items`, `entry` after `after`'s line; was it there?"""
+    """List `items`, `entry` after `after`'s line; say if it was."""
     out: list[layer.Group | layer.Entry] = []
     found = False
     for item in items:
@@ -1018,7 +1018,7 @@ def _after(
 def _labelled(
     items: tuple[layer.Group | layer.Entry, ...], group: layer.Group
 ) -> tuple[layer.Group | layer.Entry, ...]:
-    """Contents `items`, a new section's `group` before the tools'."""
+    """List `items`, a new section's `group` before the tools'."""
     last = len(items) - (
         bool(items)
         and isinstance(items[-1], layer.Group)
@@ -1033,7 +1033,7 @@ def _opened(
     first: RuleId | None,
     entry: layer.Entry,
 ) -> tuple[layer.Group | layer.Entry, ...]:
-    """Contents `items`, `entry` first among section `title`'s."""
+    """List contents `items`, `entry` first among section `title`'s."""
     out: list[layer.Group | layer.Entry] = []
     placed = False
     for item in items:
@@ -1057,7 +1057,7 @@ def _remapped(
     created: Mapping[Path, layer.Chapter],
     deleted: Collection[Path],
 ) -> Doc:
-    """`SKILL.md` with section 6 naming the chapters the plan leaves.
+    """Return `SKILL.md`, section 6 naming the chapters the plan leaves.
 
     A created chapter's row goes before the migration chapter's, which
     the reference map keeps last of the chapters of rules; a deleted
@@ -1103,7 +1103,7 @@ _MIGRATION = f"{vocabulary.MIGRATION}.md"
 def _carried(
     section: layer.Section, now: Callable[[RuleId], layer.Becomes | None]
 ) -> layer.Section:
-    """A rename table's section, carried through one revision.
+    """Return a rename table's section, carried through one revision.
 
     Each original the ranges state goes where its row leads, or stays
     itself without one, and then wherever the revision moves that; a
@@ -1156,7 +1156,7 @@ def _carried(
 
 
 def _rowed(section: layer.Section) -> bool:
-    """Whether a rename table's section has a row, read or not."""
+    """Return whether a rename table's section has a row, read or no."""
     return any(isinstance(b, Table) and b.rows for b in section.lead)
 
 
@@ -1165,7 +1165,7 @@ def _extended(
     core: Sequence[RuleId],
     now: Callable[[RuleId], layer.Becomes | None],
 ) -> layer.Section:
-    """This revision's table, its ranges and rows grown by `core`.
+    """Return this revision's table, ranges and rows grown by `core`.
 
     A core rule merged or removed after the table was started is an
     original the table did not state: its family's range joins the
@@ -1203,7 +1203,7 @@ def _extended(
 
 
 def _stated(ids: Sequence[RuleId]) -> str:
-    """The runs of consecutive numbers each family held, as prose.
+    """Describe the runs of numbers each family held, as prose.
 
     In the order the families appear. A suffixed ID such as `-03a` is a
     run of its own, between the numbers it sits between, so the ranges
@@ -1243,14 +1243,14 @@ class _Rewrite:
     """
 
     def __init__(self, standards: Sequence[_Standard]) -> None:
-        """The rewrite every standard in `standards` asks for."""
+        """Build the rewrite every standard in `standards` asks for."""
         self.standards = standards
         self.ids = {k: v for s in standards for k, v in s.ids.items()}
         self.families = {k: v for s in standards for k, v in s.families.items()}
         self._swaps: dict[int, Callable[[str], str]] = {}
 
     def swap(self, own: _Standard | None) -> Callable[[str], str]:
-        """The rewrite of one text, in `own`'s files or another's.
+        """Rewrite one text, in `own`'s files or another's.
 
         A bare `references/x.md` is rewritten only in a standard's own
         files, where it can mean nothing but that standard's chapter;
@@ -1273,7 +1273,7 @@ class _Rewrite:
 
 
 def _paths(std: _Standard, *, bare: bool) -> re.Pattern[str]:
-    """A path to a chapter `std` renames: with its skill, or bare."""
+    """Return a path to a chapter `std` renames: with skill, or bare."""
     olds = "|".join(re.escape(old) for old in std.stems)
     skill = re.escape(std.skill.name)
     if bare:
@@ -1282,12 +1282,12 @@ def _paths(std: _Standard, *, bare: bool) -> re.Pattern[str]:
 
 
 def _moved(m: re.Match[str], stems: Mapping[str, str]) -> str:
-    """The path `m` matched, to the chapter's new name."""
+    """Return the path `m` matched, to the chapter's new name."""
     return f"references/{stems[m.group(1)]}.md"
 
 
 def _respelled(doc: Doc, swap: Callable[[str], str], *, keep: bool) -> Doc:
-    """`doc` with every text in it rewritten, history kept if `keep`."""
+    """Rewrite every text in `doc`, keeping history if `keep`."""
     blocks = tuple(
         block if keep and held else _block(block, swap) for block, held in history(doc)
     )
@@ -1296,7 +1296,7 @@ def _respelled(doc: Doc, swap: Callable[[str], str], *, keep: bool) -> Doc:
 
 
 def _block(block: Block, swap: Callable[[str], str]) -> Block:
-    """`block` with every text it holds rewritten by `swap`."""
+    """Return `block` with every text it holds rewritten by `swap`."""
     out: Block = block
     match block:
         case Heading(level, text, line):
@@ -1330,7 +1330,7 @@ _TEXT = {".md", ".toml", ".yml", ".yaml", ".zig", ".zon", ".py", ".rs", ""}
 
 
 def corpus(repo: Path) -> list[Path]:
-    """Every file a citation can live in.
+    """Return every file a citation can live in.
 
     The abstract standard is one: each realisation row names a rule.
     The archived OpenSpec changes are history, and keep the IDs they
@@ -1399,7 +1399,7 @@ class _Corpus:
                 self.writes[path] = str(_respelled(doc, rewrite.swap(std), keep=True))
 
     def _found(self, said: str) -> set[RuleId]:
-        """Every ID `said` cites under a revised standard's prefix."""
+        """Return each ID `said` cites under a revised prefix."""
         return {rid for p in self.prefixes for rid in cited(said, p)}
 
     def _cited(self, path: Path, said: str) -> None:
@@ -1411,7 +1411,7 @@ class _Corpus:
     def _markdown(
         self, path: Path, text: str, own: _Standard | None, swap: Callable[[str], str]
     ) -> tuple[str | None, str]:
-        """A standard's markdown, rewritten through its tree.
+        """Return a standard's markdown, rewritten through its tree.
 
         Returns its new text, or None when nothing in it changes, and
         the text whose IDs are citations. A standard's own rename
@@ -1446,7 +1446,7 @@ class _Corpus:
         return str(new), said
 
     def _unknown(self, path: Path, found: Collection[RuleId]) -> list[str]:
-        """Each citation in `path` of an ID that names no rule."""
+        """Return each citation in `path` of an ID naming no rule."""
         out = []
         for std in self.standards:
             for rid in sorted(found):
@@ -1461,14 +1461,14 @@ class _Corpus:
 
 
 def _owns(repo: Path, std: _Standard, path: Path) -> bool:
-    """Is `path` one of `std`'s own files: its skill, or its profile?"""
+    """Return whether `path` is `std`'s own: its skill or profile."""
     module = f"{std.skill.name.replace('-', '_')}.py"
     profile = repo / "src" / "agent_skill" / "profiles" / module
     return std.skill.root in path.parents or path == profile
 
 
 def _parsed(path: Path, own: _Standard | None) -> Doc | None:
-    """`own`'s parse of `SKILL.md` or a chapter, read once already."""
+    """Return `own`'s parse of `SKILL.md` or a chapter, read already."""
     if own is None:
         return None
     if path == own.skill.skill_md:
@@ -1477,7 +1477,7 @@ def _parsed(path: Path, own: _Standard | None) -> Doc | None:
 
 
 def _counted(doc: Doc, std: _Standard) -> Doc:
-    """`SKILL.md` with its counts restated from the rules after.
+    """Return `SKILL.md` with its counts restated from the rules after.
 
     One count per family in the reference map, and the total in the
     description. A count is the one thing a revision always changes and
@@ -1509,7 +1509,7 @@ def _counted(doc: Doc, std: _Standard) -> Doc:
 
 
 def _bare(where: Path, text: str, standards: Sequence[_Standard]) -> list[str]:
-    """Each renamed chapter `text` names without saying whose it is."""
+    """Return each renamed chapter `text` names without saying whose."""
     return [
         f"{where}: names `references/{old}.md` without its skill"
         for s in standards
@@ -1559,7 +1559,7 @@ def _refuse(standards: Sequence[_Standard], cites: Mapping[RuleId, list[Path]]) 
 def _owners(
     std: _Standard, cites: Mapping[RuleId, list[Path]]
 ) -> Iterator[tuple[RuleId, RuleId]]:
-    """Each cited ID naming no rule that would name one, and whose."""
+    """Yield each cited ID naming no rule that would, and whose."""
     owner = {new: old for old, new in std.sigma.items()}
     for rid in sorted(cites):
         if rid in owner and rid.standard == std.skill.prefix and std.now(rid) is None:
@@ -1590,7 +1590,7 @@ _SHAPES = {
 
 
 def read_plan(raw: object, skill: Skill) -> Plan:
-    """`raw`, a plan as `json.loads` reads it, as the plan it states.
+    """Read `raw`, a plan as `json.loads` reads it, as its plan.
 
     It maps each rule ID to an object holding one of `KINDS`:
     `{"rows": [[tool, lint, level, forbids]]}`, the row the rule
@@ -1633,7 +1633,7 @@ def read_plan(raw: object, skill: Skill) -> Plan:
 
 
 def _entry(kind: str, value: object) -> Becomes | Demoted | None:
-    """`{kind: value}` as what it says, or None when it says nothing.
+    """Read `{kind: value}` as what it says, or None if nothing.
 
     A `lint` entry names a row by its key, which only the skill can
     complete.
@@ -1653,7 +1653,7 @@ def _entry(kind: str, value: object) -> Becomes | Demoted | None:
 
 
 def _move_entry(what: object) -> Moved | None:
-    """`{"move": stem, "after": ID or "## Title"}` as its move."""
+    """Read `{"move": stem, "after": ID or "## Title"}` as its move."""
     if not isinstance(what, dict):
         return None
     fields: dict[object, object] = dict(what.items())
@@ -1671,6 +1671,6 @@ def _move_entry(what: object) -> Moved | None:
 
 
 def _strings(value: Sequence[object], n: int) -> list[str] | None:
-    """`value` as a list of `n` strings, or None when it is not one."""
+    """Read `value` as a list of `n` strings, or None if it is not."""
     cells: list[str] = [c for c in value if isinstance(c, str)]
     return cells if len(cells) == len(value) == n else None

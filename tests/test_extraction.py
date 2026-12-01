@@ -103,7 +103,7 @@ def test_zig_restores_what_its_formatter_wrote(tmp_path: Path) -> None:
 
 
 def deleted(fence: str, body: str) -> list[str]:
-    """The statements `deletable` picks from `body`."""
+    """Return the statements `deletable` picks from `body`."""
     return [statement for _, statement in deletable(language(fence), body)]
 
 

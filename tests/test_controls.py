@@ -46,7 +46,7 @@ def test_control_fires() -> None:
 
 
 def declared() -> dict[Branch, Level]:
-    """Every branch any module declares, every module imported first.
+    """Return every branch declared, every module imported first.
 
     A branch is declared where it is reported, in a check, a profile or
     a toolchain; importing them all is what makes the set whole.
@@ -58,7 +58,7 @@ def declared() -> dict[Branch, Level]:
 
 
 def failing() -> set[Branch]:
-    """Every branch a registered check declares at `FAIL`."""
+    """Return every branch a registered check declares at `FAIL`."""
     checks = {c.name for c in all_checks()}
     return {
         b
