@@ -180,14 +180,17 @@ stops fitting on two lines — a five-clause chain is its own readability proble
 ### RS-FUNC-08 [S] Reach for the most specific adapter that says the intent
 
 `filter_map` over `filter().map()` when the predicate and the transform are the same computation;
-`flat_map` over `map().flatten()`; and the adapters RS-FUNC-17 lists over index arithmetic.
+`flat_map` over `map().flatten()`; `Vec::from_fn(n, f)` over `(0..n).map(f).collect()` when each
+element is a function of its index; `trim_prefix(p)` over `strip_prefix(p).unwrap_or(s)` when text
+without the prefix passes through as it is; and the adapters RS-FUNC-17 lists over index arithmetic.
 
 **Why:** the specific adapter names the operation, so the reader recognizes the pattern instead of
 reconstructing it. It also usually avoids computing something twice —
 `filter(|x| parse(x).is_ok()) .map(|x| parse(x).unwrap())` parses everything twice and `unwrap`s.
 
 **Check:** does any `filter` predicate perform work the following `map` repeats? That is a
-`filter_map`.
+`filter_map`. `rg -n 'strip_(prefix|suffix)\(.*\)\.unwrap_or\(' src/` — each hit is a `trim_prefix`
+or `trim_suffix`.
 
 ```rust
 // verified

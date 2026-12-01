@@ -4,11 +4,12 @@ Scope: when a failure is a `Result` and when it is a panic, how a library's erro
 what it must carry, how errors propagate and accumulate context, the panic rules including
 `panic = "abort"`, what a binary uses for its errors and how a run over independent inputs reports
 every failure, how a resource is released on every path out (RAII, and a `Drop` that must not fail),
-and the shape of a function body around a failure (`match` over a chain, a bounded recursion). A
-panic at the FFI boundary is RS-UNSAFE-24. Naming of error types is in the naming chapter
-(RS-NAME-30); the `# Errors` and `# Panics` rustdoc sections are in the documentation chapter; the
-deny rows that mechanically enforce this chapter are in the build chapter's table. How a failure is
-printed and which exit code a run chooses are in the output chapter.
+the shape of a function body around a failure (`match` over a chain, a bounded recursion), and an
+error that cannot happen, spelled `!`. A panic at the FFI boundary is RS-UNSAFE-24. Naming of error
+types is in the naming chapter (RS-NAME-30); the `# Errors` and `# Panics` rustdoc sections are in
+the documentation chapter; the deny rows that mechanically enforce this chapter are in the build
+chapter's table. How a failure is printed and which exit code a run chooses are in the output
+chapter.
 
 The dividing line that organizes everything here: **libraries** must hand callers structured,
 matchable, non-lossy errors, because the caller knows things the library does not. **Binaries** are
@@ -63,6 +64,9 @@ and an exit code.
   - RS-ERR-31 [S] Prefer a `match` to an `if`/`else if` chain on one value
   - RS-ERR-32 [M!] Use an explicit worklist where recursion depth is unbounded
   - RS-ERR-33 [M] State a branch condition as the invariant that holds
+
+- **Errors that cannot happen**
+  - RS-ERR-34 [M] Spell an error that cannot happen `!`, and bind its result with `let Ok`
 
 ---
 
@@ -646,7 +650,6 @@ non-zero when something failed?
 use std::process::ExitCode;
 
 /// Every input is attempted; the failures are reported and the exit code records them.
-#[must_use]
 pub fn run_all(inputs: &[Result<u32, String>]) -> ExitCode {
     let mut failed = false;
     for input in inputs {
@@ -756,5 +759,45 @@ pub fn place(index: usize, len: usize) -> &'static str {
 #[must_use]
 pub fn place(index: usize, len: usize) -> &'static str {
     if index < len { "inside" } else { "outside" }
+}
+```
+
+## Errors that cannot happen
+
+### RS-ERR-34 [M] Spell an error that cannot happen `!`, and bind its result with `let Ok`
+
+When a trait asks for an error type and the operation cannot fail, the type is `!`: `type Err = !;`,
+`Result<T, !>`, never an empty enum of your own. The caller takes the value with
+`let Ok(value) = …;`, which compiles exactly as long as the error stays impossible, and never with
+`unwrap`.
+
+**Why:** `!` says in the type that the failing branch does not exist, so no caller writes one. An
+`unwrap` on such a result is a panic site each reviewer must prove dead, and it stays quiet when the
+impl later learns to fail; `let Ok` stops compiling instead.
+
+**Check:** `rg -n '\bInfallible\b|enum \w+ \{\}' src/` — each hit is `!` spelled another way; and an
+`unwrap` or `expect` on a result whose error is `!` is the finding.
+
+```rust
+// verified — GOOD
+use std::str::FromStr;
+
+/// A label is any text, so reading one cannot fail.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Label(String);
+
+impl FromStr for Label {
+    type Err = !;
+
+    fn from_str(text: &str) -> Result<Self, !> {
+        Ok(Self(text.to_owned()))
+    }
+}
+
+/// The pattern is irrefutable while the error type is `!`, so there is no panic to audit.
+#[must_use]
+pub fn label(text: &str) -> Label {
+    let Ok(label) = text.parse::<Label>();
+    label
 }
 ```

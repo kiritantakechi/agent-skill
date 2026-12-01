@@ -514,7 +514,8 @@ class _Standard:
         when there is no file yet. Each table maps the IDs from before
         one revision to the IDs now, so every change moves each of its
         originals forward; the table for this revision is started if
-        an ID changed and it is missing.
+        an ID changed and it is missing, and goes again once its rows
+        are gone, as when a move is moved back: it records no change.
         """
         title = heading(self.skill)
         if doc is None:
@@ -533,6 +534,7 @@ class _Standard:
         ]
         if self.renamed and not any(s.title == title for s in sections):
             sections.append(self._started(title))
+        sections = [s for s in sections if s.title != title or _rowed(s)]
         new = layer.Chapter(read.title, read.scope, read.contents, tuple(sections))
         text = str(new.doc())
         on_disk = self.skill.renames_md
@@ -1151,6 +1153,11 @@ def _carried(
     if k < len(lead) or rows:
         lead[k : k + 1] = [Table(old.header, old.align, tuple(rows), old.line)]
     return layer.Section(section.title, tuple(lead), section.rules, section.line)
+
+
+def _rowed(section: layer.Section) -> bool:
+    """Whether a rename table's section has a row, read or not."""
+    return any(isinstance(b, Table) and b.rows for b in section.lead)
 
 
 def _extended(

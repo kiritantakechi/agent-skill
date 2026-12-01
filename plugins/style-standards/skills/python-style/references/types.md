@@ -49,7 +49,7 @@ Unless a block shows its own imports, it assumes `from typing import …` for th
 
 ### PS-TYPE-01 [M] Run `ty` at the pinned version, with the shipped configuration
 
-`ty==0.0.101`, `assets/ty.toml`, in CI, as a gate. Not as an editor convenience. The pin is exact,
+`ty==0.0.115`, `assets/ty.toml`, in CI, as a gate. Not as an editor convenience. The pin is exact,
 and moving it is a reviewed change: bump it, run the suite, read what moved, and update the
 configuration in the same commit — never let a resolver do it. Mandated means required, not
 exclusive: a second checker is permitted, nothing here promises the two agree, and **no rule is
@@ -630,7 +630,7 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | ty | `missing-override-decorator` | error | a method overriding a base class's without `@override` |
 | ty | `missing-type-argument` | error | a generic type with its arguments left out: `list` for `list[int]` |
 | ty | `unsound-assignment` | error | an `Any` assigned to a variable declared with a static type |
-| ty | `unsound-return-statement` | error | an `Any` returned from a function declared to return a static type |
+| ty | `unsound-return` | error | an `Any` returned from a function declared to return a static type |
 | ty | `unsound-yield` | error | an `Any` yielded from a generator declared to yield a static type |
 | ty | `unsupported-dynamic-base` | error | a class built by `type()` on a base the checker cannot model |
 | ty | `disjoint-cast` | error | a `cast` to a type no value of the source's type can have |

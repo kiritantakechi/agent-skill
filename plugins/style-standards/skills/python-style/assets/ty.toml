@@ -1,4 +1,4 @@
-# Validated against ty 0.0.101. Pin this version exactly: ty is 0.0.x and states
+# Validated against ty 0.0.115. Pin this version exactly: ty is 0.0.x and states
 # that breaking changes, INCLUDING CHANGES TO DIAGNOSTICS, may occur between any
 # two releases. Moving the pin is a reviewed event.
 [environment]
@@ -20,13 +20,17 @@ dynamic-function-decorator-return = "error"
 missing-override-decorator = "error"
 missing-type-argument = "error"
 unsound-assignment = "error"
-unsound-return-statement = "error"
+unsound-return = "error"
 unsound-yield = "error"
 unsupported-dynamic-base = "error"
 # A cast between types no value can inhabit both of is always a mistake.
 disjoint-cast = "error"
 # PS-TYPE-20's sentinels: the name passed must be the name it is bound to.
 mismatched-sentinel-name = "error"
+# The same check for the functional `Enum` and `NamedTuple` forms, which ty
+# leaves off because it judges only a name it can infer as one string literal.
+mismatched-enum-name = "error"
+mismatched-namedtuple-name = "error"
 # Was warn by default until 0.0.84; kept at warn rather than lost to the move.
 invalid-legacy-positional-parameter = "warn"
 

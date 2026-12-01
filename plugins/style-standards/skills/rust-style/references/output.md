@@ -278,14 +278,15 @@ returning `1` for a usage error — breaks `set -e` pipelines in ways that are v
 the other side.
 
 **Check:** are the codes documented in `--help` and the man page, and covered by an end-to-end test
-(RS-TEST-29)?
+(RS-TEST-29)? `ExitCode` is `#[must_use]`, so a code computed and dropped is rustc's
+`unused_must_use`, and the attribute repeated on a function that returns one is clippy's
+`double_must_use`.
 
 ```rust
 // verified
 use std::process::ExitCode;
 
 /// Distinct exit codes let a script tell the failure modes apart.
-#[must_use]
 pub fn code_for(outcome: Result<u32, Failure>) -> ExitCode {
     match outcome {
         Ok(_) => ExitCode::SUCCESS,

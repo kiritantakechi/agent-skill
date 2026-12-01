@@ -741,7 +741,7 @@ Test one without a runtime: `pin!` it and poll it with `Context::from_waker(Wake
 Decide explicitly whether your trait needs `Send` futures — `trait_variant`, an explicit
 `-> impl Future<Output = _> + Send`, or `Pin<Box<dyn Future + Send>>` — and say which in the
 rustdoc. The same decision governs an async callback: take an `AsyncFn` bound rather than
-`F: Fn() -> Fut, Fut: Future`, unless the callback's future must be `Send` — Rust 1.99 cannot state
+`F: Fn() -> Fut, Fut: Future`, unless the callback's future must be `Send` — Rust 1.100 cannot state
 that of an `AsyncFn`.
 
 **Why:** a multi-threaded runtime requires `Send` futures to spawn them, and the bound cannot be

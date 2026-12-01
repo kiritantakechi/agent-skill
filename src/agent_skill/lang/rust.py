@@ -106,7 +106,7 @@ CARGO_LOCK = ".cargo-lock"
 
 
 #: The Rust release a crate is compiled under unless it says otherwise.
-RUST_RELEASE = Pin.parse("rust==1.99")
+RUST_RELEASE = Pin.parse("rust==1.100")
 
 
 @dataclass(frozen=True, slots=True)

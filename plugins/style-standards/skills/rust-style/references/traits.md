@@ -176,7 +176,7 @@ pub trait StrExt: sealed::Sealed {
 
 impl StrExt for str {
     fn trim_one_newline(&self) -> &str {
-        self.strip_suffix('\n').unwrap_or(self)
+        self.trim_suffix('\n')
     }
 }
 ```

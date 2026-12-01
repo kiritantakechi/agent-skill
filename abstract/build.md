@@ -16,6 +16,8 @@ Moving code to a new release is the migration chapter's.
 - **Continuous integration**
   - AS-BUILD-06 [M] Gate continuous integration on the formatter's check
   - AS-BUILD-07 [M] Pin every third-party CI action to a full commit, with its release as a comment
+- **Supply chain**
+  - AS-BUILD-08 [M] Resolve no dependency release younger than seven days
 
 ---
 
@@ -110,3 +112,17 @@ run someone else's code with the workflow's credentials.
 | python-style | PS-BUILD-20 | realises | [M] | |
 | rust-style | RS-BUILD-46 | realises | [M] | |
 | zig-style | ZS-BUILD-29 | realises | [M] | |
+
+## Supply chain
+
+### AS-BUILD-08 [M] Resolve no dependency release younger than seven days
+
+A resolver choosing versions acts as if the last week's releases did not exist, and a version the
+lock file already records stays. A compromised release is usually found and pulled within hours, and
+a week covers that window many times over, for the cost of a week-old version.
+
+| Standard | Rule | Relation | Tier | Reason |
+|---|---|---|---|---|
+| python-style | PS-BUILD-11 | extends | [M] | a dependency pinned exactly waits no week: the pin is the review |
+| rust-style | RS-BUILD-47 | realises | [M] | |
+| zig-style | | absent | | Zig resolves nothing: a dependency is one address and one content hash its author wrote, so no newer release arrives unasked |

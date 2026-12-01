@@ -756,8 +756,7 @@ pub fn as_text(raw: &CStr) -> Result<&str, std::str::Utf8Error> {
 Mark FFI structs `#[repr(C)]` and assert their size, alignment and field offsets with RS-UNSAFE-14's
 `const` assertions, taking the numbers from the C side. A silent layout mismatch produces garbage
 that looks like a logic bug. Declare a C function that returns `void` with no return type, never
-`-> c_void`, which `c_void_returns` warns on. On x86_64, build FFI crates with 1.99.1 or later,
-which fixes a miscompilation of FFI `bool` returns.
+`-> c_void`, which `c_void_returns` warns on.
 
 **Why:** `repr(C)` fixes the field order but does not verify that your field *types* match the C
 header. The assertion is what catches a `long` that is 32 bits on one platform and 64 on another.

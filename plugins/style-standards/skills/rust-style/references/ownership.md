@@ -57,7 +57,7 @@ one thing, or one owner for two things. The fix is almost never `.clone()`.
   - RS-OWN-32 [S] Keep guard types small
   - RS-OWN-33 [M] Name a guard binding; never bind it to `_`
   - RS-OWN-34 [M] Confine `ManuallyDrop` and `mem::forget` to the module that owns the invariant
-  - RS-OWN-35 [S] Prefer scope-based cleanup to defer-style crates
+  - RS-OWN-35 [M] Write one scope's cleanup as a `mem::DropGuard`, never with a defer-style crate
   - RS-OWN-36 [M] Install process-wide resources once, at the top of `main`
 
 - Decided by tools
@@ -489,7 +489,8 @@ finding — `Arc<str>`. An `Arc<Vec<T>>` is the same double indirection unless `
 ### RS-OWN-30 [S] Use `make_mut` and `unwrap_or_clone` for copy-on-write
 
 `Arc::make_mut` and `Rc::make_mut` to change the value in place; `Arc::unwrap_or_clone` and
-`Rc::unwrap_or_clone` to take it out.
+`Rc::unwrap_or_clone` to take it out; `Arc::map` and `Rc::map` to derive a new shared value from it,
+which reuses the allocation when this is the last owner and the two types have one layout.
 
 **Why:** each clones only when the refcount is greater than one, in a single call, correctly. The
 manual alternative — `try_unwrap`, match, clone on failure — is four lines that do the same thing
@@ -557,13 +558,41 @@ knows the whole picture and dangerous anywhere else.
 it applies to? `mem::forget` is the `mem_forget` row below, so each needs an `#[expect]` with its
 reason.
 
-### RS-OWN-35 [S] Prefer scope-based cleanup to defer-style crates
+### RS-OWN-35 [M] Write one scope's cleanup as a `mem::DropGuard`, never with a defer-style crate
 
-**Why:** a block, a guard struct, or a closure taking `&mut T` all express "cleanup happens" using
-only the language, with no dependency and no macro. A `defer!` macro also runs at end of scope, so
-it buys nothing except unfamiliarity.
+Cleanup that belongs to one scope rather than to a type — undo a partial write, restore a setting,
+delete a scratch file — is `DropGuard::new(value, |value| …)`, which runs the closure on every exit,
+an early return and a panic included. `DropGuard::dismiss(guard)` hands the value back without
+running it, on the path that succeeded. Cleanup a type always needs is its own `Drop` (RS-ERR-29).
 
-**Check:** is there a `defer`-style dependency? What does it do that a guard struct does not?
+**Why:** the guard is the standard library's, so `scopeguard` or a `defer!` macro buys a dependency
+and nothing else. `dismiss` returns the value and drops the closure, where `mem::forget` would leak
+both and skip every `Drop` they own (RS-OWN-34).
+
+**Check:** `rg -n -g '*.toml' '^(scopeguard|defer)[ .=]'` — each hit is a dependency `DropGuard`
+replaces; a struct whose only `Drop` calls a closure it stores is one written by hand.
+
+```rust
+// verified — GOOD
+use std::mem::DropGuard;
+
+/// Appends every entry or none of them: an empty one truncates `log` back to where it was.
+///
+/// # Errors
+/// Returns the index of the first empty entry, with `log` as it was.
+pub fn append_all(log: &mut Vec<String>, entries: &[&str]) -> Result<(), usize> {
+    let before = log.len();
+    let mut guard = DropGuard::new(log, move |log| log.truncate(before));
+    for (index, entry) in entries.iter().enumerate() {
+        if entry.is_empty() {
+            return Err(index);
+        }
+        guard.push((*entry).to_owned());
+    }
+    DropGuard::dismiss(guard);
+    Ok(())
+}
+```
 
 ### RS-OWN-36 [M] Install process-wide resources once, at the top of `main`
 
