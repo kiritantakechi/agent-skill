@@ -73,6 +73,7 @@ Rust ships a stable release every six weeks and has no LTS channel, so the rules
   - RS-BUILD-44 [S] Prefer `cargo xtask` to shell scripts
   - RS-BUILD-45 [S] Measure build time with `cargo build --timings` before optimizing it
   - RS-BUILD-46 [M] Pin every third-party CI action to a full commit, with its release as a comment
+  - RS-BUILD-47 [M] Resolve no crate version published in the last seven days
 
 - Decided by tools
 
@@ -102,7 +103,7 @@ body. Editions are per-crate, so adopting it costs nothing to dependents.
 name = "myproj"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99"        # a real, tested MSRV — see RS-BUILD-30
+rust-version = "1.100"       # a real, tested MSRV — see RS-BUILD-30
 ```
 
 ### RS-BUILD-02 [S] Choose an MSRV policy and publish it
@@ -193,9 +194,8 @@ include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE-*"]
 
 In a workspace, declare shared dependencies once in `[workspace.dependencies]` and inherit with
 `dep.workspace = true`. Also inherit `version`, `edition`, `license`, `repository`, and
-`rust-version` via `[workspace.package]` — one place to bump, no drift. A member may write
-`dep = { workspace = true, default-features = false }` only with `rust-version` at 1.99 or later:
-Cargo 1.99 honours it on an edition-2024 member, and older Cargo rejects that manifest.
+`rust-version` via `[workspace.package]` — one place to bump, no drift. A member that needs fewer
+features than the workspace declares writes `dep = { workspace = true, default-features = false }`.
 
 **Why:** duplicated version requirements across members drift, until two members pull different
 majors of one crate into one build (RS-BUILD-28). One declaration makes that impossible rather than
@@ -212,7 +212,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/OWNER/REPO"
 
@@ -392,7 +392,8 @@ can conflict, and build time for every consumer. Those costs are permanent and s
 hour is one-off and yours.
 
 **Check:** for each direct dependency, estimate what replacing it would cost. Under an hour, inline
-it.
+it. A dependency nothing uses is Cargo's `unused_dependencies` lint, on by default, which
+`CARGO_BUILD_WARNINGS=deny` (RS-BUILD-25) makes a failed build.
 
 ### RS-BUILD-19 [S] Prefer small, widely audited, actively maintained dependencies
 
@@ -424,8 +425,8 @@ manifest is the finding.
 Enable only what you use:
 `tokio = { version = "1", default-features = false, features = ["rt", "macros"] }`. This is often
 the single largest build-time win available. In a workspace, turn them off in
-`[workspace.dependencies]`; turning them off on one member's inherited dependency needs
-`rust-version` 1.99 (RS-BUILD-07).
+`[workspace.dependencies]`, or on one member's inherited dependency with `default-features = false`
+(RS-BUILD-07).
 
 **Why:** default features are chosen for the dependency's typical user, not for you, and they
 frequently pull in most of the crate. Because features unify, your choice also affects everyone
@@ -636,7 +637,7 @@ nothing: it moves every six weeks. `rustup` honours the file automatically.
 ```toml
 # fragment — rust-toolchain.toml
 [toolchain]
-channel = "1.99.1"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]
 targets = ["x86_64-unknown-linux-musl"]
 ```
@@ -782,7 +783,7 @@ rarely helps.
 branch, and not a commit without the release beside it, which a reviewer could not read. Choose the
 newest release at least seven days old, so that a compromised one has been pulled before you adopt
 it. `dtolnay/rust-toolchain` has no releases and names the toolchain by its ref, so it is pinned to
-a `master` commit with `# master` and takes the toolchain as `with: { toolchain: 1.99.1 }`.
+a `master` commit with `# master` and takes the toolchain as `with: { toolchain: 1.100.1 }`.
 
 **Why:** a tag or a branch can be moved after review, and the commit it names moves with it; the
 action then runs someone else's code with the workflow's token. A full commit names one tree for
@@ -790,6 +791,26 @@ good, and the comment keeps the upgrade a reviewed diff that says what it upgrad
 
 **Check:** `rg -n 'uses: [^@ ]+@([0-9a-f]{0,39}([^0-9a-f]|$)|[0-9a-f]{40}\s*$)' .github/` — each hit
 is a ref that is not a full commit, or a commit with no release comment.
+
+### RS-BUILD-47 [M] Resolve no crate version published in the last seven days
+
+Commit `global-min-publish-age = "7 days"` under `[registry]` in the repository's
+`.cargo/config.toml`, so that `cargo update` and every newly added dependency resolve as if the last
+week's releases did not exist, while a version already in `Cargo.lock` stays. A fix needed sooner is
+one `cargo update --precise` run under `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`.
+
+**Why:** a compromised release is usually found and pulled within hours, and a week covers that
+window many times over for the cost of a week-old version. The resolver keeps the date, so no
+reviewer has to.
+
+**Check:** does the committed `.cargo/config.toml` set `registry.global-min-publish-age`? Its
+absence, or `incompatible-publish-age = "allow"` committed under `[resolver]`, is the finding.
+
+```toml
+# fragment — .cargo/config.toml
+[registry]
+global-min-publish-age = "7 days"
+```
 
 ## Decided by tools
 

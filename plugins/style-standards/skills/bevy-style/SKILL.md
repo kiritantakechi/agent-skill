@@ -21,7 +21,7 @@ replays are data others cannot reconstruct. A plugin crate others depend on is l
 prototype, editor scratch, an example scene and a throwaway tool are none of these, and take each
 `[M!]` rule's relaxed form.
 
-**Target: Bevy 0.20 on Rust 1.99, edition 2024.** Bevy's API turns over faster than any other
+**Target: Bevy 0.20 on Rust 1.100, edition 2024.** Bevy's API turns over faster than any other
 dependency a game has, and most Bevy code on the public internet — and most of what a language model
 has read — is 0.15 or older. Section 2 and the migration chapter exist for that reason.
 
@@ -50,7 +50,7 @@ the tool enforces them, so they carry no Why and no Check. When rules are renumb
 chapter names the file that maps every old ID to its new one.
 
 Every fenced example carries a marker on its first line. `// verified` — the block compiles as
-written against Bevy 0.20.1 on Rust 1.99, edition 2024, and any test it ships passes. `// fragment`
+written against Bevy 0.20.1 on Rust 1.100, edition 2024, and any test it ships passes. `// fragment`
 — shown in context rather than run as a unit, usually because it uses names the chapter declares
 around it. `// rejected — <tool>: …` — the rejection is the point, and the marker names the tool
 that rejects it: `rustc`, `clippy`, `rustdoc`. A trailing `— GOOD` or `— BAD` names which side of

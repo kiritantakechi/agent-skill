@@ -462,7 +462,7 @@ comment merely restates the line, delete the comment.
 pub fn strip_bom(input: &str) -> &str {
     // Some Windows editors prepend a BOM; it is not content, and it breaks
     // a leading-anchor match if it survives.
-    input.strip_prefix('\u{feff}').unwrap_or(input)
+    input.trim_prefix('\u{feff}')
 }
 ```
 

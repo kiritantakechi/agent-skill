@@ -559,7 +559,7 @@ rather than changed something adjacent.
 /// The regression test pins the exact input that was wrong before the fix.
 #[must_use]
 pub fn strip_bom(input: &str) -> &str {
-    input.strip_prefix('\u{feff}').unwrap_or(input)
+    input.trim_prefix('\u{feff}')
 }
 
 #[cfg(test)]

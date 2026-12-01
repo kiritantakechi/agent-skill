@@ -274,7 +274,9 @@ Without one, the dependency is not earning its place (RS-BUILD-18).
 
 For arena-shaped workloads (a parser producing a tree, a graph built once and read many times), an
 arena (`bumpalo`, or a `Vec` plus index newtypes) turns thousands of allocations into one and
-improves locality (RS-DATA-04).
+improves locality (RS-DATA-04). An arena that implements `alloc::Allocator` serves the standard
+collections directly — `Vec::new_in(&arena)`, `Box::new_in(node, &arena)` — so the tree keeps its
+ordinary types, and the borrow of the arena proves that nothing outlives it.
 
 **Why:** when everything dies at the same time, individual allocation and freeing is entirely wasted
 bookkeeping. An arena replaces it with a pointer bump and one free, and the resulting contiguity

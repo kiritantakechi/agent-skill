@@ -1,10 +1,10 @@
 # Migration: Editions, Releases, and What Replaced What
 
-Scope: every old spelling the 2024 edition, the releases through 1.99 and the standard library's own
-growth left behind — removed, changed, superseded by std or deprecated — keyed by the old spelling,
-with the rule that owns it; what changed under existing code with no spelling to find it by; and
-when each API the rules prescribe arrived, for a crate whose MSRV is older. Why a spelling is wrong
-is its owning rule's to say; this chapter is the table and the command it generates.
+Scope: every old spelling the 2024 edition, the releases through 1.100 and the standard library's
+own growth left behind — removed, changed, superseded by std or deprecated — keyed by the old
+spelling, with the rule that owns it; what changed under existing code with no spelling to find it
+by; and when each API the rules prescribe arrived, for a crate whose MSRV is older. Why a spelling
+is wrong is its owning rule's to say; this chapter is the table and the command it generates.
 
 Every rule ID a revision of this standard changed, and what it became, is in
 `references/renames.md`.
@@ -17,7 +17,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
   - RS-MIG-02 [M!] Fail the build on a spelling the table marks `alias`
 - **What replaced what**
   - RS-MIG-03 [M] Reach for the standard-library feature that replaced a crate
-  - RS-MIG-04 [M] Do not call an API deprecated through 1.99
+  - RS-MIG-04 [M] Do not call an API deprecated through 1.100
 - When an API arrived
 - **What changed silently**
   - RS-MIG-05 [M] Re-read what changed silently on every toolchain bump
@@ -26,7 +26,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
 
 ## Old spellings
 
-A row's status says what Rust 1.99, edition 2024, does with its old spelling under the shipped
+A row's status says what Rust 1.100, edition 2024, does with its old spelling under the shipped
 configuration: `gone` — it rejects it, so the build fails where it stands; `changed` — it accepts
 it, and it means something else, so its owning rule's Check finds it; `alias` — it accepts it, and
 the standard library provides what it was for, so it is rewritten wherever it stands; `deprecated` —
@@ -35,10 +35,10 @@ failed build, or for `static mut` a lint that denies a reference to one. A spell
 is a shape: code left out where the `…` stands, which no fixed string finds, so its owning rule's
 Check does. Its Since is the release from which it does so — for an `alias`, the one that stabilised
 the replacement — or `2024` for a change the edition made; section 2.1 lists the `changed` rows of
-1.99 and of edition 2024, and section 2.2 the `gone` ones. The command after the table finds every
+1.100 and of edition 2024, and section 2.2 the `gone` ones. The command after the table finds every
 `gone` and `alias` row but a shape.
 
-| Old | Rust 1.99 | Status | Since | Rule |
+| Old | Rust 1.100 | Status | Since | Rule |
 |---|---|---|---|---|
 | `#[no_mangle]` | `#[unsafe(no_mangle)]`; `#[export_name]` and `#[link_section]` likewise | gone | 2024 | RS-BUILD-01 |
 | `env::remove_var` | an `unsafe fn`, so a call outside `unsafe` is rejected, and `unsafe_code = "forbid"` rejects one inside; pass the code under test a lookup | gone | 2024 | RS-TEST-16 |
@@ -54,6 +54,11 @@ the replacement — or `2024` for a change the edition made; section 2.1 lists t
 | `fs4::fs_std::FileExt` | `File::lock`, `try_lock`, `lock_shared` | alias | 1.89 | RS-MIG-03 |
 | `fd_lock::RwLock` | `File::lock`, `lock_shared` | alias | 1.89 | RS-MIG-03 |
 | `filetime::set_file_times` | `fs::set_times`, `File::set_times` | alias | 1.99 | RS-MIG-03 |
+| `scopeguard::guard` | `mem::DropGuard::new`, disarmed with `DropGuard::dismiss` | alias | 1.100 | RS-OWN-35 |
+| `scopeguard::defer` | `mem::DropGuard`, over the value the cleanup touches | alias | 1.100 | RS-OWN-35 |
+| `convert::Infallible` | `!`, which it is now an alias of | alias | 1.100 | RS-ERR-34 |
+| `strip_prefix(…).unwrap_or(…)` | `trim_prefix(…)`, on `str`, slices and `Path` | alias | 1.100 | RS-FUNC-08 |
+| `strip_suffix(…).unwrap_or(…)` | `trim_suffix(…)`, on `str` and slices | alias | 1.100 | RS-FUNC-08 |
 | `os_pipe::pipe` | `io::pipe` | alias | 1.87 | RS-MIG-03 |
 | `static_assertions::const_assert` | `const _: () = assert!(…)`, or `const { assert!(…) }` | alias | 1.57 | RS-MIG-03 |
 | `assert_matches::assert_matches` | `assert_matches!`, imported from `std` | alias | 1.96 | RS-TEST-13 |
@@ -69,6 +74,10 @@ the replacement — or `2024` for a change the edition made; section 2.1 lists t
 | `-> impl Trait` | captures every lifetime in scope, so a caller can fail to borrow; narrow it with `+ use<'a, T>` | changed | 2024 | RS-OWN-21 |
 | `Box<[T]>::into_iter` | yields `T`, by value, where it yielded `&T` | changed | 2024 | RS-BUILD-01 |
 | `if let` | a temporary in the scrutinee drops before the `else` block, which shortens a lock guard's life | changed | 2024 | RS-BUILD-01 |
+| `Iterator::min` | with an `Ord` whose methods disagree with one another, may pick a different element; `max`, `min_by_key` and `max_by_key` likewise | changed | 1.100 | RS-MIG-05 |
+| `str::escape_debug` | escapes a grapheme extender wherever it stands, not only at the start | changed | 1.100 | RS-MIG-05 |
+| `ErrorKind::Unsupported` | matches an `ENOTSUP` from the OS as well | changed | 1.100 | RS-MIG-05 |
+| `ExitCode` | is `#[must_use]` itself, so dropping one warns, and a `#[must_use]` on a function returning one is clippy's `double_must_use` | changed | 1.100 | RS-OUT-09 |
 | `RangeInclusive` | once exhausted, reports a different `start()` and `end()`, and slices differently | changed | 1.99 | RS-MIG-05 |
 | `#[derive(PartialOrd, Ord)]` | the derived `partial_cmp` takes the `Ord` path, so the two can no longer disagree | changed | 1.98 | RS-MIG-05 |
 | `TcpStream::shutdown` | on Windows, a write after it reports `BrokenPipe` | changed | 1.97 | RS-MIG-05 |
@@ -96,6 +105,9 @@ rg -n -F -w \
   -e 'fs4::fs_std::FileExt' \
   -e 'fd_lock::RwLock' \
   -e 'filetime::set_file_times' \
+  -e 'scopeguard::guard' \
+  -e 'scopeguard::defer' \
+  -e 'convert::Infallible' \
   -e 'os_pipe::pipe' \
   -e 'static_assertions::const_assert' \
   -e 'assert_matches::assert_matches' \
@@ -123,7 +135,7 @@ and before reading a diff.
 the first build that selects it, often on another platform and long after the migration.
 
 **Check:** a hit of the command on a `gone` row in a tree whose build passes is code no build
-compiled; rewrite it to the row's 1.99 column, or delete it if nothing builds it.
+compiled; rewrite it to the row's 1.100 column, or delete it if nothing builds it.
 
 ### RS-MIG-02 [M!] Fail the build on a spelling the table marks `alias`
 
@@ -146,10 +158,10 @@ being added to a tree that already fails it.
 
 ### RS-MIG-03 [M] Reach for the standard-library feature that replaced a crate
 
-Every `alias` row is a crate, or a crate's API, that the standard library replaced; the rows with no
-topical rule are this rule's. A dependency on one is the finding, wherever the manifest declares it.
-A crate that is still the right tool for part of its use — `async-trait` where a trait object needs
-`async fn` — is no row: RS-CONC-31 decides it.
+An `alias` row that names a crate, or a crate's API, names one the standard library replaced; those
+with no topical rule are this rule's. A dependency on one is the finding, wherever the manifest
+declares it. A crate that is still the right tool for part of its use — `async-trait` where a trait
+object needs `async fn` — is no row: RS-CONC-31 decides it.
 
 **Why:** a dependency the standard library covers is code to audit, update and build for nothing,
 and the crate's spelling outlives the reason it existed. The std version is also the one every
@@ -158,9 +170,9 @@ reader already knows.
 **Check:** each hit is a dependency the standard library now covers, in the workspace table, a
 member's manifest, or a member's `foo.workspace = true` line:
 `rg -n -g '*.toml' '^(lazy_static|once_cell|cfg-if|itoa|fs[24]|filetime|num_cpus|memoffset)[ .=]'`
-`rg -n -g '*.toml' '^(atty|is-terminal|os_pipe|assert_matches|static_assertions|fd-lock)[ .=]'`
+`rg -n -g '*.toml' '^(atty|is-terminal|os_pipe|assert_matches|static_assertions|fd-lock|scopeguard)[ .=]'`
 
-### RS-MIG-04 [M] Do not call an API deprecated through 1.99
+### RS-MIG-04 [M] Do not call an API deprecated through 1.100
 
 Every `deprecated` row the rule column gives to RS-MIG-04: `Atomic*::fetch_update` is renamed
 `try_update`, and the module constants `std::i32::MAX` and the rest give way to the associated
@@ -174,7 +186,7 @@ Every `deprecated` row the rule column gives to RS-MIG-04: `Atomic*::fetch_updat
 
 ## When an API arrived
 
-The rules write what 1.99 offers. A crate whose MSRV is older (RS-BUILD-30) checks each API it uses
+The rules write what 1.100 offers. A crate whose MSRV is older (RS-BUILD-30) checks each API it uses
 against this table, which keeps the dates the rules no longer carry.
 
 | API | Stable since |
@@ -207,7 +219,8 @@ against this table, which keeps the dates the rules no longer carry.
 | `core::range::Range`; `assert_matches!` and `debug_assert_matches!` | 1.96 |
 | `CARGO_BUILD_WARNINGS=deny` | 1.97 |
 | `<int>::format_into(&mut NumBuffer)` | 1.98 |
-| `fs::set_times`, `File::set_times` | 1.99 |
+| `fs::set_times`, `File::set_times`; `default-features = false` on an inherited dependency | 1.99 |
+| `!` as a type; `mem::DropGuard`; `str::trim_prefix` and `trim_suffix`; `Vec::from_fn`; `alloc::Allocator` with `Vec::new_in` and `Box::new_in`; `Box::map`, `Rc::map`, `Arc::map`; `[lints.cargo]`; `registry.global-min-publish-age` | 1.100 |
 
 ## What changed silently
 
@@ -218,6 +231,9 @@ differently; so do these, which no spelling keys:
 
 | Since | What changed |
 |---|---|
+| 1.100 | `cargo install` builds with the lock file the package ships, so `--locked` changes nothing |
+| 1.100 | Cargo lays out the build directory anew; a tool that reads `target/` takes artifact paths from `--message-format=json` |
+| 1.100 | the standard library's `char` tables are Unicode 18 |
 | 1.99 | Cargo turns incremental compilation off when `CI` is set |
 | 1.97 | v0 symbol mangling is the default, and `linker_messages` warns outside the `warnings` group |
 | 1.94 | closure captures around patterns move, and a `Drop` can run at a different point |

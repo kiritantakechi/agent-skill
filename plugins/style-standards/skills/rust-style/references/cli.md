@@ -474,7 +474,6 @@ pointer, and the exit code should be RS-OUT-09's usage code.
 use std::process::ExitCode;
 
 /// Usage errors get exit code 2, distinct from an operation that ran and failed.
-#[must_use]
 pub fn usage_error(flag: &str) -> ExitCode {
     eprintln!("unrecognised flag `{flag}`; run with --help for the list");
     ExitCode::from(2)

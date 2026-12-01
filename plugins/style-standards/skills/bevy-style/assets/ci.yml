@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false   # nothing here pushes, so no token on disk
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8  # master
         with:
-          toolchain: 1.99.1  # matches rust-toolchain.toml
+          toolchain: 1.100.1  # matches rust-toolchain.toml
           components: clippy
       # Bevy is most of the build and changes only when the pin changes.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
@@ -70,7 +70,7 @@ jobs:
         with:
           persist-credentials: false   # nothing here pushes, so no token on disk
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8  # master
-        with: { toolchain: 1.99.1 }  # matches rust-toolchain.toml
+        with: { toolchain: 1.100.1 }  # matches rust-toolchain.toml
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
       - name: Install Linux dependencies
         run: |
@@ -97,7 +97,7 @@ jobs:
         with:
           persist-credentials: false   # nothing here pushes, so no token on disk
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8  # master
-        with: { toolchain: 1.99.1 }  # matches rust-toolchain.toml
+        with: { toolchain: 1.100.1 }  # matches rust-toolchain.toml
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
       - name: Install Linux dependencies
         run: |
@@ -128,14 +128,14 @@ jobs:
         with:
           persist-credentials: false   # nothing here pushes, so no token on disk
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8  # master
-        with: { toolchain: 1.99 }  # must match `rust-version`
+        with: { toolchain: 1.100 }  # must match `rust-version`
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
-      - run: cargo +1.99 check --workspace   # `+`: rust-toolchain.toml outranks the install
+      - run: cargo +1.100 check --workspace   # `+`: rust-toolchain.toml outranks the install
 
   wasm:
     # Only if the game ships to the web. See BV-BUILD-14.
@@ -146,7 +146,7 @@ jobs:
           persist-credentials: false   # nothing here pushes, so no token on disk
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8  # master
         with:
-          toolchain: 1.99.1  # matches rust-toolchain.toml
+          toolchain: 1.100.1  # matches rust-toolchain.toml
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
       - run: cargo build --target wasm32-unknown-unknown --no-default-features --features web

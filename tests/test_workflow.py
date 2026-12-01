@@ -130,7 +130,7 @@ def test_a_shared_step_moved_fails_on_each_job_it_moved_in(
 def test_a_step_of_the_repository_s_own_is_not_compared(scratch: Path) -> None:
     assert _drift(scratch, "check --fast", "check --fast --verbose") == []
     assert (
-        _drift(scratch, "toolchain: 1.99.1, components: clippy", "toolchain: 1.98")
+        _drift(scratch, "toolchain: 1.100.1, components: clippy", "toolchain: 1.99")
         == []
     )
 

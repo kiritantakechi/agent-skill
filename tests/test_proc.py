@@ -67,7 +67,7 @@ def test_a_missing_pin_reads_differently_from_a_missing_file(
 
 @pytest.mark.parametrize(
     ("reported", "mismatched"),
-    [("ripgrep 15.2.0 (rev e89fff89ac)", False), ("ripgrep 14.1.1", True), ("", True)],
+    [("ripgrep 16.0.0 (rev 669cb4c755)", False), ("ripgrep 14.1.1", True), ("", True)],
 )
 def test_the_running_version_is_still_compared(
     reported: str, *, mismatched: bool

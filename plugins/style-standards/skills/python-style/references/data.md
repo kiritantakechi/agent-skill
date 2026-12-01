@@ -375,3 +375,5 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
+| ty | `mismatched-enum-name` | error | `Color = Enum("Colour", …)`: a functional enum bound to a name other than the one it was given |
+| ty | `mismatched-namedtuple-name` | error | a functional named tuple bound to a name other than the one it was given |

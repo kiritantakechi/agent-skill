@@ -192,6 +192,12 @@ PROFILE = Profile(
             ),
             "RS-DOC-19": ("    // let unused = compute_total(&items);",),
             "RS-DOC-27": ("/// See [the guide](https://docs.rs/serde/latest/serde/).",),
+            "RS-ERR-34": ("    type Err = Infallible;", "pub enum Never {}"),
+            "RS-FUNC-08": (
+                'let name = line.strip_prefix("> ").unwrap_or(line);',
+                'path.strip_suffix(".tmp").unwrap_or(path)',
+            ),
+            "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
         }
     ),
     # Each of these ships an `rg` pattern that no fixture in `fires`

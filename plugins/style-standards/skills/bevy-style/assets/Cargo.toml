@@ -8,7 +8,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.99"                # a tested MSRV, verified by a CI job
+rust-version = "1.100"               # a tested MSRV, verified by a CI job
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
