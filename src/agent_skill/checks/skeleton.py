@@ -60,7 +60,7 @@ MAP_HEADER = ("File", "Rule IDs", "Covers")
 RENAMES = f"{REFERENCES}/{RENAMES_MD}"
 
 #: The chapter a reader holding an old ID opens, which names `RENAMES`.
-MIGRATION = "migration.md"
+MIGRATION = f"{vocabulary.MIGRATION}.md"
 
 #: The review protocol's title.
 PROTOCOL = "Review protocol"
@@ -804,10 +804,10 @@ def _core(skill: Skill) -> Iterator[Finding]:
 
 
 #: The migration chapter's stem.
-MIGRATION_STEM = MIGRATION.removesuffix(".md")
+MIGRATION_STEM = vocabulary.MIGRATION
 
 
-def _migration_chapter(skill: Skill) -> Chapter | None:
+def migration_chapter(skill: Skill) -> Chapter | None:
     """The skill's migration chapter, if it ships one."""
     return next((c for c in skill.chapters if c.path.stem == MIGRATION_STEM), None)
 
@@ -818,7 +818,7 @@ def _migration_rows(skill: Skill) -> tuple[Chapter, tuple[Migration, ...]] | Non
     None when it holds no table headed as a migration table, or more
     than one: `migration_table` reports which.
     """
-    chapter = _migration_chapter(skill)
+    chapter = migration_chapter(skill)
     if chapter is None:
         return None
     header = migration_header(target(skill))
@@ -853,7 +853,7 @@ def _migration(skill: Skill) -> Iterator[Finding]:
     `gone` and `alias` rows (decision 9). Any other table mapping old
     spellings is a second map, and fails with it.
     """
-    chapter = _migration_chapter(skill)
+    chapter = migration_chapter(skill)
     if chapter is None:
         return  # `required_chapter` reports it
     header = migration_header(target(skill))

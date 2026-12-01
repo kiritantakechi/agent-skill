@@ -254,6 +254,9 @@ _LEGENDS = frozenset({"Tier", "Status", "Feature", "API", "Since", "Tool"})
 #: when it is not the first.
 _OLD = "Not this"
 
+#: The level of a subsection's heading.
+_SUBSECTION = 3
+
 
 def _migration(skill: Skill) -> tuple[int, int, int]:
     """The migration chapter's statuses, and old spellings given twice.
@@ -264,7 +267,7 @@ def _migration(skill: Skill) -> tuple[int, int, int]:
     old spelling is the first code span of a row's old column — the
     first, or `Not this` — in every table that maps something.
     """
-    chapter = next((c for c in skill.chapters if c.path.stem == "migration"), None)
+    chapter = skeleton.migration_chapter(skill)
     if chapter is None:
         return 0, 0, 0
     used: set[str] = set()
@@ -310,7 +313,3 @@ def _reality(skill: Skill) -> tuple[int, int]:
     last = len(skill.text.splitlines()) + 1
     end = sections[at + 1].line if at + 1 < len(sections) else last
     return subsections, end - section.line
-
-
-#: The level of a subsection's heading.
-_SUBSECTION = 3

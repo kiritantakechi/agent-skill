@@ -489,7 +489,7 @@ class _Standard:
             (
                 c
                 for c in self.skill.chapters
-                if self.stems.get(c.path.stem, c.path.stem) == "migration"
+                if self.stems.get(c.path.stem, c.path.stem) == vocabulary.MIGRATION
             ),
             None,
         )
@@ -1097,7 +1097,7 @@ def _remapped(
 
 #: The migration chapter, which the reference map lists last of those
 #: that hold rules.
-_MIGRATION = "migration.md"
+_MIGRATION = f"{vocabulary.MIGRATION}.md"
 
 
 def _carried(

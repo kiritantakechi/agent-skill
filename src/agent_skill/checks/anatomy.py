@@ -5,7 +5,7 @@ import re
 from collections import Counter, defaultdict
 lazy from collections.abc import Iterable, Iterator
 
-from agent_skill import shared
+from agent_skill import shared, vocabulary
 from agent_skill.checks import check, per_skill
 from agent_skill.doc import (
     Divider,
@@ -481,7 +481,7 @@ def _below_target(skill: Skill) -> Iterator[Finding]:
     rules = [
         (rule, chapter.where(rule.line))
         for chapter in skill.chapters
-        if chapter.path.stem != "migration"
+        if chapter.path.stem != vocabulary.MIGRATION
         for rule in chapter.typed.rules
     ]
     for rule, where in rules:
