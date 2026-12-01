@@ -2753,9 +2753,8 @@ def controls(tree: Tree, *, fast: bool = False) -> Iterator[Finding]:
     Nothing when they all do. The controls run at once, each over its
     own copy of the tree: nothing they share is written.
     """
-    if not tree.skills:
+    if (source := tree.directory) is None:
         return
-    source = tree.skills[0].root.parent
     # A control on a slow check would compile and run every example
     # once per control — the exact cost `--fast` exists to avoid.
     chosen = [c for c in CONTROLS if not (fast and _target(c).slow)]

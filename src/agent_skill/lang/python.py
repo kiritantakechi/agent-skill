@@ -32,6 +32,7 @@ lazy from collections.abc import Iterable, Iterator, Mapping
 from agent_skill.harness import HARNESS, pinned
 from agent_skill.ids import Pin, Version
 from agent_skill.lang import Extraction, Language, Step, Unit, extracted
+from agent_skill.layout import CHECKOUT
 from agent_skill.proc import have, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
 lazy from agent_skill.checks.citations import Row, rows_of
@@ -159,7 +160,7 @@ INTERPRETER = Pin.parse("cpython-3.15.2+freethreaded")
 #: A venv on that interpreter, holding the pinned `pytest`. Persistent
 #: for the same reason `.cache/target` is: resolving it per run costs
 #: more than it saves.
-VENV = Path(__file__).resolve().parents[3] / ".cache" / "python315t"
+VENV = CHECKOUT / ".cache" / "python315t"
 PYTHON = VENV / "bin" / "python"
 
 

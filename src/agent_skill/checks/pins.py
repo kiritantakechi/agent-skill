@@ -26,7 +26,6 @@ from agent_skill.checks import check, per_skill
 from agent_skill.harness import HARNESS, pinned, version_mismatch
 from agent_skill.ids import Location, Version
 from agent_skill.lang import needs, toolchain_for
-from agent_skill.layout import in_repository, root_of
 from agent_skill.proc import have, run, tool_path
 from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.model import Skill, Tree
@@ -158,9 +157,8 @@ def _actions(tree: Tree) -> Iterator[Finding]:
     for skill in tree:
         for path in workflow.shipped(skill.assets):
             yield from _actions_in(path.read_text(), partial(skill.at, path))
-    if not tree.skills or not in_repository(skills := tree.skills[0].root.parent):
+    if (root := tree.repository) is None:
         return
-    root = root_of(skills)
     for path in workflow.run_by(root):
         rel = path.relative_to(root).as_posix()
         yield from _actions_in(

@@ -24,7 +24,6 @@ from agent_skill.checks.lines import excused
 from agent_skill.checks.patterns import NEGATED, check_text, filtered_of, patterns_of
 from agent_skill.checks.search import find, searcher_problem
 from agent_skill.ids import Location
-from agent_skill.layout import in_repository, root_of
 from agent_skill.report import Level, declare, fail, note, unrun
 lazy from agent_skill.checks.corpus import Corpus
 lazy from agent_skill.checks.patterns import Pattern
@@ -244,7 +243,7 @@ def _workflows(tree: Tree) -> Iterator[Finding]:
     that moved. A step the asset does not take is the repository's own
     and is not compared.
     """
-    if not tree.skills or not in_repository(skills := tree.skills[0].root.parent):
+    if (root := tree.repository) is None:
         return
     standard = next((s for s in tree if s.profile.harness), None)
     if standard is None:
@@ -256,7 +255,6 @@ def _workflows(tree: Tree) -> Iterator[Finding]:
             taken = asset.setdefault(step.identity, [])
             if all(step.held != other.held for other in taken):
                 taken.append(step)
-    root = root_of(skills)
     for path in workflow.run_by(root):
         rel = path.relative_to(root).as_posix()
         for step in workflow.steps(path.read_text()):

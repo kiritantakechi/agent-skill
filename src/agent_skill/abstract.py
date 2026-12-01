@@ -24,7 +24,7 @@ lazy from pathlib import Path
 from agent_skill.doc import Doc, ListBlock, Paragraph, Table
 from agent_skill.doc.chapter import LABEL, Rule
 from agent_skill.ids import Location, Relation, RuleId, Tier
-from agent_skill.layout import ABSTRACT, in_repository, root_of
+from agent_skill.layout import ABSTRACT
 from agent_skill.model import Chapter
 from agent_skill.profiles.abstract import PROFILE
 lazy from agent_skill.doc import Block
@@ -323,7 +323,5 @@ def abstract_of(tree: Tree) -> Abstract:
     repository's layout has no root to keep one at, and reads as one
     with no files.
     """
-    skills = tree.skills[0].root.parent if tree.skills else None
-    if skills is None or not in_repository(skills):
-        return Abstract(None)
-    return Abstract(root_of(skills) / ABSTRACT)
+    root = tree.repository
+    return Abstract(None if root is None else root / ABSTRACT)

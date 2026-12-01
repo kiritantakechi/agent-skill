@@ -22,6 +22,7 @@ lazy from collections.abc import Generator, Iterable, Iterator, Mapping
 from agent_skill.doc.chapter import ELIDED
 from agent_skill.ids import Op, Pin, Version
 from agent_skill.lang import Extraction, Language, Step, Unit, extracted, unquoted
+from agent_skill.layout import CHECKOUT
 from agent_skill.proc import have, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
 from agent_skill.text import group
@@ -94,7 +95,7 @@ LANGUAGE = Language(
 )
 
 #: Shared, gitignored, and safe to delete: cargo rebuilds it.
-CACHE = Path(__file__).resolve().parents[3] / ".cache" / "target"
+CACHE = CHECKOUT / ".cache" / "target"
 
 #: The lock Cargo takes, with `flock`, on each profile directory of a
 #: build directory while it builds there (`debug/.cargo-lock`). Older
