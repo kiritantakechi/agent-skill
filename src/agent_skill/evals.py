@@ -33,7 +33,7 @@ owner's credential, and the README gives the command.
 import json
 import re
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import override
 lazy from collections.abc import Iterator, Sequence
 lazy from pathlib import Path
@@ -64,8 +64,14 @@ TURNS = 10
 #: references with, and `Skill` to load it.
 TOOLS = ("Read", "Glob", "Grep", "Skill")
 
-#: The kinds of case, each a tag and its directory's first word.
-REVIEW, MIGRATION, NEGATIVE = "review", "migration", "negative"
+
+class Kind(StrEnum):
+    """A kind of case: its tag, and its directory's first word."""
+
+    REVIEW = "review"
+    MIGRATION = "migration"
+    NEGATIVE = "negative"
+
 
 #: Each character JavaScript's `RegExp` reads as syntax outside a class,
 #: and the `/` that would close a literal.
@@ -146,7 +152,7 @@ class Case:
     """One case: the standard and kind it is tagged with, its prompt."""
 
     standard: str
-    kind: str
+    kind: Kind
     slug: str
     description: str
     prompt: tuple[Block, ...]
@@ -466,7 +472,7 @@ def _review(skill: Skill, example: _Example, slug: str) -> Case:
     rid = str(example.rule)
     return Case(
         skill.name,
-        REVIEW,
+        Kind.REVIEW,
         slug,
         f"The BAD example of {rid}, sent for review; the reply cites {rid}.",
         _reviewed(skill.profile, example),
@@ -499,7 +505,7 @@ def _migration(skill: Skill, row: _Row, slug: str) -> Case:
     )
     return Case(
         skill.name,
-        MIGRATION,
+        Kind.MIGRATION,
         slug,
         f"What {release} writes for `{row.spelling}`; the reply gives "
         f"`{row.replacement}` and cites {row.owner}.",
@@ -529,7 +535,7 @@ def _negative(chosen: _Chosen, every: Sequence[_Chosen]) -> Case | None:
         if other.examples and _language(other.skill.profile) != mine:
             return Case(
                 skill.name,
-                NEGATIVE,
+                Kind.NEGATIVE,
                 other.skill.name,
                 f"The first review prompt of {other.skill.name}, in another "
                 f"language; {skill.name}'s skill does not fire, with the plugin or "
