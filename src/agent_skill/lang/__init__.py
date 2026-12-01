@@ -30,7 +30,7 @@ lazy from pathlib import Path
 from agent_skill.model import Block, located
 from agent_skill.proc import run
 from agent_skill.report import fail
-from agent_skill.text import code_only, strip_comment
+from agent_skill.text import code_only, strip_comment, unquoted
 lazy from agent_skill.ids import Branch, Location, Version
 lazy from agent_skill.lang import python, rust, zig
 lazy from agent_skill.model import Skill
@@ -124,26 +124,6 @@ def terminated(language: Language, body: str) -> set[int]:
         if code.endswith(";") and _balanced(unquoted(code, language.quotes)):
             whole.add(i)
     return whole
-
-
-def unquoted(code: str, quotes: str) -> str:
-    """`code` with every string's contents taken out."""
-    out: list[str] = []
-    i, opener = 0, ""
-    while i < len(code):
-        c = code[i]
-        if opener:
-            if c == "\\":
-                i += 2
-                continue
-            if c == opener:
-                opener = ""
-        elif c in quotes:
-            opener = c
-        else:
-            out.append(c)
-        i += 1
-    return "".join(out)
 
 
 def _balanced(code: str) -> bool:
