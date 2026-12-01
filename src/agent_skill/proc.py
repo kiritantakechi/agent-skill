@@ -9,9 +9,10 @@ import os
 import shutil
 import signal
 import subprocess
-import sys
+import sysconfig
 from dataclasses import dataclass
 from pathlib import Path
+lazy from collections.abc import Mapping, Sequence
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,18 +34,18 @@ class Ran:
 
 
 def run(
-    cmd: list[str],
+    cmd: Sequence[str],
     cwd: Path | None = None,
     timeout: float = 180,
-    env: dict[str, str] | None = None,
+    env: Mapping[str, str] | None = None,
     stdin: str | None = None,
 ) -> Ran:
     """Run `cmd` and wait for it, for at most `timeout` seconds.
 
     A timeout is a result, not an exception: the whole process tree is
     killed, and `timed_out` says so. A binary that is not there is
-    status 127, as a shell reports it. A non-empty `env` is laid over
-    this process's environment rather than replacing it.
+    status 127, as a shell reports it. An `env` is laid over this
+    process's environment rather than replacing it.
 
     Output is read as UTF-8, and a byte that is not UTF-8 becomes U+FFFD
     rather than an exception: a tool that printed one byte of a binary,
@@ -60,7 +61,7 @@ def run(
             stderr=subprocess.PIPE,
             encoding="utf-8",
             errors="replace",
-            env={**os.environ, **env} if env is not None and len(env) > 0 else None,
+            env={**os.environ, **env} if env is not None else None,
             # So a timeout can reach the whole tree, not just the
             # leader.
             start_new_session=True,
@@ -102,7 +103,7 @@ def tool_path(tool: str) -> str | None:
     pinned so that *it* runs; a pin that does not decide which binary
     executes describes an install nobody uses.
     """
-    local = Path(sys.prefix) / "bin" / tool
+    local = Path(sysconfig.get_path("scripts")) / tool
     if local.is_file() and os.access(local, os.X_OK):
         return str(local)
     return shutil.which(tool)

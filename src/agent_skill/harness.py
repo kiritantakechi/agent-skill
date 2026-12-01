@@ -9,9 +9,9 @@ once.
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
 
 from agent_skill.ids import Location, Pin, Version
+from agent_skill.layout import CHECKOUT
 from agent_skill.proc import tool_path
 
 
@@ -78,7 +78,7 @@ def declared_pins() -> str | None:
     a pass.
     """
     try:
-        return (Path(__file__).resolve().parents[2] / HARNESS.declared_in).read_text()
+        return (CHECKOUT / HARNESS.declared_in).read_text()
     except OSError:
         return None
 

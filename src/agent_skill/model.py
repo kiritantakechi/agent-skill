@@ -24,6 +24,7 @@ lazy from collections.abc import Collection, Iterable, Iterator
 from agent_skill.doc import Doc, Fence, walk
 from agent_skill.doc import chapter as layer
 from agent_skill.ids import Location, RuleId
+from agent_skill.layout import in_repository, root_of
 from agent_skill.text import group
 from agent_skill.vocabulary import RENAMES
 lazy from agent_skill.lang import language
@@ -486,6 +487,27 @@ class Tree:
     def __iter__(self) -> Iterator[Skill]:
         """Each skill, in order."""
         return iter(self.skills)
+
+    @property
+    def directory(self) -> Path | None:
+        """The directory the skills sit in; None when there is none."""
+        return self.skills[0].root.parent if self.skills else None
+
+    @property
+    def repository(self) -> Path | None:
+        """The root of the repository the skills sit in, if it is ours.
+
+        None when there is no skill, or when the skills sit outside that
+        layout, as a test's tree written straight under its temporary
+        directory does: there is no root to read anything beside them
+        from. What a check reads beside the skills — the README, the
+        workflows, the manifests — it reads from here, so a control's
+        copy is read rather than this checkout.
+        """
+        skills = self.directory
+        if skills is None or not in_repository(skills):
+            return None
+        return root_of(skills)
 
     def only(self, names: Collection[str]) -> Tree:
         """The skills called one of `names`, in order."""

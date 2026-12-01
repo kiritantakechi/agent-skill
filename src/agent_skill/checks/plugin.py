@@ -14,7 +14,7 @@ lazy from collections.abc import Iterator
 
 from agent_skill.checks import check
 from agent_skill.ids import Location
-from agent_skill.layout import PLUGIN, SKILLS, root_of
+from agent_skill.layout import PLUGIN, SKILLS
 from agent_skill.proc import have, run
 from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.model import Tree
@@ -48,9 +48,8 @@ VALIDATE = declare("plugin", "validate", Level.FAIL)
 )
 def plugin(tree: Tree) -> Iterator[Finding]:
     """The manifests agree with the layout, and the validator passes."""
-    if not tree.skills:
+    if (root := tree.repository) is None:
         return
-    root = root_of(tree.skills[0].root.parent)
     manifest, unread = _load(root / PLUGIN / MANIFEST)
     market, unread_market = _load(root / MARKETPLACE)
     # Every path that read nothing is reported. Only a missing file used

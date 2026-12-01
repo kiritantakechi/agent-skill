@@ -53,6 +53,11 @@ CHAPTERS: dict[str, str] = {
 #: The family of the rules `SKILL.md` states itself.
 CORE = "CORE"
 
+#: The migration chapter: every old spelling, and what replaces it. A
+#: chapter of the table like any other, named here because the harness
+#: reads it apart from the rest.
+MIGRATION = "migration"
+
 #: The review protocol: a chapter outside the table, which owns no
 #: rules, so it has no code.
 REVIEW = "review-checklist"
@@ -69,7 +74,7 @@ UNCODED: tuple[str, ...] = (REVIEW, RENAMES)
 
 #: Chapters every standard ships. The rename history is not one: a
 #: standard no revision has renumbered has none.
-REQUIRED: tuple[str, ...] = ("migration", REVIEW)
+REQUIRED: tuple[str, ...] = (MIGRATION, REVIEW)
 
 
 def code_for(stem: str) -> str:

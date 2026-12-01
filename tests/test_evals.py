@@ -21,11 +21,9 @@ from agent_skill.checks import evals as check
 from agent_skill.checks.demo import PROFILE as DEMO
 from agent_skill.doc import Doc, Fence, opening_span
 from agent_skill.evals import (
-    MIGRATION,
-    NEGATIVE,
-    REVIEW,
     TOOLS,
     Case,
+    Kind,
     Suite,
     compare,
     generate,
@@ -135,7 +133,8 @@ def test_each_standard_has_two_reviews_two_migrations_and_one_negative(
         for name in PROFILES
     }
     assert kinds == {
-        name: [MIGRATION, MIGRATION, NEGATIVE, REVIEW, REVIEW] for name in PROFILES
+        name: [Kind.MIGRATION, Kind.MIGRATION, Kind.NEGATIVE, Kind.REVIEW, Kind.REVIEW]
+        for name in PROFILES
     }
 
 
@@ -188,7 +187,7 @@ def test_every_case_but_the_negative_reports_its_own_skill_firing(
 ) -> None:
     for case in suite.cases:
         held = graders(case)
-        if case.kind == NEGATIVE:
+        if case.kind == Kind.NEGATIVE:
             assert held == {
                 "skill-silent": {
                     "type": "tool_used",
@@ -212,9 +211,9 @@ def test_a_review_is_graded_on_its_rule_and_a_migration_on_its_row(
 ) -> None:
     for case in suite.cases:
         held = graders(case)
-        if case.kind == REVIEW:
+        if case.kind == Kind.REVIEW:
             assert unquoted(held["cites-rule"]["pattern"]) == case.slug.upper()
-        if case.kind == MIGRATION:
+        if case.kind == Kind.MIGRATION:
             assert held["target-spelling"]["type"] == "regex"
             assert held["cites-rule"]["type"] == "regex"
 
@@ -235,10 +234,10 @@ def test_the_negative_prompt_is_the_first_review_of_another_language(
     language = {s.name: s.profile.all_marked[0] for s in skills}
     first_review = {}
     for case in suite.cases:
-        if case.kind == REVIEW:
+        if case.kind == Kind.REVIEW:
             first_review.setdefault(case.standard, case)
     for case in suite.cases:
-        if case.kind != NEGATIVE:
+        if case.kind != Kind.NEGATIVE:
             continue
         other = next(
             s.name for s in skills if language[s.name] != language[case.standard]
@@ -251,7 +250,7 @@ def test_the_negative_prompt_is_the_first_review_of_another_language(
 def test_a_rust_standard_and_its_delta_take_no_negative_from_each_other(
     suite: Suite,
 ) -> None:
-    sources = {c.standard: c.slug for c in suite.cases if c.kind == NEGATIVE}
+    sources = {c.standard: c.slug for c in suite.cases if c.kind == Kind.NEGATIVE}
     assert sources == {
         "bevy-style": "python-style",
         "python-style": "bevy-style",
@@ -265,7 +264,7 @@ def test_a_review_prompt_sends_the_example_without_its_marker(
 ) -> None:
     by_name = {s.name: s for s in skills}
     for case in suite.cases:
-        if case.kind != REVIEW:
+        if case.kind != Kind.REVIEW:
             continue
         code = fence(case).body
         assert "verified — BAD" not in code
@@ -476,7 +475,7 @@ def test_a_standard_selecting_nothing_has_no_case(scratch: Path) -> None:
 def test_the_demo_alone_has_no_negative_case(tmp_path: Path) -> None:
     demo.build(tmp_path)
     suite = generate(Tree.of([Skill(tmp_path / DEMO.name, DEMO)]))
-    assert [c.kind for c in suite.cases] == [REVIEW, MIGRATION]
+    assert [c.kind for c in suite.cases] == [Kind.REVIEW, Kind.MIGRATION]
     assert [dict(g.fields)["pattern"] for g in suite.cases[1].graders[:2]] == [
         "'new_name'",
         "'DS-MIG-01'",

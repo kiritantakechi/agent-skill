@@ -17,7 +17,7 @@ lazy from collections.abc import Iterator
 from agent_skill.checks import check
 from agent_skill.evals import Invalid, compare, generate
 from agent_skill.ids import Location
-from agent_skill.layout import EVALS, in_repository, root_of
+from agent_skill.layout import EVALS
 from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.model import Tree
 lazy from agent_skill.report import Finding
@@ -57,7 +57,7 @@ def evals(tree: Tree) -> Iterator[Finding]:
     suite = generate(tree)
     for refused in suite.refused:
         yield fail(refused.message, refused.where, REFUSED[refused.why])
-    if not tree.skills or not in_repository(skills := tree.skills[0].root.parent):
+    if (root := tree.repository) is None:
         return
     where = Location(file=EVALS.as_posix())
     if suite.refused:
@@ -68,7 +68,7 @@ def evals(tree: Tree) -> Iterator[Finding]:
             UNCOMPARED,
         )
         return
-    drifted, extra = compare(root_of(skills), suite)
+    drifted, extra = compare(root, suite)
     for rel in drifted:
         yield fail(
             "is missing or differs from what the standards generate; "

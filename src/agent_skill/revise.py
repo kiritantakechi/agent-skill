@@ -37,7 +37,6 @@ became.
 """
 
 import re
-import subprocess
 from dataclasses import dataclass, field
 lazy from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 lazy from pathlib import Path
@@ -72,6 +71,7 @@ from agent_skill.doc.normal import listed, projection
 from agent_skill.ids import FAMILY, RuleId, cited, print_range, respell
 from agent_skill.layout import ABSTRACT, SKILLS, root_of
 from agent_skill.model import REFERENCES, SKILL_MD, Skill
+from agent_skill.proc import run
 lazy from agent_skill.doc import Block
 lazy from agent_skill.doc.normal import Mapped
 lazy from agent_skill.lang import toolchains
@@ -227,21 +227,21 @@ class Revision:
 
 
 def _move(repo: Path, old: Path, new: Path) -> None:
-    """Move `old` to `new`, through git when git tracks it."""
-    tracked = subprocess.run(  # noqa: S603 — a fixed argv, no shell
-        ["git", "ls-files", "--error-unmatch", str(old)],  # noqa: S607 — the git on PATH, as a person runs it
-        cwd=repo,
-        capture_output=True,
-        check=False,
-    )
-    if tracked.returncode == 0:
-        subprocess.run(  # noqa: S603 — a fixed argv, no shell
-            ["git", "mv", str(old), str(new)],  # noqa: S607 — the git on PATH
-            cwd=repo,
-            check=True,
-        )
-    else:
+    """Move `old` to `new`, through git when git tracks it.
+
+    A repository without git, or a file git does not track, is moved
+    as any other file is.
+
+    Raises:
+        OSError: git tracks `old` and refused to move it.
+    """
+    if not run(["git", "ls-files", "--error-unmatch", str(old)], cwd=repo).ok:
         old.rename(new)
+        return
+    moved = run(["git", "mv", str(old), str(new)], cwd=repo)
+    if not moved.ok:
+        msg = f"git mv {old} {new}: {moved.err.strip() or f'exited {moved.rc}'}"
+        raise OSError(msg)
 
 
 def revise(
@@ -489,7 +489,7 @@ class _Standard:
             (
                 c
                 for c in self.skill.chapters
-                if self.stems.get(c.path.stem, c.path.stem) == "migration"
+                if self.stems.get(c.path.stem, c.path.stem) == vocabulary.MIGRATION
             ),
             None,
         )
@@ -1097,7 +1097,7 @@ def _remapped(
 
 #: The migration chapter, which the reference map lists last of those
 #: that hold rules.
-_MIGRATION = "migration.md"
+_MIGRATION = f"{vocabulary.MIGRATION}.md"
 
 
 def _carried(

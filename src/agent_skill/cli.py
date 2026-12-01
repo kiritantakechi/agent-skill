@@ -20,15 +20,14 @@ from agent_skill.evals import generate, write
 from agent_skill.fmt import format_abstract, format_skill
 from agent_skill.ids import RuleId
 from agent_skill.lang import toolchain_for
-from agent_skill.layout import EVALS, SKILLS, in_repository, root_of
+from agent_skill.layout import CHECKOUT, EVALS, SKILLS, in_repository, root_of
 from agent_skill.model import Skill, Tree, discover
 from agent_skill.report import Level, Result
 lazy from agent_skill import revise
 lazy from agent_skill.measure import entries, table
 lazy from agent_skill.report import Finding
 
-REPO = Path(__file__).resolve().parents[2]
-DEFAULT_SKILLS = REPO / SKILLS
+DEFAULT_SKILLS = CHECKOUT / SKILLS
 
 #: What `--help` says the command is for. It names every subcommand: it
 #: named three of seven, and `fmt` and `revise`, with its aliases
@@ -149,7 +148,9 @@ def cmd_build(args: argparse.Namespace) -> int:
             continue
         for target in targets:
             shown = (
-                target.relative_to(REPO) if args.out.is_relative_to(REPO) else target
+                target.relative_to(CHECKOUT)
+                if args.out.is_relative_to(CHECKOUT)
+                else target
             )
             print(f"  {shown}")
     return 1 if failed else 0
@@ -235,7 +236,7 @@ def _repo_for(command: str, args: argparse.Namespace) -> Path | None:
     `--skills` said.
     """
     skills = args.skills.resolve()
-    if len(skills.parts) <= len(SKILLS.parts) or root_of(skills) / SKILLS != skills:
+    if not in_repository(skills):
         print(
             f"{command}: {args.skills} is not a repository's `{SKILLS}`, "
             "so there is no repository to rewrite citations in",
@@ -402,7 +403,7 @@ def main(argv: list[str] | None = None) -> int:
     pack.add_argument(
         "--out",
         type=Path,
-        default=REPO / "dist",
+        default=CHECKOUT / "dist",
         help="directory the packages are written to (default: dist/)",
     )
     pack.set_defaults(func=cmd_build)

@@ -3,10 +3,17 @@
 The skills are a Claude Code plugin, so they live inside it: a plugin
 installed from a marketplace is copied whole, and keeping it in its own
 directory keeps the harness, its tests and its specs out of that copy.
-Every path below is relative to the repository root.
+Every path below but `CHECKOUT` is relative to the repository root.
 """
 
 from pathlib import Path
+
+#: The checkout this package runs from: `src/agent_skill/` sits two
+#: levels below it. The one place the harness finds its own repository
+#: rather than the one a tree sits in, which `Tree.repository` names.
+#: An installed distribution has no checkout, and nothing named under
+#: this path is there.
+CHECKOUT = Path(__file__).resolve().parents[2]
 
 #: The plugin this repository publishes: its manifest, and its skills.
 PLUGIN = Path("plugins") / "style-standards"

@@ -26,13 +26,13 @@ that cannot.
 """
 
 import re
-from pathlib import Path
 lazy from collections.abc import Iterator
+lazy from pathlib import Path
 
 from agent_skill.checks import check
 from agent_skill.doc import Doc, Table, walk
 from agent_skill.ids import Location
-from agent_skill.layout import root_of
+from agent_skill.layout import CHECKOUT
 from agent_skill.report import Level, declare, fail
 lazy from agent_skill.checks import all_checks
 lazy from agent_skill.model import Tree
@@ -64,9 +64,8 @@ def readme(tree: Tree) -> Path:
     the original every time, so no control could ever reach it — which
     is how a check ends up exempt from the guarantee that it can fail.
     """
-    if tree.skills:
-        return root_of(tree.skills[0].root.parent) / README
-    return Path(__file__).resolve().parents[3] / README
+    root = tree.repository
+    return (CHECKOUT if root is None else root) / README
 
 
 def documented_rows(text: str) -> dict[str, tuple[str, str]]:

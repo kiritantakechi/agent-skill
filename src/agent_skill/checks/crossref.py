@@ -27,7 +27,6 @@ from agent_skill.ids import (
     cited,
     cited_lines,
 )
-from agent_skill.layout import root_of
 from agent_skill.model import SKILL_MD
 from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.checks.corpus import Corpus, corpus_for
@@ -119,8 +118,8 @@ def crossref(tree: Tree) -> Iterator[Finding]:
     # The harness cites the standards it ships; a fixture's IDs in a
     # test (a demo standard's, made up to be wrong) are not citations.
     shipped = {p: ids for p, ids in known.items() if by_prefix[p].name in PROFILES}
-    if shipped:
-        yield from _apparatus_citations(shipped, root_of(tree.skills[0].root.parent))
+    if shipped and (root := tree.repository) is not None:
+        yield from _apparatus_citations(shipped, root)
 
 
 def _named(doc: Doc) -> Iterator[RuleId]:

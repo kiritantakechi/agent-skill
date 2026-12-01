@@ -14,6 +14,14 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request supersedes the run still checking the
+# last one. Any other run is a group of its own, so a push to main, the
+# weekly run and a dispatched run always finish: each is the record of
+# the commit it ran on.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 env:
   # uv.lock is committed, and CI installs exactly what it pins: without the
   # lock file, `uv sync` fails rather than resolving afresh.

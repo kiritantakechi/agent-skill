@@ -5,6 +5,7 @@ narrowed to the text it found.
 """
 
 lazy import re
+lazy from collections.abc import Iterator
 
 
 def group(m: re.Match[str] | None, key: int | str = 1) -> str:
@@ -18,6 +19,28 @@ def group(m: re.Match[str] | None, key: int | str = 1) -> str:
     return found if isinstance(found, str) else ""
 
 
+def _code_at(text: str, quotes: str) -> Iterator[int]:
+    """Yield each index of `text` that is code, outside every string.
+
+    The one scanner of strings: the quote that opens or closes one is
+    inside it, and so is a character a backslash escapes there.
+    """
+    i, opener = 0, ""
+    while i < len(text):
+        c = text[i]
+        if opener:
+            if c == "\\":
+                i += 2
+                continue
+            if c == opener:
+                opener = ""
+        elif c in quotes:
+            opener = c
+        else:
+            yield i
+        i += 1
+
+
 def strip_comment(line: str, comment: str, quotes: str) -> str:
     """Everything before the first `comment` token outside a string.
 
@@ -29,22 +52,15 @@ def strip_comment(line: str, comment: str, quotes: str) -> str:
     declares them (`lang.Language`). `q = total // count` loses its
     divisor under Rust's and keeps it under Python's.
     """
-    i, opener = 0, ""
-    width = len(comment)
-    while i < len(line):
-        c = line[i]
-        if opener:
-            if c == "\\":
-                i += 2
-                continue
-            if c == opener:
-                opener = ""
-        elif c in quotes:
-            opener = c
-        elif line[i : i + width] == comment:
-            break
-        i += 1
-    return line[:i]
+    for i in _code_at(line, quotes):
+        if line.startswith(comment, i):
+            return line[:i]
+    return line
+
+
+def unquoted(code: str, quotes: str) -> str:
+    """Return `code` with every string taken out, quotes and all."""
+    return "".join(code[i] for i in _code_at(code, quotes))
 
 
 def code_only(body: str, comment: str, quotes: str) -> str:
