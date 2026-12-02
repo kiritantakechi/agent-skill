@@ -136,11 +136,11 @@ nowhere in the built distribution, which is exactly right for a linter.
 
 ### PS-BUILD-08 [M] Pin every tool that decides whether the build passes
 
-`ruff==0.17.6`, `ty==0.0.115`, `pytest==9.2.0` — exact, in the dependency group.
+`ruff==0.17.6`, `ty==1.0.0`, `pytest==9.2.0` — exact, in the dependency group.
 
 **Why:** a floor lets a new linter release fail CI on code nobody touched, and differently for two
-developers on the same commit; a pin makes the upgrade a reviewed change with its own diff. `ty`
-states that breaking changes including diagnostics may occur between any two versions.
+developers on the same commit; a pin makes the upgrade a reviewed change with its own diff. A `ty`
+minor release may change its rules and report new type errors, by its own versioning policy.
 
 **Check:** every entry in `[dependency-groups]`. A `>=` on a linter, formatter or type checker is
 the finding.

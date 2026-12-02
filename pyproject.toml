@@ -20,10 +20,10 @@ build-backend = "uv_build"
 
 [dependency-groups]
 # ruff and ty are pinned exactly, not floored: every measurement this repository
-# makes about their catalogues was taken at these versions, and ty states that
-# breaking changes — including changes to diagnostics — may occur between any
-# two releases. Moving either pin is a reviewed event, not a resolver decision.
-dev = ["pytest==9.2.0", "ruff==0.17.6", "ty==0.0.115", "ripgrep-bin==16.0.0"]
+# makes about their catalogues was taken at these versions, and by ty's own
+# versioning policy a minor release may change its rules and report new type
+# errors. Moving either pin is a reviewed event, not a resolver decision.
+dev = ["pytest==9.2.0", "ruff==0.17.6", "ty==1.0.0", "ripgrep-bin==16.0.0"]
 
 [tool.uv]
 # PS-BUILD-11, kept as the template ships it: nothing younger than a week is
