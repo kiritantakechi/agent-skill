@@ -69,9 +69,9 @@ uv run ty check
 ### PS-TYPE-02 [M] Never rely on a construct no specification defines
 
 A checker extension that the Typing Spec does not describe is not portable, however useful. `ty`'s
-intersection types are the current example. The line runs one way: **specified-but-unimplemented is
-fine; implemented-but-unspecified is not.** PEP 728's `extra_items` is specified and not every
-checker implements it yet — use it.
+intersection types, which an annotation spells `ty_extensions.Intersection`, are the current
+example. The line runs one way: **specified-but-unimplemented is fine; implemented-but-unspecified
+is not.** PEP 728's `extra_items` is specified and not every checker implements it yet — use it.
 
 **Why:** pinning one checker works only if the *pin* moves and the *rules* do not. A rule that holds
 because one tool infers it cannot survive the tool, and it silently makes the codebase un-checkable
