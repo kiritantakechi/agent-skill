@@ -19,10 +19,17 @@ from pathlib import Path
 import pytest
 
 import agent_skill
-from agent_skill.checks import all_checks
-from agent_skill.checks.controls import CONTROLS, EXEMPT, exercise_all
+from agent_skill.checks import all_checks, pins
+from agent_skill.checks.controls import (
+    CONTROLS,
+    EXEMPT,
+    _target,
+    _verdict,
+    exercise_all,
+)
+from agent_skill.ids import Location
 from agent_skill.layout import SKILLS
-from agent_skill.report import DECLARED, Level
+from agent_skill.report import DECLARED, Level, Result, fail
 lazy from agent_skill.ids import Branch
 
 SKILLS_DIR = Path(__file__).resolve().parents[1] / SKILLS
@@ -107,3 +114,21 @@ def test_every_other_branch_a_control_allows_is_its_checks_with_a_reason() -> No
                 f"{control.branch} allows {branch}"
             )
             assert len(reason) > 20, f"{control.branch} allows {branch} with no reason"
+
+
+def _pins_control_beside(*others: Branch) -> list[str]:
+    """Return the verdict on a pins control when `others` fire too."""
+    control = next(c for c in CONTROLS if c.branch == pins.MOVABLE_ACTION)
+    fired = [control.branch, *others]
+    result = Result("pins", [fail(str(b), Location(), b) for b in fired])
+    return [f.message for f in _verdict(control, _target(control), result, set())]
+
+
+def test_a_release_upstream_is_not_charged_to_each_control() -> None:
+    assert _pins_control_beside(pins.TOOL_STALE) == []
+
+
+def test_a_branch_the_injection_reaches_unannounced_still_fails() -> None:
+    (said,) = _pins_control_beside(pins.TOOL_STALE, pins.UNVERSIONED_ACTION)
+    assert "also fires pins.unversioned_action," in said
+    assert "tool_stale" not in said

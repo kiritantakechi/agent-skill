@@ -304,7 +304,14 @@ def _verdict(
                 SILENT,
             )
         return
-    if beside := sorted(str(b) for b in fired - {control.branch, *control.also}):
+    # A release published upstream fires on every tree, the untouched
+    # one included, so on the day it lands it fires beside every control
+    # of its check. No injection brought it about, and the check reports
+    # it once already; repeating it per control says only that a pin
+    # moved, as eight more failures.
+    upstream = {b for b, why in EXEMPT.items() if why is NEWER_RELEASE}
+    allowed = {control.branch, *control.also, *upstream}
+    if beside := sorted(str(b) for b in fired - allowed):
         yield fail(
             f"{control.branch}: also fires {', '.join(beside)}, and the control "
             "does not say why the defect reaches it",
