@@ -1,6 +1,6 @@
-# Validated against ty 0.0.115. Pin this version exactly: ty is 0.0.x and states
-# that breaking changes, INCLUDING CHANGES TO DIAGNOSTICS, may occur between any
-# two releases. Moving the pin is a reviewed event.
+# Validated against ty 1.0.0. Pin this version exactly: by ty's versioning policy
+# a minor release may change its rules, configuration and CLI, and REPORT NEW TYPE
+# ERRORS. Moving the pin is a reviewed event.
 [environment]
 python-version = "3.15"
 
@@ -12,9 +12,8 @@ python-version = "3.15"
 # `all = "error"` is deliberately NOT used. Since 0.0.52 `error-on-warning`
 # defaults true, so every level above `ignore` already exits 1 — promoting the
 # warn-level rules changes the printed label and nothing else. And `all` would
-# silently enrol every rule a future release adds, which for a project with no
-# stability guarantee means an upgrade can fail your build for reasons nobody
-# chose.
+# silently enrol every rule a future release adds, and a ty minor release may
+# add rules, so an upgrade could fail your build for reasons nobody chose.
 blanket-ignore-comment = "error"
 dynamic-function-decorator-return = "error"
 missing-override-decorator = "error"

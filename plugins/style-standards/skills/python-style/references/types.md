@@ -49,15 +49,15 @@ Unless a block shows its own imports, it assumes `from typing import …` for th
 
 ### PS-TYPE-01 [M] Run `ty` at the pinned version, with the shipped configuration
 
-`ty==0.0.115`, `assets/ty.toml`, in CI, as a gate. Not as an editor convenience. The pin is exact,
-and moving it is a reviewed change: bump it, run the suite, read what moved, and update the
+`ty==1.0.0`, `assets/ty.toml`, in CI, as a gate. Not as an editor convenience. The pin is exact, and
+moving it is a reviewed change: bump it, run the suite, read what moved, and update the
 configuration in the same commit — never let a resolver do it. Mandated means required, not
 exclusive: a second checker is permitted, nothing here promises the two agree, and **no rule is
 weakened to make one agree**.
 
 **Why:** an annotation nothing checks is a comment with syntax, and a standard that ships a
-configuration without saying whether to run it has said nothing. The pin is exact because `ty` is
-`0.0.x`, and its policy allows breaking changes, diagnostics included, between any two versions.
+configuration without saying whether to run it has said nothing. The pin is exact because `ty`'s
+versioning policy lets a minor release change its rules and report new type errors.
 
 **Check:** `ty check` exits non-zero. Note that it exits non-zero on warnings too —
 `error-on-warning` defaults to true — so a `warn` level still blocks and only `ignore` does not.
@@ -69,9 +69,9 @@ uv run ty check
 ### PS-TYPE-02 [M] Never rely on a construct no specification defines
 
 A checker extension that the Typing Spec does not describe is not portable, however useful. `ty`'s
-intersection types are the current example. The line runs one way: **specified-but-unimplemented is
-fine; implemented-but-unspecified is not.** PEP 728's `extra_items` is specified and not every
-checker implements it yet — use it.
+intersection types, which an annotation spells `ty_extensions.Intersection`, are the current
+example. The line runs one way: **specified-but-unimplemented is fine; implemented-but-unspecified
+is not.** PEP 728's `extra_items` is specified and not every checker implements it yet — use it.
 
 **Why:** pinning one checker works only if the *pin* moves and the *rules* do not. A rule that holds
 because one tool infers it cannot survive the tool, and it silently makes the codebase un-checkable
