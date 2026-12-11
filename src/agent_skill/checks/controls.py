@@ -202,7 +202,7 @@ def throwaway_tree(source: Path, into: Path) -> Path:
     tree = into / SKILLS
     shutil.copytree(source, tree, symlinks=True)
     root = root_of(source)
-    for beside in ("README.md", "LICENSE"):
+    for beside in _beside(root):
         if (root / beside).is_file():
             shutil.copy2(root / beside, into / beside)
     for kept in (ABSTRACT, WORKFLOWS):
@@ -222,6 +222,20 @@ def throwaway_tree(source: Path, into: Path) -> Path:
         if (root / manifests).is_dir():
             shutil.copytree(root / manifests, into / manifests)
     return tree
+
+
+def _beside(root: Path) -> Iterator[Path]:
+    """Yield each file a check reads beside the skills, from `root`.
+
+    The README and the license, and each file the plugin keeps at its
+    own root, such as the icon its manifest names.
+    """
+    yield Path("README.md")
+    yield Path("LICENSE")
+    if (root / PLUGIN).is_dir():
+        for kept in sorted((root / PLUGIN).iterdir()):
+            if kept.is_file():
+                yield kept.relative_to(root)
 
 
 @dataclass(frozen=True, slots=True)
@@ -2452,6 +2466,16 @@ CONTROLS: list[Control] = [
         also={plugin.VALIDATE: _STRICT},
     ),
     Control(plugin.MANIFEST_LICENSE, lambda t: remove(root_of(t), "LICENSE")),
+    Control(
+        plugin.MANIFEST_DISPLAY_NAME,
+        lambda t: drop_line(root_of(t), MANIFEST, '  "displayName": '),
+    ),
+    # The defect the plugin first shipped with: an icon that no `icon`
+    # field names.
+    Control(
+        plugin.MANIFEST_ICON,
+        lambda t: drop_line(root_of(t), MANIFEST, '  "icon": '),
+    ),
     Control(
         plugin.MARKET_ENTRY,
         lambda t: edit(

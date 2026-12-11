@@ -34,6 +34,8 @@ SKILLS_DIFFER = declare("plugin", "skills", Level.FAIL)
 MANIFEST_NAME = declare("plugin", "manifest_name", Level.FAIL)
 MANIFEST_VERSION = declare("plugin", "manifest_version", Level.FAIL)
 MANIFEST_LICENSE = declare("plugin", "manifest_license", Level.FAIL)
+MANIFEST_DISPLAY_NAME = declare("plugin", "manifest_display_name", Level.FAIL)
+MANIFEST_ICON = declare("plugin", "manifest_icon", Level.FAIL)
 MARKET_ENTRY = declare("plugin", "market_entry", Level.FAIL)
 MARKET_SOURCE = declare("plugin", "market_source", Level.FAIL)
 MARKET_VERSION = declare("plugin", "market_version", Level.FAIL)
@@ -90,7 +92,7 @@ def _load(path: Path) -> tuple[dict[str, object] | None, str]:
 
 
 def _manifest(manifest: dict[str, object], root: Path) -> Iterator[Finding]:
-    """Check the plugin: named by its directory, versioned, licensed."""
+    """Check the plugin: name, version, license, label and icon."""
     where = AT_MANIFEST
     if manifest.get("name") != PLUGIN.name:
         yield fail(
@@ -110,6 +112,42 @@ def _manifest(manifest: dict[str, object], root: Path) -> Iterator[Finding]:
             where,
             MANIFEST_LICENSE,
         )
+    # `name` is the id, kebab-case and permanent; what a listing shows a
+    # reader is `displayName`, and without one it shows the id.
+    if not manifest.get("displayName"):
+        yield fail(
+            "states no `displayName`, so every listing shows the id instead",
+            where,
+            MANIFEST_DISPLAY_NAME,
+        )
+    if problem := _icon(manifest.get("icon"), root / PLUGIN):
+        yield fail(problem, where, MANIFEST_ICON)
+
+
+def _icon(icon: object, home: Path) -> str:
+    """Return why the manifest's `icon` reaches no listing, or nothing.
+
+    A listing reads the icon from `icon` alone: a picture beside the
+    manifest that it does not name is shipped and shown nowhere, which
+    is how this plugin's first icon went. `.claude-plugin/` holds the
+    manifest and nothing else, so the picture lies in the plugin, named
+    by a `./` path from its root.
+    """
+    if not isinstance(icon, str) or not icon:
+        return "names no `icon`, so no listing shows one"
+    if not icon.startswith("./"):
+        return f"names the icon {icon!r}, not a `./` path from the plugin's root"
+    rel = Path(icon)
+    if ".." in rel.parts:
+        return f"names the icon {icon!r}, which climbs out of the plugin"
+    if rel.parts[:1] == MANIFEST.parent.parts:
+        return (
+            f"names the icon {icon!r}, in `{MANIFEST.parent.as_posix()}/`, "
+            "where only the manifest goes"
+        )
+    if not (home / rel).is_file():
+        return f"names the icon {icon!r}, which is no file in the plugin"
+    return ""
 
 
 def _marketplace(market: dict[str, object]) -> Iterator[Finding]:

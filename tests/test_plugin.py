@@ -13,7 +13,13 @@ from agent_skill.report import Level
 from structure_fixture import build
 lazy from agent_skill.report import Finding
 
-MANIFEST = {"name": PLUGIN.name, "version": "1.0.0", "license": "MIT"}
+MANIFEST = {
+    "name": PLUGIN.name,
+    "displayName": "Demo",
+    "version": "1.0.0",
+    "license": "MIT",
+    "icon": "./icon.png",
+}
 ENTRY = {"name": PLUGIN.name, "source": f"./{PLUGIN.as_posix()}"}
 
 
@@ -24,6 +30,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     write(tmp_path / PLUGIN / mod.MANIFEST, MANIFEST)
     write(tmp_path / mod.MARKETPLACE, {"name": "m", "owner": {}, "plugins": [ENTRY]})
     (tmp_path / "LICENSE").write_text("MIT\n")
+    (tmp_path / PLUGIN / "icon.png").write_bytes(b"\x89PNG")
     monkeypatch.setattr(mod, "have", lambda _tool: False)
     return tmp_path
 
@@ -61,6 +68,40 @@ def test_a_version_stated_twice(repo: Path) -> None:
 def test_no_license_file(repo: Path) -> None:
     (repo / "LICENSE").unlink()
     assert failures(repo) == ["needs both a `license` and a LICENSE file at the root"]
+
+
+def test_no_display_name(repo: Path) -> None:
+    write(repo / PLUGIN / mod.MANIFEST, MANIFEST | {"displayName": ""})
+    assert failures(repo) == [
+        "states no `displayName`, so every listing shows the id instead"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("icon", "said"),
+    [
+        (None, "names no `icon`"),
+        ("icon.png", "not a `./` path"),
+        ("./../icon.png", "climbs out of the plugin"),
+        ("./.claude-plugin/icon.png", "where only the manifest goes"),
+        ("./logo.png", "which is no file in the plugin"),
+    ],
+)
+def test_an_icon_no_listing_shows(repo: Path, icon: str | None, said: str) -> None:
+    """The icon is a `./` path to a file not beside the manifest.
+
+    The plugin's first icon lay beside the manifest, named by nothing,
+    and no listing showed it.
+    """
+    manifest = {k: v for k, v in MANIFEST.items() if k != "icon"}
+    write(
+        repo / PLUGIN / mod.MANIFEST,
+        manifest | ({} if icon is None else {"icon": icon}),
+    )
+    (repo / PLUGIN / mod.MANIFEST.parent / "icon.png").write_bytes(b"\x89PNG")
+    [found] = failed(repo)
+    assert said in found.message, found
+    assert found.branch == mod.MANIFEST_ICON
 
 
 def test_a_skill_the_checks_do_not_read(repo: Path) -> None:
