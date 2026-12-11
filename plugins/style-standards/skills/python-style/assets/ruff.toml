@@ -1,4 +1,4 @@
-# Validated against ruff 0.17.6. Pin this version: `select = ["ALL"]` means a
+# Validated against ruff 0.17.7. Pin this version: `select = ["ALL"]` means a
 # release that adds a rule changes what your build enforces.
 target-version = "py315"
 line-length = 88
@@ -48,9 +48,9 @@ raises-require-match-for = ["*"]
 allow-multiline = false
 
 [lint.pydocstyle]
-# The only convention that keeps D417 (undocumented-param). Leaving it unset
-# enables mutually contradictory rules; this one settles both pairs on the
-# formatter-compatible side, D211 and D212.
+# The only convention that keeps D417 (undocumented-parameter). Leaving it
+# unset enables mutually contradictory rules; this one settles both pairs on
+# the formatter-compatible side, D211 and D212.
 convention = "google"
 
 [lint.flake8-tidy-imports]

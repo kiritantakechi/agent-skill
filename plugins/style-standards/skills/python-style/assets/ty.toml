@@ -1,4 +1,4 @@
-# Validated against ty 1.0.0. Pin this version exactly: by ty's versioning policy
+# Validated against ty 1.4.0. Pin this version exactly: by ty's versioning policy
 # a minor release may change its rules, configuration and CLI, and REPORT NEW TYPE
 # ERRORS. Moving the pin is a reviewed event.
 [environment]
