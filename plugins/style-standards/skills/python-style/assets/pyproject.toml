@@ -42,8 +42,8 @@ cli = ["typer>=0.15"]
 # Every tool is pinned exactly: each one decides whether the build passes.
 [dependency-groups]
 test = ["pytest==9.2.0"]
-lint = ["ruff==0.17.6"]
-typecheck = ["ty==1.0.0"]
+lint = ["ruff==0.17.7"]
+typecheck = ["ty==1.4.0"]
 dev = [
   { include-group = "test" },
   { include-group = "lint" },
