@@ -225,7 +225,7 @@ def throwaway_tree(source: Path, into: Path) -> Path:
 
 
 def _beside(root: Path) -> Iterator[Path]:
-    """Yield each file a check reads beside the skills, from the root.
+    """Yield each file a check reads beside the skills, from `root`.
 
     The README and the license, and each file the plugin keeps at its
     own root, such as the icon its manifest names.
@@ -2470,8 +2470,8 @@ CONTROLS: list[Control] = [
         plugin.MANIFEST_DISPLAY_NAME,
         lambda t: drop_line(root_of(t), MANIFEST, '  "displayName": '),
     ),
-    # The icon the plugin first shipped with: beside the manifest, and
-    # named by nothing.
+    # The defect the plugin first shipped with: an icon that no `icon`
+    # field names.
     Control(
         plugin.MANIFEST_ICON,
         lambda t: drop_line(root_of(t), MANIFEST, '  "icon": '),

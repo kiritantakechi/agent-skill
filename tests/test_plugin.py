@@ -82,7 +82,7 @@ def test_no_display_name(repo: Path) -> None:
     [
         (None, "names no `icon`"),
         ("icon.png", "not a `./` path"),
-        ("./../icon.png", "outside the plugin"),
+        ("./../icon.png", "climbs out of the plugin"),
         ("./.claude-plugin/icon.png", "where only the manifest goes"),
         ("./logo.png", "which is no file in the plugin"),
     ],
