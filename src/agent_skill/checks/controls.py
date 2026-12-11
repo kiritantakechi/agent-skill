@@ -218,7 +218,11 @@ def throwaway_tree(source: Path, into: Path) -> Path:
                 [RESULTS.name] if Path(at) == root / RESULTS.parent else []
             ),
         )
-    for manifests in (Path(".claude-plugin"), PLUGIN / ".claude-plugin"):
+    for manifests in (
+        plugin.MARKETPLACE.parent,
+        PLUGIN / plugin.CLAUDE_MANIFEST.parent,
+        PLUGIN / plugin.ANTIGRAVITY_MANIFEST.parent,
+    ):
         if (root / manifests).is_dir():
             shutil.copytree(root / manifests, into / manifests)
     return tree
@@ -560,9 +564,10 @@ ASYNC = f"{PY}/references/async.md"
 CONCURRENCY = f"{PY}/references/concurrency.md"
 UNSAFE = f"{RS}/references/unsafe.md"
 DATA = f"{ZS}/references/data.md"
-MANIFEST = f"{PLUGIN}/.claude-plugin/plugin.json"
+CLAUDE_MANIFEST = (PLUGIN / plugin.CLAUDE_MANIFEST).as_posix()
+ANTIGRAVITY_MANIFEST = (PLUGIN / plugin.ANTIGRAVITY_MANIFEST).as_posix()
 RENAMES_PY = f"{PY}/references/renames.md"
-MARKETPLACE = ".claude-plugin/marketplace.json"
+MARKETPLACE = plugin.MARKETPLACE.as_posix()
 #: A line citing what is no rule, which `crossref.apparatus` must report
 #: at the line it ends the README on.
 APPARATUS_CITED = "\nThe last assertion is ZS-ASSERT-93.\n"
@@ -570,6 +575,10 @@ APPARATUS_CITED = "\nThe last assertion is ZS-ASSERT-93.\n"
 #: Why the validator refuses what `plugin`'s own branches report: it
 #: warns on it, and `--strict` fails on a warning.
 _STRICT = "`claude plugin validate --strict` warns on it, and fails on a warning"
+
+#: Why a defect in a field both plugin manifests state reaches
+#: `antigravity_drift` too: Antigravity's still states it as it was.
+_SHARED = "Antigravity's manifest still states the field as it was, so the two differ"
 
 
 #: A line of a zig GOOD example with no comment in the three above it.
@@ -1845,13 +1854,14 @@ CONTROLS: list[Control] = [
         ),
     ),
     Control(
-        plugin.MANIFEST_NAME,
+        plugin.CLAUDE_NAME,
         lambda t: edit(
             root_of(t),
-            f"{PLUGIN}/.claude-plugin/plugin.json",
+            CLAUDE_MANIFEST,
             '"name": "style-standards"',
             '"name": "style-standard"',
         ),
+        also={plugin.ANTIGRAVITY_DRIFT: _SHARED},
     ),
     Control(
         # Only a missing manifest used to be reported. One that was
@@ -1860,7 +1870,7 @@ CONTROLS: list[Control] = [
         plugin.UNREAD,
         lambda t: edit(
             root_of(t),
-            f"{PLUGIN}/.claude-plugin/plugin.json",
+            CLAUDE_MANIFEST,
             '"name": "style-standards",',
             '"name": "style-standards",,',
         ),
@@ -2461,20 +2471,21 @@ CONTROLS: list[Control] = [
     ),
     # plugin
     Control(
-        plugin.MANIFEST_VERSION,
-        lambda t: drop_line(root_of(t), MANIFEST, '  "version": '),
-        also={plugin.VALIDATE: _STRICT},
+        plugin.CLAUDE_VERSION,
+        lambda t: drop_line(root_of(t), CLAUDE_MANIFEST, '  "version": '),
+        also={plugin.CLAUDE_VALIDATE: _STRICT, plugin.ANTIGRAVITY_DRIFT: _SHARED},
     ),
-    Control(plugin.MANIFEST_LICENSE, lambda t: remove(root_of(t), "LICENSE")),
+    Control(plugin.CLAUDE_LICENSE, lambda t: remove(root_of(t), "LICENSE")),
     Control(
-        plugin.MANIFEST_DISPLAY_NAME,
-        lambda t: drop_line(root_of(t), MANIFEST, '  "displayName": '),
+        plugin.CLAUDE_DISPLAY_NAME,
+        lambda t: drop_line(root_of(t), CLAUDE_MANIFEST, '  "displayName": '),
+        also={plugin.ANTIGRAVITY_DRIFT: _SHARED},
     ),
     # The defect the plugin first shipped with: an icon that no `icon`
     # field names.
     Control(
-        plugin.MANIFEST_ICON,
-        lambda t: drop_line(root_of(t), MANIFEST, '  "icon": '),
+        plugin.CLAUDE_ICON,
+        lambda t: drop_line(root_of(t), CLAUDE_MANIFEST, '  "icon": '),
     ),
     Control(
         plugin.MARKET_ENTRY,
@@ -2503,15 +2514,40 @@ CONTROLS: list[Control] = [
             '"name": "style-standards",\n      "version": "1.0.0",',
         ),
     ),
-    Control(plugin.SKILLS_DIFFER, dangling_skill_md, also={plugin.VALIDATE: _STRICT}),
     Control(
-        plugin.VALIDATE,
+        plugin.SKILLS_DIFFER, dangling_skill_md, also={plugin.CLAUDE_VALIDATE: _STRICT}
+    ),
+    Control(
+        plugin.CLAUDE_VALIDATE,
         lambda t: edit(
             root_of(t),
-            MANIFEST,
+            CLAUDE_MANIFEST,
             '"homepage": "https://github.com/kiritantakechi/agent-skill",',
             '"homepage": 7,',
         ),
+        also={plugin.ANTIGRAVITY_DRIFT: _SHARED},
+    ),
+    # A field Claude Code's marketplace entry states, copied into
+    # Antigravity's manifest, whose schema is closed.
+    Control(
+        plugin.ANTIGRAVITY_SCHEMA,
+        lambda t: edit(
+            root_of(t),
+            ANTIGRAVITY_MANIFEST,
+            '  "logo": ',
+            '  "category": "development",\n  "logo": ',
+        ),
+    ),
+    # A release that moves the Claude Code manifest's version and not
+    # Antigravity's: Antigravity installs then never see the update.
+    Control(
+        plugin.ANTIGRAVITY_DRIFT,
+        lambda t: drop_line(root_of(t), ANTIGRAVITY_MANIFEST, '  "version": '),
+    ),
+    # The field Claude Code calls `icon`, and Antigravity `logo`.
+    Control(
+        plugin.ANTIGRAVITY_LOGO,
+        lambda t: drop_line(root_of(t), ANTIGRAVITY_MANIFEST, '  "logo": '),
     ),
     # prose
     Control(prose.BROKEN_QUOTE, lambda t: append(t, DATA, "\n> quoted\nand lost\n")),
