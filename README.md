@@ -134,8 +134,8 @@ else.
 abstract/                        the abstract standard: every shared concept, once; installs with nothing
   principles.md                  the design questions every base standard's §3 opens with
 plugins/style-standards/         the plugin, the only part an install copies
-  .claude-plugin/plugin.json     its manifest: name, display name, the one version, license, icon
-  .antigravity-plugin/           Antigravity's manifest, plugin.json: the same fields, the icon as `logo`
+  .claude-plugin/                Claude Code's manifest, plugin.json: name, display name, version, license, icon
+  .antigravity-plugin/           Antigravity's manifest, plugin.json: the same fields, the icon as its logo
   icon.png                       the icon both manifests name, with a transparent tenth on each side
   README.md                      what a listing shows before an install: the skills, and how to install
   skills/<name>/                 content only — symlinked live into each agent
@@ -361,12 +361,13 @@ then `/style-standards:python-style`, `/style-standards:rust-style`,
 `/style-standards:bevy-style` and `/style-standards:zig-style`, and load on their
 own when the work matches their descriptions.
 
-The version is stated once, in `plugin.json`, and an install stays on it until it
-changes: a release bumps it, and `claude plugin tag plugins/style-standards`
-tags the commit `style-standards--v<version>`. The `plugin` check holds both
-manifests to the layout and the skills, and runs `claude plugin validate` over
-them. Install either the plugin or the links below on one machine, not both:
-both would load every skill twice.
+The version is stated in each host's `plugin.json`, which `plugin` holds to one
+value, and an install stays on it until it changes: a release bumps both, and
+`claude plugin tag plugins/style-standards` tags the commit
+`style-standards--v<version>`. The `plugin` check holds Claude Code's manifest
+and the marketplace to the layout and the skills, and runs `claude plugin
+validate` over both. Install either the plugin or the links below on one
+machine, not both: both would load every skill twice.
 
 The major version is 2 because an ID cited under 1.0.0 may now name another rule,
 or none. `revise` renumbered the rule IDs of every standard, and removed the
@@ -529,7 +530,7 @@ the time. The note after each is the defect it would have caught.
 | `self-application` | every `rg` command a `**Check:**` ships, run over every `// verified` block; and each step the repository's workflow shares with python-style's `ci.yml`, held to the asset's action, commit, `with:` and command | A standard whose examples fail its own patterns is not a standard, and nobody was running them. The repository's CI is that standard's workflow plus the harness, and a copy that drifts from its asset is the same defect one file over. |
 | `toolchain` | every `// verified` block compiles, with every declaration analysed, and the tests it ships run; every `gone` migration row is absent from the pinned release | 210 zig blocks claimed `// verified` and nothing compiled them; only 61 actually did. |
 | `citations` | a rule's cited check is one the shipped configuration actually enables; every lint the configuration sets one by one has exactly one row, a row of a default lint says why it is listed, no Check is only a lint, and each lint the examples are excused from says why | A standard that cites its checks by tool code can cite one the config disables, one the tool withdrew, or one that never existed — `ASYNC101` was invented, four more were preview and therefore unreachable, and every one of them read as enforced. |
-| `plugin` | the plugin and marketplace manifests against the layout and the skills: the plugin's name, one version, a license, a `displayName`, an `icon` naming a file in the plugin outside `.claude-plugin/`, the marketplace entry's source; `claude plugin validate` over both, strict on the plugin; Antigravity's manifest against its closed schema, the Claude Code manifest's shared fields, and the icon as its square `logo`; a note for a `SKILL.md` body Antigravity would cut when inlined | The skills became a Claude Code plugin, and the two JSON files that decide what a reader installs were read by nothing. Its icon then sat beside the manifest, named by no `icon` field, and no listing showed it. Antigravity's manifest repeats the version, and no validator of Antigravity's can run here to catch one left behind. |
+| `plugin` | each host's manifest and the marketplace against the layout and the skills. Claude Code's: the plugin's name, a version, a license, a `displayName`, an `icon` naming a file in the plugin outside `.claude-plugin/`, and `claude plugin validate` over it and the marketplace, strict on the plugin. Antigravity's: its closed schema, every field it shares with Claude Code's, and a square `logo` naming the same icon; a note for a `SKILL.md` body it would cut when inlined. The marketplace's: one entry, its source, no version of its own | The skills became a Claude Code plugin, and the two JSON files that decide what a reader installs were read by nothing. Its icon then sat beside the manifest, named by no `icon` field, and no listing showed it. Antigravity's manifest repeats the version, and no validator of Antigravity's can run here to catch one left behind. |
 | `pins` | a pinned version that has been superseded — the Python tools and interpreter, the Rust toolchain, the Bevy crate — a pin that follows the local toolchain against what runs here, an asset installing a build the harness did not verify against, and an action a shipped or repository workflow names by a ref that can move (`movable_action`) or by a commit with no release beside it (`unversioned_action`) | The plan said "on 1 September, move the interpreter pin" — a note nobody reads, in a place nobody looks, about a date nobody remembers. |
 | `dialect` | a pattern carrying syntax from a grammar it will not be read in | `\|` is alternation to `grep` and a literal pipe to `rg`. Twenty patterns carried it through the migration, and each one matched nothing while reporting clean. The same defect from the reader's side: two commands wrapped at the column limit put a raw newline in the pattern, which the harness accepts under `--multiline` and `rg` rejects for anyone running the command as printed. That half is `layout`'s now: the tree reads a code span as one word, so a wrapped command is a line not in canonical form, and `fmt` joins it. |
 | `sensitivity` | the `rg` patterns of each rule its profile gives fixtures, every one shown to hit one of them and every fixture hit by one; each other rule that ships a pattern is listed in the profile as unproven, and an entry that stopped being true fails | `self-application` proves a pattern does not fire on compliant code. Nothing proved one fires at all, and a pattern that matches nothing passes that test perfectly. It then asserted `any`: a migration rule shipped four patterns over four disjoint families and one fixture, so three were counted as proven by a snippet none of them matched. And it skipped a rule with no fixture without a word, so this row claimed every pattern while most had none. |

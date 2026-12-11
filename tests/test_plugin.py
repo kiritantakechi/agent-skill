@@ -13,7 +13,7 @@ from agent_skill.report import Level
 from structure_fixture import build
 lazy from agent_skill.report import Finding
 
-MANIFEST = {
+CLAUDE = {
     "name": PLUGIN.name,
     "displayName": "Demo",
     "version": "1.0.0",
@@ -22,10 +22,10 @@ MANIFEST = {
 }
 ENTRY = {"name": PLUGIN.name, "source": f"./{PLUGIN.as_posix()}"}
 #: Antigravity's manifest for the same plugin: the shared fields as
-#: `MANIFEST` states them, and the icon as its logo.
+#: `CLAUDE` states them, and the icon as its logo.
 ANTIGRAVITY = {
-    "$schema": mod.ANTIGRAVITY_SCHEMA,
-    **{k: v for k, v in MANIFEST.items() if k != "icon"},
+    "$schema": mod.ANTIGRAVITY_SCHEMA_URL,
+    **{k: v for k, v in CLAUDE.items() if k != "icon"},
     "logo": "icon.png",
 }
 
@@ -34,8 +34,8 @@ ANTIGRAVITY = {
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Return a repository laid out as this one, holding the demo."""
     build(tmp_path / SKILLS)
-    write(tmp_path / PLUGIN / mod.MANIFEST, MANIFEST)
-    write(tmp_path / PLUGIN / mod.ANTIGRAVITY, ANTIGRAVITY)
+    write(tmp_path / PLUGIN / mod.CLAUDE_MANIFEST, CLAUDE)
+    write(tmp_path / PLUGIN / mod.ANTIGRAVITY_MANIFEST, ANTIGRAVITY)
     write(tmp_path / mod.MARKETPLACE, {"name": "m", "owner": {}, "plugins": [ENTRY]})
     (tmp_path / "LICENSE").write_text("MIT\n")
     (tmp_path / PLUGIN / "icon.png").write_bytes(b"\x89PNG")
@@ -46,6 +46,18 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def write(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data))
+
+
+def both(repo: Path, fields: dict[str, object]) -> None:
+    """Write `fields` into both plugin manifests, which still agree."""
+    write(repo / PLUGIN / mod.CLAUDE_MANIFEST, CLAUDE | fields)
+    write(repo / PLUGIN / mod.ANTIGRAVITY_MANIFEST, ANTIGRAVITY | fields)
+
+
+def png(width: int, height: int) -> bytes:
+    """Return the start of a PNG of that size: signature and header."""
+    header = width.to_bytes(4) + height.to_bytes(4) + bytes(5)
+    return mod.PNG + len(header).to_bytes(4) + mod.IHDR + header
 
 
 def failed(repo: Path) -> list[Finding]:
@@ -60,12 +72,6 @@ def failures(repo: Path) -> list[str]:
 def test_a_conforming_plugin_only_waits_for_the_validator(repo: Path) -> None:
     skill = Skill(repo / SKILLS / "demo-style")
     assert [f.level for f in mod.plugin(Tree.of([skill]))] == [Level.UNRUN]
-
-
-def both(repo: Path, fields: dict[str, object]) -> None:
-    """Write `fields` into both plugin manifests, which still agree."""
-    write(repo / PLUGIN / mod.MANIFEST, MANIFEST | fields)
-    write(repo / PLUGIN / mod.ANTIGRAVITY, ANTIGRAVITY | fields)
 
 
 def test_a_manifest_naming_another_plugin(repo: Path) -> None:
@@ -107,15 +113,15 @@ def test_an_icon_no_listing_shows(repo: Path, icon: str | None, said: str) -> No
     The plugin's first icon lay beside the manifest, named by nothing,
     and no listing showed it.
     """
-    manifest = {k: v for k, v in MANIFEST.items() if k != "icon"}
+    manifest = {k: v for k, v in CLAUDE.items() if k != "icon"}
     write(
-        repo / PLUGIN / mod.MANIFEST,
+        repo / PLUGIN / mod.CLAUDE_MANIFEST,
         manifest | ({} if icon is None else {"icon": icon}),
     )
-    (repo / PLUGIN / mod.MANIFEST.parent / "icon.png").write_bytes(b"\x89PNG")
+    (repo / PLUGIN / mod.CLAUDE_MANIFEST.parent / "icon.png").write_bytes(b"\x89PNG")
     [found] = failed(repo)
     assert said in found.message, found
-    assert found.branch == mod.MANIFEST_ICON
+    assert found.branch == mod.CLAUDE_ICON
 
 
 def test_a_skill_the_checks_do_not_read(repo: Path) -> None:
@@ -128,7 +134,8 @@ def test_a_skill_the_checks_do_not_read(repo: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "where", [PLUGIN / mod.MANIFEST, mod.MARKETPLACE, PLUGIN / mod.ANTIGRAVITY]
+    "where",
+    [PLUGIN / mod.CLAUDE_MANIFEST, mod.MARKETPLACE, PLUGIN / mod.ANTIGRAVITY_MANIFEST],
 )
 @pytest.mark.parametrize(
     ("text", "said"),
@@ -163,16 +170,16 @@ def test_an_antigravity_manifest_outside_its_schema(
     repo: Path, fields: dict[str, object], said: str
 ) -> None:
     """Antigravity's schema is closed, and `agy` cannot run in CI."""
-    write(repo / PLUGIN / mod.ANTIGRAVITY, ANTIGRAVITY | fields)
+    write(repo / PLUGIN / mod.ANTIGRAVITY_MANIFEST, ANTIGRAVITY | fields)
     [found] = failed(repo)
     assert said in found.message, found
-    assert found.branch == mod.ANTIGRAVITY_SHAPE
+    assert found.branch == mod.ANTIGRAVITY_SCHEMA
     assert found.where == mod.AT_ANTIGRAVITY
 
 
 def test_up_to_three_starter_prompts_conform(repo: Path) -> None:
     prompts = {"suggestedPrompts": ["Review this crate", "Port it", "Lint it"]}
-    write(repo / PLUGIN / mod.ANTIGRAVITY, ANTIGRAVITY | prompts)
+    write(repo / PLUGIN / mod.ANTIGRAVITY_MANIFEST, ANTIGRAVITY | prompts)
     assert failures(repo) == []
 
 
@@ -188,7 +195,7 @@ def test_a_field_moved_in_one_manifest_only(
     repo: Path, fields: dict[str, object], said: str
 ) -> None:
     """One plugin has one version and one label, whoever installs it."""
-    write(repo / PLUGIN / mod.ANTIGRAVITY, ANTIGRAVITY | fields)
+    write(repo / PLUGIN / mod.ANTIGRAVITY_MANIFEST, ANTIGRAVITY | fields)
     [found] = failed(repo)
     assert said in found.message, found
     assert found.branch == mod.ANTIGRAVITY_DRIFT
@@ -212,10 +219,10 @@ def test_a_logo_that_is_not_the_icon(repo: Path, logo: str | None, said: str) ->
     """Antigravity calls the icon `logo`, and it is the same picture."""
     manifest = {k: v for k, v in ANTIGRAVITY.items() if k != "logo"}
     write(
-        repo / PLUGIN / mod.ANTIGRAVITY,
+        repo / PLUGIN / mod.ANTIGRAVITY_MANIFEST,
         manifest | ({} if logo is None else {"logo": logo}),
     )
-    for beside in (mod.ANTIGRAVITY.parent, mod.MANIFEST.parent, Path()):
+    for beside in (mod.ANTIGRAVITY_MANIFEST.parent, mod.CLAUDE_MANIFEST.parent, Path()):
         (repo / PLUGIN / beside / "icon.png").write_bytes(b"\x89PNG")
     (repo / PLUGIN / "other.png").write_bytes(b"\x89PNG")
     (repo / PLUGIN / "icon.ico").write_bytes(b"\x00\x00\x01\x00")
@@ -226,27 +233,23 @@ def test_a_logo_that_is_not_the_icon(repo: Path, logo: str | None, said: str) ->
     assert found.branch == mod.ANTIGRAVITY_LOGO
 
 
-def png(width: int, height: int) -> bytes:
-    """Return the start of a PNG of that size: signature and header."""
-    header = width.to_bytes(4) + height.to_bytes(4) + bytes(5)
-    return mod.PNG + len(header).to_bytes(4) + mod.IHDR + header
-
-
 def test_a_square_png_logo_conforms(repo: Path) -> None:
     (repo / PLUGIN / "icon.png").write_bytes(png(1024, 1024))
     assert failures(repo) == []
 
 
 def test_a_logo_named_with_a_leading_dot_is_the_icon(repo: Path) -> None:
-    write(repo / PLUGIN / mod.ANTIGRAVITY, ANTIGRAVITY | {"logo": "./icon.png"})
+    write(
+        repo / PLUGIN / mod.ANTIGRAVITY_MANIFEST, ANTIGRAVITY | {"logo": "./icon.png"}
+    )
     assert failures(repo) == []
 
 
 def test_a_bad_icon_is_not_the_logos_finding(repo: Path) -> None:
     """An icon the Claude Code manifest names badly is reported once."""
-    write(repo / PLUGIN / mod.MANIFEST, MANIFEST | {"icon": "./logo.png"})
+    write(repo / PLUGIN / mod.CLAUDE_MANIFEST, CLAUDE | {"icon": "./logo.png"})
     [found] = failed(repo)
-    assert found.branch == mod.MANIFEST_ICON
+    assert found.branch == mod.CLAUDE_ICON
 
 
 def test_a_body_antigravity_cuts_when_inlined_is_noted(repo: Path) -> None:
@@ -256,4 +259,4 @@ def test_a_body_antigravity_cuts_when_inlined_is_noted(repo: Path) -> None:
     skill = Skill(repo / SKILLS / "demo-style")
     [noted] = [f for f in mod.plugin(Tree.of([skill])) if f.level is Level.NOTE]
     assert noted.branch == mod.ANTIGRAVITY_BODY
-    assert "over the 24,000 Antigravity inlines whole" in noted.message
+    assert f"over the {mod.INLINED:,} Antigravity inlines whole" in noted.message
