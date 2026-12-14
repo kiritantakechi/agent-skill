@@ -81,7 +81,7 @@ find the benchmark; if there is none, delete the block and rerun the tests.
 // verified
 /// The safe form is fast enough and has no proof obligation at all.
 #[must_use]
-pub fn sum(values: &[u32]) -> u64 {
+fn sum(values: &[u32]) -> u64 {
     values.iter().map(|&value| u64::from(value)).sum()
 }
 ```
@@ -158,7 +158,7 @@ missing; only reading catches one that says nothing.
 /// # Safety
 /// `index` must be strictly less than `values.len()`.
 #[must_use]
-pub unsafe fn get_unchecked(values: &[u32], index: usize) -> u32 {
+unsafe fn get_unchecked(values: &[u32], index: usize) -> u32 {
     // SAFETY: the caller guarantees `index < values.len()`.
     unsafe { *values.get_unchecked(index) }
 }
@@ -198,7 +198,7 @@ without clearing its warnings has this outstanding.
 /// # Safety
 /// `ptr` must be non-null, aligned, and valid for one initialized `u32`.
 #[must_use]
-pub unsafe fn read_one(ptr: *const u32) -> u32 {
+unsafe fn read_one(ptr: *const u32) -> u32 {
     // SAFETY: the caller guarantees validity and alignment for one `u32`.
     unsafe { *ptr }
 }
@@ -265,7 +265,7 @@ maintained crate does it, the burden is on you to say why yours is different.
 // verified
 /// An audited crate would do this; `str::find` already does, so no `unsafe` is written.
 #[must_use]
-pub fn first_index(haystack: &str, needle: char) -> Option<usize> {
+fn first_index(haystack: &str, needle: char) -> Option<usize> {
     haystack.find(needle)
 }
 ```
@@ -323,7 +323,7 @@ or is a reference cast `as *mut`/`as *const`? Each needs an argument that only o
 ```rust
 // verified
 /// One `&mut` at a time: the split proves the two halves cannot alias.
-pub fn bump_both(values: &mut [u32]) {
+fn bump_both(values: &mut [u32]) {
     let mid = values.len() / 2;
     let (head, tail) = values.split_at_mut(mid);
     for value in head.iter_mut().chain(tail) {
@@ -350,7 +350,7 @@ use std::mem::MaybeUninit;
 
 /// `assume_init` only after every byte has actually been written.
 #[must_use]
-pub fn filled(value: u8) -> [u8; 8] {
+fn filled(value: u8) -> [u8; 8] {
     let mut buf: [MaybeUninit<u8>; 8] = [const { MaybeUninit::uninit() }; 8];
     for slot in &mut buf {
         slot.write(value);
@@ -409,7 +409,7 @@ default-`repr` Rust type, it is a violation.
 // verified
 /// `from_le_bytes` instead of `transmute`: no layout assumption, no `unsafe`.
 #[must_use]
-pub fn read_u32(bytes: &[u8]) -> Option<u32> {
+fn read_u32(bytes: &[u8]) -> Option<u32> {
     bytes.first_chunk().copied().map(u32::from_le_bytes)
 }
 ```
@@ -432,7 +432,7 @@ an alignment check or the `_unaligned` variant.
 // verified
 /// Alignment is respected: a byte buffer is not assumed to be `u32`-aligned.
 #[must_use]
-pub fn read_u32_unaligned(bytes: &[u8]) -> Option<u32> {
+fn read_u32_unaligned(bytes: &[u8]) -> Option<u32> {
     if bytes.len() < size_of::<u32>() {
         return None;
     }
@@ -639,7 +639,7 @@ unsafe extern "C" {
 
 /// A safe item from an `unsafe extern` block is called like any function.
 #[must_use]
-pub fn process_id() -> c_int {
+fn process_id() -> c_int {
     getpid()
 }
 ```
@@ -700,7 +700,7 @@ use std::ffi::c_char;
 /// If `ptr` is non-null it must point to a NUL-terminated C string that stays
 /// valid for the duration of the call.
 #[must_use]
-pub unsafe fn c_str_len(ptr: *const c_char) -> usize {
+unsafe fn c_str_len(ptr: *const c_char) -> usize {
     if ptr.is_null() {
         return 0;
     }
@@ -746,7 +746,7 @@ use std::ffi::CStr;
 ///
 /// # Errors
 /// Returns [`std::str::Utf8Error`] when the bytes are not valid UTF-8.
-pub fn as_text(raw: &CStr) -> Result<&str, std::str::Utf8Error> {
+fn as_text(raw: &CStr) -> Result<&str, std::str::Utf8Error> {
     raw.to_str()
 }
 ```

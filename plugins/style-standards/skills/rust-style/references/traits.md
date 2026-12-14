@@ -232,7 +232,7 @@ it costs nothing when the caller has a sized type and enables the unsized case f
 // verified
 /// `?Sized` so the bound also accepts `str` and slices.
 #[must_use]
-pub fn describe<T: std::fmt::Debug + ?Sized>(value: &T) -> String {
+fn describe<T: std::fmt::Debug + ?Sized>(value: &T) -> String {
     format!("{value:?}")
 }
 ```
@@ -244,7 +244,7 @@ Matchers, queries, builders — values that describe rather than act. Mark each 
 
 **Why:** constructing one and discarding it is always a mistake. On the trait the attribute covers
 only an `impl Trait` or `dyn Trait` value; a discarded concrete implementor warns only if its own
-type carries the attribute (RS-API-33).
+type carries the attribute (RS-API-30).
 
 **Check:** would discarding a value of this trait ever be correct? Does every implementor carry the
 attribute as well?
@@ -298,7 +298,7 @@ keeps the door open — a generic taking `&T` where `T: Trait + ?Sized` also acc
 ```rust
 // verified
 /// Static dispatch by default: monomorphized, inlinable, no vtable.
-pub fn count_matching<P: Fn(&str) -> bool>(lines: &[String], predicate: P) -> usize {
+fn count_matching<P: Fn(&str) -> bool>(lines: &[String], predicate: P) -> usize {
     lines.iter().filter(|line| predicate(line)).count()
 }
 ```
@@ -355,7 +355,7 @@ door.
 // verified
 /// A named parameter, so a caller passing an empty slice can name its element type.
 #[must_use]
-pub fn total<N: Copy + Into<u64>>(values: &[N]) -> u64 {
+fn total<N: Copy + Into<u64>>(values: &[N]) -> u64 {
     values.iter().map(|&value| value.into()).sum()
 }
 
@@ -383,12 +383,12 @@ several factories side by side? Then name the type, or box at that one site.
 ```rust
 // verified
 /// Return-position `impl Trait` keeps the concrete iterator private and unnameable.
-pub fn evens(limit: u32) -> impl Iterator<Item = u32> {
+fn evens(limit: u32) -> impl Iterator<Item = u32> {
     (0..limit).filter(|value| value.is_multiple_of(2))
 }
 
 /// A factory returns the closure itself, with its configuration captured.
-pub fn longer_than(limit: usize) -> impl Fn(&str) -> bool {
+fn longer_than(limit: usize) -> impl Fn(&str) -> bool {
     move |value| value.len() > limit
 }
 ```
@@ -423,7 +423,7 @@ impl Sink for Collect {
 }
 
 #[must_use]
-pub fn boxed() -> Box<dyn Sink> {
+fn boxed() -> Box<dyn Sink> {
     Box::new(Collect::default())
 }
 ```
@@ -471,7 +471,7 @@ the newtype that would have worked.
 
 **Why:** it is the sanctioned mechanism, it is zero-cost with `#[repr(transparent)]`, and it lets
 you add the impl without any coordination. Add `AsRef`/`Deref` only if the newtype genuinely *is*
-the inner type for all purposes (RS-API-40).
+the inner type for all purposes (RS-API-37).
 
 **Check:** does the newtype expose the inner type's whole API, or only the part that makes sense?
 
@@ -592,7 +592,7 @@ the same one with the bounds moved below, where they align and can be commented 
 use std::{fmt::Display, hash::Hash};
 
 /// One bound inline; several go in a `where` clause where they can be read.
-pub fn render<K, V>(pairs: &[(K, V)]) -> Vec<String>
+fn render<K, V>(pairs: &[(K, V)]) -> Vec<String>
 where
     K: Display + Eq + Hash,
     V: Display,
@@ -650,7 +650,7 @@ the ones you would never have found by reading.
 ```rust
 // verified
 /// Bound only on what the body uses: `Display`, not `Display + Clone + Debug`.
-pub fn render<T: std::fmt::Display>(items: &[T]) -> String {
+fn render<T: std::fmt::Display>(items: &[T]) -> String {
     items
         .iter()
         .map(ToString::to_string)
@@ -795,7 +795,7 @@ clearer anyway.
 `Connection<Idle>` → `Connection<Open>`.
 
 **Why:** it turns "write before connect" from a runtime panic into a compile error, which is
-strictly better when the mistake is expensive and the transitions are few (RS-FUNC-37).
+strictly better when the mistake is expensive and the transitions are few (RS-FUNC-38).
 
 **Check:** does any method start by checking a state flag and erroring? That check is a type.
 

@@ -95,7 +95,7 @@ produce it, it is a `Result`.
 ///
 /// # Errors
 /// Returns [`Empty`] when the input has no fields.
-pub fn first_field(line: &str) -> Result<&str, Empty> {
+fn first_field(line: &str) -> Result<&str, Empty> {
     line.split(',')
         .next()
         .filter(|field| !field.is_empty())
@@ -158,7 +158,7 @@ rg -n '\.unwrap\(\)|\.expect\(|panic!|todo!|unimplemented!' \
 // verified
 /// The error is handled here because this layer is the one that can act on it.
 #[must_use]
-pub fn width_or_default(raw: &str) -> u32 {
+fn width_or_default(raw: &str) -> u32 {
     raw.parse().unwrap_or(80)
 }
 ```
@@ -416,7 +416,7 @@ impl SettingError {
 
 /// # Errors
 /// Returns a [`SettingError`] whose kind says why `raw` was rejected.
-pub fn parse_setting(name: &str, raw: &str) -> Result<NonZeroU32, SettingError> {
+fn parse_setting(name: &str, raw: &str) -> Result<NonZeroU32, SettingError> {
     let fail = |kind, source| SettingError {
         kind,
         name: name.to_owned(),
@@ -514,7 +514,7 @@ fine. The converse — a closure around a constant — is clippy's `unnecessary_
 ///
 /// # Errors
 /// Returns [`NotFound`] when no entry matches.
-pub fn lookup(entries: &[(String, u32)], key: &str) -> Result<u32, NotFound> {
+fn lookup(entries: &[(String, u32)], key: &str) -> Result<u32, NotFound> {
     entries
         .iter()
         .find(|(name, _)| name == key)
@@ -601,7 +601,7 @@ hot path.
 // verified
 /// A `debug_assert` states an internal invariant without costing anything in release.
 #[must_use]
-pub fn split_point(low: u32, high: u32) -> u32 {
+fn split_point(low: u32, high: u32) -> u32 {
     debug_assert!(low < high, "a search step needs a non-empty range");
     low.midpoint(high)
 }
@@ -650,7 +650,7 @@ non-zero when something failed?
 use std::process::ExitCode;
 
 /// Every input is attempted; the failures are reported and the exit code records them.
-pub fn run_all(inputs: &[Result<u32, String>]) -> ExitCode {
+fn run_all(inputs: &[Result<u32, String>]) -> ExitCode {
     let mut failed = false;
     for input in inputs {
         match input {
@@ -700,7 +700,7 @@ use std::io::{self, Write};
 ///
 /// # Errors
 /// Returns the first write or flush error encountered.
-pub fn write_all(mut sink: impl Write, lines: &[String]) -> io::Result<()> {
+fn write_all(mut sink: impl Write, lines: &[String]) -> io::Result<()> {
     for line in lines {
         writeln!(sink, "{line}")?;
     }
@@ -757,7 +757,7 @@ pub fn place(index: usize, len: usize) -> &'static str {
 ```rust
 // verified — GOOD
 #[must_use]
-pub fn place(index: usize, len: usize) -> &'static str {
+fn place(index: usize, len: usize) -> &'static str {
     if index < len { "inside" } else { "outside" }
 }
 ```
@@ -796,7 +796,7 @@ impl FromStr for Label {
 
 /// The pattern is irrefutable while the error type is `!`, so there is no panic to audit.
 #[must_use]
-pub fn label(text: &str) -> Label {
+fn label(text: &str) -> Label {
     let Ok(label) = text.parse::<Label>();
     label
 }

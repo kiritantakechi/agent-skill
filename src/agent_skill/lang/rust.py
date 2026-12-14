@@ -321,6 +321,7 @@ RUST_STYLE = RustCrate(
             "redundant_test_prefix": '"warn"',
             "mod_module_files": '"warn"',
             "wildcard_enum_match_arm": '"warn"',
+            "redundant_pub_crate": '"allow"',
         },
         "rustdoc": {
             "broken_intra_doc_links": '"deny"',

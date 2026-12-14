@@ -54,7 +54,7 @@ use std::io::{self, Read};
 ///
 /// # Errors
 /// Propagates any read error from the source.
-pub fn first_line(source: &mut impl Read) -> io::Result<String> {
+fn first_line(source: &mut impl Read) -> io::Result<String> {
     let text = io::read_to_string(source)?;
     Ok(text.lines().next().unwrap_or_default().to_owned())
 }

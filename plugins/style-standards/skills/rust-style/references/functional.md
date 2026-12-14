@@ -45,32 +45,33 @@ that can be wrong, fewer places where an early `return` skips a cleanup.
   - RS-FUNC-21 [S] Prefer shadowing to mutation for stepwise refinement
   - RS-FUNC-22 [M] Do not shadow across a large scope or with a new meaning
   - RS-FUNC-23 [S] Push constants into `const` and `const fn`
-  - RS-FUNC-24 [S] Use the in-place operations that have functional signatures
-  - RS-FUNC-25 [M] Never mutate a captured variable from inside `map`
-  - RS-FUNC-26 [S] Reserve `mem::take` / `mem::replace` for state machines
-  - RS-FUNC-27 [S] Give a build-once type no `&mut self` methods at all
+  - RS-FUNC-24 [M] Make a value with no inputs a `const`, not a `const fn` that takes nothing
+  - RS-FUNC-25 [S] Use the in-place operations that have functional signatures
+  - RS-FUNC-26 [M] Never mutate a captured variable from inside `map`
+  - RS-FUNC-27 [S] Reserve `mem::take` / `mem::replace` for state machines
+  - RS-FUNC-28 [S] Give a build-once type no `&mut self` methods at all
 
 - **Closures and functions as values**
-  - RS-FUNC-28 [M] Choose the loosest closure bound the callee needs
-  - RS-FUNC-29 [S] Take closures generically when hot, boxed when stored
-  - RS-FUNC-30 [S] Capture as little as possible
-  - RS-FUNC-31 [M] Bind what a `move` closure should only borrow outside it
-  - RS-FUNC-32 [S] Name a closure that outgrows a few lines
-  - RS-FUNC-33 [S] Use `fn` pointers for tables of handlers
+  - RS-FUNC-29 [M] Choose the loosest closure bound the callee needs
+  - RS-FUNC-30 [S] Take closures generically when hot, boxed when stored
+  - RS-FUNC-31 [S] Capture as little as possible
+  - RS-FUNC-32 [M] Bind what a `move` closure should only borrow outside it
+  - RS-FUNC-33 [S] Name a closure that outgrows a few lines
+  - RS-FUNC-34 [S] Use `fn` pointers for tables of handlers
 
 - **Purity, effects, composition**
-  - RS-FUNC-34 [M] Parse, don't validate
-  - RS-FUNC-35 [S] Make functions total where you can
-  - RS-FUNC-36 [S] Take the clock, the RNG, and the filesystem as parameters
-  - RS-FUNC-37 [S] Model state transitions as values or as types
-  - RS-FUNC-38 [S] Keep the happy path linear with combinators
-  - RS-FUNC-39 [M] Write the `match` once a chain no longer reads aloud
-  - RS-FUNC-40 [S] Expose a custom sequence by implementing `Iterator`
-  - RS-FUNC-41 [S] Treat a hard-to-write pipeline as information about the data model
+  - RS-FUNC-35 [M] Parse, don't validate
+  - RS-FUNC-36 [S] Make functions total where you can
+  - RS-FUNC-37 [S] Take the clock, the RNG, and the filesystem as parameters
+  - RS-FUNC-38 [S] Model state transitions as values or as types
+  - RS-FUNC-39 [S] Keep the happy path linear with combinators
+  - RS-FUNC-40 [M] Write the `match` once a chain no longer reads aloud
+  - RS-FUNC-41 [S] Expose a custom sequence by implementing `Iterator`
+  - RS-FUNC-42 [S] Treat a hard-to-write pipeline as information about the data model
 
 - **Closure and uniformity**
-  - RS-FUNC-42 [M] Make an operation on `T` return `T` where nothing else is carried
-  - RS-FUNC-43 [S] Keep the stages of a pipeline uniform in shape
+  - RS-FUNC-43 [M] Make an operation on `T` return `T` where nothing else is carried
+  - RS-FUNC-44 [S] Keep the stages of a pipeline uniform in shape
 
 - Decided by tools
 
@@ -196,7 +197,7 @@ or `trim_suffix`.
 // verified
 /// `any`/`all` say what is being asked; a loop with a flag does not.
 #[must_use]
-pub fn all_ascii(values: &[String]) -> bool {
+fn all_ascii(values: &[String]) -> bool {
     values.iter().all(|value| value.is_ascii())
 }
 ```
@@ -220,7 +221,7 @@ pub struct Tags {
     inner: Vec<String>,
 }
 
-/// What `Tags::iter` returns: its own type, so the `Vec` stays private (RS-API-12).
+/// What `Tags::iter` returns: its own type, so the `Vec` stays private (RS-API-10).
 #[derive(Debug)]
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 pub struct Iter<'tags>(std::slice::Iter<'tags, String>);
@@ -309,7 +310,7 @@ items.iter().try_for_each(write)?;
 ///
 /// # Errors
 /// Returns the first parse error encountered.
-pub fn parse_all(values: &[String]) -> Result<Vec<u32>, std::num::ParseIntError> {
+fn parse_all(values: &[String]) -> Result<Vec<u32>, std::num::ParseIntError> {
     values.iter().map(|value| value.parse()).collect()
 }
 ```
@@ -326,7 +327,7 @@ state does not belong to the pipeline and the whole thing wants to be a loop or 
 // verified
 /// `scan` carries state through a pipeline without a mutable binding outside it.
 #[must_use]
-pub fn running_total(values: &[u32]) -> Vec<u32> {
+fn running_total(values: &[u32]) -> Vec<u32> {
     values
         .iter()
         .scan(0_u32, |total, &value| {
@@ -353,7 +354,7 @@ a `for`) without losing the rest, which is otherwise the reason people reach for
 // verified
 /// `next_if_map` consumes a digit only when the next item is one.
 #[must_use]
-pub fn leading_digits(text: &str) -> u32 {
+fn leading_digits(text: &str) -> u32 {
     let mut chars = text.chars().peekable();
     let mut value = 0_u32;
     while let Some(digit) = chars.next_if_map(|c| c.to_digit(10).ok_or(c)) {
@@ -407,13 +408,13 @@ index into a `windows` item? Each is arithmetic an adapter encodes.
 // verified
 /// `zip` pairs two sequences without indexing either.
 #[must_use]
-pub fn dot(left: &[i64], right: &[i64]) -> i64 {
+fn dot(left: &[i64], right: &[i64]) -> i64 {
     left.iter().zip(right).map(|(a, b)| a * b).sum()
 }
 
 /// `array_windows` hands each pair over as an array, so nothing is indexed.
 #[must_use]
-pub fn deltas(values: &[i64]) -> Vec<i64> {
+fn deltas(values: &[i64]) -> Vec<i64> {
     values.array_windows().map(|&[a, b]| b - a).collect()
 }
 ```
@@ -442,7 +443,7 @@ name should exist in the code.
 // verified
 /// A named intermediate is clearer than a fourth chained adapter.
 #[must_use]
-pub fn report(lines: &[String]) -> String {
+fn report(lines: &[String]) -> String {
     let interesting: Vec<&str> = lines
         .iter()
         .map(String::as_str)
@@ -469,7 +470,7 @@ machine is worth a second look.
 // verified
 /// The whole body is one expression, so there is no intermediate state to track.
 #[must_use]
-pub fn initials(name: &str) -> String {
+fn initials(name: &str) -> String {
     name.split_whitespace()
         .filter_map(|word| word.chars().next())
         .collect()
@@ -493,7 +494,7 @@ use std::num::ParseIntError;
 ///
 /// # Errors
 /// Returns [`ParseIntError`] when the trimmed input is not a number.
-pub fn parse_port(input: &str) -> Result<u16, ParseIntError> {
+fn parse_port(input: &str) -> Result<u16, ParseIntError> {
     let input = input.trim();
     let input: u16 = input.parse()?;
     Ok(input)
@@ -515,21 +516,96 @@ binding it shadows?
 or shadowed by a local. Derived constants computed with `const fn` cost nothing at runtime and keep
 the derivation next to the values it depends on, instead of in a comment.
 
-**Check:** is a `static` never mutated and free of interior mutability? Most are `const`. Is a magic
-number computed from other constants at runtime?
+**Check:** is a magic number written out, or computed from other constants at run time, where a
+named `const` would say what it is?
 
 ```rust
 // verified
-/// A `const fn` computed at compile time, with no runtime cost at all.
-#[must_use]
-pub const fn kib(count: u64) -> u64 {
-    count * 1024
-}
+/// A size in bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Bytes(u64);
 
-pub const BUFFER: u64 = kib(64);
+impl Bytes {
+    /// The buffer a reader starts with, computed at compile time, with no runtime cost at all.
+    pub const BUFFER: Self = Self::kib(64);
+
+    /// A `const fn`, so a size given in kibibytes is as constant as one given in bytes.
+    #[must_use]
+    pub const fn kib(count: u64) -> Self {
+        Self(count * 1024)
+    }
+}
 ```
 
-### RS-FUNC-24 [S] Use the in-place operations that have functional signatures
+### RS-FUNC-24 [M] Make a value with no inputs a `const`, not a `const fn` that takes nothing
+
+A `const fn` with no parameters returns one value for ever, so it is a `const`, an associated one by
+RS-API-11: `Retries::ATTEMPTS`, never `Retries::attempts()`. Two keep the function: a constructor of
+`Self`, as `Vec::new` is, and a value a caller passes as a function, to `#[serde(default = "…")]` or
+`unwrap_or_else`. A `const` is copied into each place that names it, so a value meant to exist once
+is a `static`: one with interior mutability, which the copies would split
+(`declare_interior_mutable_const`), and a large table, which they would repeat
+(`large_const_arrays`, past 16 KiB).
+
+**Why:** the call promises work or a fresh value and gives neither, while a `const` also serves
+where no call can: a pattern, an array length, a const generic. A value that may one day need work
+at run time is a plain `fn` from the start, since dropping `const` breaks callers anyway.
+
+**Check:** `rg -n 'const fn \w+(<[^>]*>)?\(\)' src/` — each hit that returns anything but `Self` and
+that no caller passes as a function is the finding.
+
+```rust
+// verified — GOOD
+/// A budget of attempts, spent one at a time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Retries {
+    left: u32,
+}
+
+impl Retries {
+    /// How many attempts a budget holds unless a caller says otherwise.
+    pub const ATTEMPTS: u32 = 3;
+
+    /// A full budget. It builds `Self`, so it stays a function.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            left: Self::ATTEMPTS,
+        }
+    }
+
+    /// The budget after one more attempt, or `None` once it is spent.
+    #[must_use]
+    pub fn spend(self) -> Option<Self> {
+        self.left.checked_sub(1).map(|left| Self { left })
+    }
+}
+
+impl Default for Retries {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+```
+
+```rust
+// verified — BAD
+/// A budget of attempts, spent one at a time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Retries {
+    left: u32,
+}
+
+impl Retries {
+    /// How many attempts a budget holds: a call that takes nothing and always answers 3.
+    #[must_use]
+    pub const fn attempts() -> u32 {
+        3
+    }
+}
+```
+
+### RS-FUNC-25 [S] Use the in-place operations that have functional signatures
 
 `retain`, `sort_unstable_by_key`, `dedup`, `truncate`, `fill`. To remove by predicate and keep what
 was removed, `extract_if`, on `Vec`, `HashMap`, `HashSet`, `BTreeMap`, and `BTreeSet`. To pop an end
@@ -544,7 +620,7 @@ shuffling correctly, which hand-written versions frequently do not.
 the first? Both are `retain`, or `extract_if` when the removed items are used.
 `clippy::manual_pop_if` flags a `last()` test followed by a `pop()`.
 
-### RS-FUNC-25 [M] Never mutate a captured variable from inside `map`
+### RS-FUNC-26 [M] Never mutate a captured variable from inside `map`
 
 **Why:** `map` with a side effect is `for_each` lying about its purpose. It also breaks the moment
 someone adds `.rev()`, `.par_iter()`, or a `take` that short-circuits — because `map` promises
@@ -553,7 +629,7 @@ nothing about order or about being run at all.
 **Check:** does any `map` closure assign to something declared outside it, or call a method taking
 `&mut` on a captured value?
 
-### RS-FUNC-26 [S] Reserve `mem::take` / `mem::replace` for state machines
+### RS-FUNC-27 [S] Reserve `mem::take` / `mem::replace` for state machines
 
 **Why:** they are exactly right for moving out of `&mut self` during a state transition, and a smell
 everywhere else — where they usually mean the function should have taken `self` by value, or the
@@ -562,7 +638,7 @@ field should have been an `Option` the caller manages.
 **Check:** for each `mem::take`, is the enclosing type a state machine? If not, what would taking
 `self` by value cost?
 
-### RS-FUNC-27 [S] Give a build-once type no `&mut self` methods at all
+### RS-FUNC-28 [S] Give a build-once type no `&mut self` methods at all
 
 **Why:** if a type is constructed and then only read, expressing that in the API means the compiler
 enforces the immutability you intended, and callers can share it behind `&` or `Arc` without a lock.
@@ -573,7 +649,7 @@ fold them into the builder.
 
 ## Closures and functions as values
 
-### RS-FUNC-28 [M] Choose the loosest closure bound the callee needs
+### RS-FUNC-29 [M] Choose the loosest closure bound the callee needs
 
 `FnOnce` if it is called once, `FnMut` if repeatedly with state, `Fn` only when it must be callable
 from a shared reference or in parallel. An async callback takes the same order over `AsyncFnOnce`,
@@ -586,7 +662,7 @@ workaround is to clone.
 **Check:** for each `F: Fn`, is the closure ever called more than once, or from behind `&self`? If
 not, loosen it.
 
-### RS-FUNC-29 [S] Take closures generically when hot, boxed when stored
+### RS-FUNC-30 [S] Take closures generically when hot, boxed when stored
 
 `f: impl Fn(&T) -> U` for small, frequently called callbacks; `Box<dyn Fn(&T) -> U>` when it must
 live in a struct field or when monomorphization bloat is measurable. Take an async callback as
@@ -599,7 +675,7 @@ an indirect call and an allocation but keeps the code size flat and the type nam
 **Check:** does the closure get stored, or does the function get instantiated for many types? Either
 answer points at boxing.
 
-### RS-FUNC-30 [S] Capture as little as possible
+### RS-FUNC-31 [S] Capture as little as possible
 
 A closure captures only the fields it names, so `self.filter` inside it borrows that field alone. A
 method call on `self` still borrows all of it.
@@ -622,7 +698,7 @@ let limit = self.limit;
 self.items.retain(|&item| item <= limit);
 ```
 
-### RS-FUNC-31 [M] Bind what a `move` closure should only borrow outside it
+### RS-FUNC-32 [M] Bind what a `move` closure should only borrow outside it
 
 **Why:** `move` is not selective. To move one field into a closure and borrow another, bind them
 outside first — this is the standard fix for "cannot move out of `self`", and reaching for `clone()`
@@ -631,14 +707,14 @@ instead is exactly the defect in RS-OWN-08.
 **Check:** for each `move` closure, list what it captures. Is anything captured by move that the
 surrounding scope still needs?
 
-### RS-FUNC-32 [S] Name a closure that outgrows a few lines
+### RS-FUNC-33 [S] Name a closure that outgrows a few lines
 
 **Why:** a five-line closure has a purpose, and the purpose deserves a name — for the reader, and
 for the profiler, where an anonymous closure shows up as a mangled symbol nobody can attribute.
 
 **Check:** any closure spanning more than about five lines, or containing its own control flow.
 
-### RS-FUNC-33 [S] Use `fn` pointers for tables of handlers
+### RS-FUNC-34 [S] Use `fn` pointers for tables of handlers
 
 Dispatch through them; do not compare two for identity. One function can have several addresses and
 two can share one, which `unpredictable_function_pointer_comparisons` warns on.
@@ -652,7 +728,7 @@ them is rustc's `unpredictable_function_pointer_comparisons`.
 
 ## Purity, effects, composition
 
-### RS-FUNC-34 [M] Parse, don't validate
+### RS-FUNC-35 [M] Parse, don't validate
 
 Convert untrusted input into a type that cannot be invalid, at the boundary — a CLI flag, a config
 file, a request — and let every downstream function take the parsed type. Its constructor or
@@ -690,16 +766,16 @@ impl FromStr for Port {
 }
 ```
 
-### RS-FUNC-35 [S] Make functions total where you can
+### RS-FUNC-36 [S] Make functions total where you can
 
 **Why:** a signature that cannot fail is easier to call, easier to compose, and easier to test than
 one returning `Result` because a caller *might* pass nonsense. Making the nonsense unconstructible
-moves the check to one place instead of every entry point (RS-FUNC-34).
+moves the check to one place instead of every entry point (RS-FUNC-35).
 
 **Check:** for each `Result`-returning function, is the error reachable given properly typed inputs?
 If not, the types should absorb it.
 
-### RS-FUNC-36 [S] Take the clock, the RNG, and the filesystem as parameters
+### RS-FUNC-37 [S] Take the clock, the RNG, and the filesystem as parameters
 
 `fn expire(now: Instant, …)` rather than `Instant::now()` inside.
 
@@ -710,7 +786,7 @@ same argument applies to randomness and to the current directory.
 **Check:** does code below the entry layer call `Instant::now`, `SystemTime::now`, `rand::random`,
 `env::var`, or `env::current_dir`? Each is an input the caller should pass.
 
-### RS-FUNC-37 [S] Model state transitions as values or as types
+### RS-FUNC-38 [S] Model state transitions as values or as types
 
 Return the new state as a value; where misuse is costly and the states are few, make them types
 (RS-TRAIT-38).
@@ -721,7 +797,7 @@ name, and every method has to handle a state it should never see.
 **Check:** does a transition mutate a state field in place where it could take `self` and return the
 next state?
 
-### RS-FUNC-38 [S] Keep the happy path linear with combinators
+### RS-FUNC-39 [S] Keep the happy path linear with combinators
 
 `opt.map(f).filter(p).unwrap_or_default()`, `res.and_then(g).or_else(h)`.
 
@@ -734,12 +810,12 @@ tracking which branch they are in. Choose the eager or lazy variant deliberately
 // verified
 /// `map_or` replaces a `match` whose arms are one expression each.
 #[must_use]
-pub fn width_or_default(value: Option<u32>) -> u32 {
+fn width_or_default(value: Option<u32>) -> u32 {
     value.map_or(80, |width| width.max(1))
 }
 ```
 
-### RS-FUNC-39 [M] Write the `match` once a chain no longer reads aloud
+### RS-FUNC-40 [M] Write the `match` once a chain no longer reads aloud
 
 **Why:** readability is the objective; functional style is the usual means, not the end. A chain
 that requires the reader to track three type transformations is worse than the `match` it replaced,
@@ -748,7 +824,7 @@ and "but it is more functional" is not a defence. This rule outranks every `[S]`
 **Check:** read the expression aloud. If you cannot say what it produces without re-reading, split
 it (RS-FUNC-19) or write the `match`.
 
-### RS-FUNC-40 [S] Expose a custom sequence by implementing `Iterator`
+### RS-FUNC-41 [S] Expose a custom sequence by implementing `Iterator`
 
 **Why:** a newtype with an `Iterator` impl keeps laziness at the boundary and gives users the whole
 adapter library for free. Returning a `Vec` from a method named like a query decides materialization
@@ -756,7 +832,7 @@ for them (RS-PERF-22).
 
 **Check:** does any method named as a query (`entries`, `matches`, `children`) return a collection?
 
-### RS-FUNC-41 [S] Treat a hard-to-write pipeline as information about the data model
+### RS-FUNC-42 [S] Treat a hard-to-write pipeline as information about the data model
 
 **Why:** a pipeline that resists being written usually means the data has the wrong shape, not that
 the problem is imperative: flags that should be an enum, parallel `Vec`s that should be one `Vec` of
@@ -767,7 +843,7 @@ structs. Once the shape is right, the functional form falls out.
 
 ## Closure and uniformity
 
-### RS-FUNC-42 [M] Make an operation on `T` return `T` where nothing else is carried
+### RS-FUNC-43 [M] Make an operation on `T` return `T` where nothing else is carried
 
 An operation on `T` that returns `T` composes with itself; one that returns a near-miss —
 `Result<U, _>` where `T` would do, or a tuple that must be unpacked and rebuilt — does not.
@@ -804,10 +880,10 @@ impl Span {
 }
 ```
 
-### RS-FUNC-43 [S] Keep the stages of a pipeline uniform in shape
+### RS-FUNC-44 [S] Keep the stages of a pipeline uniform in shape
 
 Stages take one value and return one value. Resist a stage that also mutates a captured accumulator
-(in a `map`, RS-FUNC-25 forbids it outright), one that returns a tuple only the next stage
+(in a `map`, RS-FUNC-26 forbids it outright), one that returns a tuple only the next stage
 understands, or one that is a `for` loop because it was easier.
 
 **Why:** uniform stages can be reordered, tested individually, and parallelized (RS-CONC-35); one
@@ -821,7 +897,7 @@ containing "and also" is the one to fix.
 // verified
 /// Every stage takes one value and returns one value, so the chain can be reordered or split.
 #[must_use]
-pub fn normalize(lines: &[String]) -> Vec<String> {
+fn normalize(lines: &[String]) -> Vec<String> {
     lines
         .iter()
         .map(|line| line.trim())

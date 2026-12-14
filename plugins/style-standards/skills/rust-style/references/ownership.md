@@ -83,7 +83,7 @@ use std::path::Path;
 
 /// Take the borrowed form: every owner can call this, no caller is forced to allocate.
 #[must_use]
-pub fn extension_of(path: &Path) -> Option<&str> {
+fn extension_of(path: &Path) -> Option<&str> {
     path.extension().and_then(std::ffi::OsStr::to_str)
 }
 ```
@@ -185,7 +185,7 @@ in Rust (RS-UNSAFE-01).
 ```rust
 // verified
 /// One `&mut` at a time: `split_at_mut` proves the halves are disjoint.
-pub fn reverse_halves(values: &mut [u32]) {
+fn reverse_halves(values: &mut [u32]) {
     let mid = values.len() / 2;
     let (left, right) = values.split_at_mut(mid);
     left.reverse();
@@ -235,7 +235,7 @@ that clones are bad — it is that unexamined ones accumulate invisibly.
 // verified
 /// Borrow to inspect; the caller keeps ownership and no clone happens.
 #[must_use]
-pub fn total_len(lines: &[String]) -> usize {
+fn total_len(lines: &[String]) -> usize {
     lines.iter().map(String::len).sum()
 }
 ```
@@ -273,7 +273,7 @@ locally, delete the conversion.
 // verified
 /// Comparing and searching work on `&str`; no owned copy is needed.
 #[must_use]
-pub fn has_prefix(haystack: &str, prefix: &str) -> bool {
+fn has_prefix(haystack: &str, prefix: &str) -> bool {
     haystack.starts_with(prefix)
 }
 ```
@@ -295,7 +295,7 @@ use std::borrow::Cow;
 
 /// Allocates only when there is something to strip.
 #[must_use]
-pub fn strip_ansi(input: &str) -> Cow<'_, str> {
+fn strip_ansi(input: &str) -> Cow<'_, str> {
     if input.contains('\x1b') {
         Cow::Owned(input.replace('\x1b', ""))
     } else {
@@ -505,7 +505,7 @@ use std::sync::Arc;
 
 /// The last owner moves the list out; any other clones it, in one call.
 #[must_use]
-pub fn into_sorted(shared: Arc<Vec<u32>>) -> Vec<u32> {
+fn into_sorted(shared: Arc<Vec<u32>>) -> Vec<u32> {
     let mut values = Arc::unwrap_or_clone(shared);
     values.sort_unstable();
     values
@@ -580,7 +580,7 @@ use std::mem::DropGuard;
 ///
 /// # Errors
 /// Returns the index of the first empty entry, with `log` as it was.
-pub fn append_all(log: &mut Vec<String>, entries: &[&str]) -> Result<(), usize> {
+fn append_all(log: &mut Vec<String>, entries: &[&str]) -> Result<(), usize> {
     let before = log.len();
     let mut guard = DropGuard::new(log, move |log| log.truncate(before));
     for (index, entry) in entries.iter().enumerate() {
@@ -631,7 +631,7 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `ptr_arg` | warn | `&Vec<T>`, `&String` or `&PathBuf` where `&[T]`, `&str` or `&Path` serves — listed because it is the borrowed-view half of RS-API-15, the rule a revision demoted to it |
+| clippy | `ptr_arg` | warn | `&Vec<T>`, `&String` or `&PathBuf` where `&[T]`, `&str` or `&Path` serves — listed because it is the borrowed-view half of RS-API-12, the rule a revision demoted to it |
 | rustc | `elided_lifetimes_in_paths` | warn | a type whose lifetime the path hides — write `Iter<'_, T>` |
 | rustc | `explicit_outlives_requirements` | warn | a `T: 'a` bound on a struct, which the compiler infers |
 | clippy | `needless_lifetimes` | warn | a lifetime parameter elision would supply — listed because writing only the lifetimes elision cannot supply is the rule a revision demoted to it |

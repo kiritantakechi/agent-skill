@@ -130,7 +130,7 @@ impl Command for Charge {
 /// The function-style form: `-> impl Command`, with the closure returning
 /// `Result`.
 #[must_use]
-pub fn refund(payee: Entity, amount: u32) -> impl Command {
+fn refund(payee: Entity, amount: u32) -> impl Command {
     move |world: &mut World| -> Result {
         let mut entity = world.get_entity_mut(payee)?;
         let mut gold = entity.get_mut::<Gold>().ok_or(NoPurse(payee))?;
@@ -279,7 +279,7 @@ const MAX_ARMOR: u32 = 20;
 ///
 /// [`CombatError::UnknownTier`] when no row exists for `tier`, and
 /// [`CombatError::ArmorOutOfRange`] when `armor` leaves the curve.
-pub fn resolve_hit(tier: u8, armor: u32) -> Result<u32, CombatError> {
+fn resolve_hit(tier: u8, armor: u32) -> Result<u32, CombatError> {
     let attack = ATTACK_BY_TIER
         .get(usize::from(tier))
         .copied()

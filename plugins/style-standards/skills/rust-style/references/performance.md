@@ -86,7 +86,7 @@ change is speculative.
 // verified
 /// The fast path exists because a profile pointed here, and it says so.
 #[must_use]
-pub fn first_byte(haystack: &[u8], needle: u8) -> Option<usize> {
+fn first_byte(haystack: &[u8], needle: u8) -> Option<usize> {
     // Profiled: this loop was 60% of the scan, so it stays byte-oriented.
     haystack.iter().position(|&byte| byte == needle)
 }
@@ -110,7 +110,7 @@ use std::collections::HashSet;
 
 /// A `HashSet` turns an accidental O(n²) membership loop into O(n).
 #[must_use]
-pub fn duplicates(values: &[u32]) -> Vec<u32> {
+fn duplicates(values: &[u32]) -> Vec<u32> {
     let mut seen = HashSet::new();
     values
         .iter()
@@ -153,7 +153,7 @@ answering requires reading the body, document it.
 /// Runs in O(n log n) and allocates once for the result and once for the
 /// seen-set; the input is left untouched.
 #[must_use]
-pub fn unique(values: &[u32]) -> Vec<u32> {
+fn unique(values: &[u32]) -> Vec<u32> {
     let mut seen = std::collections::BTreeSet::new();
     values
         .iter()
@@ -209,7 +209,7 @@ somewhere else? If so, `with_capacity` plus `extend` avoids the growth.
 // verified
 /// `flat_map` hides the length, but the total is one cheap pass away.
 #[must_use]
-pub fn concat(words: &[&str]) -> Vec<u8> {
+fn concat(words: &[&str]) -> Vec<u8> {
     let mut out = Vec::with_capacity(words.iter().map(|word| word.len()).sum());
     out.extend(words.iter().flat_map(|word| word.bytes()));
     out
@@ -242,7 +242,7 @@ use std::io::{self, BufRead};
 ///
 /// # Errors
 /// Propagates any read error from the underlying stream.
-pub fn count_matching(mut source: impl BufRead, needle: &str) -> io::Result<usize> {
+fn count_matching(mut source: impl BufRead, needle: &str) -> io::Result<usize> {
     let mut line = String::new();
     let mut matches = 0;
     loop {
@@ -326,7 +326,7 @@ use std::collections::BTreeMap;
 
 /// `BTreeMap` where ordered iteration is the dominant operation.
 #[must_use]
-pub fn sorted_counts(words: &[&str]) -> BTreeMap<String, usize> {
+fn sorted_counts(words: &[&str]) -> BTreeMap<String, usize> {
     let mut counts = BTreeMap::new();
     for word in words {
         *counts.entry((*word).to_owned()).or_insert(0) += 1;
@@ -458,7 +458,7 @@ literal width.
 // verified
 /// `as_chunks` yields `&[[u32; 2]]`, so the pair is proven by the type and needs no fallback arm.
 #[must_use]
-pub fn sum_pairs(values: &[u32]) -> u64 {
+fn sum_pairs(values: &[u32]) -> u64 {
     let (pairs, _remainder) = values.as_chunks::<2>();
     pairs
         .iter()
@@ -483,7 +483,7 @@ cheap?
 ```rust
 // verified
 /// `sort_unstable_by_key` is faster and allocation-free where stability is not required.
-pub fn sort_by_len(items: &mut [String]) {
+fn sort_by_len(items: &mut [String]) {
     items.sort_unstable_by_key(String::len);
 }
 ```
@@ -503,7 +503,7 @@ usually faster and smaller.
 // verified
 /// Built once, queried many: a sorted slice beats a tree for locality.
 #[must_use]
-pub fn contains(sorted: &[u32], needle: u32) -> bool {
+fn contains(sorted: &[u32], needle: u32) -> bool {
     sorted.binary_search(&needle).is_ok()
 }
 ```
@@ -537,7 +537,7 @@ use std::io::{self, BufWriter, Write};
 ///
 /// # Errors
 /// Propagates the first write or flush error.
-pub fn print_all(lines: &[String]) -> io::Result<()> {
+fn print_all(lines: &[String]) -> io::Result<()> {
     let mut out = BufWriter::new(io::stdout().lock());
     for line in lines {
         writeln!(out, "{line}")?;
@@ -575,7 +575,7 @@ processable (RS-CLI-11).
 // verified
 /// Bytes throughout; UTF-8 is validated only where text is actually required.
 #[must_use]
-pub fn first_field(line: &[u8]) -> &[u8] {
+fn first_field(line: &[u8]) -> &[u8] {
     line.split(|&byte| byte == b'\t').next().unwrap_or(line)
 }
 ```
@@ -596,7 +596,7 @@ caller immediately `.iter()` or `.into_iter()` it, or index only the first eleme
 ```rust
 // verified
 /// Nothing is computed until the caller asks, and only as much as it asks for.
-pub fn non_empty(lines: &[String]) -> impl Iterator<Item = &str> {
+fn non_empty(lines: &[String]) -> impl Iterator<Item = &str> {
     lines
         .iter()
         .map(String::as_str)
@@ -640,7 +640,7 @@ use std::path::Path;
 ///
 /// # Errors
 /// Propagates any read error.
-pub fn read_config(path: impl AsRef<Path>) -> std::io::Result<String> {
+fn read_config(path: impl AsRef<Path>) -> std::io::Result<String> {
     fn inner(path: &Path) -> std::io::Result<String> {
         std::fs::read_to_string(path)
     }
@@ -679,7 +679,7 @@ per iteration is one of the largest avoidable costs in practice.
 const SEPARATORS: [char; 3] = [',', ';', '\t'];
 
 #[must_use]
-pub fn field_count(lines: &[String]) -> usize {
+fn field_count(lines: &[String]) -> usize {
     lines
         .iter()
         .map(|line| line.split(SEPARATORS).count())
@@ -734,7 +734,7 @@ use std::hint::black_box;
 
 /// `black_box` stops the optimizer deleting the work being measured.
 #[must_use]
-pub fn bench_once(input: &[u8]) -> u32 {
+fn bench_once(input: &[u8]) -> u32 {
     let input = black_box(input);
     black_box(
         input

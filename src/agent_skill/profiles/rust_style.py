@@ -17,7 +17,7 @@ from agent_skill.profiles.record import (
     listed,
     rules,
 )
-from agent_skill.report import Level, declare, note
+from agent_skill.report import Level, declare, fail, note
 lazy from agent_skill.model import Block
 lazy from agent_skill.report import Finding
 
@@ -42,14 +42,15 @@ TUPLE_FIELD = declare("conventions", "rs_tuple_field", Level.FAIL)
 SETTER = declare("conventions", "rs_setter", Level.FAIL)
 META_DOC = declare("conventions", "rs_meta_doc", Level.FAIL)
 UNUSED_DEFAULT = declare("conventions", "rs_unused_default", Level.NOTE)
+PUBLIC_MODULE = declare("conventions", "rs_public_module", Level.FAIL)
 
 CONVENTIONS = (
-    # RS-API-24 — a public signature never takes a bare `bool`.
+    # RS-API-21 — a public signature never takes a bare `bool`.
     LineRule(
         BOOL_PARAMETER,
         r"\bpub (?:async )?fn (\w+)\s*(?:<[^>]*>)?\((?=[^)]*:\s*bool\b)[^)]*\)",
-        "`{1}` takes a bool parameter (RS-API-24)",
-        unless_own=RuleId.parse("RS-API-24"),
+        "`{1}` takes a bool parameter (RS-API-21)",
+        unless_own=RuleId.parse("RS-API-21"),
     ),
     # RS-NAME-21 — a `bool`-returning method reads as a question.
     LineRule(
@@ -61,15 +62,15 @@ CONVENTIONS = (
         r"(\w+)\([^)]*\)\s*->\s*bool\b",
         "`{1}` returns bool but does not read as a question (RS-NAME-21)",
     ),
-    # RS-API-21 — no public field, tuple fields included.
+    # RS-API-18 — no public field, tuple fields included.
     LineRule(
         PUBLIC_FIELD,
         r"^\s+pub [a-z_]\w*:",
-        "public struct field outside `#[repr(C)]` (RS-API-21)",
+        "public struct field outside `#[repr(C)]` (RS-API-18)",
         comments=True,
         unless=Unless(near=(REPR_C,)),
     ),
-    LineRule(TUPLE_FIELD, r"struct \w+\(\s*pub ", "public tuple field (RS-API-21)"),
+    LineRule(TUPLE_FIELD, r"struct \w+\(\s*pub ", "public tuple field (RS-API-18)"),
     # House convention — a by-value setter is `with_*`: a method that
     # takes `self` by value, assigns a field in its first lines, and
     # returns `Self` without taking another `Self`.
@@ -114,6 +115,51 @@ def unused_defaults(b: Block) -> Iterator[Finding]:
             )
 
 
+#: A module an example declares public, and what follows its name: `;`
+#: for one in a file of its own, `{` for one written in place.
+PUB_MOD = re.compile(r"^[ \t]*pub mod (\w+)\s*([;{])", re.MULTILINE)
+
+#: What a namespace module may hold besides its `pub use` lines.
+NOT_AN_ITEM = re.compile(r"//[^\n]*|#!?\[[^\]]*\]|\s+")
+
+
+def public_modules(b: Block) -> Iterator[Finding]:
+    """Flag a `pub mod` that is a second path to its items (RS-API-04).
+
+    `__private` is macro support, and a module written in place whose
+    body is `pub use` lines and nothing else is the namespace two
+    clashing names need. Read across the block rather than a line: what
+    a module holds is a fact about every line up to its closing brace.
+    """
+    code = b.code
+    for m in PUB_MOD.finditer(code):
+        name, opens = m.group(1), m.group(2)
+        if name.startswith("__"):
+            continue
+        if opens == "{":
+            body = _braced(code, m.end())
+            rest = NOT_AN_ITEM.sub("", re.sub(r"\bpub use [^;]*;", "", body))
+            if not rest:
+                continue
+        line = code.count("\n", 0, m.start())
+        yield fail(
+            f"`pub mod {name}` gives its items a second path; keep it private and "
+            "re-export from the root (RS-API-04)",
+            b.where_at(line),
+            PUBLIC_MODULE,
+        )
+
+
+def _braced(code: str, start: int) -> str:
+    """Return the text from `start` up to the brace that closes it."""
+    depth = 1
+    for i in range(start, len(code)):
+        depth += {"{": 1, "}": -1}.get(code[i], 0)
+        if depth == 0:
+            return code[start:i]
+    return code[start:]
+
+
 PROFILE = Profile(
     name="rust-style",
     prefix="RS",
@@ -148,7 +194,7 @@ PROFILE = Profile(
             "RS-OUT-02": ('    print!("{name}: ");',),
             "RS-OUT-03": ("        std::process::exit(2);",),
             "RS-OUT-07": ("    env_logger::init();",),
-            "RS-API-45": ("pub fn set_limit(&mut self, limit: usize) -> &mut Self {",),
+            "RS-API-42": ("pub fn set_limit(&mut self, limit: usize) -> &mut Self {",),
             "RS-BUILD-13": ('serde = { version = "1", optional = true }',),
             "RS-BUILD-46": (
                 "- uses: actions/checkout@v7",
@@ -169,7 +215,7 @@ PROFILE = Profile(
             "RS-DOC-25": ("    // TODO: handle the empty case",),
             "RS-ERR-08": ("let n = s.parse::<u32>().map_err(|_| Error::Parse)?;",),
             "RS-ERR-26": ('panic = "abort"',),
-            "RS-API-06": ("pub use crate::matcher::*;",),
+            "RS-API-05": ("pub use crate::matcher::*;",),
             "RS-NAME-06": ("use-simd = []",),
             "RS-NAME-15": ("pub fn get_name(&self) -> &str {",),
             "RS-NAME-20": ("pub fn new_with_capacity(capacity: usize) -> Self {",),
@@ -198,14 +244,20 @@ PROFILE = Profile(
                 'path.strip_suffix(".tmp").unwrap_or(path)',
             ),
             "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
+            # A free function and a module constant on the surface.
+            "RS-API-11": (
+                "pub fn parse_config(text: &str) -> Result<Config, Error> {",
+                "pub const DEFAULT_PORT: u16 = 8080;",
+            ),
+            "RS-FUNC-24": ("    pub const fn default_port() -> u16 {",),
         }
     ),
     # Each of these ships an `rg` pattern that no fixture in `fires`
     # proves yet. Giving one a fixture means deleting it here, which
     # `sensitivity` insists on, so the list only shrinks.
     unproven=rules(
-        "RS-API-21",
-        "RS-MOD-08",
+        "RS-API-18",
+        "RS-MOD-07",
         "RS-API-04",
         "RS-OWN-33",
     ),
@@ -217,7 +269,7 @@ PROFILE = Profile(
     # fields away and nothing re-measures.
     not_decisive=keyed(
         {
-            "RS-API-45": NotDecisive(
+            "RS-API-42": NotDecisive(
                 "fn set_",
                 "the span finds every `set_` method; whether the type is a builder "
                 "decides, and an ordinary struct's setter is not this rule's subject",
@@ -247,9 +299,11 @@ PROFILE = Profile(
     ),
     exempt=keyed(
         {
-            # RS-API-21: "Every hit that is not on a `#[repr(C)]` type
+            # RS-API-18: "Every hit that is not on a `#[repr(C)]` type
             # is a defect"
-            "RS-API-21": Unless(near=(REPR_C,)),
+            "RS-API-18": Unless(near=(REPR_C,)),
+            # RS-FUNC-24: "each hit that returns anything but `Self`"
+            "RS-FUNC-24": Unless(near=(Near(r"->\s*Self\b"),)),
         }
     ),
     domain={
@@ -267,5 +321,5 @@ PROFILE = Profile(
         migrate=("#[no_mangle]", "gen"),
     ),
     conventions=CONVENTIONS,
-    structural=(unused_defaults,),
+    structural=(unused_defaults, public_modules),
 )

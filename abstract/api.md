@@ -62,7 +62,7 @@ promise.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-01 | realises | [M] | |
-| rust-style | RS-API-06 | realises | [M] | |
+| rust-style | RS-API-05 | realises | [M] | |
 | zig-style | | absent | | Zig has no wildcard export: a declaration is public by its own marker and reaches a caller through the root file's explicit re-export, and the one construct that re-exported a whole namespace no longer exists |
 
 ## Signatures
@@ -76,7 +76,7 @@ because the author knows what was made and the caller knows only what they hold.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-09 | realises | [M] | |
-| rust-style | RS-API-15 | realises | [M] | |
+| rust-style | RS-API-12 | realises | [M] | |
 | zig-style | ZS-API-06 | realises | [M] | |
 
 ### AS-API-05 [M] Never leave two adjacent parameters a caller could transpose
@@ -88,7 +88,7 @@ its own, so that swapping them is an error rather than a bug found in production
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-08 | realises | [M] | |
-| rust-style | RS-API-18 | realises | [M] | |
+| rust-style | RS-API-15 | realises | [M] | |
 | zig-style | ZS-API-04 | realises | [M] | |
 
 ### AS-API-06 [M] Never take a flag that selects between two behaviours
@@ -101,7 +101,7 @@ parameter.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-10 | realises | [M] | |
-| rust-style | RS-API-24 | realises | [M] | |
+| rust-style | RS-API-21 | realises | [M] | |
 | zig-style | ZS-API-03 | realises | [M] | |
 
 ### AS-API-07 [M] State who owns what a function returns
@@ -127,7 +127,7 @@ the absence is stated; silence reads as an oversight and is worked around.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-17 | realises | [M] | |
-| rust-style | RS-API-53 | realises | [M] | |
+| rust-style | RS-API-50 | realises | [M] | |
 | zig-style | ZS-API-08 | realises | [M] | |
 
 ### AS-API-09 [M] Keep argument order identical across sibling functions
@@ -139,7 +139,7 @@ disagreement among them is a swapped argument that no check catches.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-18 | realises | [M] | |
-| rust-style | RS-API-54 | realises | [M] | |
+| rust-style | RS-API-51 | realises | [M] | |
 | zig-style | ZS-API-09 | realises | [M] | |
 
 ### AS-API-10 [M] Give sibling failures a uniform shape
@@ -151,7 +151,7 @@ makes that handler grow a special case.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-19 | realises | [M] | |
-| rust-style | RS-API-55 | realises | [M] | |
+| rust-style | RS-API-52 | realises | [M] | |
 | zig-style | ZS-API-10 | realises | [M] | |
 
 ## Evolution
@@ -165,7 +165,7 @@ on, and not as a build that no longer compiles.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-15 | realises | [M] | |
-| rust-style | RS-API-51 | realises | [M] | |
+| rust-style | RS-API-48 | realises | [M] | |
 | zig-style | ZS-API-11 | realises | [M] | |
 
 ## Effects
@@ -180,5 +180,5 @@ applies it is where an invariant is checked and a failure is made all-or-nothing
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-API-12 | realises | [M] | |
-| rust-style | RS-API-19 | realises | [M] | |
+| rust-style | RS-API-16 | realises | [M] | |
 | zig-style | ZS-API-07 | realises | [M] | |

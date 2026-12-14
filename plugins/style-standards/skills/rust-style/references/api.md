@@ -25,76 +25,73 @@ and the **empirical shape of `regex`, `ignore`, `grep-searcher`, and `std`**.
   - RS-API-01 [M] Keep everything private until proven public
   - RS-API-02 [M] Widen an item only as far as the edge it crosses
   - RS-API-03 [M] Never make an item `pub` to satisfy a test
-  - RS-API-04 [M] Assemble the public surface in the crate root and nowhere else
-  - RS-API-05 [S] Re-export with `pub use`; use `pub mod` only for real API paths
-  - RS-API-06 [M] Do not glob re-export from a library root
-  - RS-API-07 [S] Provide a `prelude` only for trait-heavy ecosystem crates
-  - RS-API-08 [M] Namespace `#[doc(hidden)] pub` macro support items
-  - RS-API-09 [M] Split an enum whose variants are partly internal into two types
-  - RS-API-10 [S] Provide one obvious way to do each thing
-  - RS-API-11 [M] Do not expose a dependency's types without adopting its semver
-  - RS-API-12 [M] Do not leak a std implementation detail you may want to change
-  - RS-API-13 [M] Attach every function to the type it concerns
-  - RS-API-14 [M] Compose the public surface out of types, not out of functions
+  - RS-API-04 [M] Keep every module private and re-export each public item once, from the root
+  - RS-API-05 [M] Do not glob re-export from a library root
+  - RS-API-06 [M] Namespace `#[doc(hidden)] pub` macro support items
+  - RS-API-07 [M] Split an enum whose variants are partly internal into two types
+  - RS-API-08 [S] Provide one obvious way to do each thing
+  - RS-API-09 [M] Do not expose a dependency's types without adopting its semver
+  - RS-API-10 [M] Do not leak a std implementation detail you may want to change
+  - RS-API-11 [M] Export only types and traits; make every function and constant an associated item
 
 - **Parameters and return types**
-  - RS-API-15 [M] Be generic in what you accept, concrete in what you return
-  - RS-API-16 [S] Take `impl Into<String>` when you store, `&str` when you read
-  - RS-API-17 [S] Justify every out-parameter with buffer reuse
-  - RS-API-18 [M] Never leave two adjacent parameters of one type that a caller could transpose
-  - RS-API-19 [M] Separate computing from doing, and push the doing to the edges
+  - RS-API-12 [M] Be generic in what you accept, concrete in what you return
+  - RS-API-13 [S] Take `impl Into<String>` when you store, `&str` when you read
+  - RS-API-14 [S] Justify every out-parameter with buffer reuse
+  - RS-API-15 [M] Never leave two adjacent parameters of one type that a caller could transpose
+  - RS-API-16 [M] Separate computing from doing, and push the doing to the edges
 
 - **Encapsulation and invariants**
-  - RS-API-20 [M] Find the invariant before choosing the methods
-  - RS-API-21 [M] Keep every field of a published struct private, including the ones with no invariant
-  - RS-API-22 [M] Give the caller the question it is asking, not the field it would have read
-  - RS-API-23 [M] Make every construction path a named one
+  - RS-API-17 [M] Find the invariant before choosing the methods
+  - RS-API-18 [M] Keep every field of a published struct private, including the ones with no invariant
+  - RS-API-19 [M] Give the caller the question it is asking, not the field it would have read
+  - RS-API-20 [M] Make every construction path a named one
 
 - **Type safety**
-  - RS-API-24 [M] Replace a `bool` parameter: split the function, or name the flag
-  - RS-API-25 [S] Prefer an enum to an `Option` whose `None` has meaning
-  - RS-API-26 [M] Do not build stringly-typed APIs
-  - RS-API-27 [S] Use `NonZero*` where zero is invalid
+  - RS-API-21 [M] Replace a `bool` parameter: split the function, or name the flag
+  - RS-API-22 [S] Prefer an enum to an `Option` whose `None` has meaning
+  - RS-API-23 [M] Do not build stringly-typed APIs
+  - RS-API-24 [S] Use `NonZero*` where zero is invalid
 
 - **Attributes and contracts**
-  - RS-API-28 [M] Derive every common trait the type's meaning allows
-  - RS-API-29 [M] Never derive a trait whose semantics are wrong for the type
-  - RS-API-30 [M] Document what a derived `Ord` orders by, or do not derive it
-  - RS-API-31 [S] Choose the `#[default]` variant deliberately
-  - RS-API-32 [S] Do not implement `Default` where there is no meaningful default
-  - RS-API-33 [S] Put `#[must_use]` on pure functions and pending obligations
-  - RS-API-34 [S] Give `#[must_use]` a message when the reason is not obvious
-  - RS-API-35 [S] Use `#[track_caller]` on functions that panic on caller error
+  - RS-API-25 [M] Derive every common trait the type's meaning allows
+  - RS-API-26 [M] Never derive a trait whose semantics are wrong for the type
+  - RS-API-27 [M] Document what a derived `Ord` orders by, or do not derive it
+  - RS-API-28 [S] Choose the `#[default]` variant deliberately
+  - RS-API-29 [S] Do not implement `Default` where there is no meaningful default
+  - RS-API-30 [S] Put `#[must_use]` on pure functions and pending obligations
+  - RS-API-31 [S] Give `#[must_use]` a message when the reason is not obvious
+  - RS-API-32 [S] Use `#[track_caller]` on functions that panic on caller error
 
 - **Standard trait implementations**
-  - RS-API-36 [S] Implement `FromStr` for any type with a canonical textual form
-  - RS-API-37 [M] Implement `From` for infallible and `TryFrom` for fallible conversions
-  - RS-API-38 [S] Implement `FromIterator`, `Extend`, and `IntoIterator` on collections
-  - RS-API-39 [S] Implement `AsRef` and `Borrow` only when the type genuinely is the target
-  - RS-API-40 [M] Do not abuse `Deref` for inheritance
-  - RS-API-41 [S] Gate `serde` behind an off-by-default feature
+  - RS-API-33 [S] Implement `FromStr` for any type with a canonical textual form
+  - RS-API-34 [M] Implement `From` for infallible and `TryFrom` for fallible conversions
+  - RS-API-35 [S] Implement `FromIterator`, `Extend`, and `IntoIterator` on collections
+  - RS-API-36 [S] Implement `AsRef` and `Borrow` only when the type genuinely is the target
+  - RS-API-37 [M] Do not abuse `Deref` for inheritance
+  - RS-API-38 [S] Gate `serde` behind an off-by-default feature
 
 - **Constructors, builders, conversions**
-  - RS-API-42 [S] Let `new()` take only what the type cannot exist without
-  - RS-API-43 [S] Reach for a builder past three optional parameters
-  - RS-API-44 [S] Prefer the `&mut self -> &mut Self` builder shape
-  - RS-API-45 [S] Name builder setters after the property, without `set_`
-  - RS-API-46 [M] Validate in `build()`, not in the setters
-  - RS-API-47 [M!] Convert through `From`, `TryFrom` and `FromStr`, not an inherent `from_*`
-  - RS-API-48 [M] Mark an unchecked constructor `unsafe`, and name it `*_unchecked`
+  - RS-API-39 [S] Let `new()` take only what the type cannot exist without
+  - RS-API-40 [S] Reach for a builder past three optional parameters
+  - RS-API-41 [S] Prefer the `&mut self -> &mut Self` builder shape
+  - RS-API-42 [S] Name builder setters after the property, without `set_`
+  - RS-API-43 [M] Validate in `build()`, not in the setters
+  - RS-API-44 [M!] Convert through `From`, `TryFrom` and `FromStr`, not an inherent `from_*`
+  - RS-API-45 [M] Mark an unchecked constructor `unsafe`, and name it `*_unchecked`
 
 - **Future-proofing and evolution**
-  - RS-API-49 [M] Decide `#[non_exhaustive]` for every published enum and struct
-  - RS-API-50 [M] Classify every change as breaking or not before tagging a release
-  - RS-API-51 [M] Deprecate before removing, and say what to use instead
-  - RS-API-52 [S] Prefer additive evolution; batch the breaking changes
+  - RS-API-46 [M] Decide `#[non_exhaustive]` for every published enum and struct
+  - RS-API-47 [M] Classify every change as breaking or not before tagging a release
+  - RS-API-48 [M] Deprecate before removing, and say what to use instead
+  - RS-API-49 [S] Prefer additive evolution; batch the breaking changes
 
 - **Symmetry of the public surface**
-  - RS-API-53 [M] Give every operation its inverse, or document why there is none
-  - RS-API-54 [M] Keep argument order identical across sibling functions
-  - RS-API-55 [M] Give sibling error variants a uniform shape
-  - RS-API-56 [M] Choose `Option` or `Result` uniformly for the same kind of absence
-  - RS-API-57 [S] Give comparable sibling methods the same receiver
+  - RS-API-50 [M] Give every operation its inverse, or document why there is none
+  - RS-API-51 [M] Keep argument order identical across sibling functions
+  - RS-API-52 [M] Give sibling error variants a uniform shape
+  - RS-API-53 [M] Choose `Option` or `Result` uniformly for the same kind of absence
+  - RS-API-54 [S] Give comparable sibling methods the same receiver
 
 - Decided by tools
 
@@ -141,7 +138,9 @@ Visibility escalates one step at a time: private, `pub(super)`, `pub(crate)`, `p
 item a child module shares with its parent, or a parent with one child, is `pub(super)`. An item
 shared by two modules with no ancestor relationship, or three or more levels apart, is `pub(crate)`,
 since `pub(super)` cannot reach that far. The two spellings coincide for a module directly under the
-crate root, where `super` *is* the root.
+crate root, where `super` *is* the root. `pub` is left to the items the root re-exports (RS-API-04),
+so it says "on the surface" and nothing else; clippy's `redundant_pub_crate` would spell every item
+of a private module `pub` and erase that, so the shipped table turns it off.
 
 **Why:** `pub(crate)` on a parent-child edge says any module may depend on the item, which is almost
 never what the code means. Kept to the edges `pub(super)` cannot express, a `pub(crate)` in a diff
@@ -242,23 +241,27 @@ impl Index {
 }
 ```
 
-### RS-API-04 [M] Assemble the public surface in the crate root and nowhere else
+### RS-API-04 [M] Keep every module private and re-export each public item once, from the root
 
-`lib.rs` holds the `pub use` statements that decide the API; no other file makes that decision. The
-single exception is `prelude.rs`, which may only re-export names `lib.rs` has already made public
-(RS-API-07) — and `pub mod prelude;` still appears in `lib.rs`.
+`lib.rs` declares each module with a bare `mod` and publishes with `pub use`, one line per item, so
+`grep::Searcher` is the only name a caller has for it. There is no prelude: the flat root is already
+the list a prelude would repeat. `lib.rs` may hold two kinds of public module and no other:
+`#[doc(hidden)] pub mod __private` for macro support (RS-API-06), and a module of nothing but
+`pub use` lines for items that would otherwise share a name at the root, as `mpsc::Sender` and
+`broadcast::Sender` would.
 
-**Why:** the surface is then one file long and reviewable as a unit, and an addition is a visible
-edit to the file that owns it. Users write `grep::Searcher`, not the path to the file, so the file
-can move without a breaking change.
+**Why:** a path is API, so a second path is a second promise, and readers meet two names for one
+thing in docs, errors and imports. With every module private, a file moves without breaking anyone,
+`unreachable_pub` reports a `pub` the root forgot, and `missing_docs` reaches each item it names.
 
-**Check:** `rg -n 'pub use' -g '*.rs' src/ | rg -v '^src/(lib|prelude)\.rs'`. Each surviving hit
-must be a module assembling its own internals, never widening the crate's surface.
+**Check:** `rg -n '^\s*pub mod [a-z]' src/` — each hit is the finding unless it opens a module of
+`pub use` lines in `lib.rs`; and `rg -n 'pub use' -g '*.rs' src/ | rg -v '^src/lib\.rs'` — each
+surviving hit must pass a private module's own items up toward the root, never name a second path.
 
 ```rust
-// verified
-/// Every name on the surface is decided here, in one readable block.
+// verified — GOOD
 mod pattern {
+    /// A compiled pattern.
     #[derive(Debug, Clone)]
     pub struct Pattern {
         literal: String,
@@ -272,57 +275,38 @@ mod pattern {
     }
 }
 
-mod report {
-    #[derive(Debug, Clone, Copy, Default)]
-    pub struct Summary {
-        matched: u64,
+mod channel {
+    pub(super) mod mpsc {
+        /// The sending half of a channel with one receiver.
+        #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+        pub struct Sender {
+            id: u32,
+        }
     }
 
-    impl Summary {
-        #[must_use]
-        pub fn matched(self) -> u64 {
-            self.matched
+    pub(super) mod broadcast {
+        /// The sending half of a channel that every receiver hears.
+        #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+        pub struct Sender {
+            id: u32,
         }
     }
 }
 
 pub use pattern::Pattern;
-pub use report::Summary;
-```
 
-### RS-API-05 [S] Re-export with `pub use`; use `pub mod` only for real API paths
-
-**Why:** `pub mod` makes the module path part of the API, which is right for `error`, `prelude`, or
-a submodule holding many related types — and wrong for a module that exists because the file was
-getting long.
-
-**Check:** for each `pub mod`, would you be willing to keep that path working for a major version?
-
-```rust
-// verified
-/// Re-export so the caller writes one path, not the internal one.
-mod inner {
-    #[derive(Debug, Clone, Default)]
-    pub struct Counter {
-        hits: u64,
-    }
-
-    impl Counter {
-        pub fn record(&mut self) {
-            self.hits += 1;
-        }
-
-        #[must_use]
-        pub fn hits(&self) -> u64 {
-            self.hits
-        }
-    }
+/// Channels with one receiver.
+pub mod mpsc {
+    pub use crate::channel::mpsc::Sender;
 }
 
-pub use inner::Counter;
+/// Channels that every receiver hears.
+pub mod broadcast {
+    pub use crate::channel::broadcast::Sender;
+}
 ```
 
-### RS-API-06 [M] Do not glob re-export from a library root
+### RS-API-05 [M] Do not glob re-export from a library root
 
 `pub use inner::*;`
 
@@ -350,18 +334,9 @@ pub use matcher::Matcher;
 pub use printer::Printer;
 ```
 
-### RS-API-07 [S] Provide a `prelude` only for trait-heavy ecosystem crates
+### RS-API-06 [M] Namespace `#[doc(hidden)] pub` macro support items
 
-**Why:** a prelude is worth it when using the crate genuinely requires five traits in scope, as with
-`rayon` or `diesel`. For a crate with three public types it is ceremony that adds an import users
-must learn about.
-
-**Check:** how many traits must be in scope for the primary use case? Fewer than three means no
-prelude.
-
-### RS-API-08 [M] Namespace `#[doc(hidden)] pub` macro support items
-
-`__private`, `__internal`.
+`#[doc(hidden)] pub mod __private` in `lib.rs`, which an expansion reaches as `$crate::__private`.
 
 **Why:** they are public for semver purposes even though rustdoc hides them, so a user *can* depend
 on them and their removal *is* breaking. The namespace is what signals "not for you" and keeps them
@@ -369,7 +344,7 @@ out of autocomplete's way.
 
 **Check:** is each `#[doc(hidden)]` `pub` item under a namespaced module?
 
-### RS-API-09 [M] Split an enum whose variants are partly internal into two types
+### RS-API-07 [M] Split an enum whose variants are partly internal into two types
 
 **Why:** you cannot make one variant private. If some variants are internal, that is two types — a
 public one and a private one — not one enum with a convention. People discover this late, after the
@@ -378,7 +353,7 @@ enum is public.
 **Check:** does any public enum have a variant documented as "internal, do not match"? That is a
 design error, not a documentation problem.
 
-### RS-API-10 [S] Provide one obvious way to do each thing
+### RS-API-08 [S] Provide one obvious way to do each thing
 
 **Why:** two constructors that differ only in argument order, or a builder plus an equivalent
 seven-argument `new`, force the caller to make a meaningless choice and double the surface you must
@@ -387,7 +362,7 @@ keep working. Every duplicate path is also a place the two can drift apart in be
 **Check:** for each pair of functions with overlapping purpose, could one be deleted without loss?
 If the answer is "one is more convenient", make it the only one.
 
-### RS-API-11 [M] Do not expose a dependency's types without adopting its semver
+### RS-API-09 [M] Do not expose a dependency's types without adopting its semver
 
 A dependency's type in a public signature makes its major version yours. An error variant carrying
 `regex::Error` is the commonest case, because `#[from]` makes it one line.
@@ -400,7 +375,7 @@ type, or re-export it explicitly and document the coupling so users can plan.
 come from dependencies? For each, is the coupling deliberate and documented, or should the value be
 converted to your own representation?
 
-### RS-API-12 [M] Do not leak a std implementation detail you may want to change
+### RS-API-10 [M] Do not leak a std implementation detail you may want to change
 
 Returning `std::collections::hash_map::Keys<'_, K, V>` pins you to `HashMap` forever.
 
@@ -427,58 +402,73 @@ impl Index {
 }
 ```
 
-### RS-API-13 [M] Attach every function to the type it concerns
+### RS-API-11 [M] Export only types and traits; make every function and constant an associated item
 
-A free function is right only for an operation that belongs to no type you own
-(`fs::read_to_string`) or for the crate's single entry point; everything else has a receiver.
+The root re-exports types and traits and nothing else (RS-API-04). A function that takes or returns
+a type you own is that type's method or associated function, on the first parameter it reads as a
+sentence with; a constant is an associated `const` of the type it describes, as `u32::MAX` is. An
+operation that no type you own concerns gets a type with no values, `pub struct Hamming(!);`, named
+for its domain so that the call reads `Hamming::distance(a, b)`; it derives `Debug`, which
+`missing_debug_implementations` demands, and nothing else, since it has no value to copy or compare.
+A `static` has no associated form, so a published one is a private `static` that an associated
+function returns. Macros, `extern "C"` functions and the items under `__private` (RS-API-06) stay
+free: a macro and a symbol live where the compiler puts them, and an expansion reaches `__private`
+by its path.
 
-**Why:** methods are discoverable — they appear in autocomplete and on the type's rustdoc page — and
-a function that takes your type but sits beside it is hidden from the person holding the value.
+**Why:** a type is where a reader looks, in autocomplete after `Type::` and on its rustdoc page, so
+a function beside it is hidden from the person holding the value, and loose functions drift apart in
+naming and argument order unseen (RS-API-51). std moved `std::u32::MAX` to `u32::MAX` for this.
 
-**Check:** for each free function, does any parameter have a type you own? Then it is a method on
-that type. If several qualify, the first one it would read as a sentence with.
-
-### RS-API-14 [M] Compose the public surface out of types, not out of functions
-
-What a crate exports is a small set of types with methods. A free function at the root is the
-exception, and it is one you can justify in a sentence.
-
-**Why:** a crate of thirty loose functions has no centre: the reader must hold the whole list, a new
-operation is one more name nobody watches, and any two functions drift apart in naming, argument
-order, and error type unnoticed (RS-API-54, RS-NAME-24).
-
-**Check:** list what the crate root exports. What is the ratio of types to free functions? For each
-free function, name the type it would be a method on — if you can name one, it belongs there
-(RS-API-13).
+**Check:** `rg -n '^pub ((const |async |unsafe )*fn|static|const [A-Z])' src/` — each hit is a free
+function, static or constant marked `pub`: the finding. For each associated function of a type with
+no values, does a parameter or the return have a type you own? Then it belongs to that type.
 
 ```rust
-// verified
-/// The surface is a type with methods, not a row of free functions.
-#[derive(Debug, Default)]
-pub struct Index {
-    entries: Vec<String>,
+// verified — GOOD
+/// A line of text, cut to the width a terminal shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Line {
+    text: String,
 }
 
-impl Index {
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn insert(&mut self, key: String) {
-        self.entries.push(key);
-    }
+impl Line {
+    /// How many characters a line keeps.
+    pub const WIDTH: usize = 80;
 
     #[must_use]
-    pub fn contains(&self, key: &str) -> bool {
-        self.entries.iter().any(|e| e == key)
+    pub fn new(text: &str) -> Self {
+        Self {
+            text: text.chars().take(Self::WIDTH).collect(),
+        }
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.text
+    }
+}
+
+/// Hamming distances between strings, which no type of this crate owns.
+#[derive(Debug)]
+pub struct Hamming(!);
+
+impl Hamming {
+    /// The number of places where `left` and `right` differ, or `None` when their lengths do.
+    #[must_use]
+    pub fn distance(left: &str, right: &str) -> Option<usize> {
+        (left.chars().count() == right.chars().count()).then(|| {
+            left.chars()
+                .zip(right.chars())
+                .filter(|(a, b)| a != b)
+                .count()
+        })
     }
 }
 ```
 
 ## Parameters and return types
 
-### RS-API-15 [M] Be generic in what you accept, concrete in what you return
+### RS-API-12 [M] Be generic in what you accept, concrete in what you return
 
 Accept `impl AsRef<Path>`, `impl IntoIterator<Item = T>`, `impl Into<String>`; return a named type
 or `impl Trait`. A range parameter is `impl RangeBounds<usize>`, which takes every range syntax; a
@@ -493,14 +483,20 @@ parameters? That is the caller choosing your return type, which they cannot do u
 
 ```rust
 // verified
-/// Accept the widest useful input, return the most specific useful output.
-#[must_use]
-pub fn shortest<'a>(candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
-    candidates.into_iter().min_by_key(|item| item.len())
+/// Choosing among the completions offered for a prefix.
+#[derive(Debug)]
+pub struct Completion(!);
+
+impl Completion {
+    /// Accept the widest useful input, return the most specific useful output.
+    #[must_use]
+    pub fn shortest<'a>(candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+        candidates.into_iter().min_by_key(|item| item.len())
+    }
 }
 ```
 
-### RS-API-16 [S] Take `impl Into<String>` when you store, `&str` when you read
+### RS-API-13 [S] Take `impl Into<String>` when you store, `&str` when you read
 
 **Why:** `Into<String>` lets a caller holding a `String` move it in and one holding a literal
 convert once, where `&str` plus an internal clone makes the owned caller allocate again. A function
@@ -513,17 +509,24 @@ stored? Either wants the other signature.
 // verified
 use std::path::Path;
 
-/// `AsRef<Path>` lets the caller pass whatever they hold; the body stays non-generic.
-#[must_use]
-pub fn stem(path: impl AsRef<Path>) -> Option<String> {
-    fn inner(path: &Path) -> Option<String> {
-        path.file_stem()?.to_str().map(str::to_owned)
+/// The files a run has read, by stem.
+#[derive(Debug, Clone, Default)]
+pub struct Seen {
+    stems: Vec<String>,
+}
+
+impl Seen {
+    /// `AsRef<Path>` lets the caller pass whatever they hold; the body stays non-generic.
+    pub fn record(&mut self, path: impl AsRef<Path>) {
+        fn stem(path: &Path) -> Option<String> {
+            path.file_stem()?.to_str().map(str::to_owned)
+        }
+        self.stems.extend(stem(path.as_ref()));
     }
-    inner(path.as_ref())
 }
 ```
 
-### RS-API-17 [S] Justify every out-parameter with buffer reuse
+### RS-API-14 [S] Justify every out-parameter with buffer reuse
 
 `&mut Vec<T>` to be filled is justified when reuse is the point, as in `Read::read_to_end`.
 
@@ -534,7 +537,7 @@ easier to write" is not.
 **Check:** is the buffer reused across calls by the intended caller? Say so in the docs and name the
 parameter `buf` or `out`.
 
-### RS-API-18 [M] Never leave two adjacent parameters of one type that a caller could transpose
+### RS-API-15 [M] Never leave two adjacent parameters of one type that a caller could transpose
 
 `fn copy(src: u32, dst: u32)` compiles with its arguments the wrong way round. Give each parameter a
 type of its own (RS-DATA-02), or take one options struct whose fields are named at the call site.
@@ -560,6 +563,12 @@ impl Source {
     pub fn new(offset: u32) -> Self {
         Self(offset)
     }
+
+    /// `destination.distance_to(source)` does not compile.
+    #[must_use]
+    pub fn distance_to(self, destination: Destination) -> u32 {
+        destination.0.abs_diff(self.0)
+    }
 }
 
 impl Destination {
@@ -568,35 +577,29 @@ impl Destination {
         Self(offset)
     }
 }
-
-/// `distance(destination, source)` does not compile.
-#[must_use]
-pub fn distance(source: Source, destination: Destination) -> u32 {
-    destination.0.abs_diff(source.0)
-}
 ```
 
-### RS-API-19 [M] Separate computing from doing, and push the doing to the edges
+### RS-API-16 [M] Separate computing from doing, and push the doing to the edges
 
 Parse and read at the entry, compute over plain data in the middle, write and log at the exit. A
 function that derives a value returns it, and its caller connects it to the sink.
 
 **Why:** a function that both computes and writes cannot be tested without a sink, reused with
 another, or parallelized. A middle layer with no I/O, clock, or environment tests in milliseconds,
-which is what makes `run() -> Result<()>` testable (RS-MOD-12).
+which is what makes `run() -> Result<()>` testable (RS-MOD-11).
 
 **Check:** does the function both compute and print, log, write, or send? Split it. How deep in the
 call stack is the deepest I/O call? Everything below the entry layer should be pure.
 
 ## Encapsulation and invariants
 
-### RS-API-20 [M] Find the invariant before choosing the methods
+### RS-API-17 [M] Find the invariant before choosing the methods
 
 Any constraint the type maintains — a sorted `Vec`, a cached length that must match, a value
 confined to a range, an index into a sibling field — is a contract the type owes, and it decides
 which methods may exist.
 
-**Why:** a published type's fields are private either way (RS-API-21), so privacy decides nothing;
+**Why:** a published type's fields are private either way (RS-API-18), so privacy decides nothing;
 the invariant decides what may exist. Unnamed, the next `&mut` method breaks it; named, it tells you
 construction is fallible, the field has no setter, and which accessor would leak it (RS-DATA-07).
 
@@ -631,7 +634,7 @@ impl Percent {
 }
 ```
 
-### RS-API-21 [M] Keep every field of a published struct private, including the ones with no invariant
+### RS-API-18 [M] Keep every field of a published struct private, including the ones with no invariant
 
 A published type has no "pure data bag" exemption. A struct whose fields are independent today is
 still a struct whose representation you have published. The single exception is a type whose layout
@@ -680,7 +683,7 @@ impl Config {
 }
 ```
 
-### RS-API-22 [M] Give the caller the question it is asking, not the field it would have read
+### RS-API-19 [M] Give the caller the question it is asking, not the field it would have read
 
 A method names the decision — `thread_count()`, `is_saturated()`, `remaining()` — rather than
 mirroring storage one accessor per field.
@@ -714,12 +717,12 @@ impl Budget {
 }
 ```
 
-### RS-API-23 [M] Make every construction path a named one
+### RS-API-20 [M] Make every construction path a named one
 
 A struct literal is not available once fields are private, so the type states how it is built:
 `new`, a named alternative constructor (RS-NAME-20), a builder, or a `TryFrom`.
 
-**Why:** a named entry point is where validation lives (RS-FUNC-34), where defaults are decided, and
+**Why:** a named entry point is where validation lives (RS-FUNC-35), where defaults are decided, and
 where a later invariant is enforced without touching a call site. Every instance traces back to a
 function you can grep, named for its starting state.
 
@@ -756,7 +759,7 @@ impl Retry {
 
 ## Type safety
 
-### RS-API-24 [M] Replace a `bool` parameter: split the function, or name the flag
+### RS-API-21 [M] Replace a `bool` parameter: split the function, or name the flag
 
 A flag that selects behaviour means the function has become two sharing a body: split it, and let
 the shared part be a private helper. A flag that is data is a two-variant enum. Three or more flags
@@ -796,24 +799,32 @@ pub trait Sink {
 
 ```rust
 // verified
-/// Two names instead of one mode flag: each caller gets a precise signature.
-#[must_use]
-pub fn render_plain(items: &[String]) -> String {
-    items.join("\n")
+/// The items a report lists.
+#[derive(Debug, Clone, Default)]
+pub struct Listing {
+    items: Vec<String>,
 }
 
-#[must_use]
-pub fn render_numbered(items: &[String]) -> String {
-    items
-        .iter()
-        .enumerate()
-        .map(|(index, item)| format!("{}: {item}", index + 1))
-        .collect::<Vec<_>>()
-        .join("\n")
+impl Listing {
+    /// Two names instead of one mode flag: each caller gets a precise signature.
+    #[must_use]
+    pub fn render_plain(&self) -> String {
+        self.items.join("\n")
+    }
+
+    #[must_use]
+    pub fn render_numbered(&self) -> String {
+        self.items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| format!("{}: {item}", index + 1))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
 }
 ```
 
-### RS-API-25 [S] Prefer an enum to an `Option` whose `None` has meaning
+### RS-API-22 [S] Prefer an enum to an `Option` whose `None` has meaning
 
 **Why:** `Option<Duration>` for a timeout hides whether `None` means "no timeout" or "use the
 default" — and both readings are common, so users guess.
@@ -822,7 +833,7 @@ default" — and both readings are common, so users guess.
 **Check:** for each public `Option<T>`, is `None` genuinely just absence? If it carries a policy,
 name it.
 
-### RS-API-26 [M] Do not build stringly-typed APIs
+### RS-API-23 [M] Do not build stringly-typed APIs
 
 Errors returned as `String`; a config keyed by arbitrary strings; a parameter whose string stands in
 for a type. A parameter accepting `"json" | "text" | "csv"` is a finite set, which RS-DATA-01 makes
@@ -835,7 +846,7 @@ be found by the compiler when it is misspelled.
 **Check:** for each `&str` or `String` in a public signature or an error type, is the string the
 data itself, or a stand-in for a type the crate has not written?
 
-### RS-API-27 [S] Use `NonZero*` where zero is invalid
+### RS-API-24 [S] Use `NonZero*` where zero is invalid
 
 `NonZeroUsize`, `NonZeroU32`.
 
@@ -847,12 +858,12 @@ data itself, or a stand-in for a type the crate has not written?
 
 ## Attributes and contracts
 
-### RS-API-28 [M] Derive every common trait the type's meaning allows
+### RS-API-25 [M] Derive every common trait the type's meaning allows
 
 Each of `Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default` that the type's meaning
 allows: `Copy` only on a value that can never come to own a heap allocation or a handle, `Default`
-only where a meaningful default exists (RS-API-32), and an order only where one is meaningful
-(RS-API-29).
+only where a meaningful default exists (RS-API-29), and an order only where one is meaningful
+(RS-API-26).
 
 **Why:** C-COMMON-TRAITS. A missing derive is invisible until a user needs it, and the orphan rule
 leaves them a newtype or a pull request. Adding a derive later is a minor version; removing `Copy`
@@ -883,7 +894,7 @@ impl Version {
 }
 ```
 
-### RS-API-29 [M] Never derive a trait whose semantics are wrong for the type
+### RS-API-26 [M] Never derive a trait whose semantics are wrong for the type
 
 **Why:** deriving `PartialEq` on a struct with a cache field makes two logically equal values
 compare unequal — and the bug surfaces in a `HashMap` lookup three modules away. The derive is
@@ -892,7 +903,7 @@ convenient precisely because it is thoughtless, which is the hazard.
 **Check:** for each derived `PartialEq`/`Hash`/`Ord`, does every field participate in identity? Any
 cache, timestamp, or arena handle is a no.
 
-### RS-API-30 [M] Document what a derived `Ord` orders by, or do not derive it
+### RS-API-27 [M] Document what a derived `Ord` orders by, or do not derive it
 
 **Why:** `#[derive(Ord)]` fixes the ordering to the declaration order of the fields, permanently.
 Reordering fields for layout or readability then silently changes the sort order of every user's
@@ -901,7 +912,7 @@ data. If the ordering matters, document it; if it is arbitrary, do not derive `O
 **Check:** does the type's rustdoc say what the ordering means? If not, either write it or remove
 the derive.
 
-### RS-API-31 [S] Choose the `#[default]` variant deliberately
+### RS-API-28 [S] Choose the `#[default]` variant deliberately
 
 **Why:** `#[derive(Default)]` on an enum requires marking a variant, and the first one you happened
 to write is rarely the neutral case. The default is what every `..Default::default()` and every
@@ -911,14 +922,22 @@ to write is rarely the neutral case. The default is what every `..Default::defau
 
 ```rust
 // verified
-/// `unwrap_or_default` where the default is genuinely the identity.
-#[must_use]
-pub fn first_line(text: &str) -> &str {
-    text.lines().next().unwrap_or_default()
+/// A commit message.
+#[derive(Debug, Clone, Default)]
+pub struct Message {
+    text: String,
+}
+
+impl Message {
+    /// `unwrap_or_default` where the default is genuinely the identity.
+    #[must_use]
+    pub fn summary(&self) -> &str {
+        self.text.lines().next().unwrap_or_default()
+    }
 }
 ```
 
-### RS-API-32 [S] Do not implement `Default` where there is no meaningful default
+### RS-API-29 [S] Do not implement `Default` where there is no meaningful default
 
 **Why:** `Default` on a `Connection` or a `File` yields an unusable value, which then flows through
 `unwrap_or_default()` and every containing `#[derive(Default)]` into places nobody intended. A
@@ -946,7 +965,7 @@ impl Counters {
 }
 ```
 
-### RS-API-33 [S] Put `#[must_use]` on pure functions and pending obligations
+### RS-API-30 [S] Put `#[must_use]` on pure functions and pending obligations
 
 Pure computations whose return value is the point; guards, builders, futures, and iterator adapters.
 
@@ -968,16 +987,18 @@ pub enum Validation {
     Invalid,
 }
 
-pub fn validate(input: &str) -> Validation {
-    if input.is_empty() {
-        Validation::Invalid
-    } else {
-        Validation::Valid
+impl Validation {
+    pub fn check(input: &str) -> Self {
+        if input.is_empty() {
+            Self::Invalid
+        } else {
+            Self::Valid
+        }
     }
 }
 ```
 
-### RS-API-34 [S] Give `#[must_use]` a message when the reason is not obvious
+### RS-API-31 [S] Give `#[must_use]` a message when the reason is not obvious
 
 `#[must_use = "iterators are lazy and do nothing unless consumed"]`.
 
@@ -986,7 +1007,7 @@ says *what will silently not happen*, which is the information they are missing.
 
 **Check:** would a competent user understand the consequence from the default message alone?
 
-### RS-API-35 [S] Use `#[track_caller]` on functions that panic on caller error
+### RS-API-32 [S] Use `#[track_caller]` on functions that panic on caller error
 
 **Why:** without it the panic message points at your internals, so the user sees a location inside
 your crate for a mistake in theirs. `Vec::remove` and `slice` indexing both use it, which is why
@@ -996,15 +1017,15 @@ their panics are actionable.
 
 ## Standard trait implementations
 
-### RS-API-36 [S] Implement `FromStr` for any type with a canonical textual form
+### RS-API-33 [S] Implement `FromStr` for any type with a canonical textual form
 
 **Why:** it makes `"1.2.3".parse::<Version>()` work and plugs into every argument parser and config
 deserializer without them knowing your type. An inherent `parse` works only for callers who read
-your docs (RS-API-47).
+your docs (RS-API-44).
 
 **Check:** does the type have a textual form used in config, CLI flags, or serialization?
 
-### RS-API-37 [M] Implement `From` for infallible and `TryFrom` for fallible conversions
+### RS-API-34 [M] Implement `From` for infallible and `TryFrom` for fallible conversions
 
 Never a `From` impl that panics.
 
@@ -1027,7 +1048,7 @@ impl From<Millis> for std::time::Duration {
 }
 ```
 
-### RS-API-38 [S] Implement `FromIterator`, `Extend`, and `IntoIterator` on collections
+### RS-API-35 [S] Implement `FromIterator`, `Extend`, and `IntoIterator` on collections
 
 Including `IntoIterator` for `&Collection` and `&mut Collection` where meaningful.
 
@@ -1054,7 +1075,7 @@ impl FromIterator<String> for Tags {
 }
 ```
 
-### RS-API-39 [S] Implement `AsRef` and `Borrow` only when the type genuinely is the target
+### RS-API-36 [S] Implement `AsRef` and `Borrow` only when the type genuinely is the target
 
 **Why:** `AsRef<T>` claims a cheap reference conversion; `Borrow<T>` also requires `Eq`, `Ord`, and
 `Hash` to agree between the two forms, which is what makes `HashMap<String, _>::get(&str)` work. A
@@ -1076,7 +1097,7 @@ impl AsRef<str> for Name {
 }
 ```
 
-### RS-API-40 [M] Do not abuse `Deref` for inheritance
+### RS-API-37 [M] Do not abuse `Deref` for inheritance
 
 **Why:** `Deref` is for smart pointers (`Box`, `Arc`, `MutexGuard`) and transparent newtypes. Using
 it to inherit methods produces confusing autocompletion, method resolution that surprises everyone,
@@ -1085,7 +1106,7 @@ no way to override, and a type whose API changes when the inner type's does.
 **Check:** does the `Deref` target have methods you would not want on the outer type? Then it is
 inheritance, not a smart pointer.
 
-### RS-API-41 [S] Gate `serde` behind an off-by-default feature
+### RS-API-38 [S] Gate `serde` behind an off-by-default feature
 
 And derive with `#[serde(deny_unknown_fields)]` for config types.
 
@@ -1098,7 +1119,7 @@ produce an error or a silent default?
 
 ## Constructors, builders, conversions
 
-### RS-API-42 [S] Let `new()` take only what the type cannot exist without
+### RS-API-39 [S] Let `new()` take only what the type cannot exist without
 
 **Why:** a `new` that takes every option is the builder written badly — positional, unnamable, and
 breaking every time an option is added. If the essential argument count is zero, that is
@@ -1139,7 +1160,7 @@ impl Ratio {
 }
 ```
 
-### RS-API-43 [S] Reach for a builder past three optional parameters
+### RS-API-40 [S] Reach for a builder past three optional parameters
 
 Or when construction is fallible in several distinct ways, or when options will grow.
 
@@ -1154,7 +1175,7 @@ than the exact count.
 // verified
 use std::borrow::Cow;
 
-/// Two-variant enums, so no option is set with a bare `true` (RS-API-24).
+/// Two-variant enums, so no option is set with a bare `true` (RS-API-21).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Case {
     #[default]
@@ -1195,37 +1216,37 @@ impl SearchOptions {
         self.max_matches = Some(cap);
         self
     }
-}
 
-#[must_use]
-pub fn count(haystack: &str, needle: &str, options: SearchOptions) -> usize {
-    let hay = match options.scope {
-        Scope::WholeInput => haystack,
-        Scope::FirstLine => haystack.lines().next().unwrap_or_default(),
-    };
-    let (hay, needle) = match options.case {
-        Case::Sensitive => (Cow::Borrowed(hay), Cow::Borrowed(needle)),
-        Case::Insensitive => (
-            Cow::Owned(hay.to_lowercase()),
-            Cow::Owned(needle.to_lowercase()),
-        ),
-    };
-    let found = hay.matches(needle.as_ref()).count();
-    options.max_matches.map_or(found, |cap| found.min(cap))
+    #[must_use]
+    pub fn count(self, haystack: &str, needle: &str) -> usize {
+        let hay = match self.scope {
+            Scope::WholeInput => haystack,
+            Scope::FirstLine => haystack.lines().next().unwrap_or_default(),
+        };
+        let (hay, needle) = match self.case {
+            Case::Sensitive => (Cow::Borrowed(hay), Cow::Borrowed(needle)),
+            Case::Insensitive => (
+                Cow::Owned(hay.to_lowercase()),
+                Cow::Owned(needle.to_lowercase()),
+            ),
+        };
+        let found = hay.matches(needle.as_ref()).count();
+        self.max_matches.map_or(found, |cap| found.min(cap))
+    }
 }
 ```
 
-### RS-API-44 [S] Prefer the `&mut self -> &mut Self` builder shape
+### RS-API-41 [S] Prefer the `&mut self -> &mut Self` builder shape
 
 As used by `SearcherBuilder` and `RegexBuilder`, terminating in `fn build(&self) -> Result<T, E>`.
 
 **Why:** it works with a builder stored in a struct, it can be configured in a loop, and it does not
 require move gymnastics when a setter is called conditionally. The by-value `self -> Self` shape is
-fine for small one-shot builders — mark it `#[must_use]` (RS-API-33).
+fine for small one-shot builders — mark it `#[must_use]` (RS-API-30).
 
 **Check:** can a caller configure the builder inside an `if` without reassigning it?
 
-### RS-API-45 [S] Name builder setters after the property, without `set_`
+### RS-API-42 [S] Name builder setters after the property, without `set_`
 
 `.case_insensitive(true)`, `.max_depth(Some(3))`, `.threads(4)`.
 
@@ -1236,7 +1257,7 @@ line is noise. It also matches the convention every major crate uses, so users g
 **Check:** `rg -n 'fn set_\w+\(&mut self' -g '*.rs'` lists the `set_` methods; each on a builder is
 the finding.
 
-### RS-API-46 [M] Validate in `build()`, not in the setters
+### RS-API-43 [M] Validate in `build()`, not in the setters
 
 **Why:** setters that validate make the result depend on the order options were set — a pattern that
 is invalid until a later setter fixes it becomes an error the caller cannot avoid. Validating once
@@ -1244,7 +1265,7 @@ in `build()` lets callers configure in any order and produces one coherent error
 
 **Check:** does any setter return `Result`, or panic? Move that check to `build()`.
 
-### RS-API-47 [M!] Convert through `From`, `TryFrom` and `FromStr`, not an inherent `from_*`
+### RS-API-44 [M!] Convert through `From`, `TryFrom` and `FromStr`, not an inherent `from_*`
 
 A conversion from one source type is a trait impl, which gives callers `.into()`, `?` and generic
 code for free. Where the impl would be ambiguous — several conversions from one source type, as with
@@ -1260,7 +1281,7 @@ need names. An inherent `Config::from_path(p)` works only for a caller who knows
 **Check:** for each inherent `from_*`, could it be a `From`/`TryFrom` impl without ambiguity? If
 yes, make it one and keep the inherent version only as a thin forwarder.
 
-### RS-API-48 [M] Mark an unchecked constructor `unsafe`, and name it `*_unchecked`
+### RS-API-45 [M] Mark an unchecked constructor `unsafe`, and name it `*_unchecked`
 
 Document its precondition in a `# Safety` section. The suffix names the check that was skipped; the
 keyword makes the caller prove it (RS-UNSAFE-04).
@@ -1274,12 +1295,12 @@ function lack `unsafe`?
 
 ## Future-proofing and evolution
 
-### RS-API-49 [M] Decide `#[non_exhaustive]` for every published enum and struct
+### RS-API-46 [M] Decide `#[non_exhaustive]` for every published enum and struct
 
 Mark a published enum whose variant set may grow. A genuinely closed set —
 `enum Endianness { Big, Little }` — stays exhaustive, because there the attribute only removes the
 caller's exhaustiveness checking; say in the rustdoc that it is closed. A struct needs the attribute
-only where its fields are public, which RS-API-21 allows a published type for little but
+only where its fields are public, which RS-API-18 allows a published type for little but
 `#[repr(C)]`: a struct with private fields can already grow without a major version.
 
 **Why:** it costs downstream users a wildcard arm and a constructor call, and it buys you the
@@ -1308,7 +1329,7 @@ pub enum Endianness {
 }
 ```
 
-### RS-API-50 [M] Classify every change as breaking or not before tagging a release
+### RS-API-47 [M] Classify every change as breaking or not before tagging a release
 
 Breaking: adding a type parameter, changing a concrete return type, narrowing a bound, adding a
 non-defaulted trait method, removing a derive, making a public item private. Not breaking: widening
@@ -1343,7 +1364,7 @@ impl Report {
 }
 ```
 
-### RS-API-51 [M] Deprecate before removing, and say what to use instead
+### RS-API-48 [M] Deprecate before removing, and say what to use instead
 
 `#[deprecated(since = "1.4.0", note = "use `Searcher::search_reader` instead")]`.
 
@@ -1353,7 +1374,7 @@ cycle so upgraders get a warning rather than a compile error.
 
 **Check:** does every `#[deprecated]` carry both `since` and a `note` naming the replacement?
 
-### RS-API-52 [S] Prefer additive evolution; batch the breaking changes
+### RS-API-49 [S] Prefer additive evolution; batch the breaking changes
 
 **Why:** every major version is a migration cost on every user, and not all of them pay it: the
 ecosystem splits across majors whose types do not interoperate. Batching the necessary breaks pays
@@ -1364,7 +1385,7 @@ migration section in the changelog (RS-DOC-26)?
 
 ## Symmetry of the public surface
 
-### RS-API-53 [M] Give every operation its inverse, or document why there is none
+### RS-API-50 [M] Give every operation its inverse, or document why there is none
 
 If a type can be built from bytes it should be convertible back to them; `insert` implies `remove`,
 `push` implies `pop`, `open` implies `close`, `encode` implies `decode`, `subscribe` implies
@@ -1383,18 +1404,20 @@ inverse or state in the docs why it cannot exist ("hashing is one-way", "the han
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Key(u64);
 
-#[must_use]
-pub fn encode(Key(raw): Key) -> [u8; 8] {
-    raw.to_le_bytes()
+impl From<Key> for [u8; 8] {
+    fn from(Key(raw): Key) -> Self {
+        raw.to_le_bytes()
+    }
 }
 
-#[must_use]
-pub fn decode(bytes: [u8; 8]) -> Key {
-    Key(u64::from_le_bytes(bytes))
+impl From<[u8; 8]> for Key {
+    fn from(bytes: [u8; 8]) -> Self {
+        Self(u64::from_le_bytes(bytes))
+    }
 }
 ```
 
-### RS-API-54 [M] Keep argument order identical across sibling functions
+### RS-API-51 [M] Keep argument order identical across sibling functions
 
 If `copy(src, dst)` takes source first, then `move`, `link`, and `render` in the same module do too.
 Fix the order once per crate and never vary it.
@@ -1408,22 +1431,29 @@ their orders. Any disagreement is the finding, and the fix is to change the outl
 
 ```rust
 // verified
-/// Siblings take `(source, target)` in the same order, so the pair cannot be transposed silently.
-#[must_use]
-pub fn copy_len(source: &[u8], target: &mut Vec<u8>) -> usize {
-    target.extend_from_slice(source);
-    source.len()
-}
+/// Moving bytes from one buffer to another.
+#[derive(Debug)]
+pub struct Transfer(!);
 
-#[must_use]
-pub fn move_len(source: &mut Vec<u8>, target: &mut Vec<u8>) -> usize {
-    let moved = source.len();
-    target.append(source);
-    moved
+impl Transfer {
+    /// Siblings take `(source, target)` in the same order, so the pair cannot be transposed
+    /// silently.
+    #[must_use]
+    pub fn copy_len(source: &[u8], target: &mut Vec<u8>) -> usize {
+        target.extend_from_slice(source);
+        source.len()
+    }
+
+    #[must_use]
+    pub fn move_len(source: &mut Vec<u8>, target: &mut Vec<u8>) -> usize {
+        let moved = source.len();
+        target.append(source);
+        moved
+    }
 }
 ```
 
-### RS-API-55 [M] Give sibling error variants a uniform shape
+### RS-API-52 [M] Give sibling error variants a uniform shape
 
 Variants of one error enum carry comparable context: if `Read` records the path, `Write` records it
 too. Do not mix one variant with four fields and one with none unless the difference is real.
@@ -1450,7 +1480,7 @@ pub enum Error {
 }
 ```
 
-### RS-API-56 [M] Choose `Option` or `Result` uniformly for the same kind of absence
+### RS-API-53 [M] Choose `Option` or `Result` uniformly for the same kind of absence
 
 Within one type, "not found" is always `Option` or always `Result` — never `get` returning `Option`
 while `lookup` returns `Result<_, NotFound>` for the same condition.
@@ -1489,7 +1519,7 @@ impl Registry {
 }
 ```
 
-### RS-API-57 [S] Give comparable sibling methods the same receiver
+### RS-API-54 [S] Give comparable sibling methods the same receiver
 
 Methods doing comparable work take comparable receivers: if `len` takes `&self`, `capacity` does
 too; if one builder step takes `self`, they all do.
