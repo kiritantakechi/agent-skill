@@ -53,20 +53,28 @@ invalidate the work of reading the next.
 Run these before reading anything, and report what could not be run rather than implying it passed.
 
 ```sh
+# fragment — the commands, in the order to run them
 uv run ruff check                     # the shipped assets/ruff.toml
 uv run ruff format --check            # warns about some formatter conflicts, not all
 uv run ty check                       # the shipped assets/ty.toml
 uv run pytest
 uv run python -c "import sys; assert sys.abi_info.free_threaded"
-uv run python -c "import sys, acmewidget; assert not sys._is_gil_enabled()"
+uv run python - <<'EOF'
+import sys
+sys.set_lazy_imports_filter(lambda *_: False)
+import acmewidget
+assert not sys._is_gil_enabled()
+EOF
 ```
 
-The two assertions are PS-BUILD-22's: the build, then the runtime once the package is imported. Then
-the greps that no linter carries, because Ruff has no free-threading rule at all:
+The two assertions are PS-BUILD-22's: the build, then the runtime once the package and every
+dependency it imports lazily are loaded. Then the greps that no linter carries, because Ruff has no
+free-threading rule at all:
 
 ```sh
+# fragment — each hit is a place to read, not a finding
 rg -n 'from __future__ import annotations' src/
-rg -n '^\s*(self\.)?[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?\s*([+*|&^-]|//)=' src/
+rg -n '^[ \t]*(self\.)?[A-Za-z_][A-Za-z0-9_]*(\[[^]\n]*\])?[ \t]*([-+*/%@&|^]|//|\*\*|<<|>>)=' src/
 rg -n 'f_locals' src/
 rg -n 'itertools\.tee' src/
 rg -nB2 '@contextmanager' src/
@@ -84,7 +92,7 @@ findings that deserve discussion.
 
 | Severity | Rule | Location | Finding | Fix |
 |---|---|---|---|---|
-| Unsound | PS-CONC-04 | `worker.py:41` | `self.count += 1` is a read-modify-write on state three threads reach | Accumulate locally and merge under the lock that already guards `self.totals` |
+| Unsound | PS-CONC-02 | `worker.py:41` | `self.count += 1` is a read-modify-write on state three threads reach | Accumulate locally and merge under the lock that already guards `self.totals` |
 | Stale | PS-TYPE-04 | `models.py:3` | `from __future__ import annotations` | Delete it; annotations are lazy already |
 | Contract | PS-API-04 | `pyproject.toml` | The package is typed and ships no `py.typed` | Add the marker to the package data |
 

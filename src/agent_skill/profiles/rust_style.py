@@ -375,8 +375,10 @@ PROFILE = Profile(
             "RS-NAME-28": ("pub trait ParserTrait {",),
             "RS-NAME-32": ("fn first<'life>(items: &'life [u8]) -> &'life u8 {",),
             "RS-NAME-34": (
-                'let message = format!("the connection to {host} was closed by the '
-                + 'peer before the handshake finished");',
+                (
+                    'let message = format!("the connection to {host} was closed by '
+                    'the peer before the handshake finished");'
+                ),
             ),
             "RS-OWN-29": ("let shared: Arc<String> = Arc::new(name);",),
             "RS-PERF-19": ("reader.read(&mut [0u8; 1])?;",),

@@ -55,7 +55,8 @@ written against Bevy 0.20.1 on Rust 1.100, edition 2024, and any test it ships p
 around it. `// rejected — <tool>: …` — the rejection is the point, and the marker names the tool
 that rejects it: `rustc`, `clippy`, `rustdoc`. A trailing `— GOOD` or `— BAD` names which side of
 the rule the block illustrates. A block in another language carries its marker in that language's
-comment syntax.
+comment syntax. An example is excused from `missing_docs` of the shipped configuration, which asks
+for what a lone example does not have or must show; your own code is held to it.
 
 ## 1. Tiers
 

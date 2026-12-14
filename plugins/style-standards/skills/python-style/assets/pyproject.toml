@@ -1,4 +1,4 @@
-# The modern shape for a typed, published Python library. Referenced by PS-CONC-01
+# The modern shape for a typed, published Python library. Referenced by PS-BUILD-06
 # for the free-threading classifier; the build chapter owns the rest.
 [build-system]
 # PS-BUILD-13: one backend, upper-bounded because uv_build follows uv's

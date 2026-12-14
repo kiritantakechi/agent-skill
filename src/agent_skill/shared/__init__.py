@@ -27,7 +27,7 @@ lazy from collections.abc import Iterator
 from agent_skill.doc import Block, Doc, Heading, Paragraph, printed
 from agent_skill.report import Finding, Level, declare, fail, note
 lazy from agent_skill.ids import Location
-lazy from agent_skill.lang import language
+lazy from agent_skill.lang import language, toolchain_for
 lazy from agent_skill.model import Skill, located
 
 HERE = Path(__file__).parent
@@ -167,7 +167,32 @@ def slots(skill: Skill) -> dict[str, str]:
         "strict_scope": profile.strict_scope,
         "delta_step": f"9. {profile.delta_step}" if profile.delta_step else "",
         "rules": str(len(skill.chapter_rules)),
+        "excused": excused(skill),
     }
+
+
+def excused(skill: Skill) -> str:
+    """Return the sentence naming what an example is excused from.
+
+    Empty for a standard whose examples are held to all of it. Read from
+    the toolchain, so the legend cannot drift from what the examples are
+    checked under: about 30 undocumented functions read as violations
+    while nothing said they were excused.
+    """
+    toolchain = toolchain_for(skill.profile.toolchain)
+    codes = [f"`{c}`" for c in sorted(toolchain.excused(skill) if toolchain else {})]
+    if not codes:
+        return ""
+    if not codes[1:]:
+        named, which, held = codes[0], "which asks", "it"
+    else:
+        named = " and ".join((", ".join(codes[:-1]), codes[-1]))
+        which, held = "each of which asks", "every one"
+    return (
+        f"An example is excused from {named} of the shipped configuration, {which} "
+        f"for what a lone example does not have or must show; your own code is held "
+        f"to {held}."
+    )
 
 
 _SLOT = re.compile(r"\{([a-z_]+)\}")

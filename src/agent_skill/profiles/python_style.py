@@ -90,6 +90,9 @@ PROFILE = Profile(
     language="Python",
     verified_as="runs as written on free-threaded CPython {pin}",
     strict_scope="library and high-reliability",
+    # A removed name raises where it is reached, not when the module is
+    # compiled; a removed C API name fails the extension's build.
+    reality=("Runs, and behaves differently", "No longer runs"),
     toolchain=PYTHON_STYLE,
     # The harness is Python, linted and type-checked under these assets,
     # and its CI is this standard's workflow plus what the harness runs.

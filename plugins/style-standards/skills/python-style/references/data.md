@@ -108,9 +108,9 @@ and attributes that are meaningful for some kinds only.
 place to add a member, which PS-TYPE-14's `assert_never` turns into a type error wherever the set is
 consumed. A `Literal` union gets the narrowing and none of the rest.
 
-**Check:** `rg -n '^[A-Z_]+[ \t]*[:=][ \t]*["\x27]' src/` — a group of module-level string constants
-that are only ever compared against each other is an enum. A class with a `kind` attribute and
-fields used for some kinds only is the union written without the type checker's help.
+**Check:** `rg -n '^[A-Z_]+[ \t]*(:[^=]*)?=[ \t]*["\x27]' src/` — a group of module-level string
+constants that are only ever compared against each other is an enum. A class with a `kind` attribute
+and fields used for some kinds only is the union written without the type checker's help.
 
 ### PS-DATA-04 [M] Use `StrEnum` or `IntEnum` only when the value crosses a boundary
 

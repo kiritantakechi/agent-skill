@@ -562,11 +562,8 @@ def target(skill: Skill) -> str:
 
 def reality_titles(skill: Skill) -> tuple[str, str, str]:
     """Return section 2's three subsections, in order (decision 5)."""
-    return (
-        "2.1 Compiles, and behaves differently",
-        "2.2 No longer compiles",
-        f"2.3 What {target(skill)} gained",
-    )
+    changed, gone = skill.profile.reality
+    return (f"2.1 {changed}", f"2.2 {gone}", f"2.3 What {target(skill)} gained")
 
 
 def _reality(skill: Skill) -> Iterator[Finding]:

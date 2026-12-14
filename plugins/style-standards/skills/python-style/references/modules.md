@@ -210,11 +210,11 @@ ordinary method, or a public method below a private one is out of order.
 
 ```python
 # verified — GOOD
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Self
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Counter:
     """Fields, constructors, public methods, then private ones."""
 
@@ -227,7 +227,7 @@ class Counter:
 
     def add(self, amount: int) -> Self:
         """Return the counter advanced by a non-negative `amount`."""
-        return type(self)(self.total + self._checked(amount))
+        return replace(self, total=self.total + self._checked(amount))
 
     def _checked(self, amount: int) -> int:
         if amount < 0:
@@ -280,7 +280,10 @@ branch to disappear. That is usually the correct design.
 
 ```python
 # verified — GOOD
-def join(parts: list[str], separator: str) -> str:
+lazy from collections.abc import Iterable
+
+
+def join(parts: Iterable[str], separator: str) -> str:
     """Join `parts`; the general path absorbs the empty list."""
     return separator.join(parts)
 

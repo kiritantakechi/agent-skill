@@ -83,7 +83,7 @@ FREE_THREADED_BUILD: Final = sys.abi_info.free_threaded
 
 
 def running_in_parallel() -> bool:
-    """Is the GIL off now? Guarded: the probe is a CPython detail."""
+    """Report whether the GIL is off; the probe is a CPython detail."""
     probe = getattr(sys, "_is_gil_enabled", None)
     if not FREE_THREADED_BUILD or probe is None:
         return False
@@ -102,8 +102,9 @@ write. Another thread can land between any two of them.
 window a few bytecodes wide, so the bug survived for years. On the free-threaded build, eight
 threads each adding one to a shared attribute 200,000 times finish around 73% short, silently.
 
-**Check:** `rg -n '^[ \t]*(self\.)?[A-Za-z_][A-Za-z0-9_]*(\[[^]\n]*\])?[ \t]*([+*|&^-]|//)=' src/`
-and read each hit: is the target reachable from more than one thread? A module-level name, an
+**Check:**
+`rg -n '^[ \t]*(self\.)?[A-Za-z_][A-Za-z0-9_]*(\[[^]\n]*\])?[ \t]*([-+*/%@&|^]|//|\*\*|<<|>>)=' src/`
+— read each hit: is the target reachable from more than one thread? A module-level name, an
 attribute of a shared instance, and any dict or list that a worker was handed all are.
 
 ```python
@@ -162,7 +163,7 @@ the same for anything larger.
 released between them, so two threads both see the key absent and both compute. Whenever `compute`
 writes a file, charges an account, or increments a metric, that is a duplicated side effect.
 
-**Check:** `rg -nB2  'if .* not in |if not .*\.(exists|get)\(' src/` — a hit whose next line writes
+**Check:** `rg -nA2 'if .* not in |if not .*\.(exists|get)\(' src/` — a hit whose next line writes
 to the thing just tested is a defect unless a lock spans both.
 
 ```python
@@ -213,13 +214,14 @@ accumulator merged once, is the finding.
 # verified — GOOD
 import threading
 from collections import Counter
+lazy from collections.abc import Iterable
 
 _totals: Counter[str] = Counter()
 _totals_lock = threading.Lock()  # guards: _totals, merged one tally at a time
 
 
-def tally(words: list[str]) -> None:
-    """One lock acquisition per thread, not one per word."""
+def tally(words: Iterable[str]) -> None:
+    """Count `words`, locking once per thread, not once per word."""
     local: Counter[str] = Counter()
     for word in words:
         local[word] += 1  # local: no other thread can see it
@@ -375,7 +377,7 @@ class Request:
 
 
 def handle(request: Request) -> str:
-    """Nothing here can write anything the caller can see."""
+    """Answer `request` without writing anything the caller can see."""
     return f"{request.path}:{request.retries}"
 
 
@@ -869,9 +871,11 @@ def guarded() -> Generator[None]:
 
 
 def rows() -> Iterator[int]:
-    """Yield the rows under a hold the `with` block makes visible."""
+    """Yield rows read under a hold the `with` makes visible."""
     with guarded():
-        yield from (1, 2, 3)
+        read = (1, 2, 3)
+    # Released before the caller runs between yields (PS-CONC-21).
+    yield from read
 
 
 assert list(rows()) == [1, 2, 3]
@@ -920,7 +924,7 @@ from pathlib import Path
 
 
 def replace_file(path: Path, data: bytes) -> None:
-    """Readers see the old file or the new, never half of one."""
+    """Replace `path` so readers never see half of the new file."""
     # Same directory: a rename across filesystems is not atomic.
     fd, staging = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
     try:
@@ -1012,8 +1016,9 @@ Catch it to clean up, then re-raise. It inherits from `BaseException` precisely 
 a hang and a timeout into a lie. `asyncio.run` cancels remaining tasks at exit, so a swallowing task
 prevents the process from exiting cleanly.
 
-**Check:** `rg -n 'except.*CancelledError' src/` — every handler must end in `raise`. Ruff `ASYNC`
-and `BLE001` catch the `except Exception` variants that would also take it on older code.
+**Check:** `rg -n 'except.*CancelledError' src/` — every handler must end in `raise`, which no lint
+follows a handler far enough to see. Ruff `BLE001` flags an `except BaseException` that does not
+re-raise, which takes it too; `except Exception` does not.
 
 ### PS-CONC-26 [M] Leave no state half-updated across an `await`
 

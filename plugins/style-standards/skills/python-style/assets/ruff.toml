@@ -46,10 +46,6 @@ max-doc-length = 72
 # type. The default list names only the broad builtins; every type needs it.
 raises-require-match-for = ["*"]
 
-[lint.flake8-implicit-str-concat]
-# Safe only because ISC001 is enabled; the two are documented as a pair.
-allow-multiline = false
-
 [lint.pydocstyle]
 # The only convention that keeps D417 (undocumented-parameter). Leaving it
 # unset enables mutually contradictory rules; this one settles both pairs on

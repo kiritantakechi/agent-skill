@@ -128,9 +128,10 @@ def test_no_formatter_conflicting_rule_is_enabled(tmp_path: Path) -> None:
 def test_isc001_is_enabled_because_it_is_not_a_conflict(tmp_path: Path) -> None:
     """A belief worth pinning: older docs listed ISC001 as conflicting.
 
-    Current ruff does not, and its ISC002 documentation actively
-    recommends enabling ISC001. The asset's `allow-multiline = false` is
-    only safe with it.
+    Current ruff does not. `allow-multiline` stays at its default:
+    ISC002 is on the conflict list and off, so setting it `false` would
+    only have switched off ISC003, the rule that keeps `+` out of a
+    string split across lines.
     """
     (tmp_path / "m.py").write_text("x = 1\n")
     assert "ISC001" in enabled(RUFF_TOML, tmp_path)

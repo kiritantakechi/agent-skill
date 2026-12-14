@@ -17,7 +17,7 @@ which now redirect to them), the **empirical conventions of the CPython 3.15 sta
 says why.
 
 **Target: CPython 3.15, free-threaded.** Nothing below 3.15 is supported and no compatibility shim
-is described. Section 2 is the highest-value part of this skill: most of what 3.14 and 3.15 changed
+is described. Section 2 is the highest-value part of this skill: some of what 3.14 and 3.15 changed
 produces silently different behaviour rather than an error, so nothing catches it for you.
 
 ## How to use this standard
@@ -45,7 +45,10 @@ free-threaded CPython 3.15.2, and any test it ships passes. `# fragment` — sho
 than run as a unit, usually because it uses names the chapter declares around it.
 `# rejected — <tool>: …` — the rejection is the point, and the marker names the tool that rejects
 it: `python`, `ty`, `ruff`. A trailing `— GOOD` or `— BAD` names which side of the rule the block
-illustrates. A block in another language carries its marker in that language's comment syntax.
+illustrates. A block in another language carries its marker in that language's comment syntax. An
+example is excused from `D100`, `D103`, `INP001`, `N999`, `PLR2004` and `S101` of the shipped
+configuration, each of which asks for what a lone example does not have or must show; your own code
+is held to every one.
 
 ## 1. Tiers
 
@@ -69,7 +72,7 @@ proceed with the stricter reading.
 
 ## 2. Python 3.15 reality check
 
-### 2.1 Compiles, and behaves differently
+### 2.1 Runs, and behaves differently
 
 | Old | Python 3.15 | Rule |
 |---|---|---|
@@ -84,7 +87,7 @@ proceed with the stricter reading.
 A `changed` row of an earlier release is in the migration table, `PS-MIG` in section 6, with its
 Since. Its owning rule's Check finds it.
 
-### 2.2 No longer compiles
+### 2.2 No longer runs
 
 | Old | Python 3.15 | Rule |
 |---|---|---|
@@ -282,7 +285,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/documentation.md` | `PS-DOC` (14) | Docstring shape and content, choosing a convention and what that choice disables, doctests, the comments that explain the code, and the documents outside it |
 | `references/testing.md` | `PS-TEST` (27) | pytest 9 configuration and its discovery trap, what a test should assert, parametrisation and subtests, fixtures, and testing concurrency |
 | `references/build.md` | `PS-BUILD` (23) | Metadata against the living specs, dependency groups and pinning, locking, Trusted Publishing, and what the free-threaded build demands of a dependency tree |
-| `references/migration.md` | `PS-MIG` (9) | Every old spelling 3.14 and 3.15 removed, changed, aliased or deprecated, with its status and owning rule; the command the table generates; what to write now for 3.16; and pytest's own ladder |
+| `references/migration.md` | `PS-MIG` (9) | Every name and call shape 3.14 and 3.15 removed, every one 3.15 deprecates with a removal release set, the aliases 3.15 keeps and the changes of behaviour the rules depend on, each with its status and owning rule; the command the table generates; what to write now for 3.16; and pytest's own ladder |
 | `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, the mechanical pass, and the output format |
 
 ## 7. Bundled assets

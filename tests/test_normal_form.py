@@ -361,7 +361,13 @@ def test_a_cell_holding_a_pipe_is_rendered_as_one_cell(built: Skill) -> None:
 def test_a_row_that_still_means_what_it_did_is_in_no_subsection(
     built: Skill, status: str
 ) -> None:
-    """An `alias` or `deprecated` row of 1.2 is the table's alone."""
+    """An `alias` or `deprecated` row of 1.2 is the table's alone.
+
+    The demo's one alias turned `deprecated` leaves the command
+    stale, and the sentence under section 2.2 too: with no alias row
+    left, the command finds `gone` spellings only, and that sentence
+    says what the command finds.
+    """
     edited = edit(
         built,
         MIGRATION,
@@ -370,7 +376,7 @@ def test_a_row_that_still_means_what_it_did_is_in_no_subsection(
     )
     sought = status == "alias"
     assert fired(edited, "skeleton") == (
-        [] if sought else ["skeleton.migration_command"]
+        [] if sought else ["skeleton.gone_drift", "skeleton.migration_command"]
     )
     format_skill(edited)
     fixed = Skill(built.root, built.profile)
