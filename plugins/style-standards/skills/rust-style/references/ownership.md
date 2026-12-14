@@ -154,22 +154,26 @@ it does, at the cost of one allocation on a path that was not hot.
 
 `let Self { input, output, .. } = self;`
 
-**Why:** the compiler tracks borrows per field but not through a method call, so
-`self.parse(&self.input)` fails while destructuring first succeeds. This resolves the majority of
-"cannot borrow `self` as mutable more than once" errors without a clone.
+**Why:** the compiler tracks borrows per field but not through a method call, so a `&mut self`
+method called while a field is borrowed fails, where destructuring first gives two disjoint borrows.
+It resolves most "cannot borrow `self` as mutable" errors without a clone.
 
 **Check:** for each "second mutable borrow" error, try destructuring before reaching for `clone` or
 `RefCell`.
 
 ```rust
-// fragment — BAD: borrows all of self twice
-self.output.extend(self.transform(&self.input));
+// fragment — BAD: `record` borrows all of `self` while `pending` is borrowed
+for line in &self.pending {
+    self.record(line);
+}
 ```
 
 ```rust
 // fragment — GOOD: two disjoint field borrows
-let Self { input, output, transformer } = self;
-output.extend(transformer.transform(input));
+let Self { pending, log, .. } = self;
+for line in pending.iter() {
+    log.record(line);
+}
 ```
 
 ### RS-OWN-07 [M] Use the slice-splitting APIs for disjoint mutation
@@ -209,15 +213,17 @@ This is worth doing as an exercise on any codebase you inherit; the hit rate is 
 
 ```rust
 // verified
-/// `std::mem::take` moves the value out and leaves the default, with no clone.
+// `std::mem::take` moves the items out and leaves an empty `Vec`, with no clone.
+/// Items waiting to be sent together.
 #[derive(Debug, Default)]
 pub struct Batch {
     pending: Vec<String>,
 }
 
 impl Batch {
+    /// Returns the pending items, leaving the batch empty to fill again.
     #[must_use]
-    pub fn drain(&mut self) -> Vec<String> {
+    pub fn take_pending(&mut self) -> Vec<String> {
         std::mem::take(&mut self.pending)
     }
 }
@@ -250,9 +256,9 @@ the map.
 
 ### RS-OWN-11 [S] Prefer `to_owned` to `to_string` for `&str`
 
-**Why:** `to_owned` says "take ownership of the same bytes"; `to_string` routes through the
-`Display` machinery, which is a formatting call the optimizer usually but not always removes.
-`String::from` is equally clear. Be consistent within a crate rather than mixing all three.
+**Why:** `to_owned` says "the same bytes, owned"; `to_string` says "render for display", though for
+a `str` both compile to `String::from`, which is equally clear. Be consistent within a crate rather
+than mixing all three.
 
 **Check:** `clippy::str_to_string` flags it if you want it mechanical.
 
@@ -503,12 +509,12 @@ with more places to get it wrong.
 // verified
 use std::sync::Arc;
 
-/// The last owner moves the list out; any other clones it, in one call.
+// The last owner sorts in place; any other gets a sorted copy, in one call.
+/// Returns `shared` sorted.
 #[must_use]
-fn into_sorted(shared: Arc<Vec<u32>>) -> Vec<u32> {
-    let mut values = Arc::unwrap_or_clone(shared);
-    values.sort_unstable();
-    values
+fn sorted(mut shared: Arc<[u32]>) -> Arc<[u32]> {
+    Arc::make_mut(&mut shared).sort_unstable();
+    shared
 }
 ```
 
@@ -631,8 +637,8 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `ptr_arg` | warn | `&Vec<T>`, `&String` or `&PathBuf` where `&[T]`, `&str` or `&Path` serves — listed because it is the borrowed-view half of RS-API-12, the rule a revision demoted to it |
+| clippy | `ptr_arg` | warn | `&Vec<T>`, `&String` or `&PathBuf` where `&[T]`, `&str` or `&Path` serves — listed because it is the borrowed-view half of RS-API-12 |
 | rustc | `elided_lifetimes_in_paths` | warn | a type whose lifetime the path hides — write `Iter<'_, T>` |
 | rustc | `explicit_outlives_requirements` | warn | a `T: 'a` bound on a struct, which the compiler infers |
-| clippy | `needless_lifetimes` | warn | a lifetime parameter elision would supply — listed because writing only the lifetimes elision cannot supply is the rule a revision demoted to it |
+| clippy | `needless_lifetimes` | warn | a lifetime parameter elision would supply — listed because a lifetime written where elision supplies it is noise in every signature that carries it |
 | clippy | `mem_forget` | deny | `mem::forget`, which skips a `Drop` someone relies on |

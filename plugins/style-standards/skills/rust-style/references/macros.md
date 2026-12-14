@@ -56,10 +56,11 @@ parameter" is not a failure.
 
 ```rust
 // verified
-/// A function does this, so no macro is warranted.
+// A function does this, so no macro is warranted.
+/// Returns `count` kibibytes in bytes, or `None` when that overflows a `u64`.
 #[must_use]
-fn kib(count: u64) -> u64 {
-    count * 1024
+fn kib(count: u64) -> Option<u64> {
+    count.checked_mul(1024)
 }
 ```
 
@@ -140,20 +141,20 @@ would be a second path, held in a public module that RS-API-04 does not allow.
 
 ```rust
 // verified
-/// `#[macro_export]` puts the macro at the crate root, so it is named like an item.
+// `#[macro_export]` puts the macro at the crate root, so it is named like an item. A macro because
+// the values may be of different types, which no function's parameter list can take.
+/// Builds a `Vec<String>` from values of any `Display` types, as the arguments of a command.
 #[macro_export]
-macro_rules! rs_style_bail_on_empty {
-    ($slice:expr) => {
-        if $slice.is_empty() {
-            return None;
-        }
+macro_rules! rs_style_args {
+    ($($value:expr),* $(,)?) => {
+        ::std::vec![$(::std::string::ToString::to_string(&$value)),*]
     };
 }
 
+/// Returns the arguments of a search for at most three matches.
 #[must_use]
-fn first(values: &[u32]) -> Option<u32> {
-    rs_style_bail_on_empty!(values);
-    values.first().copied()
+fn sample() -> Vec<String> {
+    rs_style_args!["--max-count", 3]
 }
 ```
 
@@ -214,15 +215,16 @@ a comprehensible error.
 
 `($a) * ($b)`, not `$a * $b`.
 
-**Why:** without parentheses the caller's expression is spliced in raw and re-parsed in your
-context, so `my_macro!(1 + 2, 3)` computes `1 + 2 * 3`. An `expr` fragment is atomic in most
-positions, but the habit costs nothing and the exceptions are subtle.
+**Why:** tokens spliced raw, from a `tt` repetition, are re-parsed in your context, so `1 + 2` times
+`3` comes out 7. An `expr` capture is one operand, giving 9, until it is forwarded as tokens to a
+macro that flattens it; the parentheses cost nothing either way.
 
 **Check:** in the expansion, is a `$` variable adjacent to an operator without parentheses?
 
 ```rust
 // verified
-/// Parenthesized, so the caller's expression is one operand wherever it is spliced.
+// Parenthesized, so the caller's expression is one operand wherever it is spliced.
+/// Returns twice the value of an expression.
 macro_rules! doubled {
     ($value:expr) => {
         ($value) * 2
@@ -245,8 +247,8 @@ which is what makes it dangerous rather than merely wrong.
 ### RS-MACRO-12 [S] Wrap multi-statement expansions in a block
 
 `{{ … }}`, ending in an expression with no `;` after it. In expression position that trailing `;` is
-an error (`semicolon_in_expressions_from_macros`, deny by default), for a macro from another crate
-as much as your own.
+an error in your own macro (`semicolon_in_expressions_from_macros`, deny by default) and a warning
+in a caller's build of it (`semicolon_in_expressions_from_non_local_macros`).
 
 **Why:** the outer braces make the macro usable in expression position, and the inner ones scope the
 temporaries so they do not leak into the caller's namespace or collide with their bindings.
@@ -264,14 +266,18 @@ produces a parse error that looks like a bug in the caller's code. It is four ch
 
 ```rust
 // verified
-/// `$( … ),* $(,)?` accepts a trailing comma, as every std macro does.
-macro_rules! ids {
-    ($($value:expr),* $(,)?) => { vec![$($value),*] };
+// `$( … ),* $(,)?` accepts a trailing comma, as every std macro does.
+/// Builds a `Vec<String>` from values of any `Display` types.
+macro_rules! strings {
+    ($($value:expr),* $(,)?) => {
+        ::std::vec![$(::std::string::ToString::to_string(&$value)),*]
+    };
 }
 
+/// Returns a sample command line, written as `rustfmt` wraps a long one.
 #[must_use]
-fn sample() -> Vec<u32> {
-    ids![1, 2, 3,]
+fn sample() -> Vec<String> {
+    strings!["grep", "--max-count", 3,]
 }
 ```
 
@@ -297,12 +303,12 @@ of one representative expansion, reviewed rather than auto-accepted?
 
 ### RS-MACRO-16 [M] Do not rely on hygiene to protect you from caller identifiers
 
-An item a `macro_rules!` expansion defines, such as a helper `fn`, and any item or local a proc
-macro generates, gets a distinctive prefix.
+An item a `macro_rules!` expansion defines, such as a helper `fn`, and any item a proc macro
+generates, or a local it does not span with `Span::mixed_site()`, gets a distinctive prefix.
 
 **Why:** `macro_rules!` hygiene covers only local variables and labels, so a defined item lands in
-the caller's module and collides with theirs. A proc macro has no hygiene, so its locals collide
-too.
+the caller's module and collides with theirs. A proc macro's tokens resolve at the call site unless
+spanned with `Span::mixed_site()`, which gives its locals that same hygiene and its items none.
 
 **Check:** does the expansion introduce a name the caller did not pass in? Then that name needs the
 prefix.

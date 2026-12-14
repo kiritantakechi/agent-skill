@@ -80,8 +80,9 @@ DATE = re.compile(
     r"August|September|October|November|December)\s+\d{4}\b"
 )
 
-#: An inline code span, which is content rather than prose.
-_SPAN = re.compile(r"(`+)[^`\n]*?\1")
+#: An inline code span, which is content rather than prose. A run of
+#: backticks closes only on a run of the same length, as in CommonMark.
+_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 
 
 @check("prose", "no build provenance, one legend, unbroken quotes")

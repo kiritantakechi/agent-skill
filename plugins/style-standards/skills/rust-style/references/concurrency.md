@@ -170,12 +170,13 @@ be deleted.
 
 ```rust
 // verified
-use std::thread;
+use std::{num::NonZeroUsize, panic, thread};
 
-/// Shared immutably: every worker reads the same `&str`, so nothing locks.
+// Shared immutably: every worker reads the same `&str`, so nothing locks.
+/// Returns how many of `haystacks` contain `needle`, counted across `workers` threads.
 #[must_use]
-fn count_matches(haystacks: &[String], needle: &str, workers: usize) -> usize {
-    let chunk = haystacks.len().div_ceil(workers.max(1)).max(1);
+fn count_matches(haystacks: &[String], needle: &str, workers: NonZeroUsize) -> usize {
+    let chunk = haystacks.len().div_ceil(workers.get()).max(1);
     thread::scope(|scope| {
         let handles: Vec<_> = haystacks
             .chunks(chunk)
@@ -185,7 +186,11 @@ fn count_matches(haystacks: &[String], needle: &str, workers: usize) -> usize {
             .collect();
         handles
             .into_iter()
-            .filter_map(|handle| handle.join().ok())
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|payload| panic::resume_unwind(payload))
+            })
             .sum()
     })
 }
@@ -203,20 +208,25 @@ unnecessary.
 
 ```rust
 // verified
-use std::thread;
+use std::{num::NonZeroUsize, panic, thread};
 
-/// Partitioned: each worker owns its slice, so there is nothing to synchronize.
+// Partitioned: each worker owns its slice, so there is nothing to synchronize.
+/// Returns the sum of `values`, added across `workers` threads.
 #[must_use]
-fn sum_partitioned(values: &[u64], workers: usize) -> u64 {
-    let chunk = values.len().div_ceil(workers.max(1));
+fn sum_partitioned(values: &[u64], workers: NonZeroUsize) -> u64 {
+    let chunk = values.len().div_ceil(workers.get()).max(1);
     thread::scope(|scope| {
         let handles: Vec<_> = values
-            .chunks(chunk.max(1))
+            .chunks(chunk)
             .map(|slice| scope.spawn(move || slice.iter().sum::<u64>()))
             .collect();
         handles
             .into_iter()
-            .filter_map(|handle| handle.join().ok())
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|payload| panic::resume_unwind(payload))
+            })
             .sum()
     })
 }
@@ -323,21 +333,37 @@ cloning even when the data outlives the threads in practice.
 
 ```rust
 // verified
-use std::thread;
+use std::{num::NonZeroUsize, panic, thread};
 
-/// `scope` guarantees the joins, which is what lets the closures borrow local data.
+// `scope` guarantees the joins, which is what lets the closures borrow `words`.
+/// Returns the length of the longest of `words`, or 0 when there are none.
 #[must_use]
-fn longest(words: &[String]) -> usize {
+fn longest(words: &[String], workers: NonZeroUsize) -> usize {
+    let chunk = words.len().div_ceil(workers.get()).max(1);
     thread::scope(|scope| {
-        let handle = scope.spawn(|| words.iter().map(String::len).max().unwrap_or(0));
-        handle.join().unwrap_or(0)
+        let handles: Vec<_> = words
+            .chunks(chunk)
+            .map(|slice| scope.spawn(move || slice.iter().map(String::len).max().unwrap_or(0)))
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|payload| panic::resume_unwind(payload))
+            })
+            .max()
+            .unwrap_or(0)
     })
 }
 ```
 
 ### RS-CONC-12 [M] Always handle `JoinHandle::join`'s result
 
-Dropping it discards a panic in the worker, turning a crash into silently missing work.
+Dropping it discards a panic in the worker, turning a crash into silently missing work, and so does
+mapping it away: `join().ok()` and `join().unwrap_or(0)` turn the crash into a wrong answer. Where
+the panic is not yours to report, `unwrap_or_else(|payload| panic::resume_unwind(payload))` passes
+it on as it was.
 
 **Why:** a panicking thread does not propagate anywhere; the panic is captured in the join result.
 Ignoring that result means the program continues as if the work succeeded, producing wrong output
@@ -348,19 +374,35 @@ worker's panic.
 
 ```rust
 // verified
-use std::thread;
+use std::{any::Any, thread};
 
-/// A panicking worker is reported through the join result, never silently dropped.
+// A panicking worker is reported through the join result, never silently dropped.
+/// Runs `work` on a thread of its own and returns what it returns.
 ///
 /// # Errors
-/// Returns `Panicked` if the worker panicked.
+/// Returns [`Panicked`] if the worker panicked.
 fn run<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panicked> {
-    thread::scope(|scope| scope.spawn(work).join().map_err(|_| Panicked))
+    thread::scope(|scope| scope.spawn(work).join().map_err(Panicked::from))
 }
 
 /// The worker thread panicked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Panicked;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
+#[error("worker panicked: {message}")]
+pub struct Panicked {
+    message: String,
+}
+
+impl From<Box<dyn Any + Send>> for Panicked {
+    fn from(payload: Box<dyn Any + Send>) -> Self {
+        let message = payload
+            .downcast_ref::<&str>()
+            .copied()
+            .map(str::to_owned)
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_default();
+        Self { message }
+    }
+}
 ```
 
 ### RS-CONC-13 [M] Clone what a spawned closure needs *before* the closure
@@ -379,9 +421,10 @@ Making the clone explicit puts the intent in the source.
 // verified
 use std::{sync::Arc, thread};
 
-/// Clone before the closure, so what each thread owns is visible above it.
+// Clone before the closure, so what each thread owns is visible above it.
+/// Spawns two threads, each returning the length of one of `names`.
 #[must_use]
-fn spawn_lengths(names: &Arc<Vec<String>>) -> Vec<thread::JoinHandle<usize>> {
+fn spawn_lengths(names: &Arc<[String]>) -> Vec<thread::JoinHandle<usize>> {
     (0..2)
         .map(|i| {
             let names = Arc::clone(names);
@@ -404,14 +447,15 @@ it cannot know about, like sharing a machine with another job.
 
 ```rust
 // verified
-use std::thread::available_parallelism;
+use std::{num::NonZeroUsize, thread::available_parallelism};
 
-/// Sized from the machine, with an explicit override, never a hard-coded number.
+// Sized from the machine, with an explicit override, never a hard-coded number.
+/// Returns how many workers to run: the override, else what the machine offers, else one.
 #[must_use]
-fn worker_count(override_to: Option<usize>) -> usize {
+fn worker_count(override_to: Option<NonZeroUsize>) -> NonZeroUsize {
     override_to
-        .or_else(|| available_parallelism().ok().map(Into::into))
-        .unwrap_or(1)
+        .or_else(|| available_parallelism().ok())
+        .unwrap_or(NonZeroUsize::MIN)
 }
 ```
 
@@ -427,12 +471,13 @@ parallel.
 
 ```rust
 // verified
-use std::thread;
+use std::{num::NonZeroUsize, panic, thread};
 
-/// Chunked, so the thread count is bounded by the worker count, not the item count.
+// Chunked, so the thread count is bounded by the worker count, not the item count.
+/// Returns the total length of `items`, added across `workers` threads.
 #[must_use]
-fn lengths(items: &[String], workers: usize) -> usize {
-    let chunk = items.len().div_ceil(workers.max(1)).max(1);
+fn total_length(items: &[String], workers: NonZeroUsize) -> usize {
+    let chunk = items.len().div_ceil(workers.get()).max(1);
     thread::scope(|scope| {
         let handles: Vec<_> = items
             .chunks(chunk)
@@ -440,7 +485,11 @@ fn lengths(items: &[String], workers: usize) -> usize {
             .collect();
         handles
             .into_iter()
-            .filter_map(|handle| handle.join().ok())
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|payload| panic::resume_unwind(payload))
+            })
             .sum()
     })
 }
@@ -526,14 +575,19 @@ catches the async shape.
 
 ```rust
 // verified
-use std::{collections::HashMap, hash::BuildHasher, sync::Mutex};
+use std::{
+    collections::HashMap,
+    hash::BuildHasher,
+    sync::{Mutex, PoisonError},
+};
 
-/// Compute outside, mutate inside: the critical section holds no I/O and no second lock.
+// Compute outside, mutate inside: the critical section holds no I/O and no second lock.
+/// Renders `input` and caches it under `key`.
 fn insert_rendered<S: BuildHasher>(cache: &Mutex<HashMap<u32, String, S>>, key: u32, input: &str) {
     let rendered = input.to_uppercase();
-    if let Ok(mut guard) = cache.lock() {
-        guard.insert(key, rendered);
-    }
+    // A panic mid-insert leaves a valid map, so a poisoned lock is recovered.
+    let mut cache = cache.lock().unwrap_or_else(PoisonError::into_inner);
+    cache.insert(key, rendered);
 }
 ```
 
@@ -552,23 +606,26 @@ lock" and "sharded" need one.
 
 ```rust
 // verified
-use std::sync::Mutex;
+use std::sync::{
+    Mutex, PoisonError,
+    atomic::{AtomicU64, Ordering},
+};
 
-/// One lock per subsystem rather than one lock for the whole program.
+// One lock per subsystem rather than one for the whole program, and none for a counter.
+/// The state a server shares between its connections.
 #[derive(Debug, Default)]
 pub struct Server {
     sessions: Mutex<Vec<u64>>,
-    metrics: Mutex<u64>,
+    recorded: AtomicU64,
 }
 
 impl Server {
+    /// Records that `session` connected.
     pub fn record(&self, session: u64) {
-        if let Ok(mut guard) = self.sessions.lock() {
-            guard.push(session);
-        }
-        if let Ok(mut guard) = self.metrics.lock() {
-            *guard += 1;
-        }
+        // A panic mid-push leaves a valid `Vec`, so a poisoned lock is recovered.
+        let mut sessions = self.sessions.lock().unwrap_or_else(PoisonError::into_inner);
+        sessions.push(session);
+        self.recorded.fetch_add(1, Ordering::Relaxed);
     }
 }
 ```
@@ -599,13 +656,17 @@ documented one.
 ### RS-CONC-24 [M] Decide deliberately what a poisoned `Mutex` means for your crate
 
 `Mutex::lock` returns a `Result` because of poisoning. In a binary, `.expect("lock poisoned")` is
-defensible; in a library, propagate or use a non-poisoning mutex (`parking_lot`) and say so.
+defensible; in a library, propagate it; recover with
+`lock().unwrap_or_else(PoisonError::into_inner)` where a comment says why the data is still valid;
+or use a non-poisoning mutex (`parking_lot`) and say so. `if let Ok(guard) = m.lock()` decides
+nothing: on poison it skips the work in silence.
 
 **Why:** poisoning means a thread panicked while holding the lock, so the protected invariant may be
 broken. A library that unwraps decides on the application's behalf that the process should die.
 
 **Check:** `rg -n -F '.lock().unwrap()' -g '*.rs'` finds a poisoned lock turned into a panic; each
-hit in library code is an undocumented panic (RS-DOC-10).
+hit in library code is an undocumented panic (RS-DOC-10). `rg -n 'let Ok\(.*\.lock\(\)' -g '*.rs'`
+finds work skipped on poison; each hit is the finding.
 
 ### RS-CONC-25 [M] Reserve atomics for counters, flags, and provable algorithms
 
@@ -863,19 +924,25 @@ strategy was not chosen.
 
 ```rust
 // verified
-use std::thread;
+use std::{num::NonZeroUsize, panic, thread};
 
-/// Collecting in order makes the parallel result deterministic.
+// Joining the chunks in the order they were cut makes the parallel result deterministic.
+/// Returns the length of each of `inputs`, in order, measured across `workers` threads.
 #[must_use]
-fn lengths(inputs: &[String]) -> Vec<usize> {
+fn lengths(inputs: &[String], workers: NonZeroUsize) -> Vec<usize> {
+    let chunk = inputs.len().div_ceil(workers.get()).max(1);
     thread::scope(|scope| {
         let handles: Vec<_> = inputs
-            .iter()
-            .map(|item| scope.spawn(move || item.len()))
+            .chunks(chunk)
+            .map(|slice| scope.spawn(move || slice.iter().map(String::len).collect::<Vec<_>>()))
             .collect();
         handles
             .into_iter()
-            .map(|handle| handle.join().unwrap_or(0))
+            .flat_map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|payload| panic::resume_unwind(payload))
+            })
             .collect()
     })
 }
@@ -998,9 +1065,10 @@ threads is invisible entirely.
 
 ```rust
 // verified
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
-/// The threading contract is documented, because the signature cannot express it.
+// The threading contract is documented, because the signature cannot express it.
+/// The names registered so far.
 ///
 /// `Registry` is `Send + Sync`; every method may be called concurrently, and it
 /// spawns no threads of its own.
@@ -1010,10 +1078,11 @@ pub struct Registry {
 }
 
 impl Registry {
-    pub fn add(&self, name: String) {
-        if let Ok(mut guard) = self.entries.lock() {
-            guard.push(name);
-        }
+    /// Registers `name`.
+    pub fn add(&self, name: impl Into<String>) {
+        // A panic mid-push leaves a valid `Vec`, so a poisoned lock is recovered.
+        let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
+        entries.push(name.into());
     }
 }
 ```
@@ -1025,7 +1094,8 @@ impl Registry {
 An output the tool cannot regenerate from inputs it leaves alone — every in-place edit among them —
 is written to a temporary file in the same directory, then renamed: a crash mid-write must not
 destroy the user's input. Open the temporary with `File::create_new`, which fails rather than
-truncate a file that is already there.
+truncate a file that is already there, and `sync_all` it before the rename, or a power loss can keep
+the rename and lose the bytes.
 
 **Why:** `rename` within a filesystem is atomic, so readers see either the old file or the new one
 and never a half-written one. Writing in place gives up that guarantee for nothing — the temporary
@@ -1044,13 +1114,14 @@ use std::{
 
 /// A file written to a temporary beside its target, then renamed over it: readers never see a
 /// partial file.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Staged {
     target: PathBuf,
     temporary: PathBuf,
 }
 
 impl Staged {
+    /// Returns the staging of a new `target`, with its temporary beside it.
     #[must_use]
     pub fn new(target: impl Into<PathBuf>) -> Self {
         let target = target.into();
@@ -1061,16 +1132,20 @@ impl Staged {
     /// Opens the temporary exclusively, so it never truncates a file another run left there.
     ///
     /// # Errors
-    /// Fails with `AlreadyExists` when the temporary is already there.
+    /// Fails with `AlreadyExists` when the temporary is already there, which a run that did not
+    /// finish leaves behind on purpose.
     pub fn create(&self) -> io::Result<File> {
         File::create_new(&self.temporary)
     }
 
-    /// Renames the finished temporary over the target, which readers see change in one step.
+    /// Flushes `written`, the temporary [`create`](Self::create) opened, to the disk, then renames
+    /// it over the target, which readers see change in one step.
     ///
     /// # Errors
-    /// Fails when the rename does, and leaves the target as it was.
-    pub fn commit(self) -> io::Result<()> {
+    /// Fails when the flush or the rename does, and leaves the target as it was.
+    pub fn commit(self, written: File) -> io::Result<()> {
+        written.sync_all()?;
+        drop(written);
         fs::rename(&self.temporary, &self.target)
     }
 }
@@ -1082,4 +1157,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `unused_async` | warn | an `async fn` that never awaits — listed because an `async fn` that never awaits colours every caller for nothing, the rule a revision demoted to it |
+| clippy | `unused_async` | warn | an `async fn` that never awaits — listed because an `async fn` that never awaits colours every caller for nothing |

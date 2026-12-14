@@ -195,10 +195,11 @@ or `trim_suffix`.
 
 ```rust
 // verified
-/// `any`/`all` say what is being asked; a loop with a flag does not.
+// One `filter_map` parses each line once, where `filter` then `map` would parse it twice.
+/// Returns the lines that are numbers, as numbers.
 #[must_use]
-fn all_ascii(values: &[String]) -> bool {
-    values.iter().all(|value| value.is_ascii())
+fn numbers(lines: &[&str]) -> Vec<u32> {
+    lines.iter().filter_map(|line| line.parse().ok()).collect()
 }
 ```
 
@@ -215,39 +216,14 @@ source used afterwards?
 
 ```rust
 // verified
-/// `IntoIterator` on the reference form, so `for tag in &tags` works.
-#[derive(Debug, Default)]
-pub struct Tags {
-    inner: Vec<String>,
-}
-
-/// What `Tags::iter` returns: its own type, so the `Vec` stays private (RS-API-10).
-#[derive(Debug)]
-#[must_use = "iterators are lazy and do nothing unless consumed"]
-pub struct Iter<'tags>(std::slice::Iter<'tags, String>);
-
-impl<'tags> Iterator for Iter<'tags> {
-    type Item = &'tags String;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        self.0.next()
-    }
-}
-
-impl Tags {
-    /// The inherent form, which callers reach for first.
-    pub fn iter(&self) -> Iter<'_> {
-        Iter(self.inner.iter())
-    }
-}
-
-impl<'tags> IntoIterator for &'tags Tags {
-    type Item = &'tags String;
-    type IntoIter = Iter<'tags>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.iter()
-    }
+// `names` is finished with, so `into_iter` moves each `String` where `iter` would clone it.
+/// Returns the names that are not blank.
+#[must_use]
+fn present(names: Vec<String>) -> Vec<String> {
+    names
+        .into_iter()
+        .filter(|name| !name.trim().is_empty())
+        .collect()
 }
 ```
 
@@ -282,7 +258,9 @@ shorter and better optimized (RS-FUNC-15); `fold` is for an accumulator no colle
 
 Where the first failure ends the work, collect into `Result<Vec<_>, _>` when the values are wanted,
 `try_for_each` for an effect, and `try_fold` for an accumulation: each stops at the first error and
-composes with `?`. A run that reports every failure instead is RS-ERR-28's.
+composes with `?`. A run that reports every failure instead is RS-ERR-28's. `try_for_each` takes an
+effect that is already one named function; a body of several statements stays a `for` with `?`
+(RS-FUNC-05).
 
 **Why:** a `for` loop that carries a mutable `result: Result<(), E>` and overwrites it keeps only
 the *last* error and does the remaining work anyway. The short-circuiting forms skip that work and
@@ -395,7 +373,7 @@ or restructure), or produce both outputs in one pass.
 ### RS-FUNC-17 [S] Replace index arithmetic with the adapters that encode it
 
 `rev`, `skip`, `take`, `step_by`, `chain`, `cycle`, `zip`, and over a slice `array_windows` and
-`chunks_exact`, which hand each group over as an array to destructure.
+`as_chunks`, which hand each group over as an array to destructure.
 
 **Why:** each of these is a place an off-by-one lives. `zip` stops at the shorter side, which
 removes the `min(a.len(), b.len())` people get wrong, and `windows(2)` hands back a slice that the
@@ -468,7 +446,8 @@ machine is worth a second look.
 
 ```rust
 // verified
-/// The whole body is one expression, so there is no intermediate state to track.
+// The whole body is one expression, so there is no intermediate state to track.
+/// Returns the first letter of each word of `name`.
 #[must_use]
 fn initials(name: &str) -> String {
     name.split_whitespace()
@@ -545,10 +524,10 @@ where it is published (RS-API-11): `Retries::ATTEMPTS`, never `Retries::attempts
 parameter is an input, so `size_of::<T>()` stays a function. The function also stays when it builds
 `Self`, as `Vec::new` does, since a caller looks for a constructor by its name; when a caller must
 name it as a function, as `#[serde(default = "…")]` and a table of `fn` pointers (RS-FUNC-34) do;
-and when the value may one day need work at run time, as a plain `fn`. A trait's method that takes
-nothing stays a method, since an associated `const` would cost the trait its dyn compatibility
-(RS-TRAIT-14). A `const` is copied into each place that names it, so a value meant to exist once is
-a `static`: one with interior mutability, which the copies would split
+and when the value may one day need work at run time, as a plain `fn`. A trait method that takes
+only `&self` stays a method: an associated `const`, like a function with no receiver, would cost the
+trait its dyn compatibility (RS-TRAIT-14). A `const` is copied into each place that names it, so a
+value meant to exist once is a `static`: one with interior mutability, which the copies would split
 (`declare_interior_mutable_const`), and a large table, which they would repeat
 (`large_const_arrays`, past 16 KiB). Any other `static` is a `const`.
 
@@ -636,12 +615,15 @@ nothing about order or about being run at all.
 
 ### RS-FUNC-27 [S] Reserve `mem::take` / `mem::replace` for state machines
 
+The one other use is handing off a buffer its owner goes on filling, as a batch hands off its
+pending items (RS-OWN-08).
+
 **Why:** they are exactly right for moving out of `&mut self` during a state transition, and a smell
 everywhere else — where they usually mean the function should have taken `self` by value, or the
 field should have been an `Option` the caller manages.
 
-**Check:** for each `mem::take`, is the enclosing type a state machine? If not, what would taking
-`self` by value cost?
+**Check:** for each `mem::take`, is the enclosing type a state machine, or a buffer handed off while
+its owner keeps filling it? If not, what would taking `self` by value cost?
 
 ### RS-FUNC-28 [S] Give a build-once type no `&mut self` methods at all
 
@@ -664,8 +646,8 @@ from a shared reference or in parallel. An async callback takes the same order o
 closures that consume their captures — which is most of the interesting ones — and the caller's only
 workaround is to clone.
 
-**Check:** for each `F: Fn`, is the closure ever called more than once, or from behind `&self`? If
-not, loosen it.
+**Check:** for each `F: Fn`, is the closure called from behind `&self` or from several threads? If
+not, it is `FnMut`; and called at most once, `FnOnce`.
 
 ### RS-FUNC-30 [S] Take closures generically when hot, boxed when stored
 
@@ -724,9 +706,9 @@ for the profiler, where an anonymous closure shows up as a mangled symbol nobody
 Dispatch through them; do not compare two for identity. One function can have several addresses and
 two can share one, which `unpredictable_function_pointer_comparisons` warns on.
 
-**Why:** `fn(&str) -> bool` is `Copy` and `'static`, so a table of them can be a `const` array —
-which is exactly how ripgrep's flag table dispatches. A `Box<dyn Fn>` in the same position costs an
-allocation each and cannot be `const`.
+**Why:** `fn(&str) -> bool` is `Copy` and `'static`, so a table of them is a `const` array that
+allocates nothing. A `Box<dyn Fn>` in the same position costs an allocation each and cannot be
+`const`.
 
 **Check:** do the handlers capture anything? If not, they are `fn` pointers. An `==` between two of
 them is rustc's `unpredictable_function_pointer_comparisons`.
@@ -749,24 +731,26 @@ travel from the entry point? Past the first layer is a missing type.
 
 ```rust
 // verified
-use std::{num::NonZeroU16, str::FromStr};
+use std::{
+    num::{NonZeroU16, ParseIntError},
+    str::FromStr,
+};
 
-/// Parse, do not validate: an invalid port cannot be represented.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+// Parse, do not validate: an invalid port cannot be represented.
+/// A TCP or UDP port other than zero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Port(NonZeroU16);
 
-/// The input was empty, out of range, or zero.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct InvalidPort;
+/// The text is not a port: empty, out of range, or zero.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("not a port number")]
+pub struct PortError(#[from] ParseIntError);
 
 impl FromStr for Port {
-    type Err = InvalidPort;
+    type Err = PortError;
 
     fn from_str(input: &str) -> Result<Self, Self::Err> {
-        input
-            .parse::<NonZeroU16>()
-            .map(Port)
-            .map_err(|_| InvalidPort)
+        Ok(Self(input.parse()?))
     }
 }
 ```
@@ -813,10 +797,14 @@ tracking which branch they are in. Choose the eager or lazy variant deliberately
 
 ```rust
 // verified
-/// `map_or` replaces a `match` whose arms are one expression each.
+/// The width a terminal reports when it reports none.
+const DEFAULT_WIDTH: u32 = 80;
+
+// `map_or` replaces a `match` whose arms are one expression each.
+/// Returns the configured width, at least 1, or the default.
 #[must_use]
 fn width_or_default(value: Option<u32>) -> u32 {
-    value.map_or(80, |width| width.max(1))
+    value.map_or(DEFAULT_WIDTH, |width| width.max(1))
 }
 ```
 
@@ -862,14 +850,16 @@ that is not carrying real information is an adapter waiting to be deleted.
 
 ```rust
 // verified
-/// Closed under its own type, so the operations compose without adapters.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+// Closed under its own type, so the operations compose without adapters.
+/// A range of byte offsets into a source text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Span {
     start: usize,
     end: usize,
 }
 
 impl Span {
+    /// Returns the smallest span covering both.
     #[must_use]
     pub fn join(self, other: Self) -> Self {
         Self {
@@ -878,9 +868,10 @@ impl Span {
         }
     }
 
+    /// Returns the smallest span covering every span in `spans`, or `None` when it is empty.
     #[must_use]
-    pub fn union_all(spans: &[Self]) -> Self {
-        spans.iter().copied().fold(Self::default(), Self::join)
+    pub fn join_all(spans: &[Self]) -> Option<Self> {
+        spans.iter().copied().reduce(Self::join)
     }
 }
 ```
@@ -918,9 +909,9 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `needless_return` | warn | a trailing `return` — listed because a body that ends in its value is RS-FUNC-01's expression orientation, the rule a revision demoted to it |
-| clippy | `match_like_matches_macro` | warn | a `match` that returns `true` or `false` — `matches!` — listed because `matches!` is RS-FUNC-01's vocabulary, the rule a revision demoted to it |
-| clippy | `map_clone` | warn | `.map(\|x\| x.clone())` — `.cloned()` — listed because the adapter that names the operation is the iterator rules' word, the rule a revision demoted to it |
-| clippy | `needless_late_init` | warn | a binding declared before it is initialised — listed because a binding declared before its value is the mutable slot RS-FUNC-01 forbids, the rule a revision demoted to it |
-| clippy | `manual_inspect` | warn | a `map` that returns its argument unchanged — `inspect` — listed because `inspect` is the adapter for a side effect in a pipeline, the rule a revision demoted to it |
-| clippy | `redundant_closure` | warn | `\|x\| f(x)` — pass `f` — listed because passing the function is the closure rules' point-free form, the rule a revision demoted to it; `redundant_closure_for_method_calls` is the method half |
+| clippy | `needless_return` | warn | a trailing `return` — listed because a body that ends in its value is RS-FUNC-01's expression orientation |
+| clippy | `match_like_matches_macro` | warn | a `match` that returns `true` or `false` — `matches!` — listed because `matches!` is RS-FUNC-01's vocabulary |
+| clippy | `map_clone` | warn | `.map(\|x\| x.clone())` — `.cloned()` — listed because the adapter that names the operation is RS-FUNC-08's |
+| clippy | `needless_late_init` | warn | a binding declared before it is initialised — listed because a binding declared before its value is the mutable slot RS-FUNC-01 forbids |
+| clippy | `manual_inspect` | warn | a `map` that returns its argument unchanged — `inspect` — listed because `inspect` is the adapter for a side effect in a pipeline (RS-FUNC-08) |
+| clippy | `redundant_closure` | warn | `\|x\| f(x)` — pass `f` — listed because passing the function is the closure rules' point-free form; `redundant_closure_for_method_calls` is the method half |

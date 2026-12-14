@@ -123,10 +123,10 @@ value.
 
 Elegance in Rust has two axes, and a design needs both. **Subtraction** removes what does not earn
 its place: a `mut` that a fold would remove, a `String` that a `&str` would remove, a `clone()` that
-a borrow would remove, an `Arc<Mutex<_>>` that a channel would remove, a builder that a `Default`
-options struct would remove. **Symmetry** is what remains after subtraction being *regular*:
-operations that come in pairs, siblings that take their arguments in the same order, one mechanism
-per concept, and no branch that exists for a single input.
+a borrow would remove, an `Arc<Mutex<_>>` that a channel would remove, and in unpublished code a
+builder that a `Default` options struct would remove (RS-API-18). **Symmetry** is what remains after
+subtraction being *regular*: operations that come in pairs, siblings that take their arguments in
+the same order, one mechanism per concept, and no branch that exists for a single input.
 
 The two fail differently. Excess makes code longer than it needs to be. Asymmetry makes it
 unlearnable — the reader cannot generalize from one function to the next, so every call site must be
@@ -176,9 +176,9 @@ not worth the name it costs.
   - RS-ERR-04 [M] Make an `expect` message state the invariant, not the symptom
   - RS-ERR-05 [M] Implement `Error` with a correct `source()`
   - RS-ERR-08 [M] Never throw away an error's information
-  - RS-ERR-10 [M] Define one error enum per library, one variant per branchable failure
+  - RS-ERR-10 [M] Define one error type per library, one variant per branchable failure
   - RS-ERR-13 [M] Never expose a catch-all error from a library
-  - RS-ERR-15 [S] Prefer a struct with a private `kind` to a single-variant enum
+  - RS-ERR-15 [S] Prefer a struct with a private `kind` to an enum whose variants will grow
 - **Functional: Expressions, Iterators, Immutability, and Purity**
   - RS-FUNC-01 [M] Make everything that can be an expression one
   - RS-FUNC-02 [S] A `for` loop that only pushes is a `collect`

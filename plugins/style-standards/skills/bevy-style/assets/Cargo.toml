@@ -66,6 +66,7 @@ unimplemented = "deny"
 indexing_slicing = "deny"            # `get` where an entity count reaches the index
 dbg_macro = "deny"                   # RS-OUT-06
 undocumented_unsafe_blocks = "deny"  # inert under `forbid`, live the moment that drops to "deny"
+multiple_unsafe_ops_per_block = "deny"  # likewise: one unsafe operation, one SAFETY comment
 mem_forget = "deny"
 
 # Prefer `#[expect(…, reason = "…")]` to `#[allow]`, and make every remaining
@@ -82,7 +83,7 @@ float_cmp = "warn"
 # Restriction lints that decide a rule of this standard on their own.
 redundant_test_prefix = "warn"       # a `test_` prefix on a function `#[test]` already marks
 mod_module_files = "warn"            # `foo.rs` beside `foo/`, never `foo/mod.rs`
-wildcard_enum_match_arm = "warn"     # no `_` arm over an enum of this crate: a new variant breaks the match
+wildcard_enum_match_arm = "warn"     # no `_` arm over an enum, so a new variant breaks the match
 
 # `nursery` stays off, and this lint of it is allowed by name as well: it asks
 # for plain `pub` on a `pub(crate)` or `pub(super)` item of a private module,

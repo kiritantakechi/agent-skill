@@ -57,7 +57,7 @@ Run these before reading anything, and report what could not be run rather than 
 
 ```bash
 # fragment — the commands, in the order to run them
-cargo fmt --check
+cargo +nightly fmt --check     # rustfmt.toml's import options are nightly-only (RS-BUILD-26)
 CARGO_BUILD_WARNINGS=deny cargo clippy --all-targets --all-features
 cargo test --all-features
 cargo test --no-default-features

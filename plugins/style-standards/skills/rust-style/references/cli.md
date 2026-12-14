@@ -139,14 +139,14 @@ pub enum Quiet {
 /// Mechanical: one field per flag, no interpretation, no policy.
 #[derive(Debug, Default)]
 pub struct LowArgs {
-    colour: Option<String>,
+    color: Option<String>,
     paths: Vec<PathBuf>,
     quiet: Quiet,
 }
 
 impl LowArgs {
-    pub fn set_colour(&mut self, value: String) {
-        self.colour = Some(value);
+    pub fn set_color(&mut self, value: String) {
+        self.color = Some(value);
     }
 
     pub fn push_path(&mut self, path: PathBuf) {
@@ -161,14 +161,14 @@ impl LowArgs {
 /// Resolved: every interaction between flags has already been decided.
 #[derive(Debug)]
 pub struct HiArgs {
-    colour: bool,
+    color: bool,
     paths: Vec<PathBuf>,
 }
 
 impl HiArgs {
     #[must_use]
-    pub fn wants_colour(&self) -> bool {
-        self.colour
+    pub fn wants_color(&self) -> bool {
+        self.color
     }
 
     #[must_use]
@@ -179,9 +179,9 @@ impl HiArgs {
 
 impl From<LowArgs> for HiArgs {
     fn from(low: LowArgs) -> Self {
-        let colour = matches!(low.colour.as_deref(), Some("always")) && low.quiet == Quiet::No;
+        let color = matches!(low.color.as_deref(), Some("always")) && low.quiet == Quiet::No;
         Self {
-            colour,
+            color,
             paths: low.paths,
         }
     }
@@ -418,37 +418,32 @@ it lands as a two-variant enum, never as a `bool` parameter (RS-API-21).
 
 ```rust
 // verified
-/// `--colour` and `--no-colour` both exist, so the command line can always win.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Colour {
+// `--color` and `--no-color` both exist, so the command line can always win over the config file.
+/// Whether output is colored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Color {
     On,
     Off,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+/// The flags a command line gave.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Flags {
-    colour: Option<Colour>,
+    color: Option<Color>,
 }
 
 impl Flags {
-    /// `--colour`.
+    /// Records `--color` for `On` and `--no-color` for `Off`; the last one given wins.
     #[must_use]
-    pub fn with_colour(mut self) -> Self {
-        self.colour = Some(Colour::On);
+    pub fn with_color(mut self, color: Color) -> Self {
+        self.color = Some(color);
         self
     }
 
-    /// `--no-colour`.
+    /// Returns the color the command line asked for, or `from_config` where it asked for none.
     #[must_use]
-    pub fn with_no_colour(mut self) -> Self {
-        self.colour = Some(Colour::Off);
-        self
-    }
-
-    /// The command line wins where it spoke; the config file is the fallback.
-    #[must_use]
-    pub fn resolve_colour(self, from_config: Colour) -> Colour {
-        self.colour.unwrap_or(from_config)
+    pub fn resolve_color(self, from_config: Color) -> Color {
+        self.color.unwrap_or(from_config)
     }
 }
 ```
@@ -594,7 +589,7 @@ opposed to styling, is a violation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Style {
     Plain,
-    Coloured,
+    Colored,
 }
 
 impl Style {
@@ -602,7 +597,7 @@ impl Style {
     pub fn render(self, row: &str) -> String {
         match self {
             Self::Plain => row.to_owned(),
-            Self::Coloured => format!("\x1b[1m{row}\x1b[0m"),
+            Self::Colored => format!("\x1b[1m{row}\x1b[0m"),
         }
     }
 }
@@ -802,33 +797,45 @@ forever in a pipeline, or consumes a line of piped data as the answer.
 
 ```rust
 // verified
-/// Destructive work is opt-in, and a non-terminal run refuses rather than prompting.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Decision {
-    Proceed,
+// Destructive work is opt-in: with no flag the run is a dry run, terminal or not, since a dry run
+// asks nothing. Only `-i` asks, so only `-i` needs a terminal, and refuses without one.
+/// What a destructive command was told to do.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum Mode {
+    /// `--force`: do it.
+    Force,
+    /// `-i`: ask before each removal.
+    Interactive,
+    /// No flag: say what would be done, and do nothing.
+    #[default]
     DryRun,
-    RefuseNotATerminal,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Force {
-    Yes,
-    No,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Whether standard input is a terminal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Terminal {
     Attached,
     Detached,
 }
 
+/// What a destructive command does, given its mode and its terminal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Decision {
+    Proceed,
+    Prompt,
+    DryRun,
+    RefuseNotATerminal,
+}
+
 impl Decision {
+    /// Returns what a run in `mode` does with `terminal`.
     #[must_use]
-    pub fn new(force: Force, terminal: Terminal) -> Self {
-        match (force, terminal) {
-            (Force::Yes, _) => Self::Proceed,
-            (Force::No, Terminal::Attached) => Self::DryRun,
-            (Force::No, Terminal::Detached) => Self::RefuseNotATerminal,
+    pub fn new(mode: Mode, terminal: Terminal) -> Self {
+        match (mode, terminal) {
+            (Mode::Force, _) => Self::Proceed,
+            (Mode::Interactive, Terminal::Attached) => Self::Prompt,
+            (Mode::Interactive, Terminal::Detached) => Self::RefuseNotATerminal,
+            (Mode::DryRun, _) => Self::DryRun,
         }
     }
 }
@@ -874,29 +881,39 @@ with other tools' names.
 
 ```rust
 // verified
-/// Namespaced, and read in one place so the set is enumerable.
-#[derive(Debug, Clone, Default)]
+use std::{
+    ffi::{OsStr, OsString},
+    path::{Path, PathBuf},
+};
+
+// Namespaced, and read in one place so the set is enumerable. A path stays an `OsString` all the
+// way, so a file name that is not UTF-8 still names its file (RS-CLI-11).
+/// The environment variables the tool reads.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Environment {
-    config_path: Option<String>,
-    log_filter: Option<String>,
+    config_path: Option<PathBuf>,
+    log_filter: Option<OsString>,
 }
 
 impl Environment {
+    /// Returns the variables as `lookup` finds them, as `std::env::var_os` would.
     #[must_use]
-    pub fn read(lookup: impl Fn(&str) -> Option<String>) -> Self {
+    pub fn read(mut lookup: impl FnMut(&str) -> Option<OsString>) -> Self {
         Self {
-            config_path: lookup("MYTOOL_CONFIG_PATH"),
+            config_path: lookup("MYTOOL_CONFIG_PATH").map(PathBuf::from),
             log_filter: lookup("MYTOOL_LOG"),
         }
     }
 
+    /// Returns `MYTOOL_CONFIG_PATH`, the path of the config file to read.
     #[must_use]
-    pub fn config_path(&self) -> Option<&str> {
+    pub fn config_path(&self) -> Option<&Path> {
         self.config_path.as_deref()
     }
 
+    /// Returns `MYTOOL_LOG`, the filter for the log.
     #[must_use]
-    pub fn log_filter(&self) -> Option<&str> {
+    pub fn log_filter(&self) -> Option<&OsStr> {
         self.log_filter.as_deref()
     }
 }

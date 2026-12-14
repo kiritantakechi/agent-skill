@@ -88,7 +88,8 @@ name for what a type *is* is usually a design error surfacing as a naming one.
 
 ```rust
 // verified
-/// A capability, not a category: it says what you can do, not what the value *is*.
+// A capability, not a category: it says what you can do, not what the value *is*.
+/// Something a line of text can be tested against.
 pub trait Matcher {
     /// Returns `true` when `haystack` satisfies the matcher.
     fn matches(&self, haystack: &str) -> bool;
@@ -151,8 +152,9 @@ pub trait Counter {
 
 ### RS-TRAIT-04 [S] Add functionality to foreign types through a sealed `…Ext` trait
 
-`ItertoolsExt`, `SliceRandom`. For a whole family, a blanket impl (`impl<T: Iterator> MyExt for T`)
-puts the methods on values users already hold, with nothing to wrap.
+`StreamExt` in `futures`, `AsyncReadExt` in `tokio`. For a whole family, a blanket impl
+(`impl<T: Iterator> MyExt for T`) puts the methods on values users already hold, with nothing to
+wrap.
 
 **Why:** it is the only way the orphan rule permits (RS-TRAIT-18), it keeps the added methods
 discoverable through autocomplete, and sealing it means you can add methods later without breaking
@@ -201,20 +203,36 @@ call sites? If the latter, bound at the call site instead (RS-TRAIT-27).
 
 ```rust
 // verified
-use std::fmt::Debug;
+use std::fmt::{self, Display};
 
-/// A supertrait is a requirement every implementor must already meet.
-pub trait Record: Debug {
+// `Display` is a supertrait because `summary`, a method of the trait itself, renders the record.
+/// A record with a stable identifier.
+pub trait Record: Display {
     /// Returns the record's stable identifier.
     fn id(&self) -> u64;
+
+    /// Returns `id: record`, the record as one line of a listing.
+    fn summary(&self) -> String {
+        format!("{}: {self}", self.id())
+    }
 }
 
-#[derive(Debug)]
-pub struct Row(u64);
+/// A row of a table, which shows as its text.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Row {
+    id: u64,
+    text: String,
+}
+
+impl Display for Row {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.text)
+    }
+}
 
 impl Record for Row {
     fn id(&self) -> u64 {
-        self.0
+        self.id
     }
 }
 ```
@@ -297,8 +315,9 @@ keeps the door open — a generic taking `&T` where `T: Trait + ?Sized` also acc
 
 ```rust
 // verified
-/// Static dispatch by default: monomorphized, inlinable, no vtable.
-fn count_matching<P: Fn(&str) -> bool>(lines: &[String], predicate: P) -> usize {
+// Static dispatch by default: monomorphized, inlinable, no vtable.
+/// Returns how many of `lines` satisfy `predicate`.
+fn count_matching(lines: &[String], mut predicate: impl FnMut(&str) -> bool) -> usize {
     lines.iter().filter(|line| predicate(line)).count()
 }
 ```
@@ -395,10 +414,10 @@ fn longer_than(limit: usize) -> impl Fn(&str) -> bool {
 
 ### RS-TRAIT-14 [M] Keep a trait dyn-compatible if it might ever be boxed
 
-No generic methods, no `Self` in return position, no associated constants. An associated constant
-becomes a method returning the value, one indirect call that keeps `Box<dyn Trait>` available. A
-generic method takes `where Self: Sized` (RS-TRAIT-32), or the trait splits into a dyn-compatible
-core plus a generic extension trait.
+No generic methods, no `Self` in return position, no associated constants, and no associated
+function without a receiver. An associated constant becomes a `&self` method returning the value,
+one indirect call that keeps `Box<dyn Trait>` available. A generic method takes `where Self: Sized`
+(RS-TRAIT-32), or the trait splits into a dyn-compatible core plus a generic extension trait.
 
 **Why:** dyn compatibility (formerly "object safety") cannot be added later without a breaking
 change, and discovering you need `Box<dyn Trait>` after publication is common.
@@ -469,9 +488,9 @@ the newtype that would have worked.
 
 ### RS-TRAIT-19 [M] Newtype to implement a foreign trait on a foreign type
 
-**Why:** it is the sanctioned mechanism, it is zero-cost with `#[repr(transparent)]`, and it lets
-you add the impl without any coordination. Add `AsRef`/`Deref` only if the newtype genuinely *is*
-the inner type for all purposes (RS-API-37).
+**Why:** it is the sanctioned mechanism, it is zero-cost as it stands (`#[repr(transparent)]` only
+fixes its ABI), and it lets you add the impl without any coordination. Add `AsRef`/`Deref` only if
+the newtype genuinely *is* the inner type for all purposes (RS-API-37).
 
 **Check:** does the newtype expose the inner type's whole API, or only the part that makes sense?
 
@@ -520,9 +539,9 @@ immediately.
 
 Private-supertrait pattern.
 
-**Why:** sealing means you know every implementor, so you can add methods later without breaking
-anyone. Unsealed, even a defaulted method can collide with a downstream inherent method, and sealing
-after publication is breaking outright, so the decision is cheap only before release.
+**Why:** sealed, every implementor is known, so a method can be added later without breaking anyone.
+Unsealed, even a defaulted one can clash with a same-named method of another trait in a caller's
+scope (E0034), and sealing after publication is itself a breaking change.
 
 **Check:** is the trait an extension point or an enumeration? Only the second gets sealed, and the
 question is answered for each public trait before its first release.
@@ -571,12 +590,12 @@ while it is free.
 
 ### RS-TRAIT-25 [M] Do not design around specialization
 
-**Why:** it is unstable with no stabilization date, `min_specialization` is unsound in its general
-form, and code written to "use it later" gets rewritten. Use an enum, an explicit impl per type, or
-a runtime check.
+**Why:** it is unstable with no stabilization date, its full form is unsound, `min_specialization`
+is the sound subset only std may lean on, and code written to "use it later" gets rewritten. Use an
+enum, an explicit impl per type, or a runtime check.
 
-**Check:** `rg -n 'default fn|#!\[feature\(specialization' -g '*.rs'` finds code that depends on
-specialization; each hit means nightly-only forever.
+**Check:** `rg -n 'default (unsafe )?fn|#!\[feature\((min_)?specialization' -g '*.rs'` finds code
+that depends on specialization; each hit means nightly-only forever.
 
 ## Bounds, where clauses, inference
 
@@ -589,18 +608,21 @@ the same one with the bounds moved below, where they align and can be commented 
 
 ```rust
 // verified
-use std::{fmt::Display, hash::Hash};
+use std::{collections::HashMap, hash::Hash};
 
-/// One bound inline; several go in a `where` clause where they can be read.
-fn render<K, V>(pairs: &[(K, V)]) -> Vec<String>
+// The bounds would push the signature past one line, so they go below it, one per line.
+/// Groups the values of `pairs` by key, each group in the order its values came.
+fn group<I, K, V>(pairs: I) -> HashMap<K, Vec<V>>
 where
-    K: Display + Eq + Hash,
-    V: Display,
+    I: IntoIterator<Item = (K, V)>,
+    K: Eq + Hash,
 {
     pairs
-        .iter()
-        .map(|(key, value)| format!("{key}={value}"))
-        .collect()
+        .into_iter()
+        .fold(HashMap::new(), |mut groups, (key, value)| {
+            groups.entry(key).or_insert_with(Vec::new).push(value);
+            groups
+        })
 }
 ```
 
@@ -801,12 +823,14 @@ strictly better when the mistake is expensive and the transitions are few (RS-FU
 
 ```rust
 // verified
-/// Typestate: `send` does not exist until the connection is open.
 use std::marker::PhantomData;
 
+// Typestate: `send` does not exist until the connection is open.
+/// The state of a connection that is not open.
 #[derive(Debug)]
 pub struct Closed;
 
+/// The state of a connection that is open.
 #[derive(Debug)]
 pub struct Open;
 
@@ -840,6 +864,15 @@ impl Connection<Closed> {
 impl Connection<Open> {
     pub fn send(&mut self, payload: &[u8]) {
         self.sent += payload.len();
+    }
+
+    #[must_use]
+    pub fn close(self) -> Connection<Closed> {
+        Connection {
+            addr: self.addr,
+            sent: self.sent,
+            state: PhantomData,
+        }
     }
 
     #[must_use]
@@ -909,10 +942,19 @@ pub trait Storage {
     fn read(&self, key: &str) -> Option<&str>;
 }
 
-/// Writing is a separate capability, so a read-only store need not pretend.
+// Writing is a separate capability, so a read-only store need not pretend. `Storage` is its
+// supertrait because `replace`, a method of its own, reads.
+/// A store that can also be written.
 pub trait MutableStorage: Storage {
-    /// Writes a value.
+    /// Writes `value` under `key`.
     fn write(&mut self, key: &str, value: String);
+
+    /// Writes `value` under `key` and returns the value it replaced.
+    fn replace(&mut self, key: &str, value: String) -> Option<String> {
+        let old = self.read(key).map(str::to_owned);
+        self.write(key, value);
+        old
+    }
 }
 
 /// A read-only snapshot: total over `Storage`, and never a `MutableStorage`.

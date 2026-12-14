@@ -113,18 +113,23 @@ liability you have not noticed yet.
 
 ```rust
 // verified
-/// The public surface is one type and three methods; everything else stays private.
-#[derive(Debug, Default)]
+// The public surface is one type and two methods; everything else stays private.
+/// A search for one literal needle.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Searcher {
     needle: String,
 }
 
 impl Searcher {
+    /// Returns a search for `needle`.
     #[must_use]
-    pub fn new(needle: String) -> Self {
-        Self { needle }
+    pub fn new(needle: impl Into<String>) -> Self {
+        Self {
+            needle: needle.into(),
+        }
     }
 
+    /// Returns whether `haystack` contains the needle.
     #[must_use]
     pub fn matches(&self, haystack: &str) -> bool {
         haystack.contains(&self.needle)
@@ -135,13 +140,13 @@ impl Searcher {
 ### RS-API-02 [M] Widen an item only as far as the edge it crosses
 
 Visibility escalates one step at a time: private, `pub(super)`, `pub(crate)`, `pub` (RS-API-01). An
-item a child module shares with its parent, or a parent with one child, is `pub(super)`. An item
-shared by two modules with no ancestor relationship, or three or more levels apart, is `pub(crate)`,
-since `pub(super)` cannot reach that far. The two spellings coincide for a module directly under the
-crate root, where `super` *is* the root. `pub` is left to the items the root re-exports (RS-API-04),
-so it says "on the surface" and nothing else. clippy's `redundant_pub_crate` asks for plain `pub` on
-a `pub(crate)` or `pub(super)` item of a private module, the reverse of what `unreachable_pub` asks,
-so the shipped table allows it by name.
+item a module shares with its parent, and through it with its siblings, is `pub(super)`. An item
+named outside its parent's subtree, by modules whose nearest common ancestor is higher up, is
+`pub(crate)`, since `pub(super)` cannot reach that far. The two spellings coincide for a module
+directly under the crate root, where `super` *is* the root. `pub` is left to the items the root
+re-exports (RS-API-04), so it says "on the surface" and nothing else. clippy's `redundant_pub_crate`
+asks for plain `pub` on a `pub(crate)` or `pub(super)` item of a private module, the reverse of what
+`unreachable_pub` asks, so the shipped table allows it by name.
 
 **Why:** `pub(crate)` on a parent-child edge says any module may depend on the item, which is almost
 never what the code means. Kept to the edges `pub(super)` cannot express, a `pub(crate)` in a diff
@@ -170,7 +175,7 @@ mod syntax {
 ```rust
 // verified
 /// The consumers live under `front` and `back`, so `pub(super)` on `Interner` would reach neither.
-mod symbols {
+mod symbol {
     pub(crate) mod intern {
         #[derive(Debug, Default)]
         pub(crate) struct Interner {
@@ -188,7 +193,7 @@ mod symbols {
 
 mod front {
     mod render {
-        use crate::symbols::intern::Interner;
+        use crate::symbol::intern::Interner;
 
         pub(super) fn label(interner: &mut Interner, name: &str) -> usize {
             interner.intern(name)
@@ -198,7 +203,7 @@ mod front {
 
 mod back {
     mod store {
-        use crate::symbols::intern::Interner;
+        use crate::symbol::intern::Interner;
 
         pub(super) fn key(interner: &mut Interner, name: &str) -> usize {
             interner.intern(name)
@@ -218,26 +223,47 @@ permanent public contract.
 
 ```rust
 // verified
-/// Private by default; the public surface is declared deliberately and stays small.
-#[derive(Debug, Default)]
+/// The offsets at which the lines of a text start.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Index {
-    entries: Vec<Entry>,
-}
-
-#[derive(Debug)]
-struct Entry {
-    offset: usize,
+    starts: Vec<usize>,
 }
 
 impl Index {
+    /// Returns the index of the lines of `text`.
     #[must_use]
-    pub fn len(&self) -> usize {
-        self.entries.len()
+    pub fn new(text: &str) -> Self {
+        Self {
+            starts: line_starts(text),
+        }
     }
 
+    /// Returns how many lines the text has.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.starts.len()
+    }
+
+    /// Returns whether the text has no lines.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
+        self.starts.is_empty()
+    }
+}
+
+// Private, and tested all the same: the test module is a child, so it sees it without a `pub`.
+fn line_starts(text: &str) -> Vec<usize> {
+    let after_each_newline = text.match_indices('\n').map(|(at, _)| at + 1);
+    std::iter::once(0).chain(after_each_newline).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::line_starts;
+
+    #[test]
+    fn a_line_starts_after_each_newline() {
+        assert_eq!(line_starts("a\nbc\n"), [0, 2, 5]);
     }
 }
 ```
@@ -274,9 +300,12 @@ mod pattern {
     }
 
     impl Pattern {
+        /// Returns the pattern that matches `literal`.
         #[must_use]
-        pub fn new(literal: String) -> Self {
-            Self { literal }
+        pub fn new(literal: impl Into<String>) -> Self {
+            Self {
+                literal: literal.into(),
+            }
         }
     }
 }
@@ -423,8 +452,9 @@ published one is a private `static` that an associated `const` borrows,
 `pub const REQUESTS: &AtomicU64 = &REQUESTS;`, or that an associated function returns where reaching
 it takes work, as a `LazyLock`'s does. Macros stay free: a `#[macro_export]` macro lands at the
 root, and a proc-macro crate may export nothing but its `#[proc_macro*]` functions. So do
-`extern "C"` functions, found by symbol rather than path, and the items under `__private`
-(RS-API-06). A private helper stays a free function: the rule governs the surface.
+`extern "C"` functions, found by symbol rather than path, the foreign functions and C-macro
+constants a `-sys` crate declares (RS-UNSAFE-29), and the items under `__private` (RS-API-06). A
+private helper stays a free function: the rule governs the surface.
 
 **Why:** a type is where a reader looks, after `Type::` and on its rustdoc page, so a function
 beside it is hidden from whoever holds the value, and loose functions drift apart in naming and
@@ -486,9 +516,10 @@ impl Hamming {
 
 ### RS-API-12 [M] Be generic in what you accept, concrete in what you return
 
-Accept `impl AsRef<Path>`, `impl IntoIterator<Item = T>`, `impl Into<String>`; return a named type
-or `impl Trait`. A range parameter is `impl RangeBounds<usize>`, which takes every range syntax; a
-range a type stores is `core::range::Range`, which is `Copy`.
+Accept `impl AsRef<Path>`, `impl IntoIterator<Item = T>`, `impl Into<String>` where callers hold
+several types (RS-TYPE-04 makes one type concrete); return a named type or `impl Trait`. A range
+parameter is `impl RangeBounds<usize>`, which takes every range syntax; a range a type stores is
+`core::range::Range`, which is `Copy`.
 
 **Why:** genericity on the input side removes conversions from every call site; genericity on the
 output side pushes inference work onto the caller and often forces a turbofish. The asymmetry is
@@ -504,7 +535,8 @@ parameters? That is the caller choosing your return type, which they cannot do u
 pub struct Completion(!);
 
 impl Completion {
-    /// Accept the widest useful input, return the most specific useful output.
+    // Accept the widest useful input, return the most specific useful output.
+    /// Returns the shortest of `candidates`, or `None` when there are none.
     #[must_use]
     pub fn shortest<'a>(candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
         candidates.into_iter().min_by_key(|item| item.len())
@@ -523,21 +555,24 @@ stored? Either wants the other signature.
 
 ```rust
 // verified
-use std::path::Path;
-
-/// The files a run has read, by stem.
-#[derive(Debug, Clone, Default)]
+/// The names a run has seen.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Seen {
-    stems: Vec<String>,
+    names: Vec<String>,
 }
 
 impl Seen {
-    /// `AsRef<Path>` lets the caller pass whatever they hold; the body stays non-generic.
-    pub fn record(&mut self, path: impl AsRef<Path>) {
-        fn stem(path: &Path) -> Option<String> {
-            path.file_stem()?.to_str().map(str::to_owned)
-        }
-        self.stems.extend(stem(path.as_ref()));
+    // Stored, so `impl Into<String>`: a caller's `String` moves in, and a literal converts once.
+    /// Records `name` as seen.
+    pub fn record(&mut self, name: impl Into<String>) {
+        self.names.push(name.into());
+    }
+
+    // Only read, so `&str`: no caller allocates to ask.
+    /// Returns whether `name` has been seen.
+    #[must_use]
+    pub fn contains(&self, name: &str) -> bool {
+        self.names.iter().any(|seen| seen == name)
     }
 }
 ```
@@ -556,25 +591,30 @@ parameter `buf` or `out`.
 ### RS-API-15 [M] Never leave two adjacent parameters of one type that a caller could transpose
 
 `fn copy(src: u32, dst: u32)` compiles with its arguments the wrong way round. Give each parameter a
-type of its own (RS-DATA-02), or take one options struct whose fields are named at the call site.
+type of its own (RS-DATA-02), or build one value whose fields the caller sets by name through
+setters (RS-API-40). Two pairs are exempt: a symmetric operation, where a swap changes nothing, as
+in `Hamming::distance(left, right)`; and an order the domain's own notation fixes, as `major.minor`
+fixes `Version::new(major, minor)` and std's `Ipv4Addr::new(a, b, c, d)`.
 
 **Why:** Rust has no named arguments, so the call cannot say which value is which. A transposed pair
 of one type produces a plausible wrong answer that tests rarely catch.
 
 **Check:** read every public signature for two consecutive parameters of one type, a pair of `&str`s
-or of `usize`s included. Each pair wants two types or one struct.
+or of `usize`s included. Each pair that is neither symmetric nor in its domain's written order wants
+two types or one built value.
 
 ```rust
 // verified
-/// Where the bytes come from.
-#[derive(Debug, Clone, Copy)]
+/// Where the bytes come from, as an offset.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Source(u32);
 
-/// Where the bytes go.
-#[derive(Debug, Clone, Copy)]
+/// Where the bytes go, as an offset.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Destination(u32);
 
 impl Source {
+    /// Returns the source at `offset`.
     #[must_use]
     pub fn new(offset: u32) -> Self {
         Self(offset)
@@ -626,28 +666,33 @@ mentions it, the type has a contract nobody is enforcing.
 
 ```rust
 // verified
-/// The newtype carries the invariant, so callers never re-check it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+// The newtype carries the invariant, so callers never re-check it.
+/// A whole percentage, from 0 to 100; percentages order by value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Percent(u8);
 
-/// The value was above 100.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct OutOfRange;
+/// The value is above 100, so it is not a percentage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("{0} is above 100")]
+pub struct PercentError(u8);
 
 impl Percent {
-    /// # Errors
-    /// Returns [`OutOfRange`] when `value` exceeds 100.
-    pub fn new(value: u8) -> Result<Self, OutOfRange> {
-        if value > 100 {
-            Err(OutOfRange)
-        } else {
-            Ok(Self(value))
-        }
-    }
-
+    /// Returns the percentage as a number from 0 to 100.
     #[must_use]
     pub fn get(self) -> u8 {
         self.0
+    }
+}
+
+impl TryFrom<u8> for Percent {
+    type Error = PercentError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        if value > 100 {
+            Err(PercentError(value))
+        } else {
+            Ok(Self(value))
+        }
     }
 }
 ```
@@ -678,19 +723,21 @@ today; elsewhere, a hit is a defect when the field carries an invariant.
 // verified
 use std::num::NonZeroUsize;
 
-/// Private fields even here: nothing about this pair is an invariant today.
-#[derive(Debug, Clone)]
+// Private fields even here: nothing about this pair is an invariant today.
+/// How a run is configured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Config {
     threads: NonZeroUsize,
-    colour: bool,
+    color: bool,
 }
 
 impl Config {
+    /// Returns a configuration of `threads` workers, with colored output.
     #[must_use]
     pub fn new(threads: NonZeroUsize) -> Self {
         Self {
             threads,
-            colour: true,
+            color: true,
         }
     }
 
@@ -715,19 +762,28 @@ it in the same arithmetic or comparison, that expression is the method you owe t
 
 ```rust
 // verified
-/// The method names the question; no accessor mirrors storage.
-#[derive(Debug, Default)]
+// The methods name the questions; no accessor mirrors storage.
+/// An amount that may be spent, and how much of it has been.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Budget {
     spent: u64,
     limit: u64,
 }
 
 impl Budget {
+    /// Returns a budget of `limit`, none of it spent.
+    #[must_use]
+    pub fn new(limit: u64) -> Self {
+        Self { spent: 0, limit }
+    }
+
+    /// Returns how much may still be spent.
     #[must_use]
     pub fn remaining(&self) -> u64 {
         self.limit.saturating_sub(self.spent)
     }
 
+    /// Returns whether nothing may be spent any more.
     #[must_use]
     pub fn is_exhausted(&self) -> bool {
         self.spent >= self.limit
@@ -749,27 +805,35 @@ module a literal is still legal — is one being used where a constructor should
 
 ```rust
 // verified
-/// Each starting state has a name; no literal can build one.
-#[derive(Debug, Clone)]
+use std::time::Duration;
+
+// Each starting state has a name; no literal can build one.
+/// How often, and how far apart, a failed request is tried again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Retry {
     attempts: u32,
-    backoff_ms: u64,
+    backoff: Duration,
 }
 
 impl Retry {
+    /// The first wait of an exponential policy, which doubles after each attempt.
+    const FIRST_BACKOFF: Duration = Duration::from_millis(100);
+
+    /// Returns a policy of one attempt and no retry.
     #[must_use]
     pub fn immediate() -> Self {
         Self {
             attempts: 1,
-            backoff_ms: 0,
+            backoff: Duration::ZERO,
         }
     }
 
+    /// Returns a policy of `attempts` tries whose waits double from 100 ms.
     #[must_use]
     pub fn exponential(attempts: u32) -> Self {
         Self {
             attempts,
-            backoff_ms: 100,
+            backoff: Self::FIRST_BACKOFF,
         }
     }
 }
@@ -781,7 +845,7 @@ impl Retry {
 
 A flag that selects behaviour means the function has become two sharing a body: split it, and let
 the shared part be a private helper. A flag that is data is a two-variant enum. Three or more flags
-read together are an options struct or a policy closure, `impl Fn(&Entry) -> bool`.
+read together are a builder (RS-API-40) or a policy closure, `impl Fn(&Entry) -> bool`.
 
 **Why:** `search(path, true, false)` is unreadable at the call site and cannot be checked by anyone
 reviewing the diff. A mode flag also makes the return type and error set the union of both modes, so
@@ -789,26 +853,31 @@ every caller handles cases its mode cannot produce.
 
 **Check:** does a public signature take a `: bool`? If the body branches on it at the top level,
 with little shared, it is two functions; otherwise it is a two-variant enum, or, with three or more
-flags, an options struct or a policy closure.
+flags, a builder or a policy closure.
 
 ```rust
 // verified
 use std::io;
 
-/// Two-variant enums at the call site read as `Flush::Yes`, not a bare `true`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+// Two-variant enums at the call site read as `Flush::Yes`, not a bare `true`.
+/// Whether a write is flushed before it returns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Flush {
     Yes,
     No,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Whether a write reaches the disk before it returns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Durability {
     Sync,
     Buffered,
 }
 
+/// A destination for bytes.
 pub trait Sink {
+    /// Writes `data`, flushing and syncing it as asked.
+    ///
     /// # Errors
     /// Propagates any write error from the underlying device.
     fn write(&mut self, data: &[u8], flush: Flush, durability: Durability) -> io::Result<()>;
@@ -893,7 +962,8 @@ A namespace type has no values, so it derives `Debug` alone (RS-API-11).
 
 ```rust
 // verified
-/// The standard derive set: nothing here forces an allocation on the caller.
+// The whole derive set: the meaning of a version rules none of the nine out.
+/// A release's version, `major.minor`; versions order by major, then minor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct Version {
     major: u16,
@@ -901,11 +971,13 @@ pub struct Version {
 }
 
 impl Version {
+    /// Returns version `major.minor`.
     #[must_use]
     pub fn new(major: u16, minor: u16) -> Self {
         Self { major, minor }
     }
 
+    /// Returns whether code built against `other` works with this version.
     #[must_use]
     pub fn is_compatible_with(self, other: Self) -> bool {
         self.major == other.major && self.minor >= other.minor
@@ -941,17 +1013,27 @@ to write is rarely the neutral case. The default is what every `..Default::defau
 
 ```rust
 // verified
-/// A commit message.
-#[derive(Debug, Clone, Default)]
-pub struct Message {
-    text: String,
+// "Unset" reads as automatic, so `Auto` is the default, not the first variant written.
+/// When output is colored.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ColorChoice {
+    Always,
+    #[default]
+    Auto,
+    Never,
 }
 
-impl Message {
-    /// `unwrap_or_default` where the default is genuinely the identity.
+/// The flags a command line gave.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Flags {
+    color: Option<ColorChoice>,
+}
+
+impl Flags {
+    /// Returns the color the command line asked for, or the default where it asked for none.
     #[must_use]
-    pub fn summary(&self) -> &str {
-        self.text.lines().next().unwrap_or_default()
+    pub fn color(self) -> ColorChoice {
+        self.color.unwrap_or_default()
     }
 }
 ```
@@ -966,14 +1048,16 @@ impl Message {
 
 ```rust
 // verified
-/// `Default` is the identity, not an arbitrary configuration.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+// `Default` is the identity of `merge`, not an arbitrary configuration.
+/// How many files a run matched and how many it skipped.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Counters {
     matched: u64,
     skipped: u64,
 }
 
 impl Counters {
+    /// Returns the counts of both runs together.
     #[must_use]
     pub fn merge(self, other: Self) -> Self {
         Self {
@@ -988,7 +1072,7 @@ impl Counters {
 
 Pure computations whose return value is the point; guards, builders, futures, and iterator adapters.
 
-**Why:** ignoring the result of `Builder::case_insensitive(true)` on a by-value builder is a silent
+**Why:** ignoring the result of `Builder::case(Case::Insensitive)` on a by-value builder is a silent
 no-op — the configured value is dropped and the original is used. The compiler can catch it for the
 cost of one attribute.
 
@@ -998,21 +1082,32 @@ correct? If never, mark it.
 
 ```rust
 // verified
-/// `#[must_use]` on a value whose whole point is to be inspected.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[must_use = "a validation result carries the only signal that the input was rejected"]
-pub enum Validation {
-    Valid,
-    Invalid,
+use std::{fs, io, path::PathBuf};
+
+// A pending obligation: dropped unused, the file is never written.
+/// New contents for a file, written when [`commit`](Self::commit) is called.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[must_use = "the file is written only by `commit`"]
+pub struct Pending {
+    path: PathBuf,
+    contents: String,
 }
 
-impl Validation {
-    pub fn of(input: &str) -> Self {
-        if input.is_empty() {
-            Self::Invalid
-        } else {
-            Self::Valid
+impl Pending {
+    /// Returns the change of the file at `path` to `contents`, not yet written.
+    pub fn new(path: impl Into<PathBuf>, contents: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            contents: contents.into(),
         }
+    }
+
+    /// Writes the new contents.
+    ///
+    /// # Errors
+    /// Propagates any error from writing the file.
+    pub fn commit(self) -> io::Result<()> {
+        fs::write(self.path, self.contents)
     }
 }
 ```
@@ -1105,8 +1200,9 @@ sure, implement `AsRef` only.
 
 ```rust
 // verified
-/// `AsRef` gives a cheap borrowed view without committing to a representation.
-#[derive(Debug, Clone)]
+// `AsRef` gives a cheap borrowed view without committing to a representation.
+/// A person's name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Name(String);
 
 impl AsRef<str> for Name {
@@ -1148,33 +1244,31 @@ breaking every time an option is added. If the essential argument count is zero,
 
 ```rust
 // verified
-/// Constructors that cannot fail are `new`; the fallible one says `try_`.
+use std::num::NonZeroU32;
+
+// `new` takes the two things a ratio cannot exist without, and a zero denominator is no value of
+// its type. No derived `PartialEq`: 1/2 and 2/4 are equal, and a derive would say not (RS-API-26).
+/// A fraction of two whole numbers.
 #[derive(Debug, Clone, Copy)]
 pub struct Ratio {
     numerator: u32,
-    denominator: u32,
+    denominator: NonZeroU32,
 }
 
-/// The denominator was zero.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ZeroDenominator;
-
 impl Ratio {
+    /// Returns `numerator / denominator`.
     #[must_use]
-    pub fn whole(numerator: u32) -> Self {
+    pub fn new(numerator: u32, denominator: NonZeroU32) -> Self {
         Self {
             numerator,
-            denominator: 1,
+            denominator,
         }
     }
 
-    /// # Errors
-    /// Returns [`ZeroDenominator`] when `denominator` is zero.
-    pub fn try_new(numerator: u32, denominator: u32) -> Result<Self, ZeroDenominator> {
-        (denominator != 0).ok_or(ZeroDenominator).map(|()| Self {
-            numerator,
-            denominator,
-        })
+    /// Returns `numerator / 1`.
+    #[must_use]
+    pub fn whole(numerator: u32) -> Self {
+        Self::new(numerator, NonZeroU32::MIN)
     }
 }
 ```
@@ -1194,68 +1288,75 @@ than the exact count.
 // verified
 use std::borrow::Cow;
 
-/// Two-variant enums, so no option is set with a bare `true` (RS-API-21).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+// Two-variant enums, so no option is set with a bare `true` (RS-API-21).
+/// Whether a search tells upper case from lower.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum Case {
     #[default]
     Sensitive,
     Insensitive,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// How much of the input a search reads.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum Scope {
     #[default]
     WholeInput,
     FirstLine,
 }
 
-/// A search for one needle, its options set by name rather than as four positional parameters of
-/// related type.
-#[derive(Debug, Clone, Copy)]
-pub struct Search<'a> {
-    needle: &'a str,
+// The options are set by name, never as four positional parameters of related type.
+/// A search for one needle.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Search {
+    needle: String,
     case: Case,
     scope: Scope,
     max_matches: Option<usize>,
 }
 
-impl<'a> Search<'a> {
+impl Search {
+    /// Returns a case-sensitive search of the whole input for `needle`, with no cap on matches.
     #[must_use]
-    pub fn new(needle: &'a str) -> Self {
+    pub fn new(needle: impl Into<String>) -> Self {
         Self {
-            needle,
+            needle: needle.into(),
             case: Case::default(),
             scope: Scope::default(),
             max_matches: None,
         }
     }
 
+    /// Sets whether the search tells upper case from lower.
     #[must_use]
     pub fn with_case(mut self, case: Case) -> Self {
         self.case = case;
         self
     }
 
+    /// Sets how much of the input the search reads.
     #[must_use]
     pub fn with_scope(mut self, scope: Scope) -> Self {
         self.scope = scope;
         self
     }
 
+    /// Sets the most matches the search counts.
     #[must_use]
     pub fn with_max_matches(mut self, cap: usize) -> Self {
         self.max_matches = Some(cap);
         self
     }
 
+    /// Returns how many times the needle occurs in `haystack`, up to the cap.
     #[must_use]
-    pub fn count_in(self, haystack: &str) -> usize {
+    pub fn count_in(&self, haystack: &str) -> usize {
         let hay = match self.scope {
             Scope::WholeInput => haystack,
             Scope::FirstLine => haystack.lines().next().unwrap_or_default(),
         };
         let (hay, needle) = match self.case {
-            Case::Sensitive => (Cow::Borrowed(hay), Cow::Borrowed(self.needle)),
+            Case::Sensitive => (Cow::Borrowed(hay), Cow::Borrowed(self.needle.as_str())),
             Case::Insensitive => (
                 Cow::Owned(hay.to_lowercase()),
                 Cow::Owned(self.needle.to_lowercase()),
@@ -1279,7 +1380,9 @@ fine for small one-shot builders — mark it `#[must_use]` (RS-API-30).
 
 ### RS-API-42 [S] Name builder setters after the property, without `set_`
 
-`.case_insensitive(true)`, `.max_depth(Some(3))`, `.threads(4)`.
+`.case(Case::Insensitive)`, `.max_depth(Some(3))`, `.threads(4)`. A by-value setter, `self -> Self`,
+is `with_*` instead (`Search::with_case`, RS-API-40): the prefix says a changed copy comes back, as
+in `Path::with_extension`. An ordinary type's `&mut self` setter is `set_*` (RS-NAME-16).
 
 **Why:** the builder call chain reads as a description of the configuration, and `set_` on every
 line is noise. It also matches the convention every major crate uses, so users guess correctly
@@ -1309,8 +1412,9 @@ inherent `from_*` named for the source, not the target.
 need names. An inherent `Config::from_path(p)` works only for a caller who knows to look; a
 `TryFrom<&Path>` also works inside `collect::<Result<Vec<_>, _>>()`, behind `impl TryInto`, and `?`.
 
-**Check:** for each inherent `from_*`, could it be a `From`/`TryFrom` impl without ambiguity? If
-yes, make it one and keep the inherent version only as a thin forwarder.
+**Check:** for each inherent function whose one parameter is the source of a conversion — a
+`from_*`, a `try_from_*`, or a `new` that returns `Result` — could it be a `From`/`TryFrom` impl
+without ambiguity? If yes, make it one and keep the inherent version only as a thin forwarder.
 
 ### RS-API-45 [M] Mark an unchecked constructor `unsafe`, and name it `*_unchecked`
 
@@ -1362,10 +1466,10 @@ pub enum Endianness {
 
 ### RS-API-47 [M] Classify every change as breaking or not before tagging a release
 
-Breaking: adding a type parameter, changing a concrete return type, narrowing a bound, adding a
-non-defaulted trait method, removing a derive, making a public item private. Not breaking: widening
-a bound, adding an inherent method, adding a variant to a `#[non_exhaustive]` enum, adding a
-defaulted method to a sealed trait.
+Breaking: adding a type parameter without a default, changing a concrete return type, narrowing a
+bound, adding a non-defaulted trait method, removing a derive, making a public item private. Not
+breaking: widening a bound, adding an inherent method, adding a variant to a `#[non_exhaustive]`
+enum, adding a defaulted method to a sealed trait.
 
 **Why:** the categories are not intuitive — several changes that look additive break callers — and a
 break shipped as a minor version fails every downstream build that trusted the version number.
@@ -1397,7 +1501,7 @@ impl Report {
 
 ### RS-API-48 [M] Deprecate before removing, and say what to use instead
 
-`#[deprecated(since = "1.4.0", note = "use `Searcher::search_reader` instead")]`.
+``#[deprecated(since = "1.4.0", note = "use `Searcher::search_reader` instead")]``.
 
 **Why:** the note is the whole value. A deprecation that says only "deprecated" leaves the user to
 search the changelog, and many will simply pin the old version. Keep the item for at least one minor
@@ -1411,8 +1515,8 @@ cycle so upgraders get a warning rather than a compile error.
 ecosystem splits across majors whose types do not interoperate. Batching the necessary breaks pays
 that cost once instead of three times, as `regex` and `rand` do.
 
-**Check:** does the release contain exactly one breaking change that could have waited? Is there a
-migration section in the changelog (RS-DOC-26)?
+**Check:** does the release contain any breaking change that could have waited? Is there a migration
+section in the changelog (RS-DOC-26)?
 
 ## Symmetry of the public surface
 
@@ -1502,16 +1606,17 @@ variants and empty for one is either a missing field or a variant that belongs e
 
 ```rust
 // verified
-use std::path::PathBuf;
+use std::{io, path::PathBuf};
 
-/// Sibling variants carry comparable context, so one reporter renders them all.
+// Sibling variants carry comparable context, so one reporter renders them all.
+/// What went wrong with a file.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
     #[error("failed to read {path}")]
-    Read { path: PathBuf },
+    Read { path: PathBuf, source: io::Error },
     #[error("failed to write {path}")]
-    Write { path: PathBuf },
+    Write { path: PathBuf, source: io::Error },
 }
 ```
 

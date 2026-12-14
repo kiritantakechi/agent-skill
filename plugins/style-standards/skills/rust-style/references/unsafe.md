@@ -101,26 +101,25 @@ that region is larger than the module, the boundary is wrong.
 
 ```rust
 // verified
-/// The `unsafe` is confined to this module; the public surface is entirely safe.
-#[derive(Debug)]
-pub struct Slots {
-    data: Vec<u32>,
-}
+// This module is the only code that can reach the field, so it is the only code that can break the
+// invariant `as_str` relies on, and the whole of what a reviewer reads.
+/// Text that is all ASCII, and so valid UTF-8.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Ascii(Vec<u8>);
 
-impl Slots {
+impl Ascii {
+    /// Returns `bytes` as text, or `None` when a byte is not ASCII.
     #[must_use]
-    pub fn new(data: Vec<u32>) -> Self {
-        Self { data }
+    pub fn new(bytes: Vec<u8>) -> Option<Self> {
+        bytes.is_ascii().then_some(Self(bytes))
     }
 
-    /// Safe for every caller: the bound is checked here, once.
+    /// Returns the text, with no second check.
     #[must_use]
-    pub fn get(&self, index: usize) -> Option<u32> {
-        (index < self.data.len()).then(|| {
-            // SAFETY: `index < self.data.len()` was just checked, and `self.data`
-            // is not mutated between the check and the read.
-            unsafe { *self.data.get_unchecked(index) }
-        })
+    pub fn as_str(&self) -> &str {
+        // SAFETY: `new`, the only constructor, checked that every byte is ASCII, which is valid
+        // UTF-8, and nothing outside this module can change the bytes.
+        unsafe { str::from_utf8_unchecked(&self.0) }
     }
 }
 ```
@@ -174,16 +173,15 @@ impl Samples {
 
 ### RS-UNSAFE-05 [M] Keep `unsafe` blocks to one operation
 
-Keep `unsafe` blocks small — ideally one operation. A twenty-line `unsafe` block means the reviewer
-must verify twenty operations rather than one, and the `// SAFETY:` comment cannot honestly cover
-them all.
+One unsafe operation per `unsafe` block, with the safe statements around it outside. A twenty-line
+`unsafe` block means the reviewer must verify twenty operations rather than one, and the
+`// SAFETY:` comment cannot honestly cover them all.
 
 **Why:** the cost of review is superlinear in block size, because the operations interact. One
 comment above twenty statements is almost always a comment about the first one.
 
-**Check:** count statements per `unsafe` block. More than two, and ask which of them actually needed
-to be inside. A crate that wants the count enforced turns on
-`clippy::multiple_unsafe_ops_per_block`, a restriction lint the shipped table leaves off.
+**Check:** mechanically: the shipped table denies `multiple_unsafe_ops_per_block`, so a block of two
+unsafe operations fails the build. Read each block for safe statements that could move out.
 
 ### RS-UNSAFE-06 [M] Write the inner `unsafe { }` explicitly inside an `unsafe fn`
 
@@ -296,10 +294,13 @@ safe version was deleted after the fast one worked, the oracle is gone.
 
 ### RS-UNSAFE-11 [M] Check every `unsafe` block against the list of undefined behaviour
 
-The list: dereferencing a dangling or misaligned pointer, aliasing `&mut` with anything, producing
-an invalid value (a `bool` that is not 0/1, an out-of-range `char`, a null `&T`, an uninitialized
-integer), breaking pointer provenance, data races, and a foreign exception unwinding into Rust
-through an `extern "C"` boundary.
+The list: (1) dereferencing a dangling or misaligned pointer; (2) aliasing a `&mut` with anything;
+(3) writing through a `&T`, or memory reached from one, outside an `UnsafeCell`; (4) producing an
+invalid value (a `bool` that is not 0/1, an out-of-range `char`, a null `&T`, an uninitialized
+integer); (5) breaking pointer provenance; (6) a data race; (7) calling a function with the wrong
+ABI or without the target features it was compiled for; (8) breaking the stated precondition of an
+`unsafe fn`, std's included; and (9) a foreign exception unwinding into Rust through an `extern "C"`
+boundary.
 
 Reading a union field produces a value of its type, and a pattern that names a union field beside
 other subpatterns may read it even when the rest does not match: test the tag first, then read the
@@ -310,7 +311,7 @@ not on the list; std guarantees it.
 happen and delete the code around it. Reasoning about what the machine "would" do is the mistake;
 the list is short enough to check mechanically.
 
-**Check:** for each `unsafe` block, walk the seven categories and state which apply and why they are
+**Check:** for each `unsafe` block, walk the nine categories and state which apply and why they are
 satisfied. Anything you cannot answer is the finding.
 
 ### RS-UNSAFE-12 [M] Never create two live `&mut T` to one place
@@ -356,7 +357,8 @@ that wrote every byte.
 // verified
 use std::mem::MaybeUninit;
 
-/// `assume_init` only after every byte has actually been written.
+// Stands in for a buffer a foreign call fills; a constant fill is `[value; 8]`, with no `unsafe`.
+/// Returns eight copies of `value`, writing every byte before `assume_init` reads them.
 #[must_use]
 fn filled(value: u8) -> [u8; 8] {
     let mut buf: [MaybeUninit<u8>; 8] = [const { MaybeUninit::uninit() }; 8];
@@ -438,7 +440,9 @@ an alignment check or the `_unaligned` variant.
 
 ```rust
 // verified
-/// Alignment is respected: a byte buffer is not assumed to be `u32`-aligned.
+// Stands in for a read through a pointer that arrived from elsewhere; from a slice, `first_chunk`
+// (RS-UNSAFE-15) needs no `unsafe`. A byte buffer is not assumed to be `u32`-aligned.
+/// Returns the first four bytes of `bytes` as a little-endian `u32`, or `None` when it is shorter.
 #[must_use]
 fn read_u32_unaligned(bytes: &[u8]) -> Option<u32> {
     if bytes.len() < size_of::<u32>() {
@@ -705,26 +709,32 @@ use std::{
     panic::catch_unwind,
 };
 
-/// The length reported for a null pointer, and for a call that panicked (RS-UNSAFE-24).
-const NO_STRING: usize = 0;
+/// The result for a null pointer: no length could be measured.
+const ERR_NULL: isize = -1;
+/// The result for a call that panicked (RS-UNSAFE-24).
+const ERR_PANIC: isize = -2;
 
-/// A C caller is untrusted input: the pointer is checked before it is used.
+// A C caller is untrusted input: the pointer is checked before it is used, and each failure has a
+// code of its own, apart from every length, the empty string's 0 included.
+/// Returns the length of the C string at `ptr`, or a negative error code.
 ///
 /// # Safety
 /// If `ptr` is non-null it must point to a NUL-terminated C string that stays
 /// valid for the duration of the call.
 #[must_use]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn mylib_c_str_len(ptr: *const c_char) -> usize {
+pub unsafe extern "C" fn mylib_c_str_len(ptr: *const c_char) -> isize {
     if ptr.is_null() {
-        return NO_STRING;
+        return ERR_NULL;
     }
     catch_unwind(|| {
         // SAFETY: `ptr` was checked non-null, and the caller guarantees it is a
         // valid NUL-terminated string for the duration of this call.
-        unsafe { CStr::from_ptr(ptr) }.count_bytes()
+        let length = unsafe { CStr::from_ptr(ptr) }.count_bytes();
+        // No allocation exceeds `isize::MAX` bytes, so the sign bit is never set.
+        length.cast_signed()
     })
-    .unwrap_or(NO_STRING)
+    .unwrap_or(ERR_PANIC)
 }
 ```
 
@@ -760,11 +770,13 @@ only logging?
 // verified
 use std::ffi::CStr;
 
-/// C strings are bytes: `to_str` surfaces invalid UTF-8 instead of corrupting it.
+// C strings are bytes: `to_str` surfaces invalid UTF-8 instead of corrupting it. `to_`, not `as_`:
+// the check reads every byte (RS-NAME-11).
+/// Returns the C string as text.
 ///
 /// # Errors
 /// Returns [`std::str::Utf8Error`] when the bytes are not valid UTF-8.
-fn as_text(raw: &CStr) -> Result<&str, std::str::Utf8Error> {
+fn to_text(raw: &CStr) -> Result<&str, std::str::Utf8Error> {
     raw.to_str()
 }
 ```
@@ -869,3 +881,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
 | rustc | `unsafe_code` | forbid | any `unsafe` — `deny` only in a crate whose point is `unsafe` (RS-UNSAFE-01) |
+| clippy | `multiple_unsafe_ops_per_block` | deny | an `unsafe` block holding more than one unsafe operation (RS-UNSAFE-05) |

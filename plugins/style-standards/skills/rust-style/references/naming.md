@@ -131,8 +131,8 @@ place" means it needs dissolving.
 ```rust
 // verified
 // Named for the concept it serves, never `utils`.
-mod escaping {
-    //! Escapes text for terminal output.
+mod terminal {
+    //! Text as a terminal will show it.
 
     #[must_use]
     pub(super) fn escape(input: &str) -> String {
@@ -173,29 +173,34 @@ the trait's name.
 reads as stuttering: `Error::IoError(e)`, and an associated type is always written qualified —
 `I::Item`, `T::Error` — so `type IteratorItem` renders as `I::IteratorItem`.
 
-**Check:** clippy `enum_variant_names` flags three or more variants sharing a prefix or suffix. It
-does not see one variant repeating the enum's name, or a synonym for it: for each enum, does any
-variant start or end with either? And does any associated type's name begin with the trait's name or
-an abbreviation of it?
+**Check:** on an enum of three or more variants, clippy `enum_variant_names` flags a variant that
+starts or ends with the enum's name, and variants that all share a prefix or suffix. It says nothing
+below three variants or about a synonym: for each enum, does any variant start or end with the
+enum's name, a synonym or an abbreviation of it? And does any associated type's name begin with the
+trait's name or an abbreviation of it?
 
 ```rust
 // verified
-/// The associated type is named for the thing it produces.
+// The associated types are named for the things they are, never `DecoderFrame`.
+/// A decoder of frames from a stream of bytes.
 pub trait Decoder {
     type Frame;
     type Error;
 
+    /// Decodes one frame from the start of `input`, or returns `None` while `input` does not yet
+    /// hold a whole one.
+    ///
     /// # Errors
-    /// Returns `Self::Error` when the input is not a complete frame.
+    /// Returns `Self::Error` when `input` does not start with a valid frame.
     fn decode(&mut self, input: &[u8]) -> Result<Option<Self::Frame>, Self::Error>;
 }
 ```
 
 ### RS-NAME-08 [S] Name a quantity for what it measures, with the unit as a suffix
 
-`MAX_RETRIES`, `DEFAULT_BUFFER_SIZE`, `TIMEOUT_MS`. Not `BUF_SIZE_USIZE`, and not `TIMEOUT` with the
-unit hidden in a comment. For a parameter or field whose type cannot carry the unit, the name must
-(RS-DATA-02).
+`MAX_RETRIES`, `DEFAULT_BUFFER_BYTES`, and `TIMEOUT_MS` where the value cannot be a `Duration`. Not
+`BUF_SIZE_USIZE`, and not `TIMEOUT` with the unit hidden in a comment. For a parameter or field
+whose type cannot carry the unit, the name must (RS-DATA-02).
 
 **Why:** the type is visible in the declaration, so encoding it in the name is redundant; the unit
 is *not* visible in `u64`, so it must be somewhere the call site can see it. Better still, make it a
@@ -296,25 +301,26 @@ transfer ownership should not use the prefix.
 
 ```rust
 // verified
+/// A growable buffer of bytes.
 #[derive(Debug, Default)]
 pub struct Buffer {
     bytes: Vec<u8>,
 }
 
 impl Buffer {
-    /// Borrows: free.
+    /// Returns the bytes, borrowed, which costs nothing.
     #[must_use]
     pub fn as_slice(&self) -> &[u8] {
         &self.bytes
     }
 
-    /// Copies: allocates.
+    /// Returns a copy of the bytes, which allocates.
     #[must_use]
     pub fn to_vec(&self) -> Vec<u8> {
         self.bytes.clone()
     }
 
-    /// Consumes: moves, no copy.
+    /// Returns the bytes, consuming the buffer, which moves them without a copy.
     #[must_use]
     pub fn into_vec(self) -> Vec<u8> {
         self.bytes
@@ -346,21 +352,24 @@ nor `Result`, and is not the `_unchecked`/`_mut` sibling of one that does, is th
 
 ```rust
 // verified
-/// Getters omit `get_`, and the mutable variant is suffixed `_mut`.
+// Getters omit `get_`: what is returned is the whole name.
+/// A growable buffer of bytes.
 #[derive(Debug, Default)]
 pub struct Buffer {
-    capacity: usize,
     bytes: Vec<u8>,
 }
 
 impl Buffer {
+    /// Returns the bytes written so far.
     #[must_use]
-    pub fn capacity(&self) -> usize {
-        self.capacity
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
     }
 
-    pub fn bytes_mut(&mut self) -> &mut Vec<u8> {
-        &mut self.bytes
+    /// Returns how many bytes it holds before it must reallocate.
+    #[must_use]
+    pub fn capacity(&self) -> usize {
+        self.bytes.capacity()
     }
 }
 ```
@@ -388,19 +397,23 @@ noise, so it gets `unwrap`ped. The prefix warns before the signature is read.
 
 ```rust
 // verified
-/// A fallible conversion says `try_`, so the signature is unsurprising.
-#[derive(Debug, Clone, Copy)]
+use std::num::TryFromIntError;
+
+/// A person's age in whole years; ages order by years.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Age(u8);
 
-/// The value did not fit in a `u8`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct OutOfRange;
+/// The number of years is more than an [`Age`] holds.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("an age is at most 255 years")]
+pub struct AgeError(#[from] TryFromIntError);
 
-impl Age {
-    /// # Errors
-    /// Returns [`OutOfRange`] when `years` exceeds 255.
-    pub fn try_from_years(years: u32) -> Result<Self, OutOfRange> {
-        u8::try_from(years).map(Self).map_err(|_| OutOfRange)
+// `TryFrom` lets the call site say the conversion can fail: `Age::try_from(years)?`.
+impl TryFrom<u32> for Age {
+    type Error = AgeError;
+
+    fn try_from(years: u32) -> Result<Self, Self::Error> {
+        Ok(Self(u8::try_from(years)?))
     }
 }
 ```
@@ -514,18 +527,33 @@ searching, which matters because iterator types are otherwise opaque.
 
 ```rust
 // verified
-/// Returning an iterator tied to `self` documents the borrow in the type.
+/// A log of lines, oldest first.
 #[derive(Debug, Default)]
 pub struct Log {
     lines: Vec<String>,
 }
 
 impl Log {
-    pub fn errors(&self) -> impl Iterator<Item = &str> {
-        self.lines
-            .iter()
+    /// Returns the lines that report an error.
+    pub fn errors(&self) -> Errors<'_> {
+        Errors(self.lines.iter())
+    }
+}
+
+// Named after the method that returns it, as `str::lines` returns `Lines`.
+/// The lines of a [`Log`] that report an error, from [`Log::errors`].
+#[derive(Debug, Clone)]
+#[must_use = "iterators are lazy and do nothing unless consumed"]
+pub struct Errors<'a>(std::slice::Iter<'a, String>);
+
+impl<'a> Iterator for Errors<'a> {
+    type Item = &'a str;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0
+            .by_ref()
             .map(String::as_str)
-            .filter(|line| line.starts_with("ERROR"))
+            .find(|line| line.starts_with("ERROR"))
     }
 }
 ```
@@ -537,33 +565,34 @@ impl Log {
 **Why:** `new_with_config` is `with_config` plus three characters of ceremony, and it breaks the
 alphabetical grouping that puts all the `with_*` constructors together in rustdoc.
 
-**Check:** `rg -n 'fn new_' -g '*.rs'` finds a secondary constructor named `new_*`; each hit is the
-finding.
+**Check:** `rg -n 'fn new_with_' -g '*.rs'` finds a secondary constructor named `new_with_*`; each
+hit is the finding. `new_in`, `new_uninit` and `new_cyclic` are std's own and stand.
 
 ```rust
 // verified
 use std::time::Duration;
 
-#[derive(Debug, Clone, Copy)]
+/// How often, and how far apart, a failed request is tried again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Retry {
     attempts: u32,
     backoff: Duration,
 }
 
 impl Retry {
-    /// The primary constructor is `new`.
+    /// The wait between attempts when none is given.
+    pub const DEFAULT_BACKOFF: Duration = Duration::from_millis(100);
+
+    /// Returns a policy of `attempts` tries, [`DEFAULT_BACKOFF`](Self::DEFAULT_BACKOFF) apart.
     #[must_use]
     pub fn new(attempts: u32) -> Self {
-        Self {
-            attempts,
-            backoff: Duration::from_millis(100),
-        }
+        Self::with_backoff(attempts, Self::DEFAULT_BACKOFF)
     }
 
-    /// Secondary constructors say what they add.
+    /// Returns a policy of `attempts` tries, `backoff` apart.
     #[must_use]
-    pub fn with_backoff(self, backoff: Duration) -> Self {
-        Self { backoff, ..self }
+    pub fn with_backoff(attempts: u32, backoff: Duration) -> Self {
+        Self { attempts, backoff }
     }
 }
 ```
@@ -698,20 +727,18 @@ fn parent_of(path: &Path) -> Option<&Path> {
 are public dictionaries. `rslt`, `mngr`, `hdlr`, `cfgmgr` are private ones.
 
 **Why:** an abbreviation the reader has to expand costs more than the characters it saved, and
-private abbreviations do not survive contact with a second contributor. Equal-length related names
-also keep call sites aligned: `source`/`target` beats `src`/`dst` in a column of arguments.
+private abbreviations do not survive contact with a second contributor.
 
 **Check:** for each abbreviation, does it appear in `std`, in a major crate's public API, or in the
 domain's own literature? If not, expand it.
 
 ```rust
 // verified
-use std::path::Path;
-
-/// `source`/`target`, never `src`/`dst`: equal length, and no reader has to expand them.
+// `manifest`, never `mnfst`: an abbreviation no dictionary holds is one every reader expands.
+/// Returns whether the manifest text declares a workspace.
 #[must_use]
-fn is_same_volume(source: &Path, target: &Path) -> bool {
-    source.components().next() == target.components().next()
+fn is_workspace(manifest: &str) -> bool {
+    manifest.lines().any(|line| line.trim() == "[workspace]")
 }
 ```
 
@@ -740,38 +767,42 @@ under an `&&` with a second negation they will eventually get it wrong.
 
 ```rust
 // verified
-/// The command line spells the negative, so the type spells it too — once.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum NoColour {
+// The command line spells the negative, so the flag's type spells it too, and nothing else does.
+/// Whether `--no-color` was passed.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum NoColor {
     Set,
     #[default]
     Unset,
 }
 
-/// The positive is named; the negation is derived once, at the boundary.
-#[derive(Debug, Clone, Copy)]
+/// What the run does, as the flags decided it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Options {
-    colour: bool,
+    color: bool,
 }
 
 impl Options {
+    /// Returns whether output is colored.
     #[must_use]
-    pub fn from_flags(no_colour: NoColour) -> Self {
-        Self {
-            colour: no_colour == NoColour::Unset,
-        }
-    }
-
-    #[must_use]
-    pub fn wants_colour(self) -> bool {
-        self.colour
+    pub fn wants_color(self) -> bool {
+        self.color
     }
 }
 
+// The positive is named, and the negation is turned around once, here.
+impl From<NoColor> for Options {
+    fn from(no_color: NoColor) -> Self {
+        Self {
+            color: no_color == NoColor::Unset,
+        }
+    }
+}
+
+// The same answer as passing no flag at all, so the two cannot drift apart.
 impl Default for Options {
-    /// The same answer as passing no flag at all, so the two cannot drift apart.
     fn default() -> Self {
-        Self::from_flags(NoColour::default())
+        NoColor::default().into()
     }
 }
 ```
@@ -806,7 +837,8 @@ each for its domain, `ParseError` and `ConfigError`. Never both spellings in one
 error they have not met. `std` scopes `io::Error` to its module, but every module here is private
 (RS-API-04), so the name at the root is the one that has to say which error it is.
 
-**Check:** is every `Error` in a type position the same shape?
+**Check:** is there a type named exactly `Error` beside any type named `…Error`? That pair is the
+finding.
 
 ## Generic parameters and lifetimes
 
@@ -822,22 +854,11 @@ letters back to their bindings; `<'haystack, 'needle>` does not.
 
 ```rust
 // verified
-/// The lifetime is named for the source of the borrow, not `'a`.
-#[derive(Debug, Clone, Copy)]
-pub struct Cursor<'input> {
-    rest: &'input str,
-}
-
-impl<'input> Cursor<'input> {
-    #[must_use]
-    pub fn new(input: &'input str) -> Self {
-        Self { rest: input }
-    }
-
-    #[must_use]
-    pub fn rest(&self) -> &'input str {
-        self.rest
-    }
+// Two borrows come in, and the name says which one the result comes from.
+/// Returns the first line of `haystack` that contains `needle`.
+#[must_use]
+fn find_line<'haystack>(haystack: &'haystack str, needle: &str) -> Option<&'haystack str> {
+    haystack.lines().find(|line| line.contains(needle))
 }
 ```
 
@@ -853,12 +874,10 @@ its kind; each hit is the finding.
 
 ```rust
 // verified
-use std::path::Path;
-
-/// The type already says it is a path; the name says which path.
-#[must_use]
-fn read_config(config: &Path) -> Option<&str> {
-    config.to_str()
+// `T` and `K` name the roles; `<Type, KeyType>` would restate the kind the sigils already give.
+/// Returns the item whose key is largest, or `None` when `items` is empty.
+fn largest_by<T, K: Ord>(items: &[T], mut key: impl FnMut(&T) -> K) -> Option<&T> {
+    items.iter().max_by_key(|item| key(item))
 }
 ```
 
@@ -938,8 +957,8 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| rustc | `non_camel_case_types` | warn | a type, trait or enum variant not in `UpperCamelCase` — listed because the casing rule a revision demoted to the three rustc casing lints holds here; `non_snake_case` is the third |
-| rustc | `non_upper_case_globals` | warn | a constant, static or const generic parameter not in `SCREAMING_SNAKE_CASE` — listed because the casing rule a revision demoted to the three rustc casing lints holds here |
+| rustc | `non_camel_case_types` | warn | a type, trait or enum variant not in `UpperCamelCase` — listed because, with `non_snake_case`, the three rustc casing lints hold the casing every name here follows |
+| rustc | `non_upper_case_globals` | warn | a constant, static or const generic parameter not in `SCREAMING_SNAKE_CASE` — listed because it is one of the three rustc casing lints |
 | clippy | `upper_case_acronyms` | warn | a run of capitals in a type name — `Http`, not `HTTP`, with the shipped aggressive setting — listed because `upper-case-acronyms-aggressive = true` widens it to two-letter runs, and `avoid-breaking-exported-api = false` to public items, both in the shipped `clippy.toml` (RS-NAME-01) |
-| clippy | `enum_variant_names` | warn | three or more variants sharing a prefix or suffix, such as `ReadFailed`, `WriteFailed`, `SeekFailed` — listed because `avoid-breaking-exported-api = false` in the shipped `clippy.toml` turns it on for public enums, which RS-NAME-07 is about |
+| clippy | `enum_variant_names` | warn | on an enum of three or more variants, one that repeats the enum's name (`Error::IoError`) or variants that all share a prefix or suffix, such as `ReadFailed`, `WriteFailed`, `SeekFailed` — listed because `avoid-breaking-exported-api = false` in the shipped `clippy.toml` turns it on for public enums, which RS-NAME-07 is about |
 | clippy | `wrong_self_convention` | warn | an `as_`, `to_` or `into_` method whose receiver breaks its prefix: an `into_*` taking `&self` — listed because `avoid-breaking-exported-api = false` in the shipped `clippy.toml` turns it on for public methods, which RS-NAME-11 to RS-NAME-13 are about |

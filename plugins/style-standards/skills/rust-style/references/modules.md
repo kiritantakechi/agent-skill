@@ -46,7 +46,7 @@ wiring. Structure is what keeps a codebase comprehensible past ten thousand line
   - RS-MOD-28 [S] Import types and traits; call functions through a short path
   - RS-MOD-29 [S] Do not import an item used once when the path is short
   - RS-MOD-30 [S] Resolve collisions by aliasing the module, not the item
-  - RS-MOD-31 [S] Order a file: docs, imports, public items, private items, tests
+  - RS-MOD-31 [S] Order a file: docs, modules, imports, public items, private items, tests
   - RS-MOD-32 [S] Keep `impl` blocks in a predictable order
   - RS-MOD-33 [S] Order struct fields for the reader
 
@@ -83,9 +83,12 @@ pub struct Pattern {
 }
 
 impl Pattern {
+    /// Returns the pattern that matches `literal`.
     #[must_use]
-    pub fn new(literal: String) -> Self {
-        Self { literal }
+    pub fn new(literal: impl Into<String>) -> Self {
+        Self {
+            literal: literal.into(),
+        }
     }
 }
 ```
@@ -99,28 +102,15 @@ read.
 **Check:** how many modules are under 100 lines? Could any two merge under one honest name?
 
 ```rust
-// verified
-// A few substantial modules, each with a stated concept.
-mod scanning {
-    //! Walks inputs and yields candidate lines. Knows nothing about output.
-
-    #[must_use]
-    pub(super) fn candidates(lines: &[String]) -> Vec<&str> {
-        lines
-            .iter()
-            .map(String::as_str)
-            .filter(|line| !line.is_empty())
-            .collect()
-    }
+// fragment — GOOD: two modules of a few hundred lines, each named for the one concept it owns
+mod scan {
+    //! Walks the inputs and yields candidate lines. Knows nothing about output.
+    // … the walker, the filters and the decoders: some 450 lines
 }
 
-mod reporting {
+mod report {
     //! Renders results for a human. Knows nothing about how they were found.
-
-    #[must_use]
-    pub(super) fn render(items: &[&str]) -> String {
-        items.join("\n")
-    }
+    // … the formats, the summary and the colors: some 300 lines
 }
 ```
 
@@ -197,7 +187,8 @@ one item needs an arm per platform, write `cfg_select!` rather than depending on
 mentally running the preprocessor, and the Windows path silently rots because nobody reads it. One
 boundary means one place to keep in sync.
 
-**Check:** `rg -c 'cfg\(unix|cfg\(windows|cfg\(target_os' src/`. Anything outside `sys/` needs a
+**Check:** `rg -n 'cfg!?\(.*\b(unix|windows|target_(os|family))\b' src/` finds each platform test,
+as an attribute, a `cfg!` or nested in `all`, `any` or `not`. Anything outside `sys/` needs a
 reason.
 
 ### RS-MOD-08 [S] Isolate generated code in its own module
@@ -440,12 +431,31 @@ where a name came from. Setting it in `rustfmt.toml` makes it enforced rather th
 
 ```rust
 // verified
-//! Imports are grouped std / external / crate and each group is sorted.
-use std::{collections::BTreeMap, path::PathBuf};
+//! Reads the manifests of a workspace.
 
+use std::{collections::BTreeMap, io, path::PathBuf};
+
+use thiserror::Error;
+
+use crate::manifest::Manifest;
+
+/// The manifests of a workspace, by path.
 #[derive(Debug, Default)]
-pub struct Manifest {
-    paths: BTreeMap<String, PathBuf>,
+pub struct Workspace {
+    manifests: BTreeMap<PathBuf, Manifest>,
+}
+
+/// A manifest could not be read.
+#[derive(Debug, Error)]
+#[error("failed to read a manifest")]
+pub struct ReadError(#[from] io::Error);
+
+mod manifest {
+    /// One package's manifest.
+    #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+    pub(super) struct Manifest {
+        name: String,
+    }
 }
 ```
 
@@ -487,13 +497,18 @@ module-qualified form uses names that already exist and reads the same as the do
 
 **Check:** is each `as` in an import a module alias? Otherwise the qualified form would have worked.
 
-### RS-MOD-31 [S] Order a file: docs, imports, public items, private items, tests
+### RS-MOD-31 [S] Order a file: docs, modules, imports, public items, private items, tests
+
+The `mod` declarations come before the imports that name their items, as `lib.rs` lists its modules
+before the `pub use` lines that re-export them (RS-API-04). An inline module with a body is an item
+like any other, placed by its visibility.
 
 **Why:** readers scan top-down looking for the public surface, and the compiler does not care.
 Private helpers first make a reader and a reviewer read the implementation before the interface.
 Tests go last (RS-TEST-04).
 
-**Check:** in each file, is the first non-import item public?
+**Check:** in each file, do the `mod` declarations follow the docs, and is the first item after the
+imports public?
 
 ### RS-MOD-32 [S] Keep `impl` blocks in a predictable order
 
@@ -530,22 +545,27 @@ concurrency, I/O. More than one per concern needs a migration plan, not an excep
 
 ```rust
 // verified
-/// One mechanism for configuration: every knob arrives through this one type.
-#[derive(Debug, Clone, Default)]
+use std::num::NonZeroUsize;
+
+// One mechanism for configuration: every knob arrives through this one type.
+/// How a run is configured.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Config {
-    threads: Option<usize>,
-    colour: bool,
+    threads: Option<NonZeroUsize>,
+    color: bool,
 }
 
 impl Config {
+    /// Returns how many workers the run uses: one unless more were asked for.
     #[must_use]
-    pub fn thread_count(&self) -> usize {
-        self.threads.unwrap_or(1)
+    pub fn thread_count(&self) -> NonZeroUsize {
+        self.threads.unwrap_or(NonZeroUsize::MIN)
     }
 
+    /// Returns whether output is colored.
     #[must_use]
-    pub fn wants_colour(&self) -> bool {
-        self.colour
+    pub fn wants_color(&self) -> bool {
+        self.color
     }
 }
 ```
@@ -566,10 +586,12 @@ branch to disappear. That is usually the correct design.
 
 ```rust
 // verified
-/// The general path absorbs the empty case instead of branching on it.
+// No `if scores.is_empty() { return 0; }`: the return type has a value for "no scores", so the
+// empty input needs no branch of its own, and 0 no longer doubles as a real score.
+/// Returns the highest score, or `None` when there are none.
 #[must_use]
-fn join(parts: &[String], separator: &str) -> String {
-    parts.join(separator)
+fn best(scores: &[u32]) -> Option<u32> {
+    scores.iter().copied().max()
 }
 ```
 
@@ -587,12 +609,14 @@ four siblings is either missing from the fourth or should be removed from the ot
 
 ```rust
 // verified
-/// Sibling modules share a shape: each owns an `Error` and a single entry point.
+// Sibling modules share a shape: each owns an `Error` and a single entry point.
 mod parser {
     /// The input was not valid.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub(super) struct Error;
 
+    /// Returns the length of `input`.
+    ///
     /// # Errors
     /// Returns [`Error`] when `input` is empty.
     pub(super) fn run(input: &str) -> Result<usize, Error> {
@@ -609,6 +633,8 @@ mod renderer {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub(super) struct Error;
 
+    /// Returns `width` spaces.
+    ///
     /// # Errors
     /// Returns [`Error`] when `width` is zero.
     pub(super) fn run(width: usize) -> Result<String, Error> {
@@ -630,4 +656,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | clippy | `mod_module_files` | warn | `foo/mod.rs` — `foo.rs` beside `foo/` |
 | rustc | `unreachable_pub` | warn | a `pub` item the crate root does not re-export |
 | rustc | `unused_qualifications` | warn | a path qualified further than its imports need |
-| clippy | `wildcard_imports` | warn | a glob import outside a test module and a prelude — listed because an explicit import list is what RS-MOD-28's short paths read from, the rule a revision demoted to it |
+| clippy | `wildcard_imports` | warn | a glob import outside a test module and a prelude — listed because an explicit import list is what RS-MOD-28's short paths read from |
