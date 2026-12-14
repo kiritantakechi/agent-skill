@@ -50,11 +50,7 @@ use std::io::{self, Write};
 ///
 /// # Errors
 /// Propagates any write error.
-pub fn emit(
-    mut results: impl Write,
-    mut diagnostics: impl Write,
-    lines: &[String],
-) -> io::Result<()> {
+fn emit(mut results: impl Write, mut diagnostics: impl Write, lines: &[String]) -> io::Result<()> {
     for line in lines {
         if line.is_empty() {
             writeln!(diagnostics, "skipped an empty line")?;
@@ -86,7 +82,7 @@ use std::io::{self, Write};
 ///
 /// # Errors
 /// Propagates any write error.
-pub fn print_record(name: &str, detail: &str) -> io::Result<()> {
+fn print_record(name: &str, detail: &str) -> io::Result<()> {
     let mut out = io::stdout().lock();
     writeln!(out, "{name}")?;
     writeln!(out, "  {detail}")
@@ -95,7 +91,7 @@ pub fn print_record(name: &str, detail: &str) -> io::Result<()> {
 
 ```rust
 // verified — BAD: another thread's output can land between the pieces
-pub fn print_record(name: &str, detail: &str) {
+fn print_record(name: &str, detail: &str) {
     print!("{name}: ");
     println!("{detail}");
 }
@@ -117,21 +113,39 @@ neither `main.rs`, nor `src/bin/`, nor a test or an example, is the finding.
 // verified — GOOD: the library reports to the sink it was given and returns
 use std::io::{self, Write};
 
-/// # Errors
-/// Propagates any write error.
-pub fn report(mut out: impl Write, matched: usize) -> io::Result<()> {
-    writeln!(out, "{matched} matched")
+/// What a search found.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Summary {
+    matched: usize,
+}
+
+impl Summary {
+    /// Writes how many lines matched to `out`.
+    ///
+    /// # Errors
+    /// Propagates any write error.
+    pub fn report(self, mut out: impl Write) -> io::Result<()> {
+        writeln!(out, "{} matched", self.matched)
+    }
 }
 ```
 
 ```rust
 // verified — BAD: the library decides what is said and how the process ends
-#[must_use]
-pub fn parse_port(raw: &str) -> u16 {
-    raw.parse().unwrap_or_else(|_| {
-        eprintln!("port must be a number, got {raw}");
-        std::process::exit(2)
-    })
+/// What a search found.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Summary {
+    matched: usize,
+}
+
+impl Summary {
+    /// Prints how many lines matched, and ends the process when none did.
+    pub fn report(self) {
+        println!("{} matched", self.matched);
+        if self.matched == 0 {
+            std::process::exit(1);
+        }
+    }
 }
 ```
 
@@ -153,7 +167,7 @@ use std::io::{self, Write};
 ///
 /// # Errors
 /// Returns the flush error if the final block cannot be written.
-pub fn finish(mut sink: impl Write) -> io::Result<()> {
+fn finish(mut sink: impl Write) -> io::Result<()> {
     sink.flush()
 }
 ```
@@ -198,16 +212,18 @@ pub enum Stream {
     Redirected,
 }
 
-#[must_use]
-pub fn should_use_colour(choice: ColourChoice, env: EnvColour, stream: Stream) -> bool {
-    match choice {
-        ColourChoice::Always => true,
-        ColourChoice::Never => false,
-        ColourChoice::Auto => match env {
-            EnvColour::Suppressed => false,
-            EnvColour::Forced => true,
-            EnvColour::Permitted => stream == Stream::Terminal,
-        },
+impl ColourChoice {
+    #[must_use]
+    pub fn should_use_colour(self, env: EnvColour, stream: Stream) -> bool {
+        match self {
+            Self::Always => true,
+            Self::Never => false,
+            Self::Auto => match env {
+                EnvColour::Suppressed => false,
+                EnvColour::Forced => true,
+                EnvColour::Permitted => stream == Stream::Terminal,
+            },
+        }
     }
 }
 ```
@@ -244,12 +260,20 @@ each hit in library code, which is not `main.rs` or `src/bin/`, is the finding.
 
 ```rust
 // verified — GOOD: the library emits, and the binary decides where records go
-/// Counts the lines in `text`.
-#[must_use]
-pub fn count_lines(text: &str) -> usize {
-    let count = text.lines().count();
-    log::debug!("counted {count} lines");
-    count
+/// A text read whole.
+#[derive(Debug, Clone, Default)]
+pub struct Text {
+    body: String,
+}
+
+impl Text {
+    /// Counts the lines of the text, and logs the count.
+    #[must_use]
+    pub fn count_lines(&self) -> usize {
+        let count = self.body.lines().count();
+        log::debug!("counted {count} lines");
+        count
+    }
 }
 ```
 
@@ -286,15 +310,6 @@ the other side.
 // verified
 use std::process::ExitCode;
 
-/// Distinct exit codes let a script tell the failure modes apart.
-pub fn code_for(outcome: Result<u32, Failure>) -> ExitCode {
-    match outcome {
-        Ok(_) => ExitCode::SUCCESS,
-        Err(Failure::Usage) => ExitCode::from(2),
-        Err(Failure::NotFound) => ExitCode::from(1),
-    }
-}
-
 /// Why the run did not succeed.
 #[derive(Debug, Clone, Copy, thiserror::Error)]
 pub enum Failure {
@@ -302,6 +317,16 @@ pub enum Failure {
     Usage,
     #[error("nothing matched")]
     NotFound,
+}
+
+/// Distinct exit codes let a script tell the failure modes apart.
+impl From<Failure> for ExitCode {
+    fn from(failure: Failure) -> Self {
+        match failure {
+            Failure::Usage => Self::from(2),
+            Failure::NotFound => Self::from(1),
+        }
+    }
 }
 ```
 

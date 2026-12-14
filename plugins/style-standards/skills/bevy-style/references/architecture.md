@@ -69,18 +69,20 @@ pub struct Absorbed {
     pub to_health: f32,
 }
 
-#[must_use]
-pub fn absorb(damage: Damage, shield: f32) -> Absorbed {
-    if damage.pierces_shield {
-        return Absorbed {
-            to_shield: 0.0,
-            to_health: damage.amount,
-        };
-    }
-    let to_shield = damage.amount.min(shield);
-    Absorbed {
-        to_shield,
-        to_health: damage.amount - to_shield,
+impl Damage {
+    #[must_use]
+    pub fn against_shield(self, shield: f32) -> Absorbed {
+        if self.pierces_shield {
+            return Absorbed {
+                to_shield: 0.0,
+                to_health: self.amount,
+            };
+        }
+        let to_shield = self.amount.min(shield);
+        Absorbed {
+            to_shield,
+            to_health: self.amount - to_shield,
+        }
     }
 }
 
@@ -95,7 +97,7 @@ mod tests {
             pierces_shield: false,
         };
         assert_eq!(
-            absorb(hit, 12.0),
+            hit.against_shield(12.0),
             Absorbed {
                 to_shield: 12.0,
                 to_health: 18.0
@@ -110,7 +112,7 @@ mod tests {
             pierces_shield: true,
         };
         assert_eq!(
-            absorb(hit, 12.0),
+            hit.against_shield(12.0),
             Absorbed {
                 to_shield: 0.0,
                 to_health: 30.0
@@ -200,12 +202,14 @@ pub struct Body {
     pub metres_per_second: Vec2,
 }
 
-#[must_use]
-pub fn fall(body: Body, seconds: f32) -> Body {
-    let metres_per_second = body.metres_per_second - Vec2::Y * 9.81 * seconds;
-    Body {
-        metres: body.metres + metres_per_second * seconds,
-        metres_per_second,
+impl Body {
+    #[must_use]
+    pub fn fall(self, seconds: f32) -> Self {
+        let metres_per_second = self.metres_per_second - Vec2::Y * 9.81 * seconds;
+        Self {
+            metres: self.metres + metres_per_second * seconds,
+            metres_per_second,
+        }
     }
 }
 
@@ -246,12 +250,12 @@ fn write_bodies(
     }
 }
 
-/// Engine-side glue: it decides *when*, and `fall` decides *what*.
+/// Engine-side glue: it decides *when*, and `Body::fall` decides *what*.
 fn integrate(In(bodies): In<Vec<(Entity, Body)>>) -> Vec<(Entity, Body)> {
     const STEP_SECONDS: f32 = 1.0 / 64.0;
     bodies
         .into_iter()
-        .map(|(entity, body)| (entity, fall(body, STEP_SECONDS)))
+        .map(|(entity, body)| (entity, body.fall(STEP_SECONDS)))
         .collect()
 }
 
@@ -274,7 +278,7 @@ mod tests {
             metres: Vec2::ZERO,
             metres_per_second: Vec2::ZERO,
         };
-        let after = fall(start, 1.0);
+        let after = start.fall(1.0);
         assert_eq!(after.metres_per_second, Vec2::new(0.0, -9.81));
         assert_eq!(after.metres, Vec2::new(0.0, -9.81));
     }
@@ -349,7 +353,7 @@ mod tests {
             metres: Vec2::ZERO,
             metres_per_second: Vec2::ZERO,
         };
-        let expected = fall(rest, 1.0 / 64.0);
+        let expected = rest.fall(1.0 / 64.0);
         let world = app.world();
         let translation = world
             .entity(entity)
@@ -792,8 +796,8 @@ same feature.
 
 ### BV-ARCH-14 [S] Give each plugin one module, and re-export it from the crate root
 
-`combat.rs` defines `CombatPlugin` and the components, systems and sets it registers. The crate root
-re-exports the type, so a call site writes `CombatPlugin` rather than `combat::CombatPlugin`.
+`combat.rs`, a private module, defines `CombatPlugin` and the components, systems and sets it
+registers, and the crate root re-exports `CombatPlugin`, the one path a call site has (RS-API-04).
 
 **Why:** it makes the module tree and the plugin tree the same tree, so `add_plugins` reads as a
 table of contents for the source. A module with two plugins is two features that have not been

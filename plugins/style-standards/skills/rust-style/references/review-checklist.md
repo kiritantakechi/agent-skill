@@ -33,20 +33,21 @@ invalidate the work of reading the next.
 2. **Panics and error handling.** Grep for `unwrap`, `expect`, `panic!`, `todo!`, `unreachable!`,
    `[` indexing, integer arithmetic on untrusted values, and `as` casts. Each one is either
    justified in a comment or a finding. (`RS-ERR`, RS-DATA-10)
-3. **Public API.** What is newly `pub`? Is it documented? Is it the surface you would want to
-   support for five years? Does it leak a dependency's types? Would `cargo semver-checks` complain?
-   (`RS-API`, `RS-DOC`)
+3. **Public API.** What is newly `pub`? Is it a type or trait, re-exported once from the root
+   (RS-API-04, RS-API-11)? Is it documented? Is it the surface you would want to support for five
+   years? Does it leak a dependency's types? Would `cargo semver-checks` complain? (`RS-API`,
+   `RS-DOC`)
 4. **Concurrency.** Lock scopes, lock ordering, `.await` while holding a lock, unbounded channels,
    detached tasks, shutdown paths. (`RS-CONC`)
 5. **Data model.** Are illegal states representable? Are there `bool` parameters, paired `Option`s,
-   or stringly-typed fields that want an enum? (`RS-DATA`, RS-API-24 … RS-API-27)
+   or stringly-typed fields that want an enum? (`RS-DATA`, RS-API-21 … RS-API-24)
 6. **Function bodies.** Now read the code. Loops that are pipelines, `mut` that folds away, clones
    that borrows would remove, allocation in loops. (`RS-FUNC`, `RS-OWN`, `RS-PERF`)
 7. **Tests.** Do they test the contract or the implementation? Is the error path covered? Would they
    catch the bug this change fixes? (`RS-TEST`)
 8. **Symmetry.** Unpaired operations, sibling functions disagreeing on argument order, error
    variants with uneven context, two mechanisms for one concept, a branch that exists for one input.
-   (RS-API-53 … RS-API-57, RS-NAME-24, RS-MOD-35 … RS-MOD-37)
+   (RS-API-50 … RS-API-54, RS-NAME-24, RS-MOD-34 … RS-MOD-36)
 9. **Manifest and lints.** New dependencies justified? Features additive? Lints still enforced?
    (`RS-BUILD`)
 
@@ -76,6 +77,9 @@ rg -n '\.clone\(\)' -c                   # a count, then look at the outliers
 rg -n 'println!|eprintln!' src/          # in library code
 rg -n -A3 'lock\(\)' src/ | rg -v 'lock\(\)' | rg '\.await'   # an await after a lock: guard alive?
 rg -n '\.fetch_update\(|std::[iu](8|16|32|64|128|size)::(MAX|MIN)\b' src/   # RS-MIG-04
+rg -n '^\s*pub mod [a-z]' src/           # RS-API-04: a second path to its items
+rg -n '^pub ((const |async |unsafe )*fn|static|const [A-Z])' src/   # RS-API-11
+rg -n 'const fn \w+\(\)' src/            # RS-FUNC-24: unless it builds `Self`
 ```
 
 ## Output format
@@ -90,7 +94,7 @@ findings that deserve discussion.
 | Severity | Rule | Location | Finding | Fix |
 |---|---|---|---|---|
 | Incorrect | RS-ERR-03 | `src/config.rs:88` | `unwrap()` on a user-supplied path | Return `Error::Config` and propagate with `?` |
-| Design | RS-API-24 | `src/search.rs:31` | Three `bool` parameters in `search()` | Replace with `SearchOptions` or three two-variant enums |
+| Design | RS-API-21 | `src/search.rs:31` | Three `bool` parameters in `search()` | Replace with `SearchOptions` or three two-variant enums |
 | Performance | RS-PERF-08 | `src/scan.rs:54` | `String` allocated per line | Hoist the buffer and `clear()` per iteration |
 
 ## Discussion

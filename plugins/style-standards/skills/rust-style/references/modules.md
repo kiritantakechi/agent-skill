@@ -17,44 +17,43 @@ wiring. Structure is what keeps a codebase comprehensible past ten thousand line
   - RS-MOD-03 [S] Split a file on a seam, not on a line count
   - RS-MOD-04 [S] Keep crate names short, lowercase, and pronounceable
   - RS-MOD-05 [S] Keep a type, its impls, and its unit tests in one file
-  - RS-MOD-06 [S] Nest public modules at most two levels deep
-  - RS-MOD-07 [S] Nest private modules as deeply as is useful
-  - RS-MOD-08 [M] Confine platform differences to a `sys` module
-  - RS-MOD-09 [S] Isolate generated code in its own module
+  - RS-MOD-06 [S] Nest modules as deeply as is useful
+  - RS-MOD-07 [M] Confine platform differences to a `sys` module
+  - RS-MOD-08 [S] Isolate generated code in its own module
 
 - **Crate and workspace layout**
-  - RS-MOD-10 [M] One crate, one purpose
-  - RS-MOD-11 [S] Follow the canonical workspace layout
-  - RS-MOD-12 [M] Split the binary from the library
-  - RS-MOD-13 [S] Give workspace members a shared prefix matching the facade
-  - RS-MOD-14 [S] Keep the facade crate nearly empty
-  - RS-MOD-15 [M] Keep member dependencies a shallow DAG
-  - RS-MOD-16 [S] Keep `examples/` compiling in CI
-  - RS-MOD-17 [M] Write a `build.rs` only for codegen or C compilation
-  - RS-MOD-18 [S] Keep the repository root sparse
-  - RS-MOD-19 [M] Name the resolver explicitly in a virtual manifest
-  - RS-MOD-20 [M] Check each member's features alone: one invocation unifies them
-  - RS-MOD-21 [M] Build every member alone in CI, not only `--workspace`
-  - RS-MOD-22 [M] Count the encapsulation a split costs, not only what it buys
-  - RS-MOD-23 [M] Leave `version` out of an unpublished member's manifest
-  - RS-MOD-24 [S] Give the directory and the crate the same name
-  - RS-MOD-25 [S] Keep `crates/` flat
-  - RS-MOD-26 [M] Point every dependency edge away from the facade
+  - RS-MOD-09 [M] One crate, one purpose
+  - RS-MOD-10 [S] Follow the canonical workspace layout
+  - RS-MOD-11 [M] Split the binary from the library
+  - RS-MOD-12 [S] Give workspace members a shared prefix matching the facade
+  - RS-MOD-13 [S] Keep the facade crate nearly empty
+  - RS-MOD-14 [M] Keep member dependencies a shallow DAG
+  - RS-MOD-15 [S] Keep `examples/` compiling in CI
+  - RS-MOD-16 [M] Write a `build.rs` only for codegen or C compilation
+  - RS-MOD-17 [S] Keep the repository root sparse
+  - RS-MOD-18 [M] Name the resolver explicitly in a virtual manifest
+  - RS-MOD-19 [M] Check each member's features alone: one invocation unifies them
+  - RS-MOD-20 [M] Build every member alone in CI, not only `--workspace`
+  - RS-MOD-21 [M] Count the encapsulation a split costs, not only what it buys
+  - RS-MOD-22 [M] Leave `version` out of an unpublished member's manifest
+  - RS-MOD-23 [S] Give the directory and the crate the same name
+  - RS-MOD-24 [S] Keep `crates/` flat
+  - RS-MOD-25 [M] Point every dependency edge away from the facade
 
 - **Imports and in-file order**
-  - RS-MOD-27 [S] Group imports std / external / crate
-  - RS-MOD-28 [S] Merge imports from the same crate
-  - RS-MOD-29 [S] Import types and traits; call functions through a short path
-  - RS-MOD-30 [S] Do not import an item used once when the path is short
-  - RS-MOD-31 [S] Resolve collisions by aliasing the module, not the item
-  - RS-MOD-32 [S] Order a file: docs, imports, public items, private items, tests
-  - RS-MOD-33 [S] Keep `impl` blocks in a predictable order
-  - RS-MOD-34 [S] Order struct fields for the reader
+  - RS-MOD-26 [S] Group imports std / external / crate
+  - RS-MOD-27 [S] Merge imports from the same crate
+  - RS-MOD-28 [S] Import types and traits; call functions through a short path
+  - RS-MOD-29 [S] Do not import an item used once when the path is short
+  - RS-MOD-30 [S] Resolve collisions by aliasing the module, not the item
+  - RS-MOD-31 [S] Order a file: docs, imports, public items, private items, tests
+  - RS-MOD-32 [S] Keep `impl` blocks in a predictable order
+  - RS-MOD-33 [S] Order struct fields for the reader
 
 - **Orthogonality**
-  - RS-MOD-35 [M] One concept, one mechanism
-  - RS-MOD-36 [M] Absorb a special case into the general path, or give it its own type
-  - RS-MOD-37 [S] Keep sibling modules structurally parallel
+  - RS-MOD-34 [M] One concept, one mechanism
+  - RS-MOD-35 [M] Absorb a special case into the general path, or give it its own type
+  - RS-MOD-36 [S] Keep sibling modules structurally parallel
 
 - Decided by tools
 
@@ -102,11 +101,11 @@ read.
 ```rust
 // verified
 // A few substantial modules, each with a stated concept.
-pub mod scanning {
+mod scanning {
     //! Walks inputs and yields candidate lines. Knows nothing about output.
 
     #[must_use]
-    pub fn candidates(lines: &[String]) -> Vec<&str> {
+    pub(super) fn candidates(lines: &[String]) -> Vec<&str> {
         lines
             .iter()
             .map(String::as_str)
@@ -115,11 +114,11 @@ pub mod scanning {
     }
 }
 
-pub mod reporting {
+mod reporting {
     //! Renders results for a human. Knows nothing about how they were found.
 
     #[must_use]
-    pub fn render(items: &[&str]) -> String {
+    pub(super) fn render(items: &[&str]) -> String {
         items.join("\n")
     }
 }
@@ -141,7 +140,7 @@ Two words is the ceiling for a leaf crate; three for a facade (`regex-automata`,
 
 **Why:** the name appears in every dependent's manifest, in every `use`, and in conversation. If it
 needs four words to describe the crate, the crate does too much — the name is reporting a design
-problem (RS-MOD-10).
+problem (RS-MOD-09).
 
 **Check:** say the name out loud. If you have to spell it, or if it does not fit in the `Cargo.toml`
 line without wrapping, shorten it or split the crate.
@@ -181,22 +180,15 @@ impl Position {
 }
 ```
 
-### RS-MOD-06 [S] Nest public modules at most two levels deep
+### RS-MOD-06 [S] Nest modules as deeply as is useful
 
-**Why:** `crate::search::matcher::regex::inner::Config` is a path nobody will type, and every
-segment of it is API you cannot reorganize. Flatten with re-exports at the root (RS-API-04).
+**Why:** every module is private (RS-API-04), so the tree appears in no caller's code, and
+reorganizing it changes the paths in `lib.rs`'s `pub use` lines and nothing a caller wrote.
 
-**Check:** read the crate's own doc examples. How many `::` segments does the longest path have?
+**Check:** is a module tree flattened, or a file left to grow, to keep paths short? No caller sees
+those paths.
 
-### RS-MOD-07 [S] Nest private modules as deeply as is useful
-
-**Why:** internal organization is free — it does not appear in any user's code and can be
-reorganized at any time. The two-level limit is about the *public* surface, not about how you
-arrange your own files.
-
-**Check:** are you flattening internals for consistency with the public rule? Do not.
-
-### RS-MOD-08 [M] Confine platform differences to a `sys` module
+### RS-MOD-07 [M] Confine platform differences to a `sys` module
 
 `sys/unix.rs`, `sys/windows.rs`, selected by `#[cfg]` in one place behind a shared interface. Where
 one item needs an arm per platform, write `cfg_select!` rather than depending on `cfg-if`.
@@ -208,7 +200,7 @@ boundary means one place to keep in sync.
 **Check:** `rg -c 'cfg\(unix|cfg\(windows|cfg\(target_os' src/`. Anything outside `sys/` needs a
 reason.
 
-### RS-MOD-09 [S] Isolate generated code in its own module
+### RS-MOD-08 [S] Isolate generated code in its own module
 
 `include!`d from a dedicated module, never hand-edited, with a comment saying so at the top.
 
@@ -219,7 +211,7 @@ silently discards the fix. The comment and the isolation are what prevent it.
 
 ## Crate and workspace layout
 
-### RS-MOD-10 [M] One crate, one purpose
+### RS-MOD-09 [M] One crate, one purpose
 
 Split into a workspace when a piece is independently useful, has a different dependency footprint,
 or must be versioned separately.
@@ -231,7 +223,7 @@ ripgrep's `grep-matcher`, `grep-regex`, `grep-searcher` and `grep-printer` are e
 **Check:** describe the crate in one sentence. A conjunction is a candidate split; which of the
 three criteria applies to it?
 
-### RS-MOD-11 [S] Follow the canonical workspace layout
+### RS-MOD-10 [S] Follow the canonical workspace layout
 
 **Why:** it is what the ecosystem expects, so contributors know where to look before reading
 anything. Deviating has a cost paid by every newcomer.
@@ -251,7 +243,7 @@ project/
 └── examples/
 ```
 
-### RS-MOD-12 [M] Split the binary from the library
+### RS-MOD-11 [M] Split the binary from the library
 
 `src/lib.rs` holds everything testable; `src/main.rs` is argument parsing, wiring, and reporting.
 That split is why ripgrep's search engine is `grep-searcher`, a crate others build on, rather than a
@@ -273,6 +265,15 @@ pub struct Stats {
 
 impl Stats {
     #[must_use]
+    pub fn scan(lines: &[String], needle: &str) -> Self {
+        let matched = lines.iter().filter(|line| line.contains(needle)).count();
+        Self {
+            matched: matched as u64,
+            scanned: lines.len() as u64,
+        }
+    }
+
+    #[must_use]
     pub fn matched(self) -> u64 {
         self.matched
     }
@@ -282,18 +283,9 @@ impl Stats {
         self.scanned
     }
 }
-
-#[must_use]
-pub fn scan(lines: &[String], needle: &str) -> Stats {
-    let matched = lines.iter().filter(|line| line.contains(needle)).count();
-    Stats {
-        matched: matched as u64,
-        scanned: lines.len() as u64,
-    }
-}
 ```
 
-### RS-MOD-13 [S] Give workspace members a shared prefix matching the facade
+### RS-MOD-12 [S] Give workspace members a shared prefix matching the facade
 
 `grep-matcher`, `grep-regex`, `grep-searcher`, facade `grep`.
 
@@ -302,17 +294,19 @@ guess the others. Unrelated names in one workspace force everyone to learn the m
 
 **Check:** does the member list sort into a readable group?
 
-### RS-MOD-14 [S] Keep the facade crate nearly empty
+### RS-MOD-13 [S] Keep the facade crate nearly empty
 
 `pub use` of the pieces, crate-level documentation, and the feature flags that turn optional members
-on and off.
+on and off. The facade re-exports a member's types and traits one by one,
+`pub use grep_regex::RegexMatcher;`, and never the member whole, which would put a module on its
+surface (RS-API-04). rustdoc inlines an item re-exported alone, so none needs `#[doc(inline)]`.
 
 **Why:** logic in the facade cannot be used by someone who depends on one piece directly, and it
 makes the facade a fourth thing to version. Its job is curation.
 
 **Check:** how many lines of non-`pub use` code are in the facade?
 
-### RS-MOD-15 [M] Keep member dependencies a shallow DAG
+### RS-MOD-14 [M] Keep member dependencies a shallow DAG
 
 **Why:** if two members depend on each other's internals, they are one crate wearing two names — and
 Cargo will not let you make it a cycle, so the workaround is always worse than merging. Depth also
@@ -320,14 +314,14 @@ serializes the build.
 
 **Check:** draw the member graph. Any pair that would like to be mutual is a merge.
 
-### RS-MOD-16 [S] Keep `examples/` compiling in CI
+### RS-MOD-15 [S] Keep `examples/` compiling in CI
 
 **Why:** an example that no longer builds is worse than no example, because users copy it before
 discovering that. `cargo test` does not necessarily build them — `cargo build --examples` does.
 
 **Check:** is `cargo build --examples` in CI (RS-BUILD-38)?
 
-### RS-MOD-17 [M] Write a `build.rs` only for codegen or C compilation
+### RS-MOD-16 [M] Write a `build.rs` only for codegen or C compilation
 
 **Why:** it slows every build, runs arbitrary code on every user's machine, breaks cross-compilation
 in subtle ways, and is harder to audit than ordinary source. It is right for genuine codegen and C
@@ -335,7 +329,7 @@ compilation and wrong for convenience.
 
 **Check:** what does the build script do that a committed generated file or a `const fn` could not?
 
-### RS-MOD-18 [S] Keep the repository root sparse
+### RS-MOD-17 [S] Keep the repository root sparse
 
 `README.md`, `LICENSE-APACHE`, `LICENSE-MIT`, `CHANGELOG.md`, `Cargo.toml`, `rust-toolchain.toml`,
 `.github/`, and the directories above.
@@ -345,7 +339,7 @@ orientation. Everything else has a home inside one of those directories.
 
 **Check:** `ls` the root. Can you justify each entry in one clause?
 
-### RS-MOD-19 [M] Name the resolver explicitly in a virtual manifest
+### RS-MOD-18 [M] Name the resolver explicitly in a virtual manifest
 
 A root with no `[package]` has no edition to infer the resolver from, so Cargo falls back to
 `resolver = "1"`, the pre-2021 algorithm, however new the members are. It says so only in a warning:
@@ -358,7 +352,7 @@ its `rust-version` past yours rather than picking it (RS-BUILD-30).
 **Check:** does the workspace root name a resolver? A build that prints that warning is not
 configured, it is defaulted.
 
-### RS-MOD-20 [M] Check each member's features alone: one invocation unifies them
+### RS-MOD-19 [M] Check each member's features alone: one invocation unifies them
 
 Two members built together each see the union of their features on every shared dependency.
 Per-package unification (`resolver.feature-unification`) is nightly-only, so the working remedies
@@ -370,7 +364,7 @@ feature in one member silently changes another member's binary.
 **Check:** for a dependency two members configure differently, compare `cargo tree -e features`
 alone against `--workspace`. Any difference is a member being built in a way nobody declared.
 
-### RS-MOD-21 [M] Build every member alone in CI, not only `--workspace`
+### RS-MOD-20 [M] Build every member alone in CI, not only `--workspace`
 
 **Why:** unification hides a missing feature declaration: a member that forgot `serde/derive` still
 compiles when a sibling asks for it, so `--workspace` is green while the published crate fails for
@@ -379,10 +373,10 @@ the first user who depends on it alone (RS-BUILD-38).
 **Check:** does CI build members individually — `cargo hack --each-feature`, or one `-p` per member
 — or only `--workspace`?
 
-### RS-MOD-22 [M] Count the encapsulation a split costs, not only what it buys
+### RS-MOD-21 [M] Count the encapsulation a split costs, not only what it buys
 
 Everything the new crate's siblings reach for must become `pub`. A seam that turns a handful of
-items public is a seam; a seam that turns dozens public is the wrong seam, whatever RS-MOD-10's
+items public is a seam; a seam that turns dozens public is the wrong seam, whatever RS-MOD-09's
 three criteria say about it.
 
 **Why:** a crate boundary is the one boundary `pub(crate)` cannot cross, so a split converts
@@ -391,7 +385,7 @@ internal items into public API — visible to every consumer, and bound by semve
 **Check:** list the items the split forces from `pub(crate)` to `pub`. Would you have made each one
 public on its own merits?
 
-### RS-MOD-23 [M] Leave `version` out of an unpublished member's manifest
+### RS-MOD-22 [M] Leave `version` out of an unpublished member's manifest
 
 Cargo reads a missing `version` as `0.0.0` and `publish = false`, so the one absence says both.
 Members that *are* published carry real versions and the full metadata (RS-BUILD-03).
@@ -403,7 +397,7 @@ accident, and no version states that the number carries no promise — an intern
 **Check:** for each member, is it published? If not, does its manifest omit `version`? A `version`
 line on an internal member is the finding.
 
-### RS-MOD-24 [S] Give the directory and the crate the same name
+### RS-MOD-23 [S] Give the directory and the crate the same name
 
 **Why:** the manifest's `path`, the directory listing, and the dependency name then agree, so one
 grep finds every mention and a rename is one operation. When they differ, every reader maintains the
@@ -411,7 +405,7 @@ mapping by hand.
 
 **Check:** does `ls crates/` read as the member list in the root manifest?
 
-### RS-MOD-25 [S] Keep `crates/` flat
+### RS-MOD-24 [S] Keep `crates/` flat
 
 **Why:** Cargo's crate namespace has no hierarchy — a dependency is named `foo-matcher`, never
 `foo::matcher` — so directory nesting encodes a structure the build system cannot represent, and it
@@ -419,7 +413,7 @@ decays into arguments about where a new crate belongs. Flat keeps `ls crates/` t
 
 **Check:** is there a directory under `crates/` that holds directories rather than a crate?
 
-### RS-MOD-26 [M] Point every dependency edge away from the facade
+### RS-MOD-25 [M] Point every dependency edge away from the facade
 
 Members do not depend on the crate that re-exports them. `dev-dependencies` are the documented
 exception: a cycle through them compiles, and it is the supported way for a member's tests to drive
@@ -427,14 +421,14 @@ the assembled facade.
 
 **Why:** Cargo rejects the cycle outright — `error: cyclic package dependency` — so the edge cannot
 exist, and reaching for the facade from inside a member is a sign the shared item belongs in a lower
-member instead (RS-MOD-14, RS-MOD-15).
+member instead (RS-MOD-13, RS-MOD-14).
 
 **Check:** does a member manifest name the facade outside `[dev-dependencies]`? Each is a layering
 error.
 
 ## Imports and in-file order
 
-### RS-MOD-27 [S] Group imports std / external / crate
+### RS-MOD-26 [S] Group imports std / external / crate
 
 Three blocks separated by blank lines — what `group_imports = "StdExternalCrate"` produces.
 
@@ -455,7 +449,7 @@ pub struct Manifest {
 }
 ```
 
-### RS-MOD-28 [S] Merge imports from the same crate
+### RS-MOD-27 [S] Merge imports from the same crate
 
 `use std::{fs, io::{self, Read, Write}, path::Path};` — `imports_granularity = "Crate"`.
 
@@ -464,7 +458,7 @@ lines to scan.
 
 **Check:** the rustfmt option handles it; the check is that the option is set.
 
-### RS-MOD-29 [S] Import types and traits; call functions through a short path
+### RS-MOD-28 [S] Import types and traits; call functions through a short path
 
 `use std::fs; fs::read_to_string(p)`.
 
@@ -475,7 +469,7 @@ where the path would be noise.
 **Check:** is a free function imported by name? Would the call site read better with one segment of
 path?
 
-### RS-MOD-30 [S] Do not import an item used once when the path is short
+### RS-MOD-29 [S] Do not import an item used once when the path is short
 
 `std::process::exit(2)` at one call site beats an import at the top.
 
@@ -484,7 +478,7 @@ two hundred lines down. The inline path is self-contained.
 
 **Check:** for each import, how many uses does it have? One plus a short path means inline it.
 
-### RS-MOD-31 [S] Resolve collisions by aliasing the module, not the item
+### RS-MOD-30 [S] Resolve collisions by aliasing the module, not the item
 
 `use std::fmt;` then `fmt::Result`, rather than `use std::fmt::Result as FmtResult;`.
 
@@ -493,7 +487,7 @@ module-qualified form uses names that already exist and reads the same as the do
 
 **Check:** is each `as` in an import a module alias? Otherwise the qualified form would have worked.
 
-### RS-MOD-32 [S] Order a file: docs, imports, public items, private items, tests
+### RS-MOD-31 [S] Order a file: docs, imports, public items, private items, tests
 
 **Why:** readers scan top-down looking for the public surface, and the compiler does not care.
 Private helpers first make a reader and a reviewer read the implementation before the interface.
@@ -501,7 +495,7 @@ Tests go last (RS-TEST-04).
 
 **Check:** in each file, is the first non-import item public?
 
-### RS-MOD-33 [S] Keep `impl` blocks in a predictable order
+### RS-MOD-32 [S] Keep `impl` blocks in a predictable order
 
 Inherent constructors, inherent methods, then trait impls grouped by trait, std traits before your
 own.
@@ -511,7 +505,7 @@ Multiple inherent `impl` blocks for one type need a reason — a `cfg`, or diffe
 
 **Check:** does the type have more than one inherent `impl` block, and why?
 
-### RS-MOD-34 [S] Order struct fields for the reader
+### RS-MOD-33 [S] Order struct fields for the reader
 
 Identifying field first, configuration next, caches and scratch last.
 
@@ -522,7 +516,7 @@ communication decision — use it to tell the reader what the type is about (RS-
 
 ## Orthogonality
 
-### RS-MOD-35 [M] One concept, one mechanism
+### RS-MOD-34 [M] One concept, one mechanism
 
 A crate configures itself one way, reports progress one way, and spawns work one way. Two mechanisms
 for one concept means every future feature must choose, and every reader must learn both.
@@ -556,7 +550,7 @@ impl Config {
 }
 ```
 
-### RS-MOD-36 [M] Absorb a special case into the general path, or give it its own type
+### RS-MOD-35 [M] Absorb a special case into the general path, or give it its own type
 
 A branch that exists for one input is not a feature; it is an unfinished generalization. Either the
 general path handles it — usually by widening a parameter or adding a variant — or the case is
@@ -574,12 +568,12 @@ branch to disappear. That is usually the correct design.
 // verified
 /// The general path absorbs the empty case instead of branching on it.
 #[must_use]
-pub fn join(parts: &[String], separator: &str) -> String {
+fn join(parts: &[String], separator: &str) -> String {
     parts.join(separator)
 }
 ```
 
-### RS-MOD-37 [S] Keep sibling modules structurally parallel
+### RS-MOD-36 [S] Keep sibling modules structurally parallel
 
 Modules at the same level of the tree have the same internal shape: if `parser` has `mod error` and
 a `Config`, then `renderer` does too, or the difference is explained.
@@ -594,14 +588,14 @@ four siblings is either missing from the fourth or should be removed from the ot
 ```rust
 // verified
 /// Sibling modules share a shape: each owns an `Error` and a single entry point.
-pub mod parser {
+mod parser {
     /// The input was not valid.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub struct Error;
+    pub(super) struct Error;
 
     /// # Errors
     /// Returns [`Error`] when `input` is empty.
-    pub fn run(input: &str) -> Result<usize, Error> {
+    pub(super) fn run(input: &str) -> Result<usize, Error> {
         if input.is_empty() {
             Err(Error)
         } else {
@@ -610,14 +604,14 @@ pub mod parser {
     }
 }
 
-pub mod renderer {
+mod renderer {
     /// The value could not be rendered.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub struct Error;
+    pub(super) struct Error;
 
     /// # Errors
     /// Returns [`Error`] when `width` is zero.
-    pub fn run(width: usize) -> Result<String, Error> {
+    pub(super) fn run(width: usize) -> Result<String, Error> {
         if width == 0 {
             Err(Error)
         } else {
@@ -636,4 +630,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | clippy | `mod_module_files` | warn | `foo/mod.rs` — `foo.rs` beside `foo/` |
 | rustc | `unreachable_pub` | warn | a `pub` item the crate root does not re-export |
 | rustc | `unused_qualifications` | warn | a path qualified further than its imports need |
-| clippy | `wildcard_imports` | warn | a glob import outside a test module and a prelude — listed because an explicit import list is what RS-MOD-29's short paths read from, the rule a revision demoted to it |
+| clippy | `wildcard_imports` | warn | a glob import outside a test module and a prelude — listed because an explicit import list is what RS-MOD-28's short paths read from, the rule a revision demoted to it |

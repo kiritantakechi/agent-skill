@@ -336,7 +336,7 @@ DEPARTS_FROM = ("Departs", "from")
 def departs_from(rule: Rule) -> RuleId | None:
     """Return the anchor rule `rule` opens by departing from, if any.
 
-    Its statement's first words are `Departs from RS-API-21.`
+    Its statement's first words are `Departs from RS-API-18.`
     """
     first = next(iter(rule.statement), None)
     words = first.words if isinstance(first, Paragraph) else ()

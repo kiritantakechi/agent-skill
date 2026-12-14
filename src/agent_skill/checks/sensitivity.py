@@ -36,7 +36,7 @@ that stopped being true fails.
 lazy from collections.abc import Iterator
 
 from agent_skill.checks import check, per_skill
-from agent_skill.checks.patterns import check_text, patterns_of
+from agent_skill.checks.patterns import check_text, filtered_of, patterns_of
 from agent_skill.checks.search import matches, searcher_problem
 from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.checks.patterns import Pattern
@@ -147,7 +147,8 @@ def _fixtures(
             NO_CHECK,
         )
         return
-    runnable = [p for p in patterns_of(check) if p.kind == "command"]
+    # What a Check drops (`| rg -v …`) is no pattern of the rule's own.
+    runnable = [p for p in filtered_of(check)[0] if p.kind == "command"]
     if not runnable:
         yield fail(
             f"{rid}: has a fixture but its **Check:** ships no command — a fixture "

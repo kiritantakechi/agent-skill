@@ -86,19 +86,35 @@ behaviour change is coupled to the implementation.
 
 ```rust
 // verified
-/// The test names a behaviour, so renaming the private helper cannot break it.
-#[must_use]
-pub fn normalize(input: &str) -> String {
+/// A username, stored in the one form every comparison expects.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Username(String);
+
+impl Username {
+    #[must_use]
+    pub fn new(raw: &str) -> Self {
+        Self(normalize(raw))
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+fn normalize(input: &str) -> String {
     input.trim().to_lowercase()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::normalize;
+    use super::Username;
 
+    /// The test reaches the behaviour through the public type, so renaming the private helper
+    /// cannot break it.
     #[test]
     fn trims_and_lowercases() {
-        assert_eq!(normalize("  Hello  "), "hello");
+        assert_eq!(Username::new("  Hello  ").as_str(), "hello");
     }
 }
 ```
@@ -119,7 +135,7 @@ is several tests.
 // verified
 /// One concept per test: each fails for exactly one reason.
 #[must_use]
-pub fn parse_pair(input: &str) -> Option<(&str, &str)> {
+fn parse_pair(input: &str) -> Option<(&str, &str)> {
     input.split_once(':')
 }
 
@@ -149,7 +165,7 @@ test in a distant directory does not, and that is how suites rot. The child modu
 to private items, which is what makes unit testing possible at all.
 
 **Check:** for each module with non-trivial logic, is there a `mod tests`? Clippy's
-`items_after_test_module` holds it at the bottom, where RS-MOD-32's file order puts it.
+`items_after_test_module` holds it at the bottom, where RS-MOD-31's file order puts it.
 
 ```rust
 // verified
@@ -209,7 +225,7 @@ it into an investigation.
 // verified
 /// Each name is a sentence about behaviour, readable in the failure output.
 #[must_use]
-pub fn first_word(line: &str) -> Option<&str> {
+fn first_word(line: &str) -> Option<&str> {
     line.split_whitespace().next()
 }
 
@@ -269,7 +285,7 @@ the phases are not separated.
 // verified
 /// Arrange, act, assert — separated by blank lines so the phases are visible.
 #[must_use]
-pub fn dedup(values: &[u32]) -> Vec<u32> {
+fn dedup(values: &[u32]) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::with_capacity(values.len());
     for &value in values {
         if !out.contains(&value) {
@@ -311,7 +327,7 @@ assertion that is a single comparison or a single emptiness test.
 // verified
 /// `assert_eq!` prints both sides; `assert!(a == b)` prints neither.
 #[must_use]
-pub fn split_csv(line: &str) -> Vec<&str> {
+fn split_csv(line: &str) -> Vec<&str> {
     line.split(',').map(str::trim).collect()
 }
 
@@ -340,7 +356,7 @@ what turns "one of forty cases is wrong" into "case seven is wrong".
 // verified
 /// The message names the case, so a table failure identifies itself.
 #[must_use]
-pub fn slug(input: &str) -> String {
+fn slug(input: &str) -> String {
     input.trim().replace(' ', "-").to_lowercase()
 }
 
@@ -382,7 +398,7 @@ pub enum Error {
 
 /// # Errors
 /// Returns [`Error::Pattern`] when the input contains `?`.
-pub fn compile(pattern: &str) -> Result<usize, Error> {
+fn compile(pattern: &str) -> Result<usize, Error> {
     match pattern.find('?') {
         Some(offset) => Err(Error::Pattern { offset }),
         None => Ok(pattern.len()),
@@ -417,7 +433,7 @@ one-past-the-end are the two most commonly missing.
 // verified
 /// The boundaries are finite, so they are enumerated rather than sampled.
 #[must_use]
-pub fn clamp_percent(value: i32) -> u8 {
+fn clamp_percent(value: i32) -> u8 {
     value.clamp(0, 100).try_into().unwrap_or(0)
 }
 
@@ -450,7 +466,7 @@ be a table.
 // verified
 /// Table-driven: adding the eleventh case costs one line.
 #[must_use]
-pub fn is_ident(input: &str) -> bool {
+fn is_ident(input: &str) -> bool {
     let mut chars = input.chars();
     chars
         .next()
@@ -491,7 +507,7 @@ shared state.
 // verified
 /// No shared directory, no fixed port, no environment: the test is order-independent.
 #[must_use]
-pub fn checksum(bytes: &[u8]) -> u32 {
+fn checksum(bytes: &[u8]) -> u32 {
     bytes
         .iter()
         .fold(0_u32, |acc, &b| acc.rotate_left(3) ^ u32::from(b))
@@ -558,7 +574,7 @@ rather than changed something adjacent.
 // verified
 /// The regression test pins the exact input that was wrong before the fix.
 #[must_use]
-pub fn strip_bom(input: &str) -> &str {
+fn strip_bom(input: &str) -> &str {
     input.trim_prefix('\u{feff}')
 }
 
@@ -593,12 +609,12 @@ untested, that is the finding.
 // verified
 /// A law that holds over the whole domain: `decode(encode(x)) == x`.
 #[must_use]
-pub fn encode(value: u32) -> [u8; 4] {
+fn encode(value: u32) -> [u8; 4] {
     value.to_be_bytes()
 }
 
 #[must_use]
-pub fn decode(bytes: [u8; 4]) -> u32 {
+fn decode(bytes: [u8; 4]) -> u32 {
     u32::from_be_bytes(bytes)
 }
 
@@ -632,12 +648,12 @@ deleted, the oracle went with it (RS-UNSAFE-10).
 // verified
 /// Differential: the naive implementation is the oracle for the fast one.
 #[must_use]
-pub fn count_naive(haystack: &str, needle: char) -> usize {
+fn count_naive(haystack: &str, needle: char) -> usize {
     haystack.chars().filter(|&c| c == needle).count()
 }
 
 #[must_use]
-pub fn count_fast(haystack: &str, needle: char) -> usize {
+fn count_fast(haystack: &str, needle: char) -> usize {
     haystack.matches(needle).count()
 }
 
@@ -824,7 +840,7 @@ If there is none, delete it.
 // verified
 /// The test exercises this crate's logic, not `Vec`'s.
 #[must_use]
-pub fn merge_sorted(left: &[u32], right: &[u32]) -> Vec<u32> {
+fn merge_sorted(left: &[u32], right: &[u32]) -> Vec<u32> {
     let mut out = Vec::with_capacity(left.len() + right.len());
     out.extend_from_slice(left);
     out.extend_from_slice(right);

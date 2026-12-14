@@ -153,17 +153,36 @@ public items; a large gap is the list of items with no example.
 
 ```rust
 // verified
-/// Returns the number of lines that contain `needle`.
-///
-/// # Examples
-/// ```
-/// # use mycrate::count_lines_with;
-/// let lines = vec!["alpha".to_owned(), "beta".to_owned(), "gamma".to_owned()];
-/// assert_eq!(count_lines_with(&lines, "mm"), 1);
-/// ```
-#[must_use]
-pub fn count_lines_with(lines: &[String], needle: &str) -> usize {
-    lines.iter().filter(|line| line.contains(needle)).count()
+/// The lines of a log.
+#[derive(Debug, Clone, Default)]
+pub struct Log {
+    lines: Vec<String>,
+}
+
+impl Log {
+    /// Returns the number of lines that contain `needle`.
+    ///
+    /// # Examples
+    /// ```
+    /// # use mycrate::Log;
+    /// let log: Log = ["alpha", "beta", "gamma"].into_iter().collect();
+    /// assert_eq!(log.count_matches("mm"), 1);
+    /// ```
+    #[must_use]
+    pub fn count_matches(&self, needle: &str) -> usize {
+        self.lines
+            .iter()
+            .filter(|line| line.contains(needle))
+            .count()
+    }
+}
+
+impl<'a> FromIterator<&'a str> for Log {
+    fn from_iter<I: IntoIterator<Item = &'a str>>(lines: I) -> Self {
+        Self {
+            lines: lines.into_iter().map(str::to_owned).collect(),
+        }
+    }
 }
 ```
 
@@ -183,13 +202,24 @@ three sentences is a missing blank line.
 
 ```rust
 // verified
-/// Returns the number of matching lines.
-///
-/// The summary is one third-person sentence that still reads correctly in an
-/// index listing, where the item name is shown separately.
-#[must_use]
-pub fn count_matches(lines: &[String], needle: &str) -> usize {
-    lines.iter().filter(|line| line.contains(needle)).count()
+/// The lines of a log.
+#[derive(Debug, Clone, Default)]
+pub struct Log {
+    lines: Vec<String>,
+}
+
+impl Log {
+    /// Returns the number of matching lines.
+    ///
+    /// The summary is one third-person sentence that still reads correctly in an
+    /// index listing, where the item name is shown separately.
+    #[must_use]
+    pub fn count_matches(&self, needle: &str) -> usize {
+        self.lines
+            .iter()
+            .filter(|line| line.contains(needle))
+            .count()
+    }
 }
 ```
 
@@ -208,21 +238,34 @@ different order is a finding.
 
 ```rust
 // verified
-/// Parses a duration written as a whole number of seconds.
-///
-/// Accepts a bare integer with no unit suffix. Leading and trailing
-/// whitespace is ignored.
-///
-/// # Examples
-/// ```
-/// # use mycrate::parse_seconds;
-/// assert!(parse_seconds(" 30 ").is_ok());
-/// ```
-///
-/// # Errors
-/// Returns [`std::num::ParseIntError`] when the input is not an integer.
-pub fn parse_seconds(input: &str) -> Result<std::time::Duration, std::num::ParseIntError> {
-    input.trim().parse().map(std::time::Duration::from_secs)
+use std::{num::ParseIntError, str::FromStr, time::Duration};
+
+/// How long to wait for a reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Timeout(Duration);
+
+impl FromStr for Timeout {
+    type Err = ParseIntError;
+
+    /// Parses a timeout written as a whole number of seconds.
+    ///
+    /// Accepts a bare integer with no unit suffix. Leading and trailing
+    /// whitespace is ignored.
+    ///
+    /// # Examples
+    /// ```
+    /// # use mycrate::Timeout;
+    /// assert!(" 30 ".parse::<Timeout>().is_ok());
+    /// ```
+    ///
+    /// # Errors
+    /// Returns [`ParseIntError`] when the input is not an integer.
+    fn from_str(input: &str) -> Result<Self, Self::Err> {
+        input
+            .trim()
+            .parse()
+            .map(|seconds| Self(Duration::from_secs(seconds)))
+    }
 }
 ```
 
@@ -241,21 +284,27 @@ exists.
 
 ```rust
 // verified
-/// Loads the configuration file.
-///
-/// # Errors
-/// Returns [`Error::Missing`] when the path does not exist, and
-/// [`Error::Empty`] when the file contains no directives — the two are
-/// distinguished so a caller can create a default in the first case.
-pub fn load(text: Option<&str>) -> Result<usize, Error> {
-    let Some(text) = text else {
-        return Err(Error::Missing);
-    };
-    let count = text.lines().filter(|line| !line.trim().is_empty()).count();
-    if count == 0 {
-        Err(Error::Empty)
-    } else {
-        Ok(count)
+/// A configuration, as the number of directives it holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Config {
+    directives: usize,
+}
+
+impl Config {
+    /// Loads the configuration file.
+    ///
+    /// # Errors
+    /// Returns [`Error::Missing`] when the path does not exist, and
+    /// [`Error::Empty`] when the file contains no directives — the two are
+    /// distinguished so a caller can create a default in the first case.
+    pub fn load(text: Option<&str>) -> Result<Self, Error> {
+        let Some(text) = text else {
+            return Err(Error::Missing);
+        };
+        match text.lines().filter(|line| !line.trim().is_empty()).count() {
+            0 => Err(Error::Empty),
+            directives => Ok(Self { directives }),
+        }
     }
 }
 
@@ -275,7 +324,7 @@ pub enum Error {
 
 Every function that can panic has a `# Panics` section naming the exact condition — index out of
 bounds, capacity overflow, a violated precondition. An undocumented panic is an undocumented API
-contract. Mark a function that panics on caller error `#[track_caller]` (RS-API-35).
+contract. Mark a function that panics on caller error `#[track_caller]` (RS-API-32).
 
 **Why:** a panic is part of the signature that the type system does not express. A caller in a
 server or a plugin needs to know which calls can take the process down, and the docs are the only
@@ -287,23 +336,31 @@ clippy's `missing_panics_doc` catches only a missing section.
 
 ```rust
 // verified
-/// Returns the element at `index`.
-///
-/// # Panics
-/// Panics when `index` is out of bounds. Use [`get`] for the checked form.
-#[must_use]
-#[expect(
-    clippy::indexing_slicing,
-    reason = "the panic is this function's documented contract; `get` is the checked form"
-)]
-pub fn at(values: &[u32], index: usize) -> u32 {
-    values[index]
+/// Readings taken in order.
+#[derive(Debug, Clone, Default)]
+pub struct Samples {
+    values: Vec<u32>,
 }
 
-/// Returns the element at `index`, or `None` when it is out of bounds.
-#[must_use]
-pub fn get(values: &[u32], index: usize) -> Option<u32> {
-    values.get(index).copied()
+impl Samples {
+    /// Returns the reading at `index`.
+    ///
+    /// # Panics
+    /// Panics when `index` is out of bounds. Use [`Samples::get`] for the checked form.
+    #[must_use]
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "the panic is this function's documented contract; `get` is the checked form"
+    )]
+    pub fn at(&self, index: usize) -> u32 {
+        self.values[index]
+    }
+
+    /// Returns the reading at `index`, or `None` when it is out of bounds.
+    #[must_use]
+    pub fn get(&self, index: usize) -> Option<u32> {
+        self.values.get(index).copied()
+    }
 }
 ```
 
@@ -419,14 +476,20 @@ what a caller may rely on belongs in the doc comment.
 
 ```rust
 // verified
-/// Returns the index of `needle` in the sorted `values`, or where it would be inserted.
-///
-/// `values` must be sorted in ascending order.
-#[must_use]
-pub fn position(values: &[u32], needle: u32) -> usize {
-    // Binary search: the caller's `values` can be large, and the contract above is what
-    // lets us skip a linear scan.
-    values.partition_point(|value| *value < needle)
+/// Values kept in ascending order, which every method may rely on.
+#[derive(Debug, Clone, Default)]
+pub struct Sorted {
+    values: Vec<u32>,
+}
+
+impl Sorted {
+    /// Returns the index of `needle`, or the index where inserting it keeps the values ascending.
+    #[must_use]
+    pub fn position(&self, needle: u32) -> usize {
+        // Binary search: there can be many values, and keeping them ascending is what lets
+        // this skip a linear scan.
+        self.values.partition_point(|value| *value < needle)
+    }
 }
 ```
 
@@ -457,12 +520,20 @@ comment merely restates the line, delete the comment.
 
 ```rust
 // verified
-/// Strips a UTF-8 byte-order mark if one is present.
-#[must_use]
-pub fn strip_bom(input: &str) -> &str {
-    // Some Windows editors prepend a BOM; it is not content, and it breaks
-    // a leading-anchor match if it survives.
-    input.trim_prefix('\u{feff}')
+/// The text of a file as it was read.
+#[derive(Debug, Clone, Default)]
+pub struct Document {
+    text: String,
+}
+
+impl Document {
+    /// Returns the text without a UTF-8 byte-order mark.
+    #[must_use]
+    pub fn body(&self) -> &str {
+        // Some Windows editors prepend a BOM; it is not content, and it breaks
+        // a leading-anchor match if it survives.
+        self.text.trim_prefix('\u{feff}')
+    }
 }
 ```
 
@@ -523,14 +594,34 @@ backticks. Read the rendered docs for the literals and the plain words it cannot
 
 ```rust
 // verified
-/// Splits `line` on the first `=`, returning the key and the value.
-///
-/// Every identifier in this sentence is in backticks — `line`, `=`, `None` —
-/// so a reader scanning for a name finds it. Returns `None` when there is no
-/// `=` in the input.
-#[must_use]
-pub fn split_setting(line: &str) -> Option<(&str, &str)> {
-    line.split_once('=')
+/// One `key=value` line of a configuration file, borrowed from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Setting<'a> {
+    key: &'a str,
+    value: &'a str,
+}
+
+impl<'a> Setting<'a> {
+    /// Splits `line` on the first `=`, into the key and the value.
+    ///
+    /// Every identifier in this sentence is in backticks — `line`, `=`, `None` —
+    /// so a reader scanning for a name finds it. Returns `None` when there is no
+    /// `=` in the input.
+    #[must_use]
+    pub fn split(line: &'a str) -> Option<Self> {
+        let (key, value) = line.split_once('=')?;
+        Some(Self { key, value })
+    }
+
+    #[must_use]
+    pub fn key(self) -> &'a str {
+        self.key
+    }
+
+    #[must_use]
+    pub fn value(self) -> &'a str {
+        self.value
+    }
 }
 ```
 
@@ -598,26 +689,34 @@ tells you when it breaks. An intra-doc link is verified by the same command that
 
 ```rust
 // verified
-/// Compiles a pattern.
-///
-/// The result is consumed by [`is_match`], and failures are reported as
-/// [`CompileError`]. Intra-doc links are checked at build time, so neither
-/// reference can rot.
-///
-/// # Errors
-/// Returns [`CompileError`] when the pattern is empty.
-pub fn compile(pattern: &str) -> Result<usize, CompileError> {
-    if pattern.is_empty() {
-        Err(CompileError)
-    } else {
-        Ok(pattern.len())
-    }
+/// A compiled pattern.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pattern {
+    len: usize,
 }
 
-/// Reports whether `haystack` matches a pattern compiled by [`compile`].
-#[must_use]
-pub fn is_match(compiled: usize, haystack: &str) -> bool {
-    haystack.len() >= compiled
+impl Pattern {
+    /// Compiles a pattern.
+    ///
+    /// The result is consumed by [`Pattern::is_match`], and failures are reported as
+    /// [`CompileError`]. Intra-doc links are checked at build time, so neither
+    /// reference can rot.
+    ///
+    /// # Errors
+    /// Returns [`CompileError`] when the pattern is empty.
+    pub fn compile(pattern: &str) -> Result<Self, CompileError> {
+        if pattern.is_empty() {
+            Err(CompileError)
+        } else {
+            Ok(Self { len: pattern.len() })
+        }
+    }
+
+    /// Reports whether `haystack` matches a pattern compiled by [`Pattern::compile`].
+    #[must_use]
+    pub fn is_match(self, haystack: &str) -> bool {
+        haystack.len() >= self.len
+    }
 }
 
 /// The pattern could not be compiled.
@@ -650,12 +749,20 @@ want an alias.
 
 ```rust
 // verified
-/// Returns the number of bytes in `value`.
-#[doc(alias = "sizeof")]
-#[doc(alias = "length")]
-#[must_use]
-pub fn byte_len(value: &str) -> usize {
-    value.len()
+/// A run of UTF-8 text.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Text {
+    value: String,
+}
+
+impl Text {
+    /// Returns the number of bytes in the text.
+    #[doc(alias = "sizeof")]
+    #[doc(alias = "length")]
+    #[must_use]
+    pub fn byte_len(&self) -> usize {
+        self.value.len()
+    }
 }
 ```
 
@@ -726,17 +833,25 @@ which is a strictly better time to learn it than after publishing.
 
 ```rust
 // verified
-/// Returns the matching lines.
-///
-/// The summary was written before the body; it needed no "and", which is the
-/// signal that the function does one thing.
-#[must_use]
-pub fn matching<'lines>(lines: &'lines [String], needle: &str) -> Vec<&'lines str> {
-    lines
-        .iter()
-        .filter(|line| line.contains(needle))
-        .map(String::as_str)
-        .collect()
+/// The lines of a log.
+#[derive(Debug, Clone, Default)]
+pub struct Log {
+    lines: Vec<String>,
+}
+
+impl Log {
+    /// Returns the matching lines.
+    ///
+    /// The summary was written before the body; it needed no "and", which is the
+    /// signal that the function does one thing.
+    #[must_use]
+    pub fn matching(&self, needle: &str) -> Vec<&str> {
+        self.lines
+            .iter()
+            .filter(|line| line.contains(needle))
+            .map(String::as_str)
+            .collect()
+    }
 }
 ```
 

@@ -10,7 +10,7 @@ from agent_skill.doc import canonical
 from agent_skill.fmt import format_skill, put_back
 from agent_skill.lang import toolchain_for
 from agent_skill.lang.python import PYTHON_STYLE
-from agent_skill.lang.rust import BEVY_STYLE, RUST_STYLE, rebase, unrebase
+from agent_skill.lang.rust import BEVY_STYLE, RUST_STYLE, RustCrate, rebase, unrebase
 from agent_skill.lang.zig import ZIG_STYLE
 from agent_skill.profiles import PROFILES
 from agent_skill.report import Level
@@ -86,13 +86,17 @@ def test_each_skill_compiles_as_its_own_crate() -> None:
 
 
 def test_the_two_bevy_relaxations_are_the_only_ones() -> None:
-    allowed = {
-        f"{section}.{name}"
-        for section, table in BEVY_STYLE.lints.items()
-        for name, level in table.items()
-        if level == '"allow"'
-    }
-    assert allowed == {
+    """An `allow` rust-style ships as well is no relaxation."""
+
+    def allowed(crate: RustCrate) -> set[str]:
+        return {
+            f"{section}.{name}"
+            for section, table in crate.lints.items()
+            for name, level in table.items()
+            if level == '"allow"'
+        }
+
+    assert allowed(BEVY_STYLE) - allowed(RUST_STYLE) == {
         "rust.elided_lifetimes_in_paths",
         "clippy.needless_pass_by_value",
     }

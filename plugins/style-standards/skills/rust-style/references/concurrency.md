@@ -95,7 +95,7 @@ the justification does not exist.
 // verified
 /// Sequential and fast enough: no threads, no shared state, no intermittent failures.
 #[must_use]
-pub fn total(values: &[u64]) -> u64 {
+fn total(values: &[u64]) -> u64 {
     values.iter().sum()
 }
 ```
@@ -142,7 +142,7 @@ use std::{sync::mpsc, thread};
 
 /// One owner per value: the channel moves work, no lock is involved.
 #[must_use]
-pub fn total(chunks: Vec<Vec<u32>>) -> u32 {
+fn total(chunks: Vec<Vec<u32>>) -> u32 {
     let (tx, rx) = mpsc::channel();
     thread::scope(|scope| {
         for chunk in chunks {
@@ -174,7 +174,7 @@ use std::thread;
 
 /// Shared immutably: every worker reads the same `&str`, so nothing locks.
 #[must_use]
-pub fn count_matches(haystacks: &[String], needle: &str, workers: usize) -> usize {
+fn count_matches(haystacks: &[String], needle: &str, workers: usize) -> usize {
     let chunk = haystacks.len().div_ceil(workers.max(1)).max(1);
     thread::scope(|scope| {
         let handles: Vec<_> = haystacks
@@ -207,7 +207,7 @@ use std::thread;
 
 /// Partitioned: each worker owns its slice, so there is nothing to synchronize.
 #[must_use]
-pub fn sum_partitioned(values: &[u64], workers: usize) -> u64 {
+fn sum_partitioned(values: &[u64], workers: usize) -> u64 {
     let chunk = values.len().div_ceil(workers.max(1));
     thread::scope(|scope| {
         let handles: Vec<_> = values
@@ -268,7 +268,7 @@ use std::sync::mpsc::{self, SyncSender};
 
 /// A bounded channel turns overload into backpressure instead of memory exhaustion.
 #[must_use]
-pub fn bounded_queue(capacity: usize) -> (SyncSender<u32>, mpsc::Receiver<u32>) {
+fn bounded_queue(capacity: usize) -> (SyncSender<u32>, mpsc::Receiver<u32>) {
     mpsc::sync_channel(capacity)
 }
 ```
@@ -327,7 +327,7 @@ use std::thread;
 
 /// `scope` guarantees the joins, which is what lets the closures borrow local data.
 #[must_use]
-pub fn longest(words: &[String]) -> usize {
+fn longest(words: &[String]) -> usize {
     thread::scope(|scope| {
         let handle = scope.spawn(|| words.iter().map(String::len).max().unwrap_or(0));
         handle.join().unwrap_or(0)
@@ -354,7 +354,7 @@ use std::thread;
 ///
 /// # Errors
 /// Returns `Panicked` if the worker panicked.
-pub fn run<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panicked> {
+fn run<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panicked> {
     thread::scope(|scope| scope.spawn(work).join().map_err(|_| Panicked))
 }
 
@@ -381,7 +381,7 @@ use std::{sync::Arc, thread};
 
 /// Clone before the closure, so what each thread owns is visible above it.
 #[must_use]
-pub fn spawn_lengths(names: &Arc<Vec<String>>) -> Vec<thread::JoinHandle<usize>> {
+fn spawn_lengths(names: &Arc<Vec<String>>) -> Vec<thread::JoinHandle<usize>> {
     (0..2)
         .map(|i| {
             let names = Arc::clone(names);
@@ -408,7 +408,7 @@ use std::thread::available_parallelism;
 
 /// Sized from the machine, with an explicit override, never a hard-coded number.
 #[must_use]
-pub fn worker_count(override_to: Option<usize>) -> usize {
+fn worker_count(override_to: Option<usize>) -> usize {
     override_to
         .or_else(|| available_parallelism().ok().map(Into::into))
         .unwrap_or(1)
@@ -431,7 +431,7 @@ use std::thread;
 
 /// Chunked, so the thread count is bounded by the worker count, not the item count.
 #[must_use]
-pub fn lengths(items: &[String], workers: usize) -> usize {
+fn lengths(items: &[String], workers: usize) -> usize {
     let chunk = items.len().div_ceil(workers.max(1)).max(1);
     thread::scope(|scope| {
         let handles: Vec<_> = items
@@ -475,7 +475,7 @@ use std::sync::mpsc;
 
 /// Dropping the original sender is what lets the receiver loop terminate.
 #[must_use]
-pub fn drain(values: Vec<u32>) -> Vec<u32> {
+fn drain(values: Vec<u32>) -> Vec<u32> {
     let (tx, rx) = mpsc::channel();
     for value in values {
         let _ignored = tx.send(value);
@@ -529,11 +529,7 @@ catches the async shape.
 use std::{collections::HashMap, hash::BuildHasher, sync::Mutex};
 
 /// Compute outside, mutate inside: the critical section holds no I/O and no second lock.
-pub fn insert_rendered<S: BuildHasher>(
-    cache: &Mutex<HashMap<u32, String, S>>,
-    key: u32,
-    input: &str,
-) {
+fn insert_rendered<S: BuildHasher>(cache: &Mutex<HashMap<u32, String, S>>, key: u32, input: &str) {
     let rendered = input.to_uppercase();
     if let Ok(mut guard) = cache.lock() {
         guard.insert(key, rendered);
@@ -664,7 +660,8 @@ algorithm, and is it `loom`-tested (RS-CONC-39)? A retry loop that only recomput
 ### RS-CONC-27 [M] Use `OnceLock`/`LazyLock` for lazily initialized globals
 
 Not `static mut`, which edition 2024 denies through `static_mut_refs`, and not a `Mutex<Option<T>>`
-(RS-OWN-24). Data known at compile time needs neither: it is a `const`.
+(RS-OWN-24). Data known at compile time needs neither: it is a `const`, or a plain `static` past 16
+KiB (RS-FUNC-24).
 
 **Why:** these types give a safe, race-free single initialization with no lock on the read path
 after it. A `Mutex<Option<T>>` pays for a lock on every access to emulate the same thing.
@@ -678,11 +675,24 @@ is a `const`, and clippy's `non_std_lazy_statics` finds `lazy_static!` and `once
 use std::{num::NonZero, sync::LazyLock, thread::available_parallelism};
 
 /// Computed once, on first use, with no lock on the read path afterwards.
-static WORKERS: LazyLock<usize> = LazyLock::new(|| available_parallelism().map_or(1, NonZero::get));
+static AVAILABLE: LazyLock<Workers> =
+    LazyLock::new(|| Workers(available_parallelism().map_or(1, NonZero::get)));
 
-#[must_use]
-pub fn workers() -> usize {
-    *WORKERS
+/// How many workers a search runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Workers(usize);
+
+impl Workers {
+    /// Returns one worker for each thread the machine can run at once.
+    #[must_use]
+    pub fn available() -> Self {
+        *AVAILABLE
+    }
+
+    #[must_use]
+    pub fn get(self) -> usize {
+        self.0
+    }
 }
 ```
 
@@ -705,7 +715,7 @@ The `unused_must_use` warning catches most.
 use std::future::ready;
 
 /// Futures are inert: `pending` is constructed and does nothing until it is awaited.
-pub async fn doubled(value: u32) -> u32 {
+async fn doubled(value: u32) -> u32 {
     let pending = ready(value * 2);
     pending.await
 }
@@ -857,7 +867,7 @@ use std::thread;
 
 /// Collecting in order makes the parallel result deterministic.
 #[must_use]
-pub fn lengths(inputs: &[String]) -> Vec<usize> {
+fn lengths(inputs: &[String]) -> Vec<usize> {
     thread::scope(|scope| {
         let handles: Vec<_> = inputs
             .iter()
@@ -1027,23 +1037,42 @@ file costs one extra path.
 ```rust
 // verified
 use std::{
-    fs::File,
+    fs::{self, File},
     io,
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 
-/// Write to a temporary beside the target, then rename: readers never see a partial file.
-#[must_use]
-pub fn staging_path(target: &Path) -> PathBuf {
-    target.with_added_extension("tmp")
+/// A file written to a temporary beside its target, then renamed over it: readers never see a
+/// partial file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Staged {
+    target: PathBuf,
+    temporary: PathBuf,
 }
 
-/// Opens the temporary exclusively, so it never truncates a file another run left there.
-///
-/// # Errors
-/// Fails with `AlreadyExists` when the temporary is already there.
-pub fn create_staging(target: &Path) -> io::Result<File> {
-    File::create_new(staging_path(target))
+impl Staged {
+    #[must_use]
+    pub fn new(target: impl Into<PathBuf>) -> Self {
+        let target = target.into();
+        let temporary = target.with_added_extension("tmp");
+        Self { target, temporary }
+    }
+
+    /// Opens the temporary exclusively, so it never truncates a file another run left there.
+    ///
+    /// # Errors
+    /// Fails with `AlreadyExists` when the temporary is already there.
+    pub fn create(&self) -> io::Result<File> {
+        File::create_new(&self.temporary)
+    }
+
+    /// Renames the finished temporary over the target, which readers see change in one step.
+    ///
+    /// # Errors
+    /// Fails when the rename does, and leaves the target as it was.
+    pub fn commit(self) -> io::Result<()> {
+        fs::rename(&self.temporary, &self.target)
+    }
 }
 ```
 

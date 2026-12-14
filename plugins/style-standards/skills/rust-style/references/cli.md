@@ -58,7 +58,7 @@ what "production-grade Rust CLI" means in practice.
 
 ### RS-CLI-01 [M] Let `main` do exactly four things
 
-`main` does four things: parse the arguments into a configuration, call `run`, report the error, and
+`main` does four things: parse the arguments into a configuration, run it, report the error, and
 return the exit code. Everything else is delegated.
 
 **Why:** `main` is the one function that cannot return a `Result` to anybody, and what it does can
@@ -78,11 +78,13 @@ struct Config {
     inputs: Vec<OsString>,
 }
 
-fn run(config: &Config) -> Result<(), Failure> {
-    if config.inputs.is_empty() {
-        Err(Failure::NoInput)
-    } else {
-        Ok(())
+impl Config {
+    fn run(&self) -> Result<(), Failure> {
+        if self.inputs.is_empty() {
+            Err(Failure::NoInput)
+        } else {
+            Ok(())
+        }
     }
 }
 
@@ -98,7 +100,7 @@ fn main() -> ExitCode {
     let config = Config {
         inputs: std::env::args_os().skip(1).collect(),
     };
-    match run(&config) {
+    match config.run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {
             eprintln!("{failure}");
@@ -126,7 +128,7 @@ type does both, the interactions are being decided in the parser.
 // verified
 use std::path::PathBuf;
 
-/// A two-variant enum, so the call site reads `set_quiet(Quiet::Yes)` (RS-API-24).
+/// A two-variant enum, so the call site reads `set_quiet(Quiet::Yes)` (RS-API-21).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Quiet {
     Yes,
@@ -234,23 +236,57 @@ does `--help` state the order?
 
 ```rust
 // verified
-/// Defaults, then file, then environment, then flags — resolved in one place.
+/// One setting as each source gave it. A source is set by name, so no two can be swapped, and the
+/// order is decided in one place: defaults, then file, then environment, then flags.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct Resolved {
-    threads: usize,
+pub struct Layered<T> {
+    file: Option<T>,
+    env: Option<T>,
+    flag: Option<T>,
 }
 
-impl Resolved {
+impl<T> Layered<T> {
     #[must_use]
-    pub fn thread_count(self) -> usize {
-        self.threads
+    pub fn file(self, value: Option<T>) -> Self {
+        Self {
+            file: value,
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub fn env(self, value: Option<T>) -> Self {
+        Self { env: value, ..self }
+    }
+
+    #[must_use]
+    pub fn flag(self, value: Option<T>) -> Self {
+        Self {
+            flag: value,
+            ..self
+        }
+    }
+
+    /// Returns the value of the latest source that gave one, or `default` when none did.
+    #[must_use]
+    pub fn resolve(self, default: T) -> T {
+        self.flag.or(self.env).or(self.file).unwrap_or(default)
     }
 }
 
-#[must_use]
-pub fn resolve(file: Option<usize>, env: Option<usize>, flag: Option<usize>) -> Resolved {
-    Resolved {
-        threads: flag.or(env).or(file).unwrap_or(1),
+#[cfg(test)]
+mod tests {
+    use super::Layered;
+
+    #[test]
+    fn each_source_beats_the_one_before() {
+        let threads = Layered::default();
+        assert_eq!(threads.resolve(1), 1);
+        let threads = threads.file(Some(2));
+        assert_eq!(threads.resolve(1), 2);
+        let threads = threads.env(Some(4));
+        assert_eq!(threads.resolve(1), 4);
+        assert_eq!(threads.flag(Some(8)).resolve(1), 8);
     }
 }
 ```
@@ -350,10 +386,19 @@ failure looks like the tool is broken rather than opinionated.
 // verified
 use std::{ffi::OsString, path::PathBuf};
 
+/// The paths a run searches.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Targets {
+    paths: Vec<PathBuf>,
+}
+
 /// Paths arrive as `OsString`, so a non-UTF-8 filename is not rejected at the door.
-#[must_use]
-pub fn to_paths(raw: Vec<OsString>) -> Vec<PathBuf> {
-    raw.into_iter().map(PathBuf::from).collect()
+impl FromIterator<OsString> for Targets {
+    fn from_iter<I: IntoIterator<Item = OsString>>(raw: I) -> Self {
+        Self {
+            paths: raw.into_iter().map(PathBuf::from).collect(),
+        }
+    }
 }
 ```
 
@@ -369,7 +414,7 @@ the config file a trap.
 
 **Check:** for each boolean readable from config, is there a `--no-` form? Each missing one is a
 setting the user cannot turn off. The pair is a *flag* pair on the command line; inside the program
-it lands as a two-variant enum, never as a `bool` parameter (RS-API-24).
+it lands as a two-variant enum, never as a `bool` parameter (RS-API-21).
 
 ```rust
 // verified
@@ -421,17 +466,37 @@ tool". One combined output fails both, and examples are the part users actually 
 
 ```rust
 // verified
+use std::fmt;
+
 /// The short and long help are different documents, not the same one truncated.
-#[must_use]
-pub fn short_help() -> &'static str {
-    "usage: mytool [OPTIONS] [PATH]...\n  -h, --help     brief help\n      --help     full help"
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Help {
+    /// What `-h` prints.
+    Brief,
+    /// What `--help` prints.
+    Complete,
 }
 
-#[must_use]
-pub fn long_help() -> String {
-    let mut out = String::from(short_help());
-    out.push_str("\n\nExamples:\n  mytool src/\n  mytool --json src/ | jq .\n");
-    out
+impl Help {
+    const USAGE: &str = concat!(
+        "usage: mytool [OPTIONS] [PATH]...\n",
+        "  -h             brief help\n",
+        "      --help     full help\n",
+    );
+    const EXAMPLES: &str = concat!(
+        "\nExamples:\n",
+        "  mytool src/\n",
+        "  mytool --json src/ | jq .\n",
+    );
+}
+
+impl fmt::Display for Help {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Brief => f.write_str(Self::USAGE),
+            Self::Complete => write!(f, "{}{}", Self::USAGE, Self::EXAMPLES),
+        }
+    }
 }
 ```
 
@@ -473,10 +538,26 @@ pointer, and the exit code should be RS-OUT-09's usage code.
 // verified
 use std::process::ExitCode;
 
-/// Usage errors get exit code 2, distinct from an operation that ran and failed.
-pub fn usage_error(flag: &str) -> ExitCode {
-    eprintln!("unrecognised flag `{flag}`; run with --help for the list");
-    ExitCode::from(2)
+/// A flag the command line does not define: one line naming it, and a pointer to the rest.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unrecognised flag `{flag}`; run with --help for the list")]
+pub struct UnknownFlag {
+    flag: String,
+}
+
+impl UnknownFlag {
+    #[must_use]
+    pub fn new(flag: impl Into<String>) -> Self {
+        Self { flag: flag.into() }
+    }
+}
+
+/// Usage errors get exit code 2, distinct from an operation that ran and failed. `main` prints
+/// the error and returns this.
+impl From<UnknownFlag> for ExitCode {
+    fn from(_: UnknownFlag) -> Self {
+        Self::from(2)
+    }
 }
 ```
 
@@ -516,11 +597,13 @@ pub enum Style {
     Coloured,
 }
 
-#[must_use]
-pub fn render(row: &str, style: Style) -> String {
-    match style {
-        Style::Plain => row.to_owned(),
-        Style::Coloured => format!("\x1b[1m{row}\x1b[0m"),
+impl Style {
+    #[must_use]
+    pub fn render(self, row: &str) -> String {
+        match self {
+            Self::Plain => row.to_owned(),
+            Self::Coloured => format!("\x1b[1m{row}\x1b[0m"),
+        }
     }
 }
 ```
@@ -682,20 +765,22 @@ pub enum Source {
     File(PathBuf),
 }
 
-#[must_use]
-pub fn sources(args: &[PathBuf]) -> Vec<Source> {
-    if args.is_empty() {
-        return vec![Source::Stdin];
+impl Source {
+    #[must_use]
+    pub fn list(args: &[PathBuf]) -> Vec<Self> {
+        if args.is_empty() {
+            return vec![Self::Stdin];
+        }
+        args.iter()
+            .map(|path| {
+                if path == Path::new("-") {
+                    Self::Stdin
+                } else {
+                    Self::File(path.clone())
+                }
+            })
+            .collect()
     }
-    args.iter()
-        .map(|path| {
-            if path == Path::new("-") {
-                Source::Stdin
-            } else {
-                Source::File(path.clone())
-            }
-        })
-        .collect()
 }
 ```
 
@@ -737,12 +822,14 @@ pub enum Terminal {
     Detached,
 }
 
-#[must_use]
-pub fn decide(force: Force, terminal: Terminal) -> Decision {
-    match (force, terminal) {
-        (Force::Yes, _) => Decision::Proceed,
-        (Force::No, Terminal::Attached) => Decision::DryRun,
-        (Force::No, Terminal::Detached) => Decision::RefuseNotATerminal,
+impl Decision {
+    #[must_use]
+    pub fn new(force: Force, terminal: Terminal) -> Self {
+        match (force, terminal) {
+            (Force::Yes, _) => Self::Proceed,
+            (Force::No, Terminal::Attached) => Self::DryRun,
+            (Force::No, Terminal::Detached) => Self::RefuseNotATerminal,
+        }
     }
 }
 ```
@@ -796,6 +883,14 @@ pub struct Environment {
 
 impl Environment {
     #[must_use]
+    pub fn read(lookup: impl Fn(&str) -> Option<String>) -> Self {
+        Self {
+            config_path: lookup("MYTOOL_CONFIG_PATH"),
+            log_filter: lookup("MYTOOL_LOG"),
+        }
+    }
+
+    #[must_use]
     pub fn config_path(&self) -> Option<&str> {
         self.config_path.as_deref()
     }
@@ -803,14 +898,6 @@ impl Environment {
     #[must_use]
     pub fn log_filter(&self) -> Option<&str> {
         self.log_filter.as_deref()
-    }
-}
-
-#[must_use]
-pub fn read(lookup: impl Fn(&str) -> Option<String>) -> Environment {
-    Environment {
-        config_path: lookup("MYTOOL_CONFIG_PATH"),
-        log_filter: lookup("MYTOOL_LOG"),
     }
 }
 ```

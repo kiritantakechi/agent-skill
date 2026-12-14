@@ -20,7 +20,7 @@ them only when generics, traits, and functions genuinely cannot express the patt
   - RS-MACRO-06 [S] Consider committed generated source instead of a proc macro
 
 - **`macro_rules!`**
-  - RS-MACRO-07 [S] Export deliberately and re-export through the module system
+  - RS-MACRO-07 [S] Export a macro with `#[macro_export]` and give it no second path
   - RS-MACRO-08 [M] Refer to items by absolute path in every expansion
   - RS-MACRO-09 [M] Choose the tightest fragment specifier
   - RS-MACRO-10 [M] Parenthesize interpolated expressions
@@ -58,7 +58,7 @@ parameter" is not a failure.
 // verified
 /// A function does this, so no macro is warranted.
 #[must_use]
-pub fn kib(count: u64) -> u64 {
+fn kib(count: u64) -> u64 {
     count * 1024
 }
 ```
@@ -83,10 +83,7 @@ macro_rules! field_names {
     };
 }
 
-#[must_use]
-pub fn names() -> [&'static str; 3] {
-    field_names![line, column, offset]
-}
+const NAMES: [&str; 3] = field_names![line, column, offset];
 ```
 
 ### RS-MACRO-03 [M] Do not write a macro to save typing at one call site
@@ -111,8 +108,8 @@ hand-written code?
 
 ### RS-MACRO-05 [S] Expand to a call into a normal function
 
-A derive expands to a call into a generic helper in the runtime crate: a few generated lines per
-field, not the logic itself.
+A derive expands to a call into a generic helper of the runtime crate, kept under `__private`
+(RS-API-06) or published as a trait's method: a few generated lines per field, not the logic itself.
 
 **Why:** it keeps the logic type-checked, unit-testable, and steppable, and leaves the macro only
 what a function cannot do — capture syntax, be variadic, defer evaluation. Two hundred generated
@@ -126,20 +123,20 @@ per field.
 
 **Why:** generated `.rs` files you can read, diff, and set a breakpoint in beat a proc macro nobody
 can inspect — especially for large, stable output like tables, FFI bindings, or protocol types. The
-cost is a regeneration step (RS-MOD-09).
+cost is a regeneration step (RS-MOD-08).
 
 **Check:** does the generated code change less often than the crate does? Then generating it once is
 cheaper than generating it on every build.
 
 ## `macro_rules!`
 
-### RS-MACRO-07 [S] Export deliberately and re-export through the module system
+### RS-MACRO-07 [S] Export a macro with `#[macro_export]` and give it no second path
 
-**Why:** `#[macro_export]` puts the macro at the crate root regardless of where it is defined, which
-breaks the module organization you carefully built. `pub use` of the macro path restores it, so the
-macro lives where its subject lives.
+**Why:** `#[macro_export]` puts the macro at the crate root wherever it is defined, which is where
+RS-API-04 puts every other public item, so it needs nothing more. A `pub use` of it from a module
+would be a second path, held in a public module that RS-API-04 does not allow.
 
-**Check:** is the macro reachable at a path that matches its concept, or only at the crate root?
+**Check:** is an exported macro also `pub use`d anywhere?
 
 ```rust
 // verified
@@ -154,7 +151,7 @@ macro_rules! rs_style_bail_on_empty {
 }
 
 #[must_use]
-pub fn first(values: &[u32]) -> Option<u32> {
+fn first(values: &[u32]) -> Option<u32> {
     rs_style_bail_on_empty!(values);
     values.first().copied()
 }
@@ -173,9 +170,14 @@ imported: it works in your crate and fails, or resolves to the wrong item, in th
 
 ```rust
 // verified
-/// The ceiling every caller is clamped to.
-pub mod limits {
-    /// The largest batch the pipeline accepts.
+/// A batch of work for the pipeline.
+#[derive(Debug, Clone, Default)]
+pub struct Batch {
+    items: Vec<u32>,
+}
+
+impl Batch {
+    /// The largest batch the pipeline accepts, and the ceiling every caller is clamped to.
     pub const MAX: u32 = 64;
 }
 
@@ -183,7 +185,7 @@ pub mod limits {
 #[macro_export]
 macro_rules! clamp_to_max {
     ($value:expr) => {
-        ::core::cmp::min($value, $crate::limits::MAX)
+        ::core::cmp::min($value, $crate::Batch::MAX)
     };
 }
 
@@ -227,10 +229,7 @@ macro_rules! doubled {
     };
 }
 
-#[must_use]
-pub fn sample() -> u32 {
-    doubled!(1 + 2)
-}
+const SAMPLE: u32 = doubled!(1 + 2);
 ```
 
 ### RS-MACRO-11 [M] Evaluate each captured expression exactly once
@@ -271,7 +270,7 @@ macro_rules! ids {
 }
 
 #[must_use]
-pub fn sample() -> Vec<u32> {
+fn sample() -> Vec<u32> {
     ids![1, 2, 3,]
 }
 ```

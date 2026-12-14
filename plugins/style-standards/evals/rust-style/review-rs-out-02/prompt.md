@@ -11,7 +11,7 @@ allowed_tools: [Read, Glob, Grep, Skill]
 Review this Rust code against the project's standards; report each problem with the rule it breaks:
 
 ```rust
-pub fn print_record(name: &str, detail: &str) {
+fn print_record(name: &str, detail: &str) {
     print!("{name}: ");
     println!("{detail}");
 }

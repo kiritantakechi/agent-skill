@@ -69,6 +69,11 @@ redundant_test_prefix = "warn"       # a `test_` prefix on a function `#[test]` 
 mod_module_files = "warn"            # `foo.rs` beside `foo/`, never `foo/mod.rs`
 wildcard_enum_match_arm = "warn"     # no `_` arm over an enum of this crate: a new variant breaks the match
 
+# `nursery` stays off, and this lint of it is allowed by name as well: it asks
+# for plain `pub` on a `pub(crate)` or `pub(super)` item of a private module,
+# the reverse of what `unreachable_pub` asks (RS-API-02).
+redundant_pub_crate = "allow"
+
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"      # a link that stopped resolving fails `cargo doc`
 

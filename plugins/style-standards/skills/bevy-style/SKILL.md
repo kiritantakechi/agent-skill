@@ -179,9 +179,9 @@ Nothing else departs: a divergence not listed here is a defect, not a dialect.
 
 | rust-style rule | Relation | bevy-style rule | Tier | Reason |
 |---|---|---|---|---|
-| RS-API-21 | overrides | BV-ECS-01 | [M] → [M] | The ECS is the accessor: reflection, scenes, `bsn!` and the remote protocol read fields directly, and a component cannot defend an invariant, so BV-ARCH-04 defends it in the domain |
+| RS-API-18 | overrides | BV-ECS-01 | [M] → [M] | The ECS is the accessor: reflection, scenes, `bsn!` and the remote protocol read fields directly, and a component cannot defend an invariant, so BV-ARCH-04 defends it in the domain |
 | RS-OUT-10 | extends | BV-ECS-03 | [M] → [M] | Every component, public or not: every panic, `info!` and failed test prints one |
-| RS-API-49 | overrides | BV-ECS-05 | [M] → [M] | A component is spawned by struct literal in every crate, which `#[non_exhaustive]` forbids; it grows by a required component instead |
+| RS-API-46 | overrides | BV-ECS-05 | [M] → [M] | A component is spawned by struct literal in every crate, which `#[non_exhaustive]` forbids; it grows by a required component instead |
 | RS-NAME-28 | overrides | BV-ARCH-10 | [M] → [M] | `add_plugins(X)` and `configure_sets(_, X)` are one shape with two meanings, so the name is the only signal, as Bevy's own plugins and sets carry it |
 | RS-ERR-13 | overrides | BV-ERR-02 | [M] → [M] | A system has no caller to match on its error — the schedule hands it to the handler — and the schedule takes no other type; what a caller branches on stays a real type in the domain (BV-ERR-03) |
 | RS-BUILD-20 | overrides | BV-BUILD-04 | [M] → [M] | In a game binary the exact pin makes every Bevy bump, patch included, a commit of its own; a library keeps the caret |
@@ -190,10 +190,13 @@ Nothing else departs: a divergence not listed here is a defect, not a dialect.
 | RS-BUILD-42 | tightens | BV-BUILD-07 | [S] → [M] | An unoptimised Bevy is too slow for frame rate to say anything about the game |
 | RS-TEST-20 | extends | BV-TEST-08 | [M] → [M] | Every test, not only a regression test: a Bevy test passes vacuously when its system was never added or its schedule never ran |
 
-Two that look like departures are not. `clippy::wildcard_imports` exempts preludes, and
-`use bevy::prelude::*` is one. And RS-NAME-02 holds as it stands: Bevy's packages spell `bevy_ecs`
-with an underscore in upstream's namespace, and a package published from this standard uses hyphens
-(BV-ARCH-08).
+Three that look like departures are not. `clippy::wildcard_imports` exempts preludes, and
+`use bevy::prelude::*` is one. RS-API-11 holds: a system, observer, run condition or command factory
+stays a private free `fn`, which is how `add_systems` takes it, and one that another crate names is
+an associated function of the type it concerns, `.run_if(Paused::is_set)` or
+`commands.queue(Gold::refund(payee, 5))`. And RS-NAME-02 holds as it stands: Bevy's packages spell
+`bevy_ecs` with an underscore in upstream's namespace, and a package published from this standard
+uses hyphens (BV-ARCH-08).
 
 ## 4. Core rules
 

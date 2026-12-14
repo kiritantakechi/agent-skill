@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import replace
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterable, Iterator
 
 from agent_skill.ids import RuleId, Version
 from agent_skill.lang.rust import EDITION, RUST_STYLE
@@ -17,9 +17,9 @@ from agent_skill.profiles.record import (
     listed,
     rules,
 )
-from agent_skill.report import Level, declare, note
+from agent_skill.report import Level, declare, fail, note
 lazy from agent_skill.model import Block
-lazy from agent_skill.report import Finding
+lazy from agent_skill.report import Branch, Finding
 
 #: A doc comment inside an example explains the API, not the skill.
 META = (
@@ -42,14 +42,16 @@ TUPLE_FIELD = declare("conventions", "rs_tuple_field", Level.FAIL)
 SETTER = declare("conventions", "rs_setter", Level.FAIL)
 META_DOC = declare("conventions", "rs_meta_doc", Level.FAIL)
 UNUSED_DEFAULT = declare("conventions", "rs_unused_default", Level.NOTE)
+PUBLIC_MODULE = declare("conventions", "rs_public_module", Level.FAIL)
+NAMESPACE = declare("conventions", "rs_namespace", Level.FAIL)
 
 CONVENTIONS = (
-    # RS-API-24 — a public signature never takes a bare `bool`.
+    # RS-API-21 — a public signature never takes a bare `bool`.
     LineRule(
         BOOL_PARAMETER,
         r"\bpub (?:async )?fn (\w+)\s*(?:<[^>]*>)?\((?=[^)]*:\s*bool\b)[^)]*\)",
-        "`{1}` takes a bool parameter (RS-API-24)",
-        unless_own=RuleId.parse("RS-API-24"),
+        "`{1}` takes a bool parameter (RS-API-21)",
+        unless_own=RuleId.parse("RS-API-21"),
     ),
     # RS-NAME-21 — a `bool`-returning method reads as a question.
     LineRule(
@@ -61,15 +63,15 @@ CONVENTIONS = (
         r"(\w+)\([^)]*\)\s*->\s*bool\b",
         "`{1}` returns bool but does not read as a question (RS-NAME-21)",
     ),
-    # RS-API-21 — no public field, tuple fields included.
+    # RS-API-18 — no public field, tuple fields included.
     LineRule(
         PUBLIC_FIELD,
         r"^\s+pub [a-z_]\w*:",
-        "public struct field outside `#[repr(C)]` (RS-API-21)",
+        "public struct field outside `#[repr(C)]` (RS-API-18)",
         comments=True,
         unless=Unless(near=(REPR_C,)),
     ),
-    LineRule(TUPLE_FIELD, r"struct \w+\(\s*pub ", "public tuple field (RS-API-21)"),
+    LineRule(TUPLE_FIELD, r"struct \w+\(\s*pub ", "public tuple field (RS-API-18)"),
     # House convention — a by-value setter is `with_*`: a method that
     # takes `self` by value, assigns a field in its first lines, and
     # returns `Self` without taking another `Self`.
@@ -114,6 +116,152 @@ def unused_defaults(b: Block) -> Iterator[Finding]:
             )
 
 
+#: A module an example declares public, the attributes written before it
+#: on its line, and what follows its name: `;` for one in a file of its
+#: own, `{` for one written in place.
+PUB_MOD = re.compile(
+    r"^([ \t]*)((?:#\[[^\]\n]*\][ \t]*)*)pub mod (?:r#)?(\w+)\s*([;{])", re.MULTILINE
+)
+
+#: A `pub use` item, and the tree of paths it names.
+PUB_USE = re.compile(r"\bpub use ([^;]*);")
+
+#: What a namespace module may hold besides its `pub use` items.
+NOT_AN_ITEM = re.compile(r"#!?\[[^\]]*\]|\s+")
+
+#: What can hold a brace or a bracket without being code: a comment, a
+#: string, a character.
+INERT = re.compile(
+    r"//[^\n]*|/\*.*?\*/|r(#*)\".*?\"\1|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])'",
+    re.DOTALL,
+)
+
+
+#: What each kind of public module is told.
+SECOND_PATH = "gives its items a second path; keep it private, re-export from the root"
+UNHIDDEN = "puts macro support on the surface without `#[doc(hidden)]`"
+GLOB = "re-exports a glob, which publishes whatever the module grows"
+LONELY = "re-exports `{}`, which the root can publish itself"
+
+
+def public_modules(b: Block) -> Iterator[Finding]:
+    """Flag a `pub mod` that is a second path to its items (RS-API-04).
+
+    Two may stand at the top of a block. `#[doc(hidden)] pub mod
+    __private` is macro support (RS-API-06). A module written in place
+    whose body is `pub use` items and nothing else is the namespace two
+    clashing names need, so each name it brings in must also name a
+    different item that the root or another such module brings in, and
+    a glob never does. Read across the block, with comments, strings
+    and characters blanked first: what a module holds is a fact about
+    every line up to its closing brace, and a brace in a comment is none
+    of it.
+    """
+    code = INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), b.code)
+    namespaces: dict[re.Match[str], dict[str, str]] = {}
+    for m in PUB_MOD.finditer(code):
+        indent, attributes, name, opens = m.groups()
+        if indent:
+            yield _public_module(b, code, m, SECOND_PATH)
+        elif name == "__private":
+            if "doc(hidden)" not in attributes + _attributes_above(code, m.start()):
+                yield _public_module(b, code, m, UNHIDDEN)
+        elif opens == "{" and not _not_a_use(body := _braced(code, m.end())):
+            namespaces[m] = _exports(PUB_USE.findall(body))
+        else:
+            yield _public_module(b, code, m, SECOND_PATH)
+    root = _exports(
+        u.group(1)
+        for u in PUB_USE.finditer(code)
+        if code.count("{", 0, u.start()) == code.count("}", 0, u.start())
+    )
+    for m, names in namespaces.items():
+        others = [root, *(n for o, n in namespaces.items() if o is not m)]
+        if "*" in names:
+            yield _public_module(b, code, m, GLOB, NAMESPACE)
+        elif lonely := [
+            name
+            for name, path in names.items()
+            if not any(other.get(name, path) != path for other in others)
+        ]:
+            yield _public_module(b, code, m, LONELY.format(lonely[0]), NAMESPACE)
+
+
+def _public_module(
+    b: Block,
+    code: str,
+    m: re.Match[str],
+    problem: str,
+    branch: Branch = PUBLIC_MODULE,
+) -> Finding:
+    """Return the finding for the `pub mod` that `m` matched."""
+    return fail(
+        f"`pub mod {m.group(3)}` {problem} (RS-API-04)",
+        b.where_at(code.count("\n", 0, m.start())),
+        branch,
+    )
+
+
+def _not_a_use(body: str) -> str:
+    """Return what a module's body holds besides `pub use` items."""
+    return NOT_AN_ITEM.sub("", PUB_USE.sub("", body))
+
+
+def _attributes_above(code: str, start: int) -> str:
+    """Return the attribute lines directly above the line at `start`."""
+    above = code[:start].split("\n")[:-1]
+    kept: list[str] = []
+    while above and above[-1].strip().startswith("#["):
+        kept.append(above.pop())
+    return "".join(kept)
+
+
+def _exports(trees: Iterable[str]) -> dict[str, str]:
+    """Return each name some `pub use` tree brings in, and its path.
+
+    `*` stands for a glob. A path drops `crate::` and `self::`, so two
+    spellings of one item read as the same path.
+    """
+    names: dict[str, str] = {}
+    for tree in trees:
+        names |= _leaves(re.sub(r"\s+", " ", tree).strip())
+    return names
+
+
+def _leaves(tree: str, prefix: str = "") -> dict[str, str]:
+    """Return what a `use` tree brings in under `prefix`, with paths."""
+    head, brace, rest = tree.partition("{")
+    if not brace:
+        path, _, alias = tree.partition(" as ")
+        path = re.sub(r"^(crate|self)::", "", prefix + path.replace(" ", ""))
+        return {alias.strip() or path.rsplit("::", 1)[-1]: path}
+    names: dict[str, str] = {}
+    for part in _parts(rest[: rest.rfind("}")]):
+        names |= _leaves(part, prefix + head.replace(" ", ""))
+    return names
+
+
+def _parts(group: str) -> Iterator[str]:
+    """Yield the parts of a `{…}` group, a nested group whole."""
+    depth, start = 0, 0
+    for i, c in enumerate(group + ","):
+        depth += {"{": 1, "}": -1}.get(c, 0)
+        if c == "," and depth == 0:
+            if part := group[start:i].strip():
+                yield part
+            start = i + 1
+
+
+def _braced(code: str, start: int) -> str:
+    """Return the text from `start` up to the brace that closes it."""
+    depth = 1
+    for i in range(start, len(code)):
+        depth += {"{": 1, "}": -1}.get(code[i], 0)
+        if depth == 0:
+            return code[start:i]
+    return code[start:]
+
+
 PROFILE = Profile(
     name="rust-style",
     prefix="RS",
@@ -148,7 +296,7 @@ PROFILE = Profile(
             "RS-OUT-02": ('    print!("{name}: ");',),
             "RS-OUT-03": ("        std::process::exit(2);",),
             "RS-OUT-07": ("    env_logger::init();",),
-            "RS-API-45": ("pub fn set_limit(&mut self, limit: usize) -> &mut Self {",),
+            "RS-API-42": ("pub fn set_limit(&mut self, limit: usize) -> &mut Self {",),
             "RS-BUILD-13": ('serde = { version = "1", optional = true }',),
             "RS-BUILD-46": (
                 "- uses: actions/checkout@v7",
@@ -169,7 +317,7 @@ PROFILE = Profile(
             "RS-DOC-25": ("    // TODO: handle the empty case",),
             "RS-ERR-08": ("let n = s.parse::<u32>().map_err(|_| Error::Parse)?;",),
             "RS-ERR-26": ('panic = "abort"',),
-            "RS-API-06": ("pub use crate::matcher::*;",),
+            "RS-API-05": ("pub use crate::matcher::*;",),
             "RS-NAME-06": ("use-simd = []",),
             "RS-NAME-15": ("pub fn get_name(&self) -> &str {",),
             "RS-NAME-20": ("pub fn new_with_capacity(capacity: usize) -> Self {",),
@@ -198,15 +346,23 @@ PROFILE = Profile(
                 'path.strip_suffix(".tmp").unwrap_or(path)',
             ),
             "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
+            # A free function and a module constant on the surface.
+            # A whole crate on the surface, and a module of the crate.
+            "RS-API-04": ("pub use grep_regex as regex;", "pub mod config;"),
+            "RS-API-11": (
+                "pub fn parse_config(text: &str) -> Result<Config, Error> {",
+                "pub const DEFAULT_PORT: u16 = 8080;",
+                "pub use config::parse_config;",
+            ),
+            "RS-FUNC-24": ("    pub const fn attempts() -> u32 {",),
         }
     ),
     # Each of these ships an `rg` pattern that no fixture in `fires`
     # proves yet. Giving one a fixture means deleting it here, which
     # `sensitivity` insists on, so the list only shrinks.
     unproven=rules(
-        "RS-API-21",
-        "RS-MOD-08",
-        "RS-API-04",
+        "RS-API-18",
+        "RS-MOD-07",
         "RS-OWN-33",
     ),
     # Measured, not judged: each of these was promoted to accuse and
@@ -217,7 +373,7 @@ PROFILE = Profile(
     # fields away and nothing re-measures.
     not_decisive=keyed(
         {
-            "RS-API-45": NotDecisive(
+            "RS-API-42": NotDecisive(
                 "fn set_",
                 "the span finds every `set_` method; whether the type is a builder "
                 "decides, and an ordinary struct's setter is not this rule's subject",
@@ -247,9 +403,11 @@ PROFILE = Profile(
     ),
     exempt=keyed(
         {
-            # RS-API-21: "Every hit that is not on a `#[repr(C)]` type
+            # RS-API-18: "Every hit that is not on a `#[repr(C)]` type
             # is a defect"
-            "RS-API-21": Unless(near=(REPR_C,)),
+            "RS-API-18": Unless(near=(REPR_C,)),
+            # RS-FUNC-24: "each hit that returns anything but `Self`"
+            "RS-FUNC-24": Unless(near=(Near(r"->\s*Self\s*(\{|where\b|$)"),)),
         }
     ),
     domain={
@@ -267,5 +425,5 @@ PROFILE = Profile(
         migrate=("#[no_mangle]", "gen"),
     ),
     conventions=CONVENTIONS,
-    structural=(unused_defaults,),
+    structural=(unused_defaults, public_modules),
 )

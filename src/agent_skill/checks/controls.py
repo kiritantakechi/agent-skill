@@ -1815,7 +1815,7 @@ CONTROLS: list[Control] = [
     ),
     Control(
         # Added beside the rules the delta names rather than in place of
-        # one. Renaming the override row's `RS-API-21` also stopped the
+        # one. Renaming the override row's `RS-API-18` also stopped the
         # delta naming that rule, so the anchor sweep ran its pattern,
         # hit, and fired with the citation branch gone.
         crossref.FOREIGN_CITATION,
@@ -2659,7 +2659,29 @@ CONTROLS: list[Control] = [
     # Each profile's own rules, over its own examples.
     Control(
         rust_style.BOOL_PARAMETER,
-        lambda t: edit(t, UNSAFE, HEADER, HEADER + "\npub fn toggle(on: bool) {}\n"),
+        lambda t: edit(
+            t,
+            UNSAFE,
+            HEADER,
+            HEADER + "\nimpl Header {\n    pub fn toggle(&mut self, on: bool) {}\n}\n",
+        ),
+    ),
+    Control(
+        rust_style.PUBLIC_MODULE,
+        lambda t: edit(
+            t, UNSAFE, HEADER, HEADER + "\npub mod raw {\n    pub struct Handle;\n}\n"
+        ),
+    ),
+    # Nothing but `pub use`, so it reads as a namespace; its one name
+    # clashes with nothing, so it is a prelude.
+    Control(
+        rust_style.NAMESPACE,
+        lambda t: edit(
+            t,
+            UNSAFE,
+            HEADER,
+            HEADER + "\npub mod prelude {\n    pub use crate::Header;\n}\n",
+        ),
     ),
     Control(
         rust_style.TUPLE_FIELD,

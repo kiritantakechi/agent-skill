@@ -84,7 +84,7 @@ pub struct HttpsProxyUrlParser;
 pub struct Uuid([u8; 16]);
 
 #[must_use]
-pub fn parse_utf8(bytes: &[u8]) -> Option<&str> {
+fn parse_utf8(bytes: &[u8]) -> Option<&str> {
     std::str::from_utf8(bytes).ok()
 }
 ```
@@ -131,11 +131,11 @@ place" means it needs dissolving.
 ```rust
 // verified
 // Named for the concept it serves, never `utils`.
-pub mod escaping {
+mod escaping {
     //! Escapes text for terminal output.
 
     #[must_use]
-    pub fn escape(input: &str) -> String {
+    pub(super) fn escape(input: &str) -> String {
         input.replace('\x1b', "^[")
     }
 }
@@ -228,7 +228,7 @@ use std::io::{self, Read, Write};
 ///
 /// # Errors
 /// Propagates any read or write error.
-pub fn copy<R: Read, W: Write>(reader: &mut R, writer: &mut W) -> io::Result<u64> {
+fn copy<R: Read, W: Write>(reader: &mut R, writer: &mut W) -> io::Result<u64> {
     io::copy(reader, writer)
 }
 ```
@@ -420,7 +420,7 @@ yield something other than the elements?
 ```rust
 // verified
 /// The three canonical iterator constructors, each returning a type named for
-/// it (RS-NAME-19) that keeps the `Vec` behind it private (RS-API-12).
+/// it (RS-NAME-19) that keeps the `Vec` behind it private (RS-API-10).
 #[derive(Debug, Default)]
 pub struct Set {
     items: Vec<u32>,
@@ -680,14 +680,14 @@ use std::path::Path;
 
 /// One concept, one word: it is `path` in every signature, never `file` in some.
 #[must_use]
-pub fn is_hidden(path: &Path) -> bool {
+fn is_hidden(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| name.starts_with('.'))
 }
 
 #[must_use]
-pub fn parent_of(path: &Path) -> Option<&Path> {
+fn parent_of(path: &Path) -> Option<&Path> {
     path.parent()
 }
 ```
@@ -710,7 +710,7 @@ use std::path::Path;
 
 /// `source`/`target`, never `src`/`dst`: equal length, and no reader has to expand them.
 #[must_use]
-pub fn is_same_volume(source: &Path, target: &Path) -> bool {
+fn is_same_volume(source: &Path, target: &Path) -> bool {
     source.components().next() == target.components().next()
 }
 ```
@@ -799,12 +799,12 @@ absence of `Guard` means "not a guard" or "we forgot". `SearcherBuilder`, `Mutex
 
 ### RS-NAME-30 [M] Pick one error-type spelling per crate
 
-Either `Error` inside its own module (`io::Error`, `parse::Error`) or `FooError` at the crate root
-when several coexist. Never both spellings in one crate.
+A crate with one error type calls it `Error`, at the root (RS-ERR-10); a crate with several names
+each for its domain, `ParseError` and `ConfigError`. Never both spellings in one crate.
 
-**Why:** with both, `use` statements collide unpredictably and readers cannot guess the path of an
-error they have not met. The module-scoped spelling scales better; the flat one is fine for a crate
-with two error types (RS-ERR-10).
+**Why:** with both, `use` statements collide unpredictably and readers cannot guess the name of an
+error they have not met. `std` scopes `io::Error` to its module, but every module here is private
+(RS-API-04), so the name at the root is the one that has to say which error it is.
 
 **Check:** is every `Error` in a type position the same shape?
 
@@ -857,7 +857,7 @@ use std::path::Path;
 
 /// The type already says it is a path; the name says which path.
 #[must_use]
-pub fn read_config(config: &Path) -> Option<&str> {
+fn read_config(config: &Path) -> Option<&str> {
     config.to_str()
 }
 ```
@@ -871,7 +871,7 @@ A pair uses matched words: `encode`/`decode`, not `encode`/`parse`; `open`/`clos
 exists.
 
 **Why:** matched names are what make a pair recognizable as a pair, which is how a reader knows the
-inverse exists without looking (RS-API-53). Mismatched halves read as unrelated operations, and the
+inverse exists without looking (RS-API-50). Mismatched halves read as unrelated operations, and the
 reader searches for a `decode` that is spelled `parse`.
 
 **Check:** list every operation with an inverse and read the two names together. If they do not
@@ -920,7 +920,7 @@ a string literal that cannot be wrapped, which carries a comment saying so.
 
 A function body stays within the 100 lines `clippy::too_many_lines` counts, which `clippy::pedantic`
 turns on (RS-BUILD-23); a blank line and a comment do not count. When one is longer, the fix is
-almost always extracting a pure helper and leaving a thin caller (RS-API-19).
+almost always extracting a pure helper and leaving a thin caller (RS-API-16).
 
 *Relaxed form:* a function over the bound that is one flat `match` with a short arm per case carries
 `#[expect(clippy::too_many_lines, reason = "...")]` saying so.

@@ -321,6 +321,7 @@ RUST_STYLE = RustCrate(
             "redundant_test_prefix": '"warn"',
             "mod_module_files": '"warn"',
             "wildcard_enum_match_arm": '"warn"',
+            "redundant_pub_crate": '"allow"',
         },
         "rustdoc": {
             "broken_intra_doc_links": '"deny"',
@@ -398,6 +399,7 @@ BEVY_STYLE = RustCrate(
             "cast_precision_loss": '"warn"',
             "cast_sign_loss": '"warn"',
             "float_cmp": '"warn"',
+            "redundant_pub_crate": '"allow"',
             "needless_pass_by_value": '"allow"',
         },
     },

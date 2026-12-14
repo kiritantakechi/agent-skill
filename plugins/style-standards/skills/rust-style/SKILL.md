@@ -101,7 +101,7 @@ value.
 ### 2.3 What Rust 1.100 gained
 
 - `!`, the never type, in place of `Infallible` and an empty enum, for an error that cannot happen
-  (RS-ERR-34).
+  (RS-ERR-34), and as the field of a namespace type that has no values (RS-API-11).
 - `mem::DropGuard`, in place of `scopeguard` and a guard struct written for one scope (RS-OWN-35).
 - `str::trim_prefix` and `trim_suffix`, in place of `strip_prefix(..).unwrap_or(..)`;
   `Vec::from_fn`, in place of `(0..n).map(f).collect()` (RS-FUNC-08).
@@ -109,7 +109,7 @@ value.
   `unused_dependencies` lint, on by default (RS-BUILD-18).
 - The `Allocator` trait, so an arena serves `Vec::new_in` and `Box::new_in` (RS-PERF-10).
 - `LazyLock` and `OnceLock`, in place of `lazy_static` and `once_cell` (RS-CONC-27).
-- `cfg_select!`, in place of `cfg-if` (RS-MOD-08).
+- `cfg_select!`, in place of `cfg-if` (RS-MOD-07).
 - `assert_matches!`, in place of `assert!(matches!(..))` and the `assert_matches` crate
   (RS-TEST-13).
 - `File::lock`, `try_lock` and `lock_shared`, in place of `fs2` and its forks; `fs::set_times`, in
@@ -144,12 +144,12 @@ questions, in order:
    loop that mutates data.
 4. **What is asymmetric?** If `from_x` exists, does `to_x`? Do sibling functions take their
    arguments in the same order? Do the error variants share one shape? A missing half is either a
-   restriction the documentation must state, or an oversight (RS-API-53 … RS-API-56).
+   restriction the documentation must state, or an oversight (RS-API-50 … RS-API-53).
 5. **What is special-cased?** A branch that exists for one input is a design that has not absorbed
-   that input. Fold it into the general case, or name it as its own type (RS-MOD-35, RS-MOD-36).
+   that input. Fold it into the general case, or name it as its own type (RS-MOD-34, RS-MOD-35).
 
 Readability outranks all five. A combinator chain that requires the reader to track three type
-transformations is worse than the `match` it replaced (RS-FUNC-39), and a symmetry nobody can see is
+transformations is worse than the `match` it replaced (RS-FUNC-40), and a symmetry nobody can see is
 not worth the name it costs.
 
 ## 4. Core rules
@@ -161,13 +161,15 @@ not worth the name it costs.
   - RS-NAME-25 [M] Spell names out; abbreviate only where the abbreviation is the standard word
 - **API: The Public Surface, Signatures, Invariants, and Evolution**
   - RS-API-01 [M] Keep everything private until proven public
-  - RS-API-15 [M] Be generic in what you accept, concrete in what you return
-  - RS-API-19 [M] Separate computing from doing, and push the doing to the edges
-  - RS-API-21 [M] Keep every field of a published struct private, including the ones with no invariant
-  - RS-API-22 [M] Give the caller the question it is asking, not the field it would have read
-  - RS-API-24 [M] Replace a `bool` parameter: split the function, or name the flag
-  - RS-API-26 [M] Do not build stringly-typed APIs
-  - RS-API-49 [M] Decide `#[non_exhaustive]` for every published enum and struct
+  - RS-API-04 [M] Keep every module private and re-export each public item once, from the root
+  - RS-API-11 [M] Export only types and traits; publish every function and constant as an associated item
+  - RS-API-12 [M] Be generic in what you accept, concrete in what you return
+  - RS-API-16 [M] Separate computing from doing, and push the doing to the edges
+  - RS-API-18 [M] Keep every field of a published struct private, including the ones with no invariant
+  - RS-API-19 [M] Give the caller the question it is asking, not the field it would have read
+  - RS-API-21 [M] Replace a `bool` parameter: split the function, or name the flag
+  - RS-API-23 [M] Do not build stringly-typed APIs
+  - RS-API-46 [M] Decide `#[non_exhaustive]` for every published enum and struct
 - **Errors: `Result`, Panics, and Cleanup**
   - RS-ERR-01 [M] Split failures into recoverable, caller-bug, and self-bug
   - RS-ERR-03 [M!] No `unwrap`, `expect`, or `panic!` on a recoverable path
@@ -185,7 +187,7 @@ not worth the name it costs.
   - RS-FUNC-05 [S] Keep `for` for the three things it is actually better at
   - RS-FUNC-20 [S] Treat every `let mut` as a proof obligation
   - RS-FUNC-21 [S] Prefer shadowing to mutation for stepwise refinement
-  - RS-FUNC-34 [M] Parse, don't validate
+  - RS-FUNC-35 [M] Parse, don't validate
 - **Ownership: Borrowing, Lifetimes, and Resources**
   - RS-OWN-04 [M] Do not put a lifetime on a struct unless the borrow is the point
   - RS-OWN-06 [M] Split borrows by destructuring instead of fighting them
@@ -243,17 +245,17 @@ protocol — severity model, mechanical pass, output format — in `references/r
 
 Load the chapter you need; do not load all of them. Every chapter opens with a table of contents
 listing each rule it owns, so a cited ID can be resolved without reading the chapter through. All
-595 rules live here; section 4 lists by ID those that bind on their own.
+592 rules live here; section 4 lists by ID those that bind on their own.
 
 | File | Rule IDs | Covers |
 |---|---|---|
 | `references/naming.md` | `RS-NAME` (35) | Casing, conversion prefixes (`as_`/`to_`/`into_`), getters, predicates, iterator names, word order, generic parameters and lifetimes |
-| `references/api.md` | `RS-API` (57) | Public surface shape and visibility, parameters and returns, encapsulation, type safety, `#[must_use]`/`#[non_exhaustive]`, the std trait impl set, constructors and builders, semver evolution |
+| `references/api.md` | `RS-API` (54) | Public surface shape and visibility, parameters and returns, encapsulation, type safety, `#[must_use]`/`#[non_exhaustive]`, the std trait impl set, constructors and builders, semver evolution |
 | `references/errors.md` | `RS-ERR` (34) | Error enum design, `thiserror` vs `anyhow`, `source()` chains, context, `?` discipline, panics, reporting every failure of a run |
-| `references/functional.md` | `RS-FUNC` (43) | Expression orientation, the iterator adapter set, immutability and shadowing, closures and bounds, purity, parse-don't-validate, when to stop |
+| `references/functional.md` | `RS-FUNC` (44) | Expression orientation, the iterator adapter set, immutability and shadowing, closures and bounds, purity, parse-don't-validate, when to stop |
 | `references/ownership.md` | `RS-OWN` (36) | Borrow-vs-own signatures, clone discipline, `Cow`, lifetimes and elision, arenas, smart pointers, interior mutability, `Drop` and RAII |
 | `references/traits.md` | `RS-TRAIT` (42) | Trait design and contracts, static vs dynamic dispatch, dyn compatibility, coherence and blanket impls, sealing, bounds, associated types, GATs, const generics, typestate |
-| `references/modules.md` | `RS-MOD` (37) | Module boundaries and crate names, `foo.rs` + `foo/`, the library/binary split, workspace layout and facades, imports and in-file declaration order |
+| `references/modules.md` | `RS-MOD` (36) | Module boundaries and crate names, `foo.rs` + `foo/`, the library/binary split, workspace layout and facades, imports and in-file declaration order |
 | `references/build.md` | `RS-BUILD` (47) | Manifest and metadata, docs.rs, additive features, dependency discipline, the `[lints]` table, supply chain and semver, toolchain, profiles, CI |
 | `references/testing.md` | `RS-TEST` (35) | Unit/integration/doc test split, table-driven tests, property and differential testing, fuzzing, snapshots, CLI end-to-end, flakes |
 | `references/documentation.md` | `RS-DOC` (34) | Crate and module docs, the section order, `# Errors`/`# Panics`/`# Safety`, prose style, the changelog, intra-doc links, README |
