@@ -58,7 +58,8 @@ in more than one system?
 use bevy::prelude::*;
 
 /// One place the game's sprite handles live, loaded once.
-#[derive(Resource, Debug)]
+#[derive(Resource, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct SpriteHandles {
     pub player: Handle<Image>,
     pub enemy: Handle<Image>,
@@ -127,7 +128,8 @@ use bevy::asset::LoadState;
 use bevy::prelude::*;
 
 /// One resource, loaded once, holding the screen's paths (BV-ASSET-02).
-#[derive(Resource, Debug)]
+#[derive(Resource, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct TitleArt {
     pub logo: Handle<Image>,
     pub background: Handle<Image>,

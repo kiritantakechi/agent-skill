@@ -622,7 +622,7 @@ the one most often reproduced from memory. The component form also overrides one
 in the spawn tuple without restating the rest.
 
 **Check:** read each camera spawn: `Camera2d` or `Camera3d`, plus only the components it overrides.
-A `Camera2dBundle` or `Camera3dBundle` is BV-ECS-06's table.
+A `Camera2dBundle` or `Camera3dBundle` is a removed bundle, which BV-ECS-06's table replaces.
 
 ### BV-VIEW-13 [M] Give every camera an explicit `order` once there are two
 

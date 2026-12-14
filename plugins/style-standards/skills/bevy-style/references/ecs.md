@@ -9,7 +9,7 @@ chapter.
 ## Contents
 
 - **Components**
-  - BV-ECS-01 [M] Leave component fields public
+  - BV-ECS-01 [M] Leave the fields of components, resources, messages and events public
   - BV-ECS-02 [M] Give a component one fact to hold
   - BV-ECS-03 [M] Derive `Debug` and `Reflect` on every component
   - BV-ECS-04 [S] Wrap a bare primitive in a named component
@@ -49,22 +49,24 @@ chapter.
 
 ## Components
 
-### BV-ECS-01 [M] Leave component fields public
+### BV-ECS-01 [M] Leave the fields of components, resources, messages and events public
 
-Departs from RS-API-18. Component fields are `pub`: a component is the one struct in this standard
-whose storage is its interface.
+Departs from RS-API-18. Component fields are `pub`: a component is the one kind of struct in this
+standard whose storage is its interface. A resource, a message and an event are the same kind of
+data, read and written by field in systems and built by struct literal where they are inserted or
+written, so their fields are `pub` too.
 
 The single exception is a relationship **target**, the collection side of a `#[relationship_target]`
 pair. The engine maintains that vector and overwrites what a caller writes to it, so Bevy's own
 hierarchy has `ChildOf(pub Entity)` public and `Children(Vec<Entity>)` not.
 
-**Why:** the ECS *is* the accessor: `transform.translation.x += 1.0` is how the engine is used.
-Reflection, the scene format, `bsn!` and the remote protocol read and write fields by name, so a
-private field is invisible to the inspector, unserialisable and unpatchable from a scene.
+**Why:** the ECS *is* the accessor: `transform.translation.x += 1.0` is how the engine is used. A
+struct literal at a spawn site and a `bsn!` patch assign fields by name in the caller's own code, so
+a private field shuts both out; reflection reads private fields too, so it decides nothing here.
 
-**Check:** does the component have accessor methods that only forward to a field? Delete them. Does
-it have a field that a method is guarding? That is BV-ARCH-04's case, and the guard belongs in a
-domain type. A private field on anything but a relationship target is one of those two.
+**Check:** does the type have accessor methods that only forward to a field? Delete them. Does it
+have a field that a method is guarding? That is BV-ARCH-04's case, and the guard belongs in a domain
+type. A private field on anything but a relationship target is one of those two.
 
 ### BV-ECS-02 [M] Give a component one fact to hold
 
@@ -106,7 +108,8 @@ fn regenerate_shields(mut shields: Query<&mut Shield>) {
 // verified — BAD: one struct, so regenerating a shield marks health changed too
 use bevy::prelude::*;
 
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 struct Stats {
     health: f32,
     shield: f32,
@@ -591,7 +594,7 @@ type Combatants<'w, 's> = Query<
     'w,
     's,
     (Entity, &'static Health, &'static Transform),
-    (With<Enemy>, Without<Invulnerable>, Changed<Health>),
+    (With<Enemy>, Without<Invulnerable>),
 >;
 
 /// Every item the alias names is read, and nothing asks for `&mut` it will not
@@ -638,10 +641,10 @@ pub struct LitLamps(pub usize);
 /// `iter_many` visits a post's children and nothing else; `.matched()` drops
 /// the children `lit` does not match.
 fn count_lit(posts: Query<&Children>, lit: Query<(), With<Lit>>, mut total: ResMut<LitLamps>) {
-    let mut now = 0;
-    for children in &posts {
-        now += lit.iter_many(children).matched().count();
-    }
+    let now = posts
+        .iter()
+        .map(|children| lit.iter_many(children).matched().count())
+        .sum();
     total.set_if_neq(LitLamps(now));
 }
 
@@ -727,13 +730,13 @@ mod tests {
     #[test]
     fn only_the_close_pair_is_pushed_apart() {
         let mut app = App::new();
-        app.add_systems(Update, separate);
+        app.add_systems(FixedUpdate, separate);
         let body = |x: f32| (Transform::from_xyz(x, 0.0, 0.0), Velocity::default());
         let left = app.world_mut().spawn(body(-1.0)).id();
         let right = app.world_mut().spawn(body(1.0)).id();
         let loner = app.world_mut().spawn(body(100.0)).id();
 
-        app.update();
+        app.world_mut().run_schedule(FixedUpdate);
 
         // The body is symmetric in the pair, so the result does not depend
         // on which way round `fetch_next` handed the two back.
@@ -891,10 +894,11 @@ fn recompute(mut scores: Query<(&mut Score, &Kills)>) {
 #[reflect(Component)]
 struct Kills(pub u32);
 
-#[derive(Resource, Debug, Default)]
+#[derive(Resource, Debug, Default, Reflect)]
+#[reflect(Resource)]
 struct Bumps(usize);
 
-/// Counts how many entities `Changed<Score>` matched, across every frame.
+/// Counts how many entities `Changed<Score>` matched, across every step.
 fn count(changed: Query<(), Changed<Score>>, mut bumps: ResMut<Bumps>) {
     bumps.0 += changed.iter().count();
 }
@@ -907,12 +911,12 @@ mod tests {
     fn the_score_is_written_once_and_then_stops_changing() {
         let mut app = App::new();
         app.init_resource::<Bumps>()
-            .add_systems(Update, (recompute, count).chain());
+            .add_systems(FixedUpdate, (recompute, count).chain());
         let entity = app.world_mut().spawn((Score(0), Kills(3))).id();
 
-        app.update();
-        app.update();
-        app.update();
+        for _ in 0..3 {
+            app.world_mut().run_schedule(FixedUpdate);
+        }
 
         assert_eq!(app.world().entity(entity).get::<Score>(), Some(&Score(30)));
         assert_eq!(app.world().resource::<Bumps>().0, 1);
@@ -1086,7 +1090,7 @@ impl Plugin for GunneryPlugin {
         // `ApplyDeferred` between them because `fire` has a deferred
         // parameter. That barrier is where the entity actually appears.
         app.init_resource::<Sighting>()
-            .add_systems(Update, (fire, confirm).chain());
+            .add_systems(FixedUpdate, (fire, confirm).chain());
     }
 }
 
@@ -1106,7 +1110,7 @@ mod tests {
             after_the_sync_point: unwritten,
         });
 
-        app.update();
+        app.world_mut().run_schedule(FixedUpdate);
 
         let sighting = app.world().resource::<Sighting>();
         assert_eq!(sighting.from_the_spawner, None);

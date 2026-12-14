@@ -58,9 +58,10 @@ frame. Simulation in `Update` makes the game a function of the player's hardware
 totals and jump heights on a 30 Hz laptop and a 240 Hz desktop.
 
 **Check:** for each system, ask whether running it twice as often would change what the game does.
-If yes it is simulation; if it only changes how smooth something looks it is presentation. Search
-`FixedUpdate` systems for `With<Camera>`, `Camera2d`, `Camera3d` and any query that could match the
-camera entity.
+If yes it is simulation; if it only changes how smooth something looks it is presentation. Read each
+`add_systems(Update, …)` for a system that writes health, score, gold or spawns: that is simulation.
+Search `FixedUpdate` systems for `With<Camera>`, `Camera2d`, `Camera3d` and any query that could
+match the camera entity.
 
 ### BV-SCHED-02 [S] Pick a schedule deliberately, from the whole list
 
@@ -295,8 +296,9 @@ or counts how often a change matched, is the finding.
 in `RunFixedMainLoopSystems::BeforeFixedMainLoop`, which runs before the fixed loop that reads what
 it wrote; accumulate the intent; and let the fixed step consume the accumulation.
 
-Accumulating is also where input stops being input. A `bool` named `jump_requested` is a decision
-the domain can take, replay, rebind and test; a `KeyCode` is a keyboard (BV-ARCH-01).
+Accumulating is also where input stops being input. An intent such as `jump_requested` is something
+the domain can take, replay and test, and a rebinding leaves it alone; a `KeyCode` is a keyboard
+(BV-ARCH-01).
 
 **Why:** input handled in `FixedUpdate`, where BV-SCHED-01 sends simulation, drops jumps on a fast
 machine and double-fires them on a slow one, with no error and nothing in a log. The two failures
@@ -403,7 +405,8 @@ use bevy::prelude::*;
 #[reflect(Component)]
 struct Health(pub f32);
 
-#[derive(Resource, Debug, Default)]
+#[derive(Resource, Debug, Default, Reflect)]
+#[reflect(Resource)]
 struct Score(u32);
 
 /// The four parameters combat systems always take, named once.
@@ -648,14 +651,15 @@ body is an `in_state` written as a comparison.
 // verified
 use bevy::prelude::*;
 
-#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Reflect)]
 enum GameState {
     #[default]
     Playing,
-    Paused,
+    GameOver,
 }
 
-#[derive(Resource, Debug, Default)]
+#[derive(Resource, Debug, Default, Reflect)]
+#[reflect(Resource)]
 struct Alarm(bool);
 
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
@@ -800,25 +804,25 @@ const MAX_HEAT: f32 = 90.0;
 pub struct Heat(pub f32);
 
 /// Game state: a second system reads it, the HUD shows it and a save file has
-/// to contain it. `Local<u32>` here would compile, would count correctly, and
+/// to contain it. `Local<usize>` here would compile, would count correctly, and
 /// would leave the warning light dark forever.
-#[derive(Resource, Debug, Default, Reflect)]
+#[derive(Resource, Debug, Default, PartialEq, Reflect)]
 #[reflect(Resource)]
-pub struct Alarms(pub u32);
+pub struct Alarms(pub usize);
 
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq, Reflect)]
 #[reflect(Component)]
 pub struct WarningLight(pub bool);
 
-/// `warned` is "have I complained about this yet". No other system can want it,
-/// no tool needs to see it, and losing it on a reload costs one duplicate log
-/// line — that is the whole job description of `Local`.
-fn raise_alarm(mut warned: Local<bool>, cores: Query<&Heat>, mut alarms: ResMut<Alarms>) {
-    for heat in &cores {
-        if heat.0 > MAX_HEAT && !*warned {
-            alarms.0 += 1;
-            *warned = true;
-        }
+/// `logged` is "have I complained about this yet". No other system can want
+/// it, no tool needs to see it, and losing it on a reload costs one duplicate
+/// log line — that is the whole job description of `Local`.
+fn raise_alarm(mut logged: Local<bool>, cores: Query<&Heat>, mut alarms: ResMut<Alarms>) {
+    let hot = cores.iter().filter(|heat| heat.0 > MAX_HEAT).count();
+    alarms.set_if_neq(Alarms(hot));
+    if hot > 0 && !*logged {
+        warn!("{hot} reactor cores are above {MAX_HEAT}");
+        *logged = true;
     }
 }
 
@@ -834,8 +838,11 @@ pub struct AlarmPlugin;
 
 impl Plugin for AlarmPlugin {
     fn build(&self, app: &mut App) {
+        // The fixed loop runs before `Update` in every frame, so the light
+        // reads the count the step just wrote.
         app.init_resource::<Alarms>()
-            .add_systems(Update, (raise_alarm, drive_warning_light).chain());
+            .add_systems(FixedUpdate, raise_alarm)
+            .add_systems(Update, drive_warning_light);
     }
 }
 
@@ -851,13 +858,14 @@ mod tests {
         app.world_mut().spawn(Heat(150.0));
         let light = app.world_mut().spawn(WarningLight(false)).id();
 
-        app.update();
-        app.update();
+        for _ in 0..3 {
+            app.world_mut().run_schedule(FixedUpdate);
+        }
         app.update();
 
-        // The `Local` survived every run, so two hot cores over three frames
-        // raised one alarm rather than six.
-        assert_eq!(app.world().resource::<Alarms>().0, 1);
+        // The count is recomputed each step, so two hot cores over three steps
+        // are two alarms rather than six; only the `Local` remembers the log.
+        assert_eq!(app.world().resource::<Alarms>().0, 2);
         // And a second system acted on the count, which is why it is not local.
         assert_eq!(
             app.world().entity(light).get::<WarningLight>(),

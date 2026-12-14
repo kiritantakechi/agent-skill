@@ -242,7 +242,8 @@ asserting on a description.
 
 ### BV-TEST-07 [M] Do not assert by counting entities
 
-`world.query::<&Enemy>().iter(&world).count()` is fine; "the world has 4 entities" is not.
+`world.query_filtered::<(), With<Enemy>>().iter(&world).count()` is fine; "the world has 4 entities"
+is not.
 
 **Why:** the total includes whatever the engine and every added plugin spawned, and observers,
 one-shot systems and internal entities have each been in it at different versions. A count-based

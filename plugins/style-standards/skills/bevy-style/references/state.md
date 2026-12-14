@@ -358,7 +358,7 @@ impl Plugin for ScreenPlugin {
 
 ### BV-STATE-11 [M] Derive a dependent state rather than keeping two in step
 
-If "is the world simulating" is a function of the screen and the pause flag, it is a
+If "is the world simulating" is a function of the screen and whether a cutscene is playing, it is a
 `ComputedStates` impl, not a third state somebody has to remember to set.
 
 **Why:** two states that must agree will disagree — some path sets one and returns early, and the
@@ -379,11 +379,14 @@ pub enum Screen {
     Playing,
 }
 
+/// A cutscene can play over the menu as well as the game. It animates on the
+/// virtual clock, so it holds the world still with a run condition rather than
+/// by pausing the clock, which is how a pause does it (BV-SCHED-24).
 #[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Reflect)]
-pub enum Pause {
+pub enum Cutscene {
     #[default]
-    Running,
-    Paused,
+    Idle,
+    Playing,
 }
 
 /// Not a state anyone sets: `State<Simulating>` exists exactly while both
@@ -394,10 +397,10 @@ pub struct Simulating;
 impl ComputedStates for Simulating {
     /// A tuple is a `StateSet`; `compute` re-runs when either source moves.
     /// Wrap a source in `Option` to keep computing while it does not exist.
-    type SourceStates = (Screen, Pause);
+    type SourceStates = (Screen, Cutscene);
 
-    fn compute((screen, pause): Self::SourceStates) -> Option<Self> {
-        matches!((screen, pause), (Screen::Playing, Pause::Running)).then_some(Self)
+    fn compute((screen, cutscene): Self::SourceStates) -> Option<Self> {
+        matches!((screen, cutscene), (Screen::Playing, Cutscene::Idle)).then_some(Self)
     }
 }
 
@@ -415,10 +418,10 @@ pub struct SimulationPlugin;
 impl Plugin for SimulationPlugin {
     fn build(&self, app: &mut App) {
         app.init_state::<Screen>()
-            .init_state::<Pause>()
+            .init_state::<Cutscene>()
             .add_computed_state::<Simulating>()
             .init_resource::<Ticks>()
-            .add_systems(Update, advance_world.run_if(in_state(Simulating)));
+            .add_systems(FixedUpdate, advance_world.run_if(in_state(Simulating)));
     }
 }
 
@@ -433,25 +436,31 @@ mod tests {
         app
     }
 
+    /// One frame, for the transitions, then one fixed step.
+    fn step(app: &mut App) {
+        app.update();
+        app.world_mut().run_schedule(FixedUpdate);
+    }
+
     #[test]
     fn simulating_follows_both_sources() {
         let mut app = app();
-        app.update();
+        step(&mut app);
         assert!(app.world().get_resource::<State<Simulating>>().is_none());
         assert_eq!(app.world().resource::<Ticks>().0, 0);
 
         app.world_mut()
             .resource_mut::<NextState<Screen>>()
             .set(Screen::Playing);
-        app.update();
+        step(&mut app);
         assert!(app.world().get_resource::<State<Simulating>>().is_some());
         assert_eq!(app.world().resource::<Ticks>().0, 1);
 
         // Moving either source alone is enough to end the derived state.
         app.world_mut()
-            .resource_mut::<NextState<Pause>>()
-            .set(Pause::Paused);
-        app.update();
+            .resource_mut::<NextState<Cutscene>>()
+            .set(Cutscene::Playing);
+        step(&mut app);
         assert!(app.world().get_resource::<State<Simulating>>().is_none());
         assert_eq!(app.world().resource::<Ticks>().0, 1);
     }
@@ -748,10 +757,10 @@ pub enum Screen {
     Playing,
 }
 
-/// Raised while a run is in progress; the driver below re-asserts it every frame.
+/// Lives left: game state, which the screen below follows every frame.
 #[derive(Resource, Debug, Default, Reflect)]
 #[reflect(Resource)]
-pub struct RunInProgress(pub bool);
+pub struct Lives(pub u32);
 
 #[derive(Resource, Debug, Default, Reflect)]
 #[reflect(Resource)]
@@ -760,8 +769,8 @@ pub struct LevelBuilds(pub u32);
 /// The request goes through `NextState` and is applied in `StateTransition`, not
 /// here. A plain `set` re-enters a state it is already in, so a system that asks
 /// every frame asks with `set_if_different`, or it rebuilds the level every frame.
-fn follow_run(run: Res<RunInProgress>, mut next: ResMut<NextState<Screen>>) {
-    if run.0 {
+fn follow_lives(lives: Res<Lives>, mut next: ResMut<NextState<Screen>>) {
+    if lives.0 > 0 {
         next.set_if_different(Screen::Playing);
     }
 }
@@ -776,10 +785,10 @@ pub struct RunPlugin;
 impl Plugin for RunPlugin {
     fn build(&self, app: &mut App) {
         app.init_state::<Screen>()
-            .init_resource::<RunInProgress>()
+            .init_resource::<Lives>()
             .init_resource::<LevelBuilds>()
             .add_systems(OnEnter(Screen::Playing), build_level)
-            .add_systems(Update, follow_run);
+            .add_systems(Update, follow_lives);
     }
 }
 
@@ -791,7 +800,7 @@ mod tests {
     fn running_app() -> App {
         let mut app = App::new();
         app.add_plugins((StatesPlugin, RunPlugin));
-        app.world_mut().resource_mut::<RunInProgress>().0 = true;
+        app.world_mut().resource_mut::<Lives>().0 = 3;
         app
     }
 

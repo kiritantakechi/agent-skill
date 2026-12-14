@@ -12,7 +12,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  CARGO_BUILD_WARNINGS: deny
+  CARGO_BUILD_WARNINGS: deny   # replaces RUSTFLAGS=-Dwarnings; does not bust the cache
 
 # Least privilege: the token can read the repository and nothing more. The one
 # job that needs to write says so itself.
@@ -39,7 +39,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --all-targets
       - run: cargo test --workspace
       # Two Bevy versions in the tree are two engines, and the type errors name
       # neither. See BV-BUILD-05.
@@ -56,10 +56,16 @@ jobs:
       # The rules of the game may not name the engine. See BV-ARCH-01.
       - name: The boundary holds
         run: |
-          if grep -rn --include='*.rs' -e 'bevy' crates/*-sim/src/; then
-            echo 'a simulation crate named Bevy; see BV-ARCH-01' >&2
-            exit 1
-          fi
+          # Every domain crate by name (BV-ARCH-08): a glob that matched none
+          # would pass having read nothing.
+          domains=(crates/combat/src crates/economy/src)
+          status=0
+          grep -rn --include='*.rs' -e 'bevy' "${domains[@]}" || status=$?
+          case $status in
+            0) echo 'a domain crate named Bevy; see BV-ARCH-01' >&2; exit 1 ;;
+            1) ;;  # no match: the boundary holds
+            *) echo 'a domain crate is missing; update the list; see BV-ARCH-07' >&2; exit 1 ;;
+          esac
 
   shipped-features:
     # Building only the default feature set proves nothing about the artefact.

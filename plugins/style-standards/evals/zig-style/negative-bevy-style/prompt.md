@@ -13,7 +13,8 @@ Review this Bevy code against the project's standards; report each problem with 
 ```rust
 use bevy::prelude::*;
 
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 struct Stats {
     health: f32,
     shield: f32,

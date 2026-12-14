@@ -77,10 +77,11 @@ If not, switch to a collection until someone measures.
 ```toml
 # fragment — a hand-picked list that has earned itself, with the number in it
 [dependencies]
-# N crates here against M with the `2d` collection, resolved against 0.20.1.
-# M - N crates is the whole of what this list buys, which is the number the next
-# person needs in order to decide whether to keep maintaining it. Each entry says
-# why; anything unexplained goes back to the collection.
+# 335 packages here against 364 with the `2d` collection, resolved for Linux
+# against 0.20.1 (`cargo tree -e normal --prefix none --no-dedupe | sort -u`).
+# Those 29 are the whole of what this list buys, the number the next person needs
+# to decide whether to keep maintaining it. Each entry says why; anything
+# unexplained goes back to the collection.
 bevy = { version = "=0.20.1", default-features = false, features = [
     "std",                 # no_std Bevy exists and this game is not it
     "async_executor",      # the task-pool executor; implied by default_app, which we skip
@@ -105,9 +106,9 @@ bevy = { version = "=0.20.1", default-features = false, features = [
 Departs from RS-BUILD-20. A game binary writes `bevy = "=0.20.1"`. A crate other people depend on
 writes `bevy = "0.20"`, as RS-BUILD-20 asks of every library.
 
-**Why:** a caret on `0.20` stops at the minor, so what the pin holds is the patch: `cargo update`
-run for any other crate moves Bevy's too, and with it every `bevy_*` crate at once. In a library it
-forbids every other patch downstream, and two libraries pinned to different patches cannot meet.
+**Why:** a caret on `0.20` already stops at the minor, so the pin holds only the patch: without it,
+a `cargo update` for any other crate moves Bevy and every `bevy_*` crate at once. In a library the
+pin forbids every other patch downstream, and two libraries pinned to different patches cannot meet.
 
 **Check:** is the crate a `[[bin]]` or a `[lib]` others depend on? Exact pin for the first, caret
 for the second, and the reason for the pin as a comment beside it.
