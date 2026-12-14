@@ -36,7 +36,7 @@ require a measurement before you are allowed to invoke them.
   - ZS-PERF-11 [S] Give the CPU one long lane; do not make it change lanes per item
   - ZS-PERF-12 [S] Use `std.MultiArrayList` when hot loops read a subset of the fields
   - ZS-PERF-13 [M] Be explicit; never depend on an optimization the compiler is not obliged to make
-  - ZS-PERF-14 [S] Hand a hot loop a profile names its data as slices and integers, not as a receiver
+  - ZS-PERF-14 [S] Give a profiled hot loop its data as slices and integers, not as a receiver
   - ZS-PERF-15 [S] Non-generic core, generic wrapper of `inline fn` shims
   - ZS-PERF-16 [M] Pick the container for the access pattern
 - **Part 2 — The discipline of locality**
@@ -523,7 +523,7 @@ const Grid = struct {
 };
 ```
 
-### ZS-PERF-14 [S] Hand a hot loop a profile names its data as slices and integers, not as a receiver
+### ZS-PERF-14 [S] Give a profiled hot loop its data as slices and integers, not as a receiver
 
 Extract the kernel into a stand-alone function whose parameters are the exact slices and scalars it
 reads. The wrapper method stays, and does the field access once. Without a profile, hoist the field
@@ -809,8 +809,9 @@ const Header = struct { length: u32, offset: u32 };
 
 fn readPayload(buffer: []const u8, header: Header) ![]const u8 {
     const start = header.offset;
-    const end = std.math.add(u32, header.offset, header.length) catch
+    const end = std.math.add(u32, header.offset, header.length) catch {
         return error.HeaderOutOfRange;
+    };
     if (end > buffer.len) return error.HeaderOutOfRange;
     return buffer[start..end];
 }
@@ -1175,7 +1176,7 @@ pub fn main(init: std.process.Init) !void {
     const per_iteration: Io.Duration =
         .fromNanoseconds(@divFloor(elapsed.toNanoseconds(), iterations));
     try out.print("sum: {f} total, {f} per iteration\n", .{ elapsed, per_iteration });
-    try out.flush(); // ZS-OUT-18: buffered output prints nothing without this.
+    try out_writer.flush(); // ZS-OUT-18: buffered output prints nothing without this.
 }
 ```
 

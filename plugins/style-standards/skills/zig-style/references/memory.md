@@ -221,24 +221,29 @@ pub fn runChecked(work: *const fn (std.mem.Allocator) std.mem.Allocator.Error!vo
 
 Allocating methods take `gpa: Allocator` as the first parameter after the receiver, including
 `deinit` (ZS-MEM-06 gives the order). Reserve allocator *fields* for types that are themselves
-allocator wrappers. This is the direction std moved: every allocator-in-a-field container in std is
-marked `Deprecated` (`array_list.Managed`, `array_list.AlignedManaged`) or, like
-`heap.memory_pool.Managed`, already removed.
+allocator wrappers. This is the direction std is moving: the managed lists (`array_list.Managed`,
+`array_list.AlignedManaged`) are marked `Deprecated`, the managed array hash maps and
+`heap.memory_pool.Managed` are already removed, and `std.HashMap`, with its `AutoHashMap` and
+`StringHashMap` forms, is the one container left that stores an allocator; use its `…Unmanaged`
+twin.
 
 Legitimate exceptions: a type that *is* an allocator wrapper (`ArenaAllocator.child_allocator`,
-`Io.Writer.Allocating`), and a top-level application context whose lifetime provably outlives
-everything it hands memory to. Document the invariant in a doc comment when you take the exception.
+`Io.Writer.Allocating`); the userdata struct a C callback receives, since C's signature has no room
+for an allocator (ZS-INTEROP-13's `Collect`); and a top-level application context whose lifetime
+provably outlives everything it hands memory to. Document the invariant in a doc comment when you
+take the exception.
 
 **Why:** dropping the field saves 16 bytes per instance, which matters at a million of them; it puts
 every allocation point at the call site instead of behind `self.allocator`; and a struct without one
 can be memcpy'd, embedded, or moved without carrying a pointer to dead allocator state.
 
 **Check:** a field of type `std.mem.Allocator` on any struct that is not itself an allocator
-wrapper, and a `deinit`/`append`/`ensureTotalCapacity` call on an unmanaged container that passes no
-allocator. A `self.allocator` or `x.gpa` at an allocation site is the field this rule removes. Do
-not flag every receiver-only `deinit`: a type that owns its allocator or holds none declares one, as
-std does — `Io.Threaded.deinit(t: *Threaded) void`, `ArenaAllocator.deinit` taking the arena by
-value, `SafeAllocator.deinit` returning its leak count.
+wrapper, a C callback's userdata, or an application context, or that has no doc comment saying why
+it holds one; and a `deinit`/`append`/`ensureTotalCapacity` call on an unmanaged container that
+passes no allocator. A `self.allocator` or `x.gpa` at an allocation site is the field this rule
+removes. Do not flag every receiver-only `deinit`: a type that owns its allocator or holds none
+declares one, as std does — `Io.Threaded.deinit(t: *Threaded) void`, `ArenaAllocator.deinit` taking
+the arena by value, `SafeAllocator.deinit` returning its leak count.
 
 ```zig
 // rejected — zig: struct 'array_list.Aligned(u8,null)' has no member named 'init'
@@ -271,8 +276,9 @@ way. Counted over 0.17 std: `gpa: Allocator` **312**, `allocator: Allocator` **2
 older files. TigerStyle agrees: "`allocator: Allocator` is a good, if boring name, but
 `gpa: Allocator` and `arena: Allocator` are excellent."
 
-Placement follows std: receiver first, then the allocator, then the data — `deinit(self, gpa)`,
-`append(self, gpa, item)`. A function with no receiver takes the allocator first.
+Placement follows std: receiver first, then `io` where the method takes one (ZS-CONC-02), then the
+allocator, then the data — `deinit(self, gpa)`, `append(self, gpa, item)`. A function with no
+receiver takes the allocator first, then `io`.
 
 **Why:** `gpa` vs `arena` tells the reader, at the call site, whether the returned memory must be
 individually freed. `allocator: Allocator` carries zero information beyond the type, which is
@@ -675,29 +681,41 @@ const StaticAllocator = struct {
         sa.state = .deinit;
     }
 
-    fn alloc(ctx: *anyopaque, len: usize, alignment: Alignment, ra: usize) ?[*]u8 {
+    fn alloc(ctx: *anyopaque, len: usize, alignment: Alignment, ret_addr: usize) ?[*]u8 {
         const sa: *StaticAllocator = @ptrCast(@alignCast(ctx));
         assert(sa.state == .init);
-        return sa.parent.rawAlloc(len, alignment, ra);
+        return sa.parent.rawAlloc(len, alignment, ret_addr);
     }
 
-    fn resize(ctx: *anyopaque, memory: []u8, a: Alignment, new_len: usize, ra: usize) bool {
+    fn resize(
+        ctx: *anyopaque,
+        memory: []u8,
+        alignment: Alignment,
+        new_len: usize,
+        ret_addr: usize,
+    ) bool {
         const sa: *StaticAllocator = @ptrCast(@alignCast(ctx));
         assert(sa.state == .init);
-        return sa.parent.rawResize(memory, a, new_len, ra);
+        return sa.parent.rawResize(memory, alignment, new_len, ret_addr);
     }
 
-    fn remap(ctx: *anyopaque, memory: []u8, a: Alignment, new_len: usize, ra: usize) ?[*]u8 {
+    fn remap(
+        ctx: *anyopaque,
+        memory: []u8,
+        alignment: Alignment,
+        new_len: usize,
+        ret_addr: usize,
+    ) ?[*]u8 {
         const sa: *StaticAllocator = @ptrCast(@alignCast(ctx));
         assert(sa.state == .init);
-        return sa.parent.rawRemap(memory, a, new_len, ra);
+        return sa.parent.rawRemap(memory, alignment, new_len, ret_addr);
     }
 
-    fn free(ctx: *anyopaque, memory: []u8, a: Alignment, ra: usize) void {
+    fn free(ctx: *anyopaque, memory: []u8, alignment: Alignment, ret_addr: usize) void {
         const sa: *StaticAllocator = @ptrCast(@alignCast(ctx));
         // `free` stays legal during init so errdefer cleanup can run.
         assert(sa.state == .init or sa.state == .deinit);
-        sa.parent.rawFree(memory, a, ra);
+        sa.parent.rawFree(memory, alignment, ret_addr);
     }
 };
 
@@ -706,11 +724,13 @@ test "allocation is a startup-only privilege" {
     const gpa = sa.allocator();
 
     const buffers = try gpa.alloc(u8, 1024);
+    defer {
+        sa.transitionToDeinit();
+        gpa.free(buffers);
+    }
+
     sa.transitionToStatic();
     @memset(buffers, 0); // steady state: any alloc through `gpa` trips the assert
-
-    sa.transitionToDeinit();
-    gpa.free(buffers);
 }
 ```
 
@@ -846,8 +866,14 @@ const Bump = struct {
         return true;
     }
 
-    fn remap(ctx: *anyopaque, memory: []u8, a: Alignment, new_len: usize, ra: usize) ?[*]u8 {
-        return if (resize(ctx, memory, a, new_len, ra)) memory.ptr else null;
+    fn remap(
+        ctx: *anyopaque,
+        memory: []u8,
+        alignment: Alignment,
+        new_len: usize,
+        ret_addr: usize,
+    ) ?[*]u8 {
+        return if (resize(ctx, memory, alignment, new_len, ret_addr)) memory.ptr else null;
     }
 
     fn free(ctx: *anyopaque, memory: []u8, _: Alignment, _: usize) void {

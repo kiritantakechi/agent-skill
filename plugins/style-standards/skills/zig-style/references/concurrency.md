@@ -116,7 +116,7 @@ pub fn main(init: std.process.Init) !void {
     const stdout = &stdout_writer.interface;
 
     try emitReport(gpa, stdout, &.{ 3, 1, 4 });
-    try stdout.flush(); // buffered bytes are lost without this
+    try stdout_writer.flush(); // buffered bytes are lost without this
 }
 
 fn emitReport(gpa: std.mem.Allocator, w: *Io.Writer, values: []const u32) Io.Writer.Error!void {
@@ -156,16 +156,24 @@ precedes its `gpa`; and an options struct that is not the last parameter.
 
 ```zig
 // verified — GOOD
-// receiver, then io (std's Dir/File convention)
 const std = @import("std");
 const Io = std.Io;
+/// The largest config file `load` reads into memory.
+const config_size_bytes_max = 4096;
+
+// A method of a resource: the receiver, then `io`, as std's `Dir` and `File` write it.
 pub fn load(dir: Io.Dir, io: Io, gpa: std.mem.Allocator) Io.Dir.ReadFileAllocError![]u8 {
-    return dir.readFileAlloc(io, "cfg.txt", gpa, .limited(4096));
+    return dir.readFileAlloc(io, "config.txt", gpa, .limited(config_size_bytes_max));
 }
 
-// free function: gpa before io, options last
-pub fn render(gpa: std.mem.Allocator, io: Io, w: *Io.Writer, opts: Options) Io.Writer.Error!void {
-    _ = .{ gpa, io, w, opts };
+// A free function: `gpa` before `io`, the options struct last.
+pub fn render(
+    gpa: std.mem.Allocator,
+    io: Io,
+    w: *Io.Writer,
+    options: Options,
+) Io.Writer.Error!void {
+    _ = .{ gpa, io, w, options };
 }
 const Options = struct { verbose: bool = false };
 ```
@@ -463,8 +471,8 @@ const std = @import("std");
 const Io = std.Io;
 test "a limited reader stops at its limit" {
     var r: Io.Reader = .fixed("0123456789");
-    var lim_buf: [4]u8 = undefined;
-    var limited = r.limited(.limited(4), &lim_buf);
+    var limit_buffer: [4]u8 = undefined;
+    var limited = r.limited(.limited(4), &limit_buffer);
     const all = try limited.interface.allocRemaining(std.testing.allocator, .unlimited);
     defer std.testing.allocator.free(all);
     try std.testing.expectEqualStrings("0123", all);
@@ -698,8 +706,9 @@ test "an atomic replace leaves the new contents under the old name" {
     try fw.flush();
     try af.replace(io);
 
-    var read_buf: [16]u8 = undefined;
-    try std.testing.expectEqualStrings("new", try tmp.dir.readFile(io, "state.json", &read_buf));
+    var read_buffer: [16]u8 = undefined;
+    const read = try tmp.dir.readFile(io, "state.json", &read_buffer);
+    try std.testing.expectEqualStrings("new", read);
 }
 ```
 
@@ -1146,10 +1155,10 @@ the one that *does* compile and is still the finding: it has no blocking `lock`,
 // fragment — GOOD
 const std = @import("std");
 const Io = std.Io;
-fn addLocked(io: Io, m: *Io.Mutex, n: u64) Io.Cancelable!void {
-    try m.lock(io);
-    defer m.unlock(io);
-    shared_total += n;
+fn addLocked(io: Io, mutex: *Io.Mutex, amount: u64) Io.Cancelable!void {
+    try mutex.lock(io);
+    defer mutex.unlock(io);
+    shared_total += amount;
 }
 ```
 

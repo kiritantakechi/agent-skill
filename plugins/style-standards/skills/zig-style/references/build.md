@@ -404,15 +404,18 @@ value the compiler suggested after a fork or a rename and say so in the commit m
 ### ZS-BUILD-11 [M] `.paths` lists exactly what ships, because it defines the package hash
 
 Only files and directories listed in `.paths` are hashed, and only those remain on disk when a
-consumer fetches your package. `.paths` is mandatory.
+consumer fetches your package. `.paths` is mandatory. A consumer's build resolves only the paths
+behind the modules and artifacts it takes from you, so a path that only your own test, tool, or
+benchmark steps read stays out of `.paths`, as `tests/` and `tools/` do in the shipped `build.zig`.
 
-**Why:** a file you forgot to list is *absent* for consumers, so a `b.path(...)` outside `.paths`
-works locally and fails for everyone else. Listing `tests/`, `benchmarks/`, or `assets/` changes the
-hash and forces every consumer to re-fetch, for bytes they never compile.
+**Why:** a file you forgot to list is *absent* for consumers, so an exported module built from a
+path outside `.paths` works locally and fails for everyone else. Listing `tests/` or `assets/`
+changes the hash and forces every consumer to re-fetch, for bytes they never compile.
 
-**Check:** every path `build.zig` names with `b.path(...)`, plus every `@import`ed `.zon` or data
-file, falls under some entry in `.paths`; and `tests`, `benchmarks`, `examples`, and `assets` appear
-under none of them.
+**Check:** every path behind a module `b.addModule` exports or an artifact `b.installArtifact`
+installs — its `b.path(...)` and every `@import`ed `.zon` or data file — falls under some entry in
+`.paths`; a path only a test, tool, or benchmark step reads is exempt. `tests`, `benchmarks`,
+`examples`, and `assets` appear under no entry.
 
 ```zon
 // fragment — GOOD: build.zig.zon — compilation inputs plus the license, nothing else
@@ -1007,11 +1010,13 @@ const std = @import("std");
 const zig_version_required: std.SemanticVersion = .{ .major = 0, .minor = 17, .patch = 1 };
 
 comptime {
-    const v = builtin.zig_version;
-    if (v.order(zig_version_required) != .eq) @compileError(std.fmt.comptimePrint(
-        "unsupported zig version: expected {f}, found {f}",
-        .{ zig_version_required, v },
-    ));
+    const found = builtin.zig_version;
+    if (found.order(zig_version_required) != .eq) {
+        @compileError(std.fmt.comptimePrint(
+            "unsupported zig version: expected {f}, found {f}",
+            .{ zig_version_required, found },
+        ));
+    }
 }
 ```
 
@@ -1135,8 +1140,10 @@ fn parseArgs(argv: []const [:0]const u8, diagnostics: *Diagnostics) error{Usage}
             if (value.len == 0) return refuse(diagnostics, arg, "requires a path");
             cli.output = value;
         } else if (std.mem.cutPrefix(u8, arg, "--limit=")) |value| {
-            cli.limit = std.fmt.parseInt(u32, value, 10) catch
-                return refuse(diagnostics, arg, "is not a u32");
+            cli.limit = std.fmt.parseInt(u32, value, 10) catch |err| switch (err) {
+                error.InvalidCharacter => return refuse(diagnostics, arg, "is not a number"),
+                error.Overflow => return refuse(diagnostics, arg, "does not fit in a u32"),
+            };
         } else if (std.mem.startsWith(u8, arg, "-")) {
             return refuse(diagnostics, arg, "is not a flag");
         } else {
@@ -1172,8 +1179,18 @@ test "the first operand ends flag parsing" {
 
 test "a usage error names the argument and why" {
     var diagnostics: Diagnostics = .{};
-    const refused: []const [:0]const u8 = &.{ "--output=", "--limit=x", "--frobnicate" };
-    const reasons: []const []const u8 = &.{ "requires a path", "is not a u32", "is not a flag" };
+    const refused: []const [:0]const u8 = &.{
+        "--output=",
+        "--limit=x",
+        "--limit=4294967296",
+        "--frobnicate",
+    };
+    const reasons: []const []const u8 = &.{
+        "requires a path",
+        "is not a number",
+        "does not fit in a u32",
+        "is not a flag",
+    };
     for (refused, reasons) |arg, reason| {
         try std.testing.expectError(error.Usage, parseArgs(&.{ "myproj", arg }, &diagnostics));
         try std.testing.expectEqualStrings(arg, diagnostics.arg);

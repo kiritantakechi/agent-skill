@@ -109,8 +109,9 @@ pub const Status = enum(c_int) {
 export fn zs_parse_u32(text: ?[*:0]const u8, out: ?*u32) Status {
     const text_ptr = text orelse return .invalid_argument;
     const out_ptr = out orelse return .invalid_argument;
-    const value = std.fmt.parseUnsigned(u32, std.mem.span(text_ptr), 10) catch |err|
+    const value = std.fmt.parseUnsigned(u32, std.mem.span(text_ptr), 10) catch |err| {
         return .fromError(err);
+    };
     out_ptr.* = value;
     return .ok;
 }
@@ -333,7 +334,7 @@ in a module with no `link_libc` set. In the other direction, a bare `extern fn` 
 (`malloc`, `strlen`, `abs`, `getpid`) — that one links by accident and breaks when it does not.
 
 ```zig
-// verified
+// verified — links libc, so it builds with `-lc`
 const std = @import("std");
 
 /// `std.c` has no `strlen`, so it is declared here; `abs` comes from `std.c`.
@@ -371,7 +372,7 @@ identifier — a plain `extern fn` covers it. Also an `@extern` introduced only 
 pointer, where `&declaration` already works.
 
 ```zig
-// verified
+// verified — links libc, so it builds with `-lc`
 const std = @import("std");
 
 /// A declaration is already addressable: no `@extern` is needed for a pointer.
@@ -481,7 +482,7 @@ to a C function via `.ptr` with no `dupeSentinel`/`printSentinel` producing it, 
 passed to C where the slice was not built with a `:0` sentinel.
 
 ```zig
-// verified
+// verified — links libc, so it builds with `-lc`
 const std = @import("std");
 
 extern "c" fn strlen(s: [*:0]const u8) usize;
@@ -646,16 +647,19 @@ extern "c" fn zs_c_each(
     userdata: ?*anyopaque,
 ) void;
 
+/// The userdata `onValue` receives through C. C's callback signature has no
+/// room for an allocator, so this struct carries `gpa` (ZS-MEM-05's exception);
+/// it lives on `collectAll`'s stack and dies before `gpa` can.
 const Collect = struct {
     gpa: std.mem.Allocator,
     values: std.ArrayList(u32) = .empty,
     failure: ?std.mem.Allocator.Error = null,
 
     fn onValue(value: u32, userdata: ?*anyopaque) callconv(.c) void {
-        const c: *Collect = @ptrCast(@alignCast(userdata orelse return));
-        if (c.failure != null) return; // Already failed; stay quiet.
-        c.values.append(c.gpa, value) catch |err| {
-            c.failure = err;
+        const collect: *Collect = @ptrCast(@alignCast(userdata orelse return));
+        if (collect.failure != null) return; // Already failed; stay quiet.
+        collect.values.append(collect.gpa, value) catch |err| {
+            collect.failure = err;
         };
     }
 };
@@ -711,7 +715,7 @@ length, and any exported function whose doc comment does not say which side free
 returns.
 
 ```zig
-// verified
+// verified — links libc, so it builds with `-lc`
 const std = @import("std");
 
 /// Buffer the C caller releases with `free()`. It must come from libc's heap,
@@ -980,8 +984,8 @@ in one that is not.
 // verified — builds with and without -fsingle-threaded
 const std = @import("std");
 
-fn double(x: u32) u32 {
-    return x * 2;
+fn double(value: u32) u32 {
+    return value * 2;
 }
 
 test "async completes either way, and concurrent fails only without threads" {

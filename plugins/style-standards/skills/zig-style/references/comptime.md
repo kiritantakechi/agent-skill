@@ -165,7 +165,7 @@ inline fn pagesFor(size_bytes: usize) usize {
     return @divCeil(size_bytes, page_size_bytes);
 }
 
-test "a comptime-known result from an inline call" {
+test "an inline call with comptime-known arguments can size an array" {
     const page_count = pagesFor(10_000);
     const dirty: [page_count]bool = @splat(false);
     try std.testing.expectEqual(3, dirty.len);

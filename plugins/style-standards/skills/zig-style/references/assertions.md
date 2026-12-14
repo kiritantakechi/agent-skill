@@ -131,9 +131,9 @@ const std = @import("std");
 const assert = std.debug.assert;
 var sink: u32 = 0;
 
-noinline fn classify(x: u32) []const u8 {
-    assert(x != 0); // In `fast` this is not a check, it is a promise.
-    if (x == 0) return "zero"; // ... so the optimizer deletes this branch.
+noinline fn classify(value: u32) []const u8 {
+    assert(value != 0); // In `fast` this is not a check, it is a promise.
+    if (value == 0) return "zero"; // ... so the optimizer deletes this branch.
     return "nonzero";
 }
 ```
@@ -192,9 +192,10 @@ built `fast` or `small` records at its `-Doptimize=` site the benchmark number o
 that chose it — `safe` costs real throughput on bounds-heavy inner loops — and routes every
 invariant that must halt the process through a project-local assertion that survives `fast`:
 `assertAlways`, below, which under `-O fast` panics with its message where the equivalent `assert`
-dies on a bare trap. A library does not choose its consumer's mode: it is correct in all four, and
-documents which invariants it asserts and what running it in a `safe` build costs. What each mode
-does with an assertion is ZS-ASSERT-02's table; how a build script selects the mode is ZS-BUILD-20.
+is illegal behavior the optimizer may treat as proven. A library does not choose its consumer's
+mode: it is correct in all four, and documents which invariants it asserts and what running it in a
+`safe` build costs. What each mode does with an assertion is ZS-ASSERT-02's table; how a build
+script selects the mode is ZS-BUILD-20.
 
 *Relaxed form:* `fast` or `small` with `std.debug.assert` alone, provided the tests and a staging
 build run in `safe` and the README names the shipping optimize mode.
@@ -400,10 +401,11 @@ never `maybe` is the aggregate smell.
 
 ```zig
 // verified
-/// The dual of `assert`: this condition is sometimes true and sometimes false
-/// here. Documents the negative space; compiles to nothing.
 const std = @import("std");
 const assert = std.debug.assert;
+
+/// The dual of `assert`: this condition is sometimes true and sometimes false
+/// here. Documents the negative space; compiles to nothing.
 pub fn maybe(ok: bool) void {
     assert(ok or !ok);
 }
@@ -939,20 +941,29 @@ fn converge(start: f64) f64 {
 }
 
 // (d) Deliberately unbounded, stated as such; the reverse property is asserted:
-// the loop leaves only through a shutdown, never by running out of events.
+// the loop leaves only through a shutdown, never because the queue closed under it.
 const Event = enum { tick, shutdown };
 
-fn serve(events: []const Event) u32 {
+fn serve(io: std.Io, events: *std.Io.Queue(Event)) std.Io.Cancelable!u32 {
     var ticks: u32 = 0;
-    var cursor: usize = 0;
     while (true) { // Intentionally unbounded: this is the process event loop.
-        const event = events[cursor];
-        cursor += 1;
-        if (event == .shutdown) break;
-        ticks += 1;
+        const event = events.getOne(io) catch |err| switch (err) {
+            error.Closed => unreachable, // Producers send `.shutdown` before they close.
+            error.Canceled => return error.Canceled,
+        };
+        switch (event) {
+            .tick => ticks += 1,
+            .shutdown => return ticks,
+        }
     }
-    assert(events[cursor - 1] == .shutdown);
-    return ticks;
+}
+
+test "the event loop counts ticks until a shutdown" {
+    const io = std.testing.io;
+    var buffer: [4]Event = undefined;
+    var events: std.Io.Queue(Event) = .init(&buffer);
+    try events.putAll(io, &.{ .tick, .tick, .shutdown });
+    try std.testing.expectEqual(2, try serve(io, &events));
 }
 ```
 
@@ -1027,10 +1038,10 @@ must do, a tautology that catches nothing. TigerStyle's order — mental model, 
 code, then the fuzzer — is the process form of the same claim, offered as advice. Writing the target
 itself, `std.testing.fuzz` over a `*std.testing.Smith`, is ZS-TEST-25.
 
-In the example, the signal comes entirely from the assertions `messageParse` (ZS-ERR-01) and
-`readBlock` (ZS-ASSERT-15) make once their guards have passed — remove them and this target proves
-nothing. Note also that fuzz builds must have assertions enabled: run them in `debug` or `safe`, and
-make `verify` true (ZS-ASSERT-16).
+In the example, the signal comes entirely from the assertions `messageParse` (ZS-ERR-01) makes once
+its guards have passed, and from those of the `readBlock` it calls (ZS-ASSERT-15) — remove them and
+this target proves nothing. Note also that fuzz builds must have assertions enabled: run them in
+`debug` or `safe`, and make `verify` true (ZS-ASSERT-16).
 
 **Why:** coverage-guided input generation explores paths; assertions are what convert an explored
 path into a signal. A fuzz target over a parser with no postconditions tests only that the parser
@@ -1042,7 +1053,10 @@ does not segfault.
 ```zig
 // fragment — GOOD
 test "the parser's assertions hold for every fuzz input" {
-    try std.testing.fuzz({}, fuzzOne, .{});
+    try std.testing.fuzz({}, fuzzOne, .{ .corpus = &.{
+        "", // empty frame: error.MessageEmpty
+        "\x00", // shorter than a header: error.MessageTooSmall
+    } });
 }
 
 fn fuzzOne(context: void, smith: *std.testing.Smith) !void {

@@ -642,7 +642,7 @@ fn finish(io: Io, done: *Io.Event, out: *u32) void {
     done.set(io);
 }
 
-test "wait on the event the worker sets, not on the clock" {
+test "the worker's write is visible once the event it sets is waited on" {
     const io = std.testing.io;
     var done: Io.Event = .unset;
     var out: u32 = 0;

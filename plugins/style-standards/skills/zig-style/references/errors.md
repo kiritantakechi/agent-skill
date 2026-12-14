@@ -254,8 +254,8 @@ the return type. Also a vtable implementation returning a wide error set every a
 
 ```zig
 // verified — GOOD
-fn cannotFail(x: u8) error{}!u8 {
-    return x +| 1;
+fn cannotFail(value: u8) error{}!u8 {
+    return value +| 1;
 }
 ```
 
@@ -524,13 +524,13 @@ inside a scope the `errdefer` outlives. The correct shape declares it inside the
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
-fn takeAll(gpa: Allocator, n: usize) Allocator.Error![][]u8 {
+fn takeAll(gpa: Allocator, count: usize) Allocator.Error![][]u8 {
     var owned: std.ArrayList([]u8) = .empty;
     errdefer {
         for (owned.items) |item| gpa.free(item);
         owned.deinit(gpa);
     }
-    for (0..n) |i| {
+    for (0..count) |i| {
         const item = try gpa.alloc(u8, 1);
         errdefer gpa.free(item); // Ownership moves to `owned` on the next line.
         item[0] = @intCast(i);
@@ -602,17 +602,17 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const log = std.log.scoped(.doc);
 
-fn openWithLog(gpa: Allocator, n: usize) Allocator.Error![]u8 {
-    return openInner(gpa, n) catch |err| {
+fn openWithLog(gpa: Allocator, size: usize) Allocator.Error![]u8 {
+    return openInner(gpa, size) catch |err| {
         log.warn("rollback after {t}", .{err});
         return err;
     };
 }
 
-fn openInner(gpa: Allocator, n: usize) Allocator.Error![]u8 {
-    const buffer = try gpa.alloc(u8, n);
+fn openInner(gpa: Allocator, size: usize) Allocator.Error![]u8 {
+    const buffer = try gpa.alloc(u8, size);
     errdefer gpa.free(buffer);
-    if (n > 8) return error.OutOfMemory;
+    if (size > 8) return error.OutOfMemory;
     return buffer;
 }
 ```
@@ -707,14 +707,14 @@ Assertions follow the same rule: ZS-ASSERT-09.
 truth table in their head, and a debugger stopped on the branch cannot tell you *which* conjunct was
 false. One predicate per `if` makes both mechanical.
 
-**Check:** an `if` header or a `return` expression containing two or more ` and `/` or ` operators
+**Check:** an `if` header or a `return` expression containing one or more ` and `/` or ` operators
 over independent predicates. A single `and` joining the two halves of one range check
 (`a <= x and x < b`) is not a hit.
 
 ```zig
 // fragment — BAD
-fn acceptCompound(f: Frame) bool {
-    return f.len > 0 and f.len <= 4096 and f.crc_ok and f.kind == 1;
+fn acceptCompound(frame: Frame) bool {
+    return frame.len > 0 and frame.len <= 4096 and frame.crc_ok and frame.kind == 1;
 }
 ```
 
@@ -722,11 +722,11 @@ fn acceptCompound(f: Frame) bool {
 // verified — GOOD
 const Frame = struct { len: u32, crc_ok: bool, kind: u8 };
 
-fn acceptNested(f: Frame) bool {
-    if (f.len == 0) return false;
-    if (f.len > 4096) return false;
-    if (!f.crc_ok) return false;
-    if (f.kind != 1) return false;
+fn acceptNested(frame: Frame) bool {
+    if (frame.len == 0) return false;
+    if (frame.len > 4096) return false;
+    if (!frame.crc_ok) return false;
+    if (frame.kind != 1) return false;
     return true;
 }
 ```
@@ -754,8 +754,8 @@ and the nested `else { if { } }` form both present is the consistency finding.
 // verified — GOOD: a switch replaces the chain and is checked for exhaustiveness
 const State = enum { idle, running, stopped };
 
-fn label(s: State) []const u8 {
-    return switch (s) {
+fn label(state: State) []const u8 {
+    return switch (state) {
         .idle => "idle",
         .running => "running",
         .stopped => "stopped",
@@ -833,8 +833,10 @@ Implications in assertions take the same one-line form: ZS-ASSERT-10.
 **Why:** a braceless multi-line body means adding a second statement silently changes control flow,
 and `zig fmt` will not save you — it preserves the braceless form.
 
-**Check:** an `if`/`while`/`for` header line ending in `)` with neither `{` on that line nor the
-whole statement on that line — the body has wrapped onto the next line without braces.
+**Check:** an `if`, `while`, `for`, `else`, `catch`, or `orelse` whose body is not a `{` block and
+does not end on the header's line. Either the line stops at the header — in `)`, `else`, `catch`,
+`catch |err|`, or `orelse` — and the body follows on the next, or the body starts on the header's
+line and runs on, as a call whose arguments wrap. A `switch` after `catch |err|` is a block.
 
 ```zig
 // verified — GOOD
@@ -1182,9 +1184,9 @@ private, and for a trace type that is not the one an error return trace uses.
 
 ```zig
 // fragment — GOOD
-fn captureHere(addr_buf: []usize) std.debug.StackTrace {
+fn captureHere(addresses: []usize) std.debug.StackTrace {
     // `first_address` drops this frame, so the trace starts at our caller.
-    return std.debug.captureCurrentStackTrace(.{ .first_address = @returnAddress() }, addr_buf);
+    return std.debug.captureCurrentStackTrace(.{ .first_address = @returnAddress() }, addresses);
 }
 ```
 

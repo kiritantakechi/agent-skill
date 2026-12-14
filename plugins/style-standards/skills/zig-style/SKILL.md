@@ -90,7 +90,7 @@ Since. Its owning rule's Check finds it.
 | Old | Zig 0.17 | Rule |
 |---|---|---|
 | `@cImport` | `b.addTranslateC(…)` in `build.zig` and its `.createModule()`, imported as a module | ZS-INTEROP-15 |
-| `**` | `@splat(v)` with a result type: `const a: [n]T = @splat(v);` | ZS-DATA-23 |
+| `[_]T{…} ** n` | `@splat(v)` with a result type: `const a: [n]T = @splat(v);` | ZS-DATA-23 |
 | `void{}` | `{}` | ZS-MIG-01 |
 | `errdefer \|err\|` | the body in an inner function, and at the call `inner() catch \|err\| { …; return err; }` | ZS-ERR-14 |
 | `i0` | `u0` | ZS-MIG-01 |
@@ -207,7 +207,7 @@ see is not worth the name it costs.
 - **Naming, Files, Formatting**
   - ZS-NAME-01 [M] Apply the official casing rules exactly
   - ZS-NAME-02 [M] Capitalize acronyms as ordinary English words
-  - ZS-NAME-04 [M] Spell names out; abbreviate only as scope tightens
+  - ZS-NAME-04 [M] Spell names out; abbreviate only a capture or local that lives a few lines
   - ZS-NAME-07 [M] Put units and qualifiers last, sorted by descending significance
   - ZS-NAME-13 [M] Name the receiver after its type; keep `self` for anonymous generic containers
   - ZS-NAME-14 [M] Name a file `TitleCase.zig` if and only if it has top-level fields
@@ -284,9 +284,10 @@ protocol — severity model, mechanical pass, output format — in `references/r
    negative space checked? Any assert with a side effect, or relied on in a `fast` build? Any loop,
    queue, or buffer whose maximum is not established?
 6. **Public API.** Units last and descending, receivers named after their type rather than `self`,
-   no abbreviations? Unpaired operations, siblings disagreeing on parameter order, error-set members
-   with uneven detail, two mechanisms for one concept, a branch that exists for one input
-   (ZS-API-03, ZS-API-08 … ZS-API-10, ZS-NAME-20, ZS-MOD-12 … ZS-MOD-14)?
+   no abbreviations (ZS-NAME-07, ZS-NAME-13, ZS-NAME-04)? A parameter that selects a mode, unpaired
+   operations, siblings disagreeing on parameter order, error-set members with uneven detail, two
+   mechanisms for one concept, a branch that exists for one input (ZS-API-03, ZS-API-08 … ZS-API-10,
+   ZS-NAME-20, ZS-MOD-12 … ZS-MOD-14)?
 7. **Concurrency.** Every `Io.async` awaited or cancelled, every `Group` and `Select` closed, and
    nothing held across a suspension point?
 8. **Function bodies.** `zig fmt` clean, ≤100 columns, functions that fit on a screen, control flow

@@ -278,7 +278,7 @@ fn pagesFor(size_bytes: usize) usize {
     return @divCeil(size_bytes, page_size_bytes);
 }
 
-test "divExact states the invariant" {
+test "divExact of a whole number of sectors gives the sector count" {
     const total_bytes: u64 = 8192;
     const sector_count = @divExact(total_bytes, 512); // Panics if not a whole number of sectors.
     try std.testing.expectEqual(16, sector_count);
@@ -953,6 +953,8 @@ expression. TigerStyle's "put a limit on everything" is easiest to obey when the
 
 **Check:** an `ArrayList` field whose every append is guarded by a comptime constant, and a `deinit`
 whose only job is to free a container with a constant maximum. Both are `[N]T` written the long way.
+`rg -n '[\w)\]}] \*\* ' src/` finds an array repeated with `**`, which 0.17 removed for `@splat`; it
+skips a `**T` pointer type, which has no space after the `**`.
 
 ```zig
 // verified — GOOD
@@ -986,7 +988,7 @@ for some values of it — that is a tagged union written without the compiler's 
 
 ```zig
 // fragment — BAD
-const Op = struct {
+const Instruction = struct {
     kind: enum { nop, push, jump },
     value: u32, // Meaningful for `.push` and `.jump` only.
     conditional: bool, // Meaningful for `.jump` only.
@@ -995,14 +997,14 @@ const Op = struct {
 
 ```zig
 // verified — GOOD
-const Op = union(enum) {
+const Instruction = union(enum) {
     nop,
     push: u32,
     jump: struct { target: u32, conditional: bool },
 };
 
-fn opcodeWidth(op: Op) usize {
-    return switch (op) {
+fn encodedWidth(instruction: Instruction) usize {
+    return switch (instruction) {
         .nop => 1,
         .push => 5,
         .jump => 6,
@@ -1036,8 +1038,8 @@ const Syscall = enum(u16) {
     _,
 };
 
-fn isIo(s: Syscall) bool {
-    return switch (s) {
+fn isIo(syscall: Syscall) bool {
+    return switch (syscall) {
         .read, .write => true,
         .open => false,
         _ => false, // Unknown wire value. Adding a named tag still breaks the build here.

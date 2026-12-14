@@ -52,7 +52,7 @@ deprecated it, for a `changed` row the one that changed it. Section 2.1 lists th
 | `@cImport` | `b.addTranslateC(…)` in `build.zig` and its `.createModule()`, imported as a module | gone | 0.17 | ZS-INTEROP-15 |
 | `@intFromEnum` | `@backingInt`, which also takes a tagged union or a packed type with an explicit backing integer; `zig fmt` rewrites it | alias | 0.17 | ZS-DATA-09 |
 | `@enumFromInt` | `@fromBackingInt`, whose operand already has the backing type, so `@intCast` a wider one first; `zig fmt` rewrites it, wrapping the operand in an `@intCast` that a value of the backing type does not need | alias | 0.17 | ZS-DATA-09 |
-| `**` | `@splat(v)` with a result type: `const a: [n]T = @splat(v);` | gone | 0.17 | ZS-DATA-23 |
+| `[_]T{…} ** n` | `@splat(v)` with a result type: `const a: [n]T = @splat(v);` | gone | 0.17 | ZS-DATA-23 |
 | `void{}` | `{}` | gone | 0.17 | ZS-MIG-01 |
 | `errdefer \|err\|` | the body in an inner function, and at the call `inner() catch \|err\| { …; return err; }` | gone | 0.17 | ZS-ERR-14 |
 | `i0` | `u0` | gone | 0.17 | ZS-MIG-01 |
@@ -328,7 +328,6 @@ rg -n -F -w \
   -e '@cImport' \
   -e '@intFromEnum' \
   -e '@enumFromInt' \
-  -e '**' \
   -e 'void{}' \
   -e 'errdefer |err|' \
   -e 'i0' \
@@ -587,7 +586,8 @@ misremembered, not merely misspelled.
 
 ```sh
 # GOOD — the only reliable check. Run it, don't recall it.
-grep -rn "pub fn takeDelimiter" "$(zig env | grep std_dir)"/Io/Reader.zig
+std_dir=$(zig env | sed -n 's/^ *\.std_dir = "\(.*\)",$/\1/p')
+grep -n "pub fn takeDelimiter" "$std_dir/Io/Reader.zig"
 ```
 
 ### ZS-MIG-02 [M] Run the command after the table over code no build analyses
@@ -619,9 +619,10 @@ file you are already editing is fixed in that diff.
 upgrade deletes them all at once and the diff is too large to review. A gate turns that big-bang
 migration into a per-change cost.
 
-**Check:** the CI workflow runs the command after the table and fails on a hit — its exit status
-checked, not swallowed by `|| true`. Run it once by hand when adding it: a hit means the gate is
-being added to a tree that already fails it, and those hits are the first commit.
+**Check:** the CI workflow runs the command after the table and fails on a hit. `rg` exits 0 when it
+finds one, so the step runs `! rg …` — its exit status inverted, not swallowed by `|| true`. Run it
+once by hand when adding it: a hit means the gate is being added to a tree that already fails it,
+and those hits are the first commit.
 
 ### ZS-MIG-04 [M] Review every toolchain bump as a migration of its own
 

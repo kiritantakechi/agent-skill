@@ -482,9 +482,9 @@ test "printing to the heap or a buffer gives the same text, and Options pads" {
     try std.testing.expectEqual(0, z[z.len]);
 
     // std.fmt.Options is the options struct; there is no FormatOptions.
-    const opts: std.fmt.Options = .{ .width = 5, .fill = '0', .alignment = .right };
+    const options: std.fmt.Options = .{ .width = 5, .fill = '0', .alignment = .right };
     var w: Writer = .fixed(&buffer);
-    try w.printInt(@as(u32, 42), 10, .lower, opts);
+    try w.printInt(@as(u32, 42), 10, .lower, options);
     try std.testing.expectEqualStrings("00042", w.buffered());
 }
 ```
@@ -636,8 +636,9 @@ const RecordId = struct {
     pub const ParseError = error{InvalidFormat} || std.fmt.ParseIntError;
 
     pub fn parse(text: []const u8) ParseError!RecordId {
-        const epoch, const index = std.mem.cutScalar(u8, text, ':') orelse
+        const epoch, const index = std.mem.cutScalar(u8, text, ':') orelse {
             return error.InvalidFormat;
+        };
         return .{
             .epoch = try std.fmt.parseInt(u32, epoch, 10),
             .index = try std.fmt.parseInt(u32, index, 10),
@@ -756,7 +757,7 @@ var buffer: [stdout_buffer_max]u8 = undefined;
 var fw = Io.File.stdout().writerStreaming(io, &buffer);
 const stdout = &fw.interface;
 try stdout.print("visible\n", .{});
-try stdout.flush(); // last statement of the writer's lifetime
+try fw.flush(); // last statement of the writer's lifetime
 ```
 
 ### ZS-OUT-19 [M] A library never ends the process and never prints
@@ -794,8 +795,7 @@ pub fn parse(gpa: Allocator, text: []const u8) Ast {
 const std = @import("std");
 
 pub fn main(init: std.process.Init) !void {
-    const args = init.minimal.args.toSlice(init.arena.allocator()) catch
-        std.process.fatal("out of memory reading argv", .{});
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
     if (args.len < 2) std.process.fatal("usage: {s} <count>", .{args[0]});
 
     const count = std.fmt.parseInt(u32, args[1], 10) catch |err| switch (err) {
@@ -918,8 +918,11 @@ pub fn main(init: std.process.Init) !u8 {
         std.log.err("usage: {s} <count>", .{args[0]});
         return @backingInt(Status.usage);
     }
-    const count = std.fmt.parseInt(u32, args[1], 10) catch {
-        std.log.err("'{s}' is not a number", .{args[1]});
+    const count = std.fmt.parseInt(u32, args[1], 10) catch |err| {
+        switch (err) {
+            error.InvalidCharacter => std.log.err("'{s}' is not a number", .{args[1]}),
+            error.Overflow => std.log.err("'{s}' does not fit in u32", .{args[1]}),
+        }
         return @backingInt(Status.usage);
     };
     if (count == 0) return @backingInt(Status.no_match);
