@@ -156,7 +156,7 @@ mod tests {
 
     #[derive(Resource, Debug, Default, Reflect)]
     #[reflect(Resource)]
-    struct Relayouts(usize);
+    struct Relayouts(pub usize);
 
     fn count_relayouts(dirty: Query<(), Changed<Node>>, mut relayouts: ResMut<Relayouts>) {
         relayouts.0 += dirty.iter().count();

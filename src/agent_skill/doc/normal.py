@@ -342,34 +342,36 @@ def landed(
     return tuple(r for r in rows if r.status == status and r.landed in since)
 
 
-#: What the line after each subsection's table says of the rows of
-#: an earlier release, by the status the subsection projects: how a
-#: reader finds a spelling of it in their code. A `gone` member the
-#: code reaches through a value is no fixed string's (`sought`).
-_FOUND = {
-    "changed": "Its owning rule's Check finds it",
-    "gone": (
-        "The `rg` command after that table finds each `gone` and `alias` "
-        "spelling the code writes out, whatever its release, except a shape; "
-        "the type checker finds each `gone` member the code reaches through a "
-        "value"
-    ),
-}
+def _found(status: str, *, aliases: bool) -> str:
+    """Return how a reader finds an earlier release's `status` row.
+
+    A `changed` row by its rule's Check. A `gone` one by the command the
+    migration table generates, which finds the `alias` rows' spellings
+    too where the table has any, and by the type checker where the code
+    reaches a member through a value, which no fixed string finds
+    (`sought`).
+    """
+    if status == "changed":
+        return "Its owning rule's Check finds it"
+    spelled = "`gone` and `alias` spelling" if aliases else "`gone` spelling"
+    return (
+        f"The `rg` command after that table finds each {spelled} the code "
+        "writes out, whatever its release, except a shape; the type checker "
+        "finds each `gone` member the code reaches through a value"
+    )
 
 
-def older(family: str, status: str) -> Paragraph:
+def older(family: str, status: str, *, aliases: bool = True) -> Paragraph:
     """Return the line after a subsection's table: older changes' home.
 
     `family` is the migration chapter's, `PS-MIG`: section 6 maps it to
-    its file, so the line names no path. A `changed` row is found by
-    its rule; a `gone` one by the command the migration table
-    generates where the code writes its spelling out, unless it is a
-    shape, and by the type checker where the code reaches a member
-    through a value.
+    its file, so the line names no path. `aliases` says whether the
+    table has an `alias` row for the generated command to find.
     """
     said = (
         f"A `{status}` row of an earlier release is in the migration table, "
-        f"`{family}` in section 6, with its Since. {_FOUND[status]}."
+        f"`{family}` in section 6, with its Since. "
+        f"{_found(status, aliases=aliases)}."
     )
     return Paragraph(words(said))
 
@@ -395,4 +397,5 @@ def reality(
         tuple(c.replace("|", "\\|") for c in (r.old, r.new, r.rule)) for r in kept
     )
     table = Table(tuple(header), (Align.NONE,) * len(header), cells)
-    return (*((table,) if kept else ()), older(family, status))
+    aliases = any(r.status == "alias" for r in rows)
+    return (*((table,) if kept else ()), older(family, status, aliases=aliases))

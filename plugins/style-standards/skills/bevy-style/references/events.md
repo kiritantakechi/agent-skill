@@ -97,7 +97,7 @@ fn apply_damage(mut damage: MessageReader<DamageDealt>, mut healths: Query<&mut 
     }
 }
 
-/// The other reader. It knows nothing about the first, and cannot be ordered
+/// The other reader. It knows nothing about the first, and need not be ordered
 /// against it — that is the whole point of the buffer.
 fn add_score(mut damage: MessageReader<DamageDealt>, mut score: ResMut<Score>) {
     for hit in damage.read() {
@@ -274,7 +274,7 @@ missing a field.
 
 ### BV-EVENT-08 [M] Give an event about one entity the `EntityEvent` derive and an entity field
 
-`#[derive(EntityEvent)] struct Died { entity: Entity }`, triggered with
+`#[derive(EntityEvent)] struct Died { pub entity: Entity }`, triggered with
 `commands.trigger(Died { entity })`. The target is a field of the event, where its type shows it,
 not a second argument: there is no `trigger_targets(E, entity)`.
 
@@ -300,7 +300,7 @@ struct Loot(pub u32);
 
 #[derive(Resource, Debug, Default, Reflect)]
 #[reflect(Resource)]
-struct Bank(u32);
+struct Bank(pub u32);
 
 /// The parameter is named after its event, and the target is read from its field.
 fn collect_loot(died: On<Died>, loot: Query<&Loot>, mut bank: ResMut<Bank>) {

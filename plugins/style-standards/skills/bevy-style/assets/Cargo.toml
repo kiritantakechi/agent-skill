@@ -100,21 +100,19 @@ needless_pass_by_value = "allow"
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"      # a link that stopped resolving fails `cargo doc`
 
-[profile.dev]
-# The game's own crates stay unoptimised, so the edit-compile-run loop is fast.
-opt-level = 1
-
 [profile.dev.package."*"]
 # An unoptimised Bevy is unusably slow, and dependencies are compiled once.
+# The game's own crates stay at the dev default, so the edit-compile-run loop
+# is fast.
 opt-level = 3                        # BV-BUILD-07
 
 [profile.release]
 # Release must trap wherever debug traps, for any game with replays, rollback,
 # lockstep networking or golden vectors. See BV-BUILD-09.
 overflow-checks = true
-lto = "thin"
+# lto = "thin"                       # usually a good trade, once a benchmark says so
 # codegen-units = 1                  # a few percent, and much slower builds of a
                                      # dependency tree that is already the slow
                                      # part. Turn it on against a number, the way
                                      # BV-BUILD-03 asks of every other hand-pick.
-debug = "line-tables-only"           # keep profiles usable; strip separately
+# debug = "line-tables-only"         # when release builds are profiled; strip separately

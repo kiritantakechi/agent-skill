@@ -136,9 +136,9 @@ struct Shield(pub f32);
 
 #[derive(Message, Debug, Clone, Copy)]
 struct Hit {
-    target: Entity,
-    amount: f32,
-    pierces_shield: bool,
+    pub target: Entity,
+    pub amount: f32,
+    pub pierces_shield: bool,
 }
 
 fn absorb(mut hits: MessageReader<Hit>, mut targets: Query<(&mut Health, &mut Shield)>) {
@@ -381,14 +381,14 @@ mod tests {
 
 ### BV-ARCH-04 [M] Keep the invariant in the domain type, and parse at the crossing
 
-A component's fields are public — the ECS is the accessor, and reflection, scenes and the remote
-protocol all read fields directly. Data that must satisfy a condition therefore cannot be defended
-inside a component. Model the condition as a domain type with a private field and a fallible
-constructor, let the component carry the plain value, and construct the domain type at the crossing
-point (BV-ARCH-03). Nothing else may read that field. Do not wrap the domain type in the component
-instead: a private field cannot be reflected from the ECS side (`#[reflect_remote]` needs field
-access), so it would cost the component `Reflect` (BV-ECS-03) or the domain a Bevy dependency
-(BV-ARCH-06).
+A component's fields are public, because the ECS is the accessor (BV-ECS-01), and reflection, scenes
+and the remote protocol write any field, private or not, without a constructor. Data that must
+satisfy a condition therefore cannot be defended inside a component. Model the condition as a domain
+type with a private field and a fallible constructor, let the component carry the plain value, and
+construct the domain type at the crossing point (BV-ARCH-03). Nothing else may read that field. Do
+not wrap the domain type in the component instead: a private field cannot be reflected from the ECS
+side (`#[reflect_remote]` needs field access), so it would cost the component `Reflect` (BV-ECS-03)
+or the domain a Bevy dependency (BV-ARCH-06).
 
 **Why:** a component cannot defend an invariant, so needing to defend one signals that *acting* on
 the value belongs on the domain side. The component is then an unparsed input, the same shape as a
@@ -775,7 +775,7 @@ use bevy::prelude::*;
 
 #[derive(Resource, Debug, Default, Reflect)]
 #[reflect(Resource)]
-struct WaveCount(u32);
+struct WaveCount(pub u32);
 
 #[derive(Debug, Default)]
 pub struct WavePlugin;
@@ -821,15 +821,16 @@ same feature.
 ### BV-ARCH-14 [S] Give each plugin one module, and re-export it from the crate root
 
 `combat.rs`, a private module, defines `CombatPlugin` and the components, systems and sets it
-registers. The crate root re-exports `CombatPlugin`, and each set another plugin orders against,
-each by the one path a call site has (RS-API-04).
+registers. The crate root re-exports `CombatPlugin` and each set another crate orders against, so
+each has the one path RS-API-04 allows. A set ordered against only inside the crate is re-exported
+by nothing, and widened no further than RS-API-02 lets it.
 
 **Why:** it makes the module tree and the plugin tree the same tree, so `add_plugins` reads as a
 table of contents for the source. A module with two plugins is two features that have not been
 separated; a plugin spanning two modules has no single place a reader can start.
 
 **Check:** does every `impl Plugin` sit at the root of its own module, does every feature module
-have exactly one, and are each plugin type and each set another plugin orders against named in the
+have exactly one, and are each plugin type and each set another crate orders against named in the
 crate root's re-exports?
 
 ## The app

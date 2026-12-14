@@ -1,6 +1,6 @@
 # CI for a Bevy 0.20 game. Referenced by BV-BUILD-05, BV-BUILD-13,
-# BV-BUILD-14 and RS-BUILD-39, by BV-ARCH-07 for the boundary job, and by
-# RS-BUILD-27 for the audit job.
+# BV-BUILD-14 and RS-BUILD-39, by BV-ARCH-07 for the boundary job, by
+# RS-BUILD-17 for the features job, and by RS-BUILD-27 for the audit job.
 name: ci
 
 on:
@@ -84,6 +84,26 @@ jobs:
           sudo apt-get install --no-install-recommends -y \
             libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
       - run: cargo build --release --no-default-features --features shipping
+
+  # Each member alone, under each feature alone and under none: `--workspace`
+  # unifies features across members and hides a missing feature declaration.
+  features:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8  # master
+        with: { toolchain: 1.100.1 }  # matches rust-toolchain.toml
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960  # v2.90.13
+        with: { tool: cargo-hack }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
+      - run: cargo hack check --workspace --each-feature --no-dev-deps
+      - run: cargo check --workspace --all-features
 
   # rustfmt.toml is rust-style's, and its import options are nightly-only.
   fmt:

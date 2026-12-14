@@ -9,7 +9,7 @@ chapter.
 ## Contents
 
 - **Components**
-  - BV-ECS-01 [M] Leave the fields of components, resources, messages and events public
+  - BV-ECS-01 [M] Leave the fields of ECS data, plugin settings and commands public
   - BV-ECS-02 [M] Give a component one fact to hold
   - BV-ECS-03 [M] Derive `Debug` and `Reflect` on every component
   - BV-ECS-04 [S] Wrap a bare primitive in a named component
@@ -49,12 +49,14 @@ chapter.
 
 ## Components
 
-### BV-ECS-01 [M] Leave the fields of components, resources, messages and events public
+### BV-ECS-01 [M] Leave the fields of ECS data, plugin settings and commands public
 
 Departs from RS-API-18. Component fields are `pub`: a component is the one kind of struct in this
 standard whose storage is its interface. A resource, a message and an event are the same kind of
 data, read and written by field in systems and built by struct literal where they are inserted or
-written, so their fields are `pub` too.
+written, so their fields are `pub` too. So are a plugin's settings and a command's arguments: a
+caller builds each by struct literal, `CombatPlugin { friendly_fire: true }` or
+`Charge { payer, amount }`, and the plugin or the command reads them once.
 
 The single exception is a relationship **target**, the collection side of a `#[relationship_target]`
 pair. The engine maintains that vector and overwrites what a caller writes to it, so Bevy's own
@@ -88,7 +90,7 @@ use bevy::prelude::*;
 #[reflect(Component)]
 pub struct Health(pub f32);
 
-#[derive(Component, Debug, Clone, Copy, Reflect)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Reflect)]
 #[reflect(Component)]
 pub struct Shield(pub f32);
 
@@ -96,10 +98,12 @@ pub struct Shield(pub f32);
 #[reflect(Component)]
 pub struct Speed(pub f32);
 
-/// Only touches the entities that actually have a shield.
+/// Only touches the entities that actually have a shield, and marks one changed
+/// only when it regenerates: a full shield stays as it was.
 fn regenerate_shields(mut shields: Query<&mut Shield>) {
     for mut shield in &mut shields {
-        shield.0 = (shield.0 + 1.0).min(100.0);
+        let regenerated = Shield((shield.0 + 1.0).min(100.0));
+        shield.set_if_neq(regenerated);
     }
 }
 ```
@@ -111,9 +115,9 @@ use bevy::prelude::*;
 #[derive(Component, Debug, Reflect)]
 #[reflect(Component)]
 struct Stats {
-    health: f32,
-    shield: f32,
-    speed: f32,
+    pub health: f32,
+    pub shield: f32,
+    pub speed: f32,
 }
 
 fn regenerate_shields(mut stats: Query<&mut Stats>) {
@@ -433,7 +437,7 @@ pub struct Dash;
 pub struct Cooldown<A: Send + Sync + 'static> {
     pub seconds: f32,
     #[reflect(ignore)]
-    ability: PhantomData<A>,
+    pub ability: PhantomData<A>,
 }
 
 #[derive(Debug, Default)]
@@ -470,7 +474,8 @@ mod tests {
 
 ### BV-ECS-13 [M] Give an asset handle a component of its own
 
-`Handle<T>` is not a component. Wrap it: `#[derive(Component)] struct Portrait(pub Handle<Image>);`
+`Handle<T>` is not a component. Wrap it:
+`#[derive(Component, Debug, Reflect)] struct Portrait(pub Handle<Image>);`
 
 **Why:** an entity may want two handles of one asset type, a portrait and an icon both
 `Handle<Image>`, and a bare handle as the component type allows only one, whichever was inserted
@@ -896,7 +901,7 @@ struct Kills(pub u32);
 
 #[derive(Resource, Debug, Default, Reflect)]
 #[reflect(Resource)]
-struct Bumps(usize);
+struct Bumps(pub usize);
 
 /// Counts how many entities `Changed<Score>` matched, across every step.
 fn count(changed: Query<(), Changed<Score>>, mut bumps: ResMut<Bumps>) {

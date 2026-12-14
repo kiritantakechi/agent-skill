@@ -141,9 +141,8 @@ Since. Its owning rule's Check finds it.
 | `MeshTag(…)` | `MeshTag::new(x)`, read as `tag.value` | BV-MIG-02 |
 
 A `gone` row of an earlier release is in the migration table, `BV-MIG` in section 6, with its Since.
-The `rg` command after that table finds each `gone` and `alias` spelling the code writes out,
-whatever its release, except a shape; the type checker finds each `gone` member the code reaches
-through a value.
+The `rg` command after that table finds each `gone` spelling the code writes out, whatever its
+release, except a shape; the type checker finds each `gone` member the code reaches through a value.
 
 ### 2.3 What Bevy 0.20 gained
 
@@ -179,15 +178,16 @@ Nothing else departs: a divergence not listed here is a defect, not a dialect.
 
 | rust-style rule | Relation | bevy-style rule | Tier | Reason |
 |---|---|---|---|---|
-| RS-API-18 | overrides | BV-ECS-01 | [M] → [M] | The ECS is the accessor: systems, spawn-site struct literals and `bsn!` reach fields by name, and ECS data cannot defend an invariant, so BV-ARCH-04 defends it in the domain |
+| RS-API-18 | overrides | BV-ECS-01 | [M] → [M] | The ECS is the accessor: systems, spawn-site struct literals and `bsn!` reach fields by name, and ECS data cannot defend an invariant, so BV-ARCH-04 defends it in the domain; a plugin's settings and a command's arguments are built by literal and read once |
 | RS-OUT-10 | extends | BV-ECS-03 | [M] → [M] | Every component, public or not: every panic, `info!` and failed test prints one |
 | RS-API-46 | overrides | BV-ECS-05 | [M] → [M] | A component is spawned by struct literal in every crate, which `#[non_exhaustive]` forbids; it grows by a required component instead |
 | RS-NAME-29 | tightens | BV-ARCH-10 | [S] → [M] | `add_plugins(X)` and `configure_sets(_, X)` are one shape with two meanings, so the name is the only signal, as Bevy's own plugins and sets carry it |
 | RS-ERR-13 | overrides | BV-ERR-02 | [M] → [M] | A system has no caller to match on its error — the schedule hands it to the handler — and the schedule takes no other type; what a caller branches on stays a real type in the domain (BV-ERR-03) |
 | RS-BUILD-20 | overrides | BV-BUILD-04 | [M] → [M] | In a game binary the exact pin makes every Bevy bump, patch included, a commit of its own; a library keeps the caret |
 | RS-BUILD-21 | overrides | BV-BUILD-02 | [M] → [M] | Bevy's 177 features move every release, so a hand-picked list goes stale silently; a collection is upstream's own |
-| RS-BUILD-24 | overrides | BV-BUILD-12 | [M] → [M] | Two lints fire on every system parameter, so no handful of items could carry the `allow` |
+| RS-BUILD-24 | overrides | BV-BUILD-12 | [M] → [M] | One lint fires on every system parameter and the other on every `Res<T>` a system only reads, so no handful of items could carry the `allow` |
 | RS-BUILD-42 | tightens | BV-BUILD-07 | [S] → [M] | An unoptimised Bevy is too slow for frame rate to say anything about the game |
+| RS-BUILD-40 | overrides | BV-BUILD-09 | [M] → [M] | Release computing what debug computed is correctness, which no benchmark trades away |
 | RS-TEST-20 | extends | BV-TEST-08 | [M] → [M] | Every test, not only a regression test: a Bevy test passes vacuously when its system was never added or its schedule never ran |
 
 Three that look like departures are not. `clippy::wildcard_imports` exempts preludes, and
@@ -292,5 +292,5 @@ asset and the rule cannot drift apart.
 | File | Contents |
 |---|---|
 | `assets/Cargo.toml` | The workspace manifest for a game: an exact Bevy pin with a feature collection, the lint table with its two Bevy relaxations and their reasons, and the profiles that keep debug builds playable |
-| `assets/ci.yml` | The workflow: the boundary and one-Bevy checks, clippy and tests under deny-warnings, docs, the weekly advisory audit, the MSRV job and the release build |
+| `assets/ci.yml` | The workflow: the boundary and one-Bevy checks, clippy and tests under deny-warnings, the release build of the shipped feature set, each feature alone and all together, the nightly format check, docs, the weekly advisory audit, the MSRV job and the wasm build |
 | `rust-style`'s `assets/clippy.toml`, `assets/rustfmt.toml` and `assets/rust-toolchain.toml` | Unchanged: a delta ships only the assets it departs in, and these it does not. Its `clippy.toml` already allows `unwrap` and `expect` inside tests, the relaxed form BV-ERR-01 states |

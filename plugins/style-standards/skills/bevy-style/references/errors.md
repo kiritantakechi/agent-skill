@@ -75,16 +75,23 @@ pub struct Follows(#[entities] pub Entity);
 #[relationship_target(relationship = Follows)]
 pub struct FollowedBy(Vec<Entity>);
 
-/// No HUD yet is an absence the game expects, so `Single` skips the system
-/// until there is one. A HUD following something that is not a placed player
-/// is not, so that is the `?`.
+/// No HUD or camera yet is an absence the game expects, so `Single` skips the
+/// system until there is one of each. A HUD following something that is not a
+/// placed player is not, nor a player the camera cannot project, so those are
+/// the `?`s. The panel moves only when the player's place on screen does
+/// (BV-ECS-24).
 fn update_hud(
     hud: Single<(&Follows, &mut Node)>,
-    players: Query<&Transform, With<Player>>,
+    camera: Single<(&Camera, &GlobalTransform)>,
+    players: Query<&GlobalTransform, With<Player>>,
 ) -> Result {
     let (follows, mut node) = hud.into_inner();
+    let (camera, view) = camera.into_inner();
     let player = players.get(follows.0)?;
-    node.left = px(player.translation.x);
+    let left = px(camera.world_to_viewport(view, player.translation())?.x);
+    if node.left != left {
+        node.left = left;
+    }
     Ok(())
 }
 ```

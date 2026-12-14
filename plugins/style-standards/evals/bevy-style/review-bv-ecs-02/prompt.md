@@ -16,9 +16,9 @@ use bevy::prelude::*;
 #[derive(Component, Debug, Reflect)]
 #[reflect(Component)]
 struct Stats {
-    health: f32,
-    shield: f32,
-    speed: f32,
+    pub health: f32,
+    pub shield: f32,
+    pub speed: f32,
 }
 
 fn regenerate_shields(mut stats: Query<&mut Stats>) {
