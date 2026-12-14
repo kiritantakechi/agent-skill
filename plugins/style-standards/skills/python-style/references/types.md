@@ -370,8 +370,8 @@ constant is a variable; each marker is checked. `@final` also lets the checker n
 aggressively, because it knows no subclass can widen the behaviour.
 
 **Check:** ruff `PYI` for the stub cases; the rest is review. A module-level name in
-`SCREAMING_SNAKE_CASE` without `Final` is the finding. `ty` reports a class inheriting two disjoint
-bases as `instance-layout-conflict`.
+`SCREAMING_SNAKE_CASE` without `Final` is the finding, other than a `sentinel` (PS-TYPE-20). `ty`
+reports a class inheriting two disjoint bases as `instance-layout-conflict`.
 
 ### PS-TYPE-16 [S] Reach for `@overload` only when a type parameter cannot express it
 
@@ -442,8 +442,9 @@ under a name other than its own.
 
 At a seam that will carry two plausible implementations, or a test double, write the `Protocol`
 first, in terms of what the caller needs, and annotate the consumer with it, not with the class that
-happens to provide it. A class with one implementation and no double stays concrete. An ABC only
-when you have concrete methods subclasses inherit.
+happens to provide it. A class with one implementation and no double stays concrete, and a set whose
+every member lives in this tree is a union (PS-TYPE-22). An ABC only when you ship concrete methods
+subclasses inherit.
 
 **Why:** a boundary extracted from an existing class inherits its accidents, and one written against
 the caller's need comes out total, with the test double free. A protocol is structural, so neither
@@ -455,7 +456,7 @@ no concrete method, a protocol written the coupling way.
 
 ```python
 # verified — GOOD
-from typing import Protocol
+from typing import Protocol, override
 
 
 class Sink(Protocol):
@@ -475,6 +476,11 @@ class Collector:
     def write(self, line: str) -> None:
         """Keep `line`."""
         self.lines.append(line)
+
+    @override
+    def __repr__(self) -> str:
+        """Show the lines kept so far."""
+        return f"Collector(lines={self.lines!r})"
 
 
 def emit(sink: Sink, lines: list[str]) -> None:
@@ -502,6 +508,7 @@ and none is meant to be supplied from outside, it is a union.
 
 ```python
 # verified — GOOD
+import math
 from dataclasses import dataclass
 from typing import assert_never
 
@@ -527,7 +534,7 @@ type Shape = Circle | Rect
 def area(shape: Shape) -> float:
     match shape:
         case Circle(r=r):
-            return 3 * r * r
+            return math.pi * r * r
         case Rect(w=w, h=h):
             return w * h
         case _:
@@ -552,7 +559,7 @@ yours?
 
 ```python
 # verified — GOOD
-from typing import Protocol
+from typing import Protocol, override
 
 
 class Normalizer(Protocol):
@@ -572,6 +579,11 @@ class Lower:
     def normalize(self, text: str) -> str:
         """Return `text` lowercased."""
         return text.lower()
+
+    @override
+    def __repr__(self) -> str:
+        """Name the normalizer."""
+        return "Lower()"
 
 
 def canonical(normalizer: Normalizer, text: str) -> str:
@@ -596,10 +608,7 @@ is the finding.
 
 ```python
 # verified — GOOD
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+lazy from collections.abc import Sequence
 
 
 def first[T](items: Sequence[T]) -> T:

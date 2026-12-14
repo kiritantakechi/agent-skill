@@ -257,7 +257,8 @@ assert caught == ["value:1", "key:1"]
 ### PS-ERR-12 [S] Prefer asking forgiveness where the failure is rare
 
 `try: return d[k] / except KeyError:` beats `if k in d: return d[k]` when the key is usually there.
-Where the failure is *common*, the exception machinery costs more than the check, so check first.
+Where the miss is *common*, the exception costs more than a lookup, so take the one lookup that
+cannot raise: `d.get(k)`, or `d.get(k, MISSING)` where `None` is a value (PS-TYPE-20).
 
 **Why:** the check-then-act form is two lookups instead of one, and under free threading it is also
 PS-CONC-03's race: the key can vanish between the test and the use. The `try` form is atomic with
@@ -321,7 +322,7 @@ def parse_port(raw: str) -> int:
     if not raw:
         msg = "port is required"
         raise ValueError(msg)
-    if not raw.isdigit():
+    if not raw.isdecimal():  # `isdigit` lets "²" through, and int() refuses it
         msg = f"port must be a number, got {raw!r}"
         raise ValueError(msg)
     # Every rejection is behind us; the rest reads as the success case.
@@ -382,8 +383,10 @@ a failure, it is an exception.
 
 ### PS-ERR-21 [M!] Use an explicit stack where the input decides the recursion depth
 
-A recursion whose depth a constant bounds — a tree your own builder makes, a directory walk with a
-depth cap — stays recursive and asserts that constant at entry.
+Where the input decides how deep a recursion goes — parsed JSON, a tree read from a file, nesting a
+user typed — walk it with a `list` as an explicit stack. A recursion whose depth a constant bounds —
+a tree your own builder makes, a directory walk with a depth cap — stays recursive and asserts that
+constant at entry.
 
 *Relaxed form:* code whose only inputs are ones its author nests, accepting the `RecursionError`.
 
@@ -392,7 +395,7 @@ recursion over attacker-controlled nesting is a crash the caller did not choose.
 only trades that exception for a stack overflow, which no `except` can catch.
 
 **Check:** for each function that calls itself, what bounds the depth? If the answer is "the input",
-it needs a `deque` worklist, or an asserted cap.
+it needs an explicit stack, or an asserted cap.
 
 ```python
 # verified — BAD: the input decides how deep this goes
@@ -414,16 +417,13 @@ except RecursionError as exc:
 
 ```python
 # verified — GOOD
-from collections import deque
-
-
 def flatten(node: object) -> list[object]:
     leaves: list[object] = []
-    work = deque([node])
-    while work:
-        item = work.popleft()
+    stack = [node]
+    while stack:
+        item = stack.pop()
         if isinstance(item, list):
-            work.extendleft(reversed(item))
+            stack.extend(reversed(item))  # reversed, so the first child pops first
         else:
             leaves.append(item)
     return leaves

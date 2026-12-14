@@ -219,7 +219,7 @@ name it costs.
   - PS-CONC-02 [M] Never treat a compound assignment as one step
   - PS-CONC-03 [M] Never treat check-then-act as one step
   - PS-CONC-13 [M] Serialise a shared iterator with `threading.serialize_iterator`
-  - PS-CONC-16 [M] Put a lock around a memo whose miss is expensive or has an effect
+  - PS-CONC-16 [M] Put a lock around a memo whose miss has an effect
   - PS-CONC-24 [M] Start every task inside a `TaskGroup`
   - PS-CONC-25 [M] Never swallow `CancelledError`
   - PS-CONC-28 [M] Give every wait a timeout, with `asyncio.timeout`

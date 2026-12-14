@@ -114,14 +114,16 @@ a connection open until the process ends.
 ### PS-ASYNC-08 [M] Give every async iterator an `aclose`
 
 An async generator holds its frame until closed, and `asyncio.run` closes them at exit — but only
-the ones it knows about.
+the ones it knows about. A hand-written async iterator over a resource defines `aclose`, as an async
+generator already has, and a caller that may stop early iterates inside `aclosing`.
 
 **Why:** an async generator abandoned mid-iteration keeps whatever it was holding, and its cleanup
 runs at an unpredictable time or not at all. `contextlib.aclosing` makes the close explicit at the
 call site, which is where the reader can see it.
 
-**Check:** `rg -n 'async def.*yield|__anext__' src/` — every async iterator over a resource needs an
-`aclose` and a caller using `aclosing`.
+**Check:** `rg -n '__anext__|async for' src/` — a class with `__anext__` and no `aclose` is the
+finding, and so is an `async for` over a resource's generator that can `break` or raise outside an
+`aclosing`.
 
 ## Decided by tools
 

@@ -45,7 +45,8 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
 
 A profile of the whole operation, not a microbenchmark of the function you suspect, and a before and
 after number for the same workload. If the measurement does not show a difference that matters,
-revert the change: the readable version is the default, and only a measurement overturns it.
+revert the change: the readable version is the default, and only a measurement overturns it. The
+exception is a change that costs no readability, such as hoisting an invariant (PS-PERF-11).
 
 **Why:** intuition about Python performance is wrong more often than it is right, and being wrong
 costs readability for no gain. The function you suspected is often 2% of the time, and a change kept
@@ -262,6 +263,7 @@ would a column let the loop read one contiguous buffer, and does a measurement o
 ```python
 # verified — GOOD
 from array import array
+from typing import override
 
 
 class Particles:
@@ -278,10 +280,15 @@ class Particles:
         self.alive.append(alive)
 
     def centre_x(self) -> float | None:
-        """The mean of `x`, or `None` for no particles."""
+        """Return the mean of `x`, or `None` for no particles."""
         if not self.x:
             return None
         return sum(self.x) / len(self.x)
+
+    @override
+    def __repr__(self) -> str:
+        """Show how many particles there are."""
+        return f"Particles(count={len(self.x)})"
 
 
 particles = Particles()

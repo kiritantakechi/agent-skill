@@ -57,11 +57,11 @@ from dataclasses import dataclass
 class Money:
     """An amount in a currency's minor unit."""
 
-    amount_cents: int
+    minor_units: int
     currency: str
 
 
-price = Money(amount_cents=1999, currency="GBP")
+price = Money(minor_units=1999, currency="GBP")
 assert {price} == {Money(1999, "GBP")}  # hashable, so it works in a set
 ```
 
@@ -189,7 +189,7 @@ from dataclasses import dataclass, field
 
 @dataclass(slots=True)
 class Batch:
-    """A named batch, with a list of its own."""
+    """A named batch, filled before it is sent: mutable on purpose."""
 
     name: str
     items: list[int] = field(default_factory=list)

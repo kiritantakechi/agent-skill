@@ -137,14 +137,15 @@ ends up asserting on the arrangement rather than on the result.
 
 ### PS-TEST-08 [M] Never put a branch or a loop in a test
 
-No `if`, no `for`, no `try` around the assertion.
+No `if`, no `for`, no `try` around the assertion. The one loop allowed is over cases discovered at
+run time, each inside its own `with subtests.test(...)` (PS-TEST-15).
 
 **Why:** logic in a test is untested logic, and it can make the test pass by skipping the assertion
 — a `for` over an empty list asserts nothing and reports success. Loops over cases are
 parametrisation; branches are two tests.
 
 **Check:** `rg -n '^[ \t]+(if|for|while) ' tests/` — every hit inside a test function is the
-finding.
+finding, except a `for` whose whole body is one `subtests.test` block.
 
 ### PS-TEST-09 [M] Assert on values, not on the shape of a call
 
@@ -215,14 +216,16 @@ def test_parse_port_accepts_both_limits(text: str, expected: int) -> None:
     assert parse_port(text) == expected
 
 
-def test_parse_port_rejects_one_past_the_highest() -> None:
+@pytest.mark.parametrize("text", ["-1", "65536"], ids=["below-lowest", "above-highest"])
+def test_parse_port_rejects_one_past_either_limit(text: str) -> None:
     with pytest.raises(ValueError, match="out of range"):
-        parse_port("65536")
+        parse_port(text)
 
 
-def test_parse_port_rejects_text_that_is_not_a_number() -> None:
+@pytest.mark.parametrize("text", ["", "80o80"], ids=["empty", "letter"])
+def test_parse_port_rejects_text_that_is_not_a_number(text: str) -> None:
     with pytest.raises(ValueError, match="invalid literal"):
-        parse_port("80o80")
+        parse_port(text)
 ```
 
 ### PS-TEST-13 [M] Give every bug fix a test that failed before it
@@ -428,6 +431,7 @@ the assertion is not an invariant.
 # verified — GOOD
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from typing import override
 
 
 class Allocator:
@@ -444,6 +448,12 @@ class Allocator:
             issued = self._next
             self._next = issued + 1
         return issued
+
+    @override
+    def __repr__(self) -> str:
+        """Show the next id to be issued."""
+        with self._lock:
+            return f"Allocator(next={self._next})"
 
 
 def test_allocator_never_issues_an_id_twice() -> None:
