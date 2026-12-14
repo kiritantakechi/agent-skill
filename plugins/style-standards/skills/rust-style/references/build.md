@@ -280,7 +280,9 @@ the feature subtracts, an unrelated dependency's choice silently breaks a consum
 in — and the failure appears at a distance from its cause.
 
 **Check:** for each feature, does disabling it remove items only? Any `#[cfg(not(feature = …))]`
-providing an alternative implementation is a subtractive feature.
+providing an alternative implementation is a subtractive feature, unless it is the safe twin of a
+faster version that a differential test proves equal (RS-UNSAFE-10): two implementations of one
+behaviour are not a change in it.
 
 ### RS-BUILD-12 [S] Default to `default = []`
 

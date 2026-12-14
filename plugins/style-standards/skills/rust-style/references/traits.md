@@ -116,7 +116,8 @@ required methods is worth a redesign pass.
 
 ```rust
 // verified
-/// One required method; everything else is a default the implementor may override.
+// One required method; everything else is a default the implementor may override.
+/// Turns frames into bytes on the wire.
 pub trait Encoder {
     /// Encodes a single frame.
     fn encode(&self, frame: &[u8]) -> Vec<u8>;
@@ -138,7 +139,8 @@ five-line implementor and a highly tuned one.
 
 ```rust
 // verified
-/// The default is correct for everyone; an implementor overrides it only for speed.
+// The default is correct for everyone; an implementor overrides it only for speed.
+/// Counts what each item of a stream contributes.
 pub trait Counter {
     /// Counts one item.
     fn count_one(&self, item: &str) -> usize;
@@ -170,7 +172,8 @@ mod sealed {
     impl Sealed for str {}
 }
 
-/// An extension trait on a foreign type, sealed so the impl set stays closed.
+/// Methods on `str` that std lacks. Sealed: `str` is its only implementor, so a method can be
+/// added without breaking anyone.
 pub trait StrExt: sealed::Sealed {
     /// Returns the text with any single trailing newline removed.
     fn trim_one_newline(&self) -> &str;
@@ -248,7 +251,8 @@ it costs nothing when the caller has a sized type and enables the unsized case f
 
 ```rust
 // verified
-/// `?Sized` so the bound also accepts `str` and slices.
+// `?Sized` so the bound also accepts `str` and slices.
+/// Returns the `Debug` form of `value`.
 #[must_use]
 fn describe<T: std::fmt::Debug + ?Sized>(value: &T) -> String {
     format!("{value:?}")
@@ -269,16 +273,18 @@ attribute as well?
 
 ```rust
 // verified
-/// A description-shaped trait: the value exists to be inspected, so it is `#[must_use]`.
+// A description-shaped trait: the value exists to be inspected, so it is `#[must_use]`.
+/// Work described before it is done.
 #[must_use = "a plan describes work that only happens once it is executed"]
 pub trait Plan {
     /// Returns how many steps the plan contains.
     fn steps(&self) -> usize;
 }
 
-/// The trait's attribute covers `impl Plan` values only, so the type carries its own.
+// The trait's attribute covers `impl Plan` values only, so the type carries its own.
+/// A plan of a known number of steps.
 #[must_use = "a plan describes work that only happens once it is executed"]
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Steps(usize);
 
 impl Plan for Steps {
@@ -333,12 +339,14 @@ you suspect the answer is "too many".
 
 ```rust
 // verified
-/// `dyn` where the set is open and the values are stored heterogeneously.
+// `dyn` where the set is open and the values are stored heterogeneously.
+/// One step of a pipeline.
 pub trait Stage {
     /// Transforms one record.
     fn apply(&self, input: String) -> String;
 }
 
+/// Stages applied to each record in order.
 #[derive(Default)]
 pub struct Pipeline {
     stages: Vec<Box<dyn Stage>>,
@@ -353,6 +361,7 @@ impl std::fmt::Debug for Pipeline {
 }
 
 impl Pipeline {
+    /// Returns `input` after every stage has transformed it, in order.
     #[must_use]
     pub fn run(&self, input: String) -> String {
         self.stages
@@ -372,7 +381,8 @@ door.
 
 ```rust
 // verified
-/// A named parameter, so a caller passing an empty slice can name its element type.
+// A named parameter, so a caller passing an empty slice can name its element type.
+/// Returns the sum of `values`, widened to `u64`.
 #[must_use]
 fn total<N: Copy + Into<u64>>(values: &[N]) -> u64 {
     values.iter().map(|&value| value.into()).sum()
@@ -401,12 +411,14 @@ several factories side by side? Then name the type, or box at that one site.
 
 ```rust
 // verified
-/// Return-position `impl Trait` keeps the concrete iterator private and unnameable.
+// Return-position `impl Trait` keeps the concrete iterator private and unnameable.
+/// Returns the even numbers below `limit`, from 0.
 fn evens(limit: u32) -> impl Iterator<Item = u32> {
     (0..limit).filter(|value| value.is_multiple_of(2))
 }
 
-/// A factory returns the closure itself, with its configuration captured.
+// A factory returns the closure itself, with its configuration captured.
+/// Returns a test for text longer than `limit` bytes.
 fn longer_than(limit: usize) -> impl Fn(&str) -> bool {
     move |value| value.len() > limit
 }
@@ -414,7 +426,7 @@ fn longer_than(limit: usize) -> impl Fn(&str) -> bool {
 
 ### RS-TRAIT-14 [M] Keep a trait dyn-compatible if it might ever be boxed
 
-No generic methods, no `Self` in return position, no associated constants, and no associated
+No generic methods, no `Self` outside the receiver, no associated constants, and no associated
 function without a receiver. An associated constant becomes a `&self` method returning the value,
 one indirect call that keeps `Box<dyn Trait>` available. A generic method takes `where Self: Sized`
 (RS-TRAIT-32), or the trait splits into a dyn-compatible core plus a generic extension trait.
@@ -426,13 +438,15 @@ change, and discovering you need `Box<dyn Trait>` after publication is common.
 
 ```rust
 // verified
-/// Dyn-compatible: no generic methods, no `Self` by value, so it can be boxed.
+// Dyn-compatible: no generic methods, no `Self` outside the receiver, so it can be boxed.
+/// Where rendered lines go.
 pub trait Sink {
     /// Accepts one already-rendered line.
     fn accept(&mut self, line: &str);
 }
 
-#[derive(Debug, Default)]
+/// A sink that keeps every line.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Collect(Vec<String>);
 
 impl Sink for Collect {
@@ -441,6 +455,7 @@ impl Sink for Collect {
     }
 }
 
+/// Returns an empty collecting sink, boxed.
 #[must_use]
 fn boxed() -> Box<dyn Sink> {
     Box::new(Collect::default())
@@ -459,19 +474,21 @@ error at the call site into a correct signature.
 
 ### RS-TRAIT-16 [S] Do not mix dispatch strategies for one abstraction
 
+Pick one per abstraction: every public signature takes it generically, or every one takes it as
+`dyn`.
+
 **Why:** if half the API takes `impl Matcher` and half takes `&dyn Matcher`, users must learn which
-is which and convert between them at boundaries. Pick one per abstraction so there is one pattern to
-learn.
+is which and convert between them at boundaries.
 
 **Check:** is the trait used both generically and as `dyn` in the public API?
 
 ### RS-TRAIT-17 [S] Do not nest generics three deep in a public signature
 
-`Searcher<M: Matcher, S: Sink<M::Error>>` nested three levels.
+`Searcher<M: Matcher, S: Sink<M::Error>>` nested three levels. Erase one level with `dyn`, or
+provide a type alias for the default configuration so the common case is one word.
 
 **Why:** the type in the error message becomes a paragraph, inference fails in ways that are hard to
-diagnose, and the rustdoc is unreadable. Erase one level with `dyn`, or provide a type alias for the
-default configuration so the common case is one word.
+diagnose, and the rustdoc is unreadable.
 
 **Check:** read the fully-expanded type from a deliberate error. Does it fit on a line?
 
@@ -498,11 +515,13 @@ the newtype genuinely *is* the inner type for all purposes (RS-API-37).
 // verified
 use std::fmt;
 
-/// A newtype is how you implement a foreign trait on a foreign type.
-#[derive(Debug, Clone, Copy)]
+// A newtype is how you implement a foreign trait on a foreign type.
+/// A number that displays in hexadecimal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Hex(u32);
 
 impl Hex {
+    /// Returns `bits`, to display in hexadecimal.
     #[must_use]
     pub fn new(bits: u32) -> Self {
         Self(bits)
@@ -554,13 +573,15 @@ mod sealed {
     pub trait Sealed {}
 }
 
-/// Sealed because the set of encodings is an enumeration, not an extension point.
+/// A text encoding this crate can decode. Sealed: the encodings are this crate's to list, not an
+/// extension point.
 pub trait Encoding: sealed::Sealed {
     /// Decodes bytes, borrowing when the input is already valid.
     fn decode<'bytes>(&self, bytes: &'bytes [u8]) -> Cow<'bytes, str>;
 }
 
-#[derive(Debug, Clone, Copy)]
+/// UTF-8, with each invalid sequence replaced by U+FFFD.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Utf8;
 
 impl sealed::Sealed for Utf8 {}
@@ -590,9 +611,10 @@ while it is free.
 
 ### RS-TRAIT-25 [M] Do not design around specialization
 
+Use an enum, an explicit impl per type, or a runtime check.
+
 **Why:** it is unstable with no stabilization date, its full form is unsound, `min_specialization`
-is the sound subset only std may lean on, and code written to "use it later" gets rewritten. Use an
-enum, an explicit impl per type, or a runtime check.
+is the sound subset only std may lean on, and code written to "use it later" gets rewritten.
 
 **Check:** `rg -n 'default (unsafe )?fn|#!\[feature\((min_)?specialization' -g '*.rs'` finds code
 that depends on specialization; each hit means nightly-only forever.
@@ -636,19 +658,29 @@ Bounds on the struct propagate to every one of those.
 
 ```rust
 // verified
-/// The bound is at the point of use, so the struct itself stays unconstrained.
-#[derive(Debug, Default)]
+// The bound is at the point of use, so the struct itself stays unconstrained. `Default` is
+// written out: a derived one would demand `T: Default` for an empty bag.
+/// Items in the order they were put in.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Bag<T> {
     items: Vec<T>,
 }
 
+impl<T> Default for Bag<T> {
+    fn default() -> Self {
+        Self { items: Vec::new() }
+    }
+}
+
 impl<T> Bag<T> {
+    /// Puts `item` in last.
     pub fn push(&mut self, item: T) {
         self.items.push(item);
     }
 }
 
 impl<T: std::fmt::Display> Bag<T> {
+    /// Returns the items, displayed and joined with commas.
     #[must_use]
     pub fn render(&self) -> String {
         self.items
@@ -671,7 +703,8 @@ the ones you would never have found by reading.
 
 ```rust
 // verified
-/// Bound only on what the body uses: `Display`, not `Display + Clone + Debug`.
+// Bound only on what the body uses: `Display`, not `Display + Clone + Debug`.
+/// Returns `items`, displayed and joined with commas.
 fn render<T: std::fmt::Display>(items: &[T]) -> String {
     items
         .iter()
@@ -700,9 +733,11 @@ signature in the crate and from every doc example, and it is what users expect f
 
 ```rust
 // verified
-/// A type alias tames a signature that would otherwise be unreadable.
+// A type alias tames a signature that would otherwise be unreadable.
+/// Answers a request path with a body, or `None` to pass it on.
 pub type Handler = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
+/// Handlers, each for the paths under its prefix.
 #[derive(Default)]
 pub struct Router {
     routes: Vec<(String, Handler)>,
@@ -750,7 +785,8 @@ parameter where an associated type belongs makes every use site annotate.
 
 ```rust
 // verified
-/// One output type per implementor is an associated type, not a parameter.
+// One output type per implementor is an associated type, not a parameter.
+/// Something that yields items one at a time.
 pub trait Source {
     /// The item this source yields.
     type Item;
@@ -792,11 +828,13 @@ length.
 
 ```rust
 // verified
-/// Const generics where the size is genuinely compile-time.
-#[derive(Debug, Clone, Copy)]
+// Const generics where the size is genuinely compile-time.
+/// A hash of `BYTES` bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Digest<const BYTES: usize>([u8; BYTES]);
 
 impl<const BYTES: usize> Digest<BYTES> {
+    /// Returns the bytes of the hash.
     #[must_use]
     pub fn as_bytes(&self) -> &[u8; BYTES] {
         &self.0
@@ -814,7 +852,7 @@ clearer anyway.
 
 ### RS-TRAIT-38 [S] Use typestate where misuse is costly and the states are few
 
-`Connection<Idle>` → `Connection<Open>`.
+`Connection<Closed>` → `Connection<Open>`.
 
 **Why:** it turns "write before connect" from a runtime panic into a compile error, which is
 strictly better when the mistake is expensive and the transitions are few (RS-FUNC-38).
@@ -827,13 +865,14 @@ use std::marker::PhantomData;
 
 // Typestate: `send` does not exist until the connection is open.
 /// The state of a connection that is not open.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Closed;
 
 /// The state of a connection that is open.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Open;
 
+/// A connection to `addr`, in the state `State`.
 #[derive(Debug)]
 pub struct Connection<State> {
     addr: String,
@@ -842,6 +881,7 @@ pub struct Connection<State> {
 }
 
 impl Connection<Closed> {
+    /// Returns a connection to `addr`, not yet open.
     #[must_use]
     pub fn new(addr: impl Into<String>) -> Self {
         Self {
@@ -851,6 +891,7 @@ impl Connection<Closed> {
         }
     }
 
+    /// Opens the connection.
     #[must_use]
     pub fn open(self) -> Connection<Open> {
         Connection {
@@ -862,10 +903,12 @@ impl Connection<Closed> {
 }
 
 impl Connection<Open> {
+    /// Sends `payload`.
     pub fn send(&mut self, payload: &[u8]) {
-        self.sent += payload.len();
+        self.sent = self.sent.saturating_add(payload.len());
     }
 
+    /// Closes the connection.
     #[must_use]
     pub fn close(self) -> Connection<Closed> {
         Connection {
@@ -875,11 +918,13 @@ impl Connection<Open> {
         }
     }
 
+    /// Returns how many bytes the connection has sent, saturating at `usize::MAX`.
     #[must_use]
     pub fn sent(&self) -> usize {
         self.sent
     }
 
+    /// Returns the address the connection is to.
     #[must_use]
     pub fn addr(&self) -> &str {
         &self.addr
@@ -906,12 +951,14 @@ the trait means nothing. If violating it causes unsoundness, it must be `unsafe 
 
 ```rust
 // verified
-/// A marker trait is zero-method and says what it guarantees.
+// A marker trait is zero-method and says what it guarantees.
+/// A type whose `Debug` output contains no secrets, so it may be logged as it is.
 ///
-/// Implementors promise their `Debug` output contains no secrets.
+/// Implementing it promises exactly that.
 pub trait RedactionFree {}
 
-#[derive(Debug, Clone, Copy)]
+/// The number a server gave a request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RequestId(u64);
 
 impl RedactionFree for RequestId {}
@@ -936,7 +983,8 @@ split it, or narrow it to what all implementors can do.
 
 ```rust
 // verified
-/// Reading is what every store supports, so it is all `Storage` asks for.
+// Reading is what every store supports, so it is all `Storage` asks for.
+/// A store values can be read from.
 pub trait Storage {
     /// Reads a value if present.
     fn read(&self, key: &str) -> Option<&str>;
@@ -957,8 +1005,9 @@ pub trait MutableStorage: Storage {
     }
 }
 
-/// A read-only snapshot: total over `Storage`, and never a `MutableStorage`.
-#[derive(Debug, Default)]
+// Total over `Storage`, and never a `MutableStorage`.
+/// A read-only copy of a store.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Snapshot {
     entries: Vec<(String, String)>,
 }
@@ -983,17 +1032,20 @@ sibling missing one impl excludes it from every such function — usually discov
 type was added. The asymmetry is almost never deliberate.
 
 **Check:** tabulate the family against the trait set. A missing cell is either an oversight or a
-documented restriction; there is no third case (RS-OUT-10).
+documented restriction; there is no third case (RS-API-25).
 
 ```rust
 // verified
-/// The family carries the same impl set, so generic code over it excludes nobody.
+// The family carries the same impl set, so generic code over it excludes nobody.
+/// A distance in whole meters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Meters(u32);
 
+/// A duration in whole seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Seconds(u32);
 
+/// A size in bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Bytes(u32);
 ```

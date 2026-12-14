@@ -2,7 +2,7 @@
 # Referenced by RS-BUILD-07, RS-BUILD-22, RS-BUILD-40.
 
 [workspace]
-resolver = "3"                       # implied by edition 2024; explicit is fine
+resolver = "3"                       # required: a virtual workspace has no edition to imply it
 members = ["crates/*"]
 
 [workspace.package]
