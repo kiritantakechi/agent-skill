@@ -79,6 +79,11 @@ cast_precision_loss = "warn"
 cast_sign_loss = "warn"
 float_cmp = "warn"
 
+# Restriction lints that decide a rule of this standard on their own.
+redundant_test_prefix = "warn"       # a `test_` prefix on a function `#[test]` already marks
+mod_module_files = "warn"            # `foo.rs` beside `foo/`, never `foo/mod.rs`
+wildcard_enum_match_arm = "warn"     # no `_` arm over an enum of this crate: a new variant breaks the match
+
 # `nursery` stays off, and this lint of it is allowed by name as well: it asks
 # for plain `pub` on a `pub(crate)` or `pub(super)` item of a private module,
 # the reverse of what `unreachable_pub` asks (RS-API-02).
@@ -94,6 +99,9 @@ needless_pass_by_value = "allow"
 # fire on ordinary Bevy code, and upstream Bevy allows both. A `type` alias
 # (BV-ECS-19) and `#[derive(SystemParam)]` (BV-SCHED-10) silence them, and both
 # are the better code. See BV-BUILD-12.
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"      # a link that stopped resolving fails `cargo doc`
 
 [profile.dev]
 # The game's own crates stay unoptimised, so the edit-compile-run loop is fast.
