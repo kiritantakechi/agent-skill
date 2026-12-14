@@ -799,12 +799,12 @@ absence of `Guard` means "not a guard" or "we forgot". `SearcherBuilder`, `Mutex
 
 ### RS-NAME-30 [M] Pick one error-type spelling per crate
 
-Either `Error` inside its own module (`io::Error`, `parse::Error`) or `FooError` at the crate root
-when several coexist. Never both spellings in one crate.
+A crate with one error type calls it `Error`, at the root (RS-ERR-10); a crate with several names
+each for its domain, `ParseError` and `ConfigError`. Never both spellings in one crate.
 
-**Why:** with both, `use` statements collide unpredictably and readers cannot guess the path of an
-error they have not met. The module-scoped spelling scales better; the flat one is fine for a crate
-with two error types (RS-ERR-10).
+**Why:** with both, `use` statements collide unpredictably and readers cannot guess the name of an
+error they have not met. `std` scopes `io::Error` to its module, but every module here is private
+(RS-API-04), so the name at the root is the one that has to say which error it is.
 
 **Check:** is every `Error` in a type position the same shape?
 

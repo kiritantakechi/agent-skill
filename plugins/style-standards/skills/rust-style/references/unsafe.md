@@ -153,14 +153,22 @@ missing; only reading catches one that says nothing.
 
 ```rust
 // verified
-/// Reads the element at `index` without a bounds check.
-///
-/// # Safety
-/// `index` must be strictly less than `values.len()`.
-#[must_use]
-unsafe fn get_unchecked(values: &[u32], index: usize) -> u32 {
-    // SAFETY: the caller guarantees `index < values.len()`.
-    unsafe { *values.get_unchecked(index) }
+/// Readings taken in order.
+#[derive(Debug, Clone, Default)]
+pub struct Samples {
+    values: Vec<u32>,
+}
+
+impl Samples {
+    /// Reads the reading at `index` without a bounds check.
+    ///
+    /// # Safety
+    /// `index` must be strictly less than the number of readings.
+    #[must_use]
+    pub unsafe fn get_unchecked(&self, index: usize) -> u32 {
+        // SAFETY: the caller guarantees `index < self.values.len()`.
+        unsafe { *self.values.get_unchecked(index) }
+    }
 }
 ```
 
@@ -692,7 +700,13 @@ has a documented contract stating who guarantees the length.
 
 ```rust
 // verified
-use std::ffi::c_char;
+use std::{
+    ffi::{CStr, c_char},
+    panic::catch_unwind,
+};
+
+/// The length reported for a null pointer, and for a call that panicked (RS-UNSAFE-24).
+const NO_STRING: usize = 0;
 
 /// A C caller is untrusted input: the pointer is checked before it is used.
 ///
@@ -700,13 +714,17 @@ use std::ffi::c_char;
 /// If `ptr` is non-null it must point to a NUL-terminated C string that stays
 /// valid for the duration of the call.
 #[must_use]
-unsafe fn c_str_len(ptr: *const c_char) -> usize {
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mylib_c_str_len(ptr: *const c_char) -> usize {
     if ptr.is_null() {
-        return 0;
+        return NO_STRING;
     }
-    // SAFETY: `ptr` was checked non-null, and the caller guarantees it is a
-    // valid NUL-terminated string for the duration of this call.
-    unsafe { std::ffi::CStr::from_ptr(ptr) }.count_bytes()
+    catch_unwind(|| {
+        // SAFETY: `ptr` was checked non-null, and the caller guarantees it is a
+        // valid NUL-terminated string for the duration of this call.
+        unsafe { CStr::from_ptr(ptr) }.count_bytes()
+    })
+    .unwrap_or(NO_STRING)
 }
 ```
 

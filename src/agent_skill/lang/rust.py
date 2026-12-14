@@ -399,6 +399,7 @@ BEVY_STYLE = RustCrate(
             "cast_precision_loss": '"warn"',
             "cast_sign_loss": '"warn"',
             "float_cmp": '"warn"',
+            "redundant_pub_crate": '"allow"',
             "needless_pass_by_value": '"allow"',
         },
     },

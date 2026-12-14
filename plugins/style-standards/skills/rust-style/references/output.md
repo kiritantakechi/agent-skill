@@ -91,7 +91,7 @@ fn print_record(name: &str, detail: &str) -> io::Result<()> {
 
 ```rust
 // verified — BAD: another thread's output can land between the pieces
-pub fn print_record(name: &str, detail: &str) {
+fn print_record(name: &str, detail: &str) {
     print!("{name}: ");
     println!("{detail}");
 }
@@ -132,12 +132,20 @@ impl Summary {
 
 ```rust
 // verified — BAD: the library decides what is said and how the process ends
-#[must_use]
-pub fn parse_port(raw: &str) -> u16 {
-    raw.parse().unwrap_or_else(|_| {
-        eprintln!("port must be a number, got {raw}");
-        std::process::exit(2)
-    })
+/// What a search found.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Summary {
+    matched: usize,
+}
+
+impl Summary {
+    /// Prints how many lines matched, and ends the process when none did.
+    pub fn report(self) {
+        println!("{} matched", self.matched);
+        if self.matched == 0 {
+            std::process::exit(1);
+        }
+    }
 }
 ```
 
@@ -259,9 +267,9 @@ pub struct Text {
 }
 
 impl Text {
-    /// Counts the lines of the text.
+    /// Counts the lines of the text, and logs the count.
     #[must_use]
-    pub fn line_count(&self) -> usize {
+    pub fn count_lines(&self) -> usize {
         let count = self.body.lines().count();
         log::debug!("counted {count} lines");
         count

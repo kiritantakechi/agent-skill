@@ -2672,6 +2672,17 @@ CONTROLS: list[Control] = [
             t, UNSAFE, HEADER, HEADER + "\npub mod raw {\n    pub struct Handle;\n}\n"
         ),
     ),
+    # Nothing but `pub use`, so it reads as a namespace; its one name
+    # clashes with nothing, so it is a prelude.
+    Control(
+        rust_style.NAMESPACE,
+        lambda t: edit(
+            t,
+            UNSAFE,
+            HEADER,
+            HEADER + "\npub mod prelude {\n    pub use crate::Header;\n}\n",
+        ),
+    ),
     Control(
         rust_style.TUPLE_FIELD,
         lambda t: edit(t, UNSAFE, HEADER, HEADER + "\npub struct Meters(pub u32);\n"),

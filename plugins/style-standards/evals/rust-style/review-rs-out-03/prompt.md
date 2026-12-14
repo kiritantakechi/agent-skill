@@ -11,11 +11,19 @@ allowed_tools: [Read, Glob, Grep, Skill]
 Review this Rust code against the project's standards; report each problem with the rule it breaks:
 
 ```rust
-#[must_use]
-pub fn parse_port(raw: &str) -> u16 {
-    raw.parse().unwrap_or_else(|_| {
-        eprintln!("port must be a number, got {raw}");
-        std::process::exit(2)
-    })
+/// What a search found.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Summary {
+    matched: usize,
+}
+
+impl Summary {
+    /// Prints how many lines matched, and ends the process when none did.
+    pub fn report(self) {
+        println!("{} matched", self.matched);
+        if self.matched == 0 {
+            std::process::exit(1);
+        }
+    }
 }
 ```

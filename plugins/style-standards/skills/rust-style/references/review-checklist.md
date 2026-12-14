@@ -33,9 +33,10 @@ invalidate the work of reading the next.
 2. **Panics and error handling.** Grep for `unwrap`, `expect`, `panic!`, `todo!`, `unreachable!`,
    `[` indexing, integer arithmetic on untrusted values, and `as` casts. Each one is either
    justified in a comment or a finding. (`RS-ERR`, RS-DATA-10)
-3. **Public API.** What is newly `pub`? Is it documented? Is it the surface you would want to
-   support for five years? Does it leak a dependency's types? Would `cargo semver-checks` complain?
-   (`RS-API`, `RS-DOC`)
+3. **Public API.** What is newly `pub`? Is it a type or trait, re-exported once from the root
+   (RS-API-04, RS-API-11)? Is it documented? Is it the surface you would want to support for five
+   years? Does it leak a dependency's types? Would `cargo semver-checks` complain? (`RS-API`,
+   `RS-DOC`)
 4. **Concurrency.** Lock scopes, lock ordering, `.await` while holding a lock, unbounded channels,
    detached tasks, shutdown paths. (`RS-CONC`)
 5. **Data model.** Are illegal states representable? Are there `bool` parameters, paired `Option`s,
@@ -76,6 +77,9 @@ rg -n '\.clone\(\)' -c                   # a count, then look at the outliers
 rg -n 'println!|eprintln!' src/          # in library code
 rg -n -A3 'lock\(\)' src/ | rg -v 'lock\(\)' | rg '\.await'   # an await after a lock: guard alive?
 rg -n '\.fetch_update\(|std::[iu](8|16|32|64|128|size)::(MAX|MIN)\b' src/   # RS-MIG-04
+rg -n '^\s*pub mod [a-z]' src/           # RS-API-04: a second path to its items
+rg -n '^pub ((const |async |unsafe )*fn|static|const [A-Z])' src/   # RS-API-11
+rg -n 'const fn \w+\(\)' src/            # RS-FUNC-24: unless it builds `Self`
 ```
 
 ## Output format

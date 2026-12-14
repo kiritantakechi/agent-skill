@@ -190,10 +190,13 @@ Nothing else departs: a divergence not listed here is a defect, not a dialect.
 | RS-BUILD-42 | tightens | BV-BUILD-07 | [S] → [M] | An unoptimised Bevy is too slow for frame rate to say anything about the game |
 | RS-TEST-20 | extends | BV-TEST-08 | [M] → [M] | Every test, not only a regression test: a Bevy test passes vacuously when its system was never added or its schedule never ran |
 
-Two that look like departures are not. `clippy::wildcard_imports` exempts preludes, and
-`use bevy::prelude::*` is one. And RS-NAME-02 holds as it stands: Bevy's packages spell `bevy_ecs`
-with an underscore in upstream's namespace, and a package published from this standard uses hyphens
-(BV-ARCH-08).
+Three that look like departures are not. `clippy::wildcard_imports` exempts preludes, and
+`use bevy::prelude::*` is one. RS-API-11 holds: a system, observer, run condition or command factory
+stays a private free `fn`, which is how `add_systems` takes it, and one that another crate names is
+an associated function of the type it concerns, `.run_if(Paused::is_set)` or
+`commands.queue(Gold::refund(payee, 5))`. And RS-NAME-02 holds as it stands: Bevy's packages spell
+`bevy_ecs` with an underscore in upstream's namespace, and a package published from this standard
+uses hyphens (BV-ARCH-08).
 
 ## 4. Core rules
 

@@ -71,7 +71,7 @@ pub struct Absorbed {
 
 impl Damage {
     #[must_use]
-    pub fn absorb(self, shield: f32) -> Absorbed {
+    pub fn against_shield(self, shield: f32) -> Absorbed {
         if self.pierces_shield {
             return Absorbed {
                 to_shield: 0.0,
@@ -97,7 +97,7 @@ mod tests {
             pierces_shield: false,
         };
         assert_eq!(
-            hit.absorb(12.0),
+            hit.against_shield(12.0),
             Absorbed {
                 to_shield: 12.0,
                 to_health: 18.0
@@ -112,7 +112,7 @@ mod tests {
             pierces_shield: true,
         };
         assert_eq!(
-            hit.absorb(12.0),
+            hit.against_shield(12.0),
             Absorbed {
                 to_shield: 0.0,
                 to_health: 30.0
@@ -796,8 +796,8 @@ same feature.
 
 ### BV-ARCH-14 [S] Give each plugin one module, and re-export it from the crate root
 
-`combat.rs` defines `CombatPlugin` and the components, systems and sets it registers. The crate root
-re-exports the type, so a call site writes `CombatPlugin` rather than `combat::CombatPlugin`.
+`combat.rs`, a private module, defines `CombatPlugin` and the components, systems and sets it
+registers, and the crate root re-exports `CombatPlugin`, the one path a call site has (RS-API-04).
 
 **Why:** it makes the module tree and the plugin tree the same tree, so `add_plugins` reads as a
 table of contents for the source. A module with two plugins is two features that have not been

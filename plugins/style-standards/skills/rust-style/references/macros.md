@@ -20,7 +20,7 @@ them only when generics, traits, and functions genuinely cannot express the patt
   - RS-MACRO-06 [S] Consider committed generated source instead of a proc macro
 
 - **`macro_rules!`**
-  - RS-MACRO-07 [S] Export deliberately and re-export through the module system
+  - RS-MACRO-07 [S] Export a macro with `#[macro_export]` and give it no second path
   - RS-MACRO-08 [M] Refer to items by absolute path in every expansion
   - RS-MACRO-09 [M] Choose the tightest fragment specifier
   - RS-MACRO-10 [M] Parenthesize interpolated expressions
@@ -108,8 +108,8 @@ hand-written code?
 
 ### RS-MACRO-05 [S] Expand to a call into a normal function
 
-A derive expands to a call into a generic helper in the runtime crate: a few generated lines per
-field, not the logic itself.
+A derive expands to a call into a generic helper of the runtime crate, kept under `__private`
+(RS-API-06) or published as a trait's method: a few generated lines per field, not the logic itself.
 
 **Why:** it keeps the logic type-checked, unit-testable, and steppable, and leaves the macro only
 what a function cannot do — capture syntax, be variadic, defer evaluation. Two hundred generated
@@ -130,13 +130,13 @@ cheaper than generating it on every build.
 
 ## `macro_rules!`
 
-### RS-MACRO-07 [S] Export deliberately and re-export through the module system
+### RS-MACRO-07 [S] Export a macro with `#[macro_export]` and give it no second path
 
-**Why:** `#[macro_export]` puts the macro at the crate root regardless of where it is defined, which
-breaks the module organization you carefully built. `pub use` of the macro path restores it, so the
-macro lives where its subject lives.
+**Why:** `#[macro_export]` puts the macro at the crate root wherever it is defined, which is where
+RS-API-04 puts every other public item, so it needs nothing more. A `pub use` of it from a module
+would be a second path, held in a public module that RS-API-04 does not allow.
 
-**Check:** is the macro reachable at a path that matches its concept, or only at the crate root?
+**Check:** is an exported macro also `pub use`d anywhere?
 
 ```rust
 // verified

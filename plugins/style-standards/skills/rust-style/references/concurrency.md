@@ -660,7 +660,8 @@ algorithm, and is it `loom`-tested (RS-CONC-39)? A retry loop that only recomput
 ### RS-CONC-27 [M] Use `OnceLock`/`LazyLock` for lazily initialized globals
 
 Not `static mut`, which edition 2024 denies through `static_mut_refs`, and not a `Mutex<Option<T>>`
-(RS-OWN-24). Data known at compile time needs neither: it is a `const`.
+(RS-OWN-24). Data known at compile time needs neither: it is a `const`, or a plain `static` past 16
+KiB (RS-FUNC-24).
 
 **Why:** these types give a safe, race-free single initialization with no lock on the read path
 after it. A `Mutex<Option<T>>` pays for a lock on every access to emulate the same thing.
@@ -682,7 +683,7 @@ static AVAILABLE: LazyLock<Workers> =
 pub struct Workers(usize);
 
 impl Workers {
-    /// Returns one worker per core.
+    /// Returns one worker for each thread the machine can run at once.
     #[must_use]
     pub fn available() -> Self {
         *AVAILABLE
@@ -1035,26 +1036,26 @@ file costs one extra path.
 
 ```rust
 // verified
-use std::{fs::File, io, path::PathBuf};
+use std::{
+    fs::{self, File},
+    io,
+    path::PathBuf,
+};
 
 /// A file written to a temporary beside its target, then renamed over it: readers never see a
 /// partial file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Staged {
     target: PathBuf,
+    temporary: PathBuf,
 }
 
 impl Staged {
     #[must_use]
     pub fn new(target: impl Into<PathBuf>) -> Self {
-        Self {
-            target: target.into(),
-        }
-    }
-
-    #[must_use]
-    pub fn path(&self) -> PathBuf {
-        self.target.with_added_extension("tmp")
+        let target = target.into();
+        let temporary = target.with_added_extension("tmp");
+        Self { target, temporary }
     }
 
     /// Opens the temporary exclusively, so it never truncates a file another run left there.
@@ -1062,7 +1063,15 @@ impl Staged {
     /// # Errors
     /// Fails with `AlreadyExists` when the temporary is already there.
     pub fn create(&self) -> io::Result<File> {
-        File::create_new(self.path())
+        File::create_new(&self.temporary)
+    }
+
+    /// Renames the finished temporary over the target, which readers see change in one step.
+    ///
+    /// # Errors
+    /// Fails when the rename does, and leaves the target as it was.
+    pub fn commit(self) -> io::Result<()> {
+        fs::rename(&self.temporary, &self.target)
     }
 }
 ```

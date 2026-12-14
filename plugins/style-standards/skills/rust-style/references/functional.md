@@ -45,7 +45,7 @@ that can be wrong, fewer places where an early `return` skips a cleanup.
   - RS-FUNC-21 [S] Prefer shadowing to mutation for stepwise refinement
   - RS-FUNC-22 [M] Do not shadow across a large scope or with a new meaning
   - RS-FUNC-23 [S] Push constants into `const` and `const fn`
-  - RS-FUNC-24 [M] Make a value with no inputs a `const`, not a `const fn` that takes nothing
+  - RS-FUNC-24 [M] Turn a `const fn` that takes nothing into a `const`
   - RS-FUNC-25 [S] Use the in-place operations that have functional signatures
   - RS-FUNC-26 [M] Never mutate a captured variable from inside `map`
   - RS-FUNC-27 [S] Reserve `mem::take` / `mem::replace` for state machines
@@ -513,11 +513,12 @@ binding it shadows?
 ### RS-FUNC-23 [S] Push constants into `const` and `const fn`
 
 **Why:** a `const` is computed at compile time, has no address, and cannot be accidentally mutated
-or shadowed by a local. Derived constants computed with `const fn` cost nothing at runtime and keep
+or shadowed by a local. Derived constants computed with `const fn` cost nothing at run time and keep
 the derivation next to the values it depends on, instead of in a comment.
 
-**Check:** is a magic number written out, or computed from other constants at run time, where a
-named `const` would say what it is?
+**Check:** is a `static` never mutated, free of interior mutability and under 16 KiB? It is a
+`const` (RS-FUNC-24). Is a magic number written out, or computed from other constants at run time,
+where a named `const` would say what it is?
 
 ```rust
 // verified
@@ -527,32 +528,36 @@ pub struct Bytes(u64);
 
 impl Bytes {
     /// The buffer a reader starts with, computed at compile time, with no runtime cost at all.
-    pub const BUFFER: Self = Self::kib(64);
+    pub const BUFFER: Self = Self::from_kib(64);
 
     /// A `const fn`, so a size given in kibibytes is as constant as one given in bytes.
     #[must_use]
-    pub const fn kib(count: u64) -> Self {
+    pub const fn from_kib(count: u64) -> Self {
         Self(count * 1024)
     }
 }
 ```
 
-### RS-FUNC-24 [M] Make a value with no inputs a `const`, not a `const fn` that takes nothing
+### RS-FUNC-24 [M] Turn a `const fn` that takes nothing into a `const`
 
-A `const fn` with no parameters returns one value for ever, so it is a `const`, an associated one by
-RS-API-11: `Retries::ATTEMPTS`, never `Retries::attempts()`. Two keep the function: a constructor of
-`Self`, as `Vec::new` is, and a value a caller passes as a function, to `#[serde(default = "…")]` or
-`unwrap_or_else`. A `const` is copied into each place that names it, so a value meant to exist once
-is a `static`: one with interior mutability, which the copies would split
+A `const fn` with no parameters returns one value forever, so it is a `const`, an associated one
+where it is published (RS-API-11): `Retries::ATTEMPTS`, never `Retries::attempts()`. A generic
+parameter is an input, so `size_of::<T>()` stays a function. The function also stays when it builds
+`Self`, as `Vec::new` does, since a caller looks for a constructor by its name; when a caller must
+name it as a function, as `#[serde(default = "…")]` and a table of `fn` pointers (RS-FUNC-34) do;
+and when the value may one day need work at run time, as a plain `fn`. A trait's method that takes
+nothing stays a method, since an associated `const` would cost the trait its dyn compatibility
+(RS-TRAIT-14). A `const` is copied into each place that names it, so a value meant to exist once is
+a `static`: one with interior mutability, which the copies would split
 (`declare_interior_mutable_const`), and a large table, which they would repeat
-(`large_const_arrays`, past 16 KiB).
+(`large_const_arrays`, past 16 KiB). Any other `static` is a `const`.
 
 **Why:** the call promises work or a fresh value and gives neither, while a `const` also serves
-where no call can: a pattern, an array length, a const generic. A value that may one day need work
-at run time is a plain `fn` from the start, since dropping `const` breaks callers anyway.
+where no call can, in a pattern, and needs no braces as a const generic argument. Dropping `const`
+from a function later breaks its callers as surely as turning a `const` into a call does.
 
-**Check:** `rg -n 'const fn \w+(<[^>]*>)?\(\)' src/` — each hit that returns anything but `Self` and
-that no caller passes as a function is the finding.
+**Check:** `rg -n 'const fn \w+\(\)' src/` — each hit that returns anything but `Self`, and that no
+caller names as a function, is the finding.
 
 ```rust
 // verified — GOOD

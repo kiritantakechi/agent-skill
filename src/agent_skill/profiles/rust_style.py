@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import replace
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterable, Iterator
 
 from agent_skill.ids import RuleId, Version
 from agent_skill.lang.rust import EDITION, RUST_STYLE
@@ -19,7 +19,7 @@ from agent_skill.profiles.record import (
 )
 from agent_skill.report import Level, declare, fail, note
 lazy from agent_skill.model import Block
-lazy from agent_skill.report import Finding
+lazy from agent_skill.report import Branch, Finding
 
 #: A doc comment inside an example explains the API, not the skill.
 META = (
@@ -43,6 +43,7 @@ SETTER = declare("conventions", "rs_setter", Level.FAIL)
 META_DOC = declare("conventions", "rs_meta_doc", Level.FAIL)
 UNUSED_DEFAULT = declare("conventions", "rs_unused_default", Level.NOTE)
 PUBLIC_MODULE = declare("conventions", "rs_public_module", Level.FAIL)
+NAMESPACE = declare("conventions", "rs_namespace", Level.FAIL)
 
 CONVENTIONS = (
     # RS-API-21 — a public signature never takes a bare `bool`.
@@ -115,39 +116,140 @@ def unused_defaults(b: Block) -> Iterator[Finding]:
             )
 
 
-#: A module an example declares public, and what follows its name: `;`
-#: for one in a file of its own, `{` for one written in place.
-PUB_MOD = re.compile(r"^[ \t]*pub mod (\w+)\s*([;{])", re.MULTILINE)
+#: A module an example declares public, the attributes written before it
+#: on its line, and what follows its name: `;` for one in a file of its
+#: own, `{` for one written in place.
+PUB_MOD = re.compile(
+    r"^([ \t]*)((?:#\[[^\]\n]*\][ \t]*)*)pub mod (?:r#)?(\w+)\s*([;{])", re.MULTILINE
+)
 
-#: What a namespace module may hold besides its `pub use` lines.
-NOT_AN_ITEM = re.compile(r"//[^\n]*|#!?\[[^\]]*\]|\s+")
+#: A `pub use` item, and the tree of paths it names.
+PUB_USE = re.compile(r"\bpub use ([^;]*);")
+
+#: What a namespace module may hold besides its `pub use` items.
+NOT_AN_ITEM = re.compile(r"#!?\[[^\]]*\]|\s+")
+
+#: What can hold a brace or a bracket without being code: a comment, a
+#: string, a character.
+INERT = re.compile(
+    r"//[^\n]*|/\*.*?\*/|r(#*)\".*?\"\1|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])'",
+    re.DOTALL,
+)
+
+
+#: What each kind of public module is told.
+SECOND_PATH = "gives its items a second path; keep it private, re-export from the root"
+UNHIDDEN = "puts macro support on the surface without `#[doc(hidden)]`"
+GLOB = "re-exports a glob, which publishes whatever the module grows"
+LONELY = "re-exports `{}`, which the root can publish itself"
 
 
 def public_modules(b: Block) -> Iterator[Finding]:
     """Flag a `pub mod` that is a second path to its items (RS-API-04).
 
-    `__private` is macro support, and a module written in place whose
-    body is `pub use` lines and nothing else is the namespace two
-    clashing names need. Read across the block rather than a line: what
-    a module holds is a fact about every line up to its closing brace.
+    Two may stand at the top of a block. `#[doc(hidden)] pub mod
+    __private` is macro support (RS-API-06). A module written in place
+    whose body is `pub use` items and nothing else is the namespace two
+    clashing names need, so each name it brings in must also name a
+    different item that the root or another such module brings in, and
+    a glob never does. Read across the block, with comments, strings
+    and characters blanked first: what a module holds is a fact about
+    every line up to its closing brace, and a brace in a comment is none
+    of it.
     """
-    code = b.code
+    code = INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), b.code)
+    namespaces: dict[re.Match[str], dict[str, str]] = {}
     for m in PUB_MOD.finditer(code):
-        name, opens = m.group(1), m.group(2)
-        if name.startswith("__"):
-            continue
-        if opens == "{":
-            body = _braced(code, m.end())
-            rest = NOT_AN_ITEM.sub("", re.sub(r"\bpub use [^;]*;", "", body))
-            if not rest:
-                continue
-        line = code.count("\n", 0, m.start())
-        yield fail(
-            f"`pub mod {name}` gives its items a second path; keep it private and "
-            "re-export from the root (RS-API-04)",
-            b.where_at(line),
-            PUBLIC_MODULE,
-        )
+        indent, attributes, name, opens = m.groups()
+        if indent:
+            yield _public_module(b, code, m, SECOND_PATH)
+        elif name == "__private":
+            if "doc(hidden)" not in attributes + _attributes_above(code, m.start()):
+                yield _public_module(b, code, m, UNHIDDEN)
+        elif opens == "{" and not _not_a_use(body := _braced(code, m.end())):
+            namespaces[m] = _exports(PUB_USE.findall(body))
+        else:
+            yield _public_module(b, code, m, SECOND_PATH)
+    root = _exports(
+        u.group(1)
+        for u in PUB_USE.finditer(code)
+        if code.count("{", 0, u.start()) == code.count("}", 0, u.start())
+    )
+    for m, names in namespaces.items():
+        others = [root, *(n for o, n in namespaces.items() if o is not m)]
+        if "*" in names:
+            yield _public_module(b, code, m, GLOB, NAMESPACE)
+        elif lonely := [
+            name
+            for name, path in names.items()
+            if not any(other.get(name, path) != path for other in others)
+        ]:
+            yield _public_module(b, code, m, LONELY.format(lonely[0]), NAMESPACE)
+
+
+def _public_module(
+    b: Block,
+    code: str,
+    m: re.Match[str],
+    problem: str,
+    branch: Branch = PUBLIC_MODULE,
+) -> Finding:
+    """Return the finding for the `pub mod` that `m` matched."""
+    return fail(
+        f"`pub mod {m.group(3)}` {problem} (RS-API-04)",
+        b.where_at(code.count("\n", 0, m.start())),
+        branch,
+    )
+
+
+def _not_a_use(body: str) -> str:
+    """Return what a module's body holds besides `pub use` items."""
+    return NOT_AN_ITEM.sub("", PUB_USE.sub("", body))
+
+
+def _attributes_above(code: str, start: int) -> str:
+    """Return the attribute lines directly above the line at `start`."""
+    above = code[:start].split("\n")[:-1]
+    kept: list[str] = []
+    while above and above[-1].strip().startswith("#["):
+        kept.append(above.pop())
+    return "".join(kept)
+
+
+def _exports(trees: Iterable[str]) -> dict[str, str]:
+    """Return each name some `pub use` tree brings in, and its path.
+
+    `*` stands for a glob. A path drops `crate::` and `self::`, so two
+    spellings of one item read as the same path.
+    """
+    names: dict[str, str] = {}
+    for tree in trees:
+        names |= _leaves(re.sub(r"\s+", " ", tree).strip())
+    return names
+
+
+def _leaves(tree: str, prefix: str = "") -> dict[str, str]:
+    """Return what a `use` tree brings in under `prefix`, with paths."""
+    head, brace, rest = tree.partition("{")
+    if not brace:
+        path, _, alias = tree.partition(" as ")
+        path = re.sub(r"^(crate|self)::", "", prefix + path.replace(" ", ""))
+        return {alias.strip() or path.rsplit("::", 1)[-1]: path}
+    names: dict[str, str] = {}
+    for part in _parts(rest[: rest.rfind("}")]):
+        names |= _leaves(part, prefix + head.replace(" ", ""))
+    return names
+
+
+def _parts(group: str) -> Iterator[str]:
+    """Yield the parts of a `{…}` group, a nested group whole."""
+    depth, start = 0, 0
+    for i, c in enumerate(group + ","):
+        depth += {"{": 1, "}": -1}.get(c, 0)
+        if c == "," and depth == 0:
+            if part := group[start:i].strip():
+                yield part
+            start = i + 1
 
 
 def _braced(code: str, start: int) -> str:
@@ -245,11 +347,14 @@ PROFILE = Profile(
             ),
             "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
             # A free function and a module constant on the surface.
+            # A whole crate on the surface, and a module of the crate.
+            "RS-API-04": ("pub use grep_regex as regex;", "pub mod config;"),
             "RS-API-11": (
                 "pub fn parse_config(text: &str) -> Result<Config, Error> {",
                 "pub const DEFAULT_PORT: u16 = 8080;",
+                "pub use config::parse_config;",
             ),
-            "RS-FUNC-24": ("    pub const fn default_port() -> u16 {",),
+            "RS-FUNC-24": ("    pub const fn attempts() -> u32 {",),
         }
     ),
     # Each of these ships an `rg` pattern that no fixture in `fires`
@@ -258,7 +363,6 @@ PROFILE = Profile(
     unproven=rules(
         "RS-API-18",
         "RS-MOD-07",
-        "RS-API-04",
         "RS-OWN-33",
     ),
     # Measured, not judged: each of these was promoted to accuse and
@@ -303,7 +407,7 @@ PROFILE = Profile(
             # is a defect"
             "RS-API-18": Unless(near=(REPR_C,)),
             # RS-FUNC-24: "each hit that returns anything but `Self`"
-            "RS-FUNC-24": Unless(near=(Near(r"->\s*Self\b"),)),
+            "RS-FUNC-24": Unless(near=(Near(r"->\s*Self\s*(\{|where\b|$)"),)),
         }
     ),
     domain={

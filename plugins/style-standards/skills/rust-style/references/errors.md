@@ -749,7 +749,7 @@ returns, breaks or continues is a guard and stays.
 ```rust
 // verified — BAD: the first branch is the rejection, so the reader inverts twice
 #[must_use]
-pub fn place(index: usize, len: usize) -> &'static str {
+fn place(index: usize, len: usize) -> &'static str {
     if index >= len { "outside" } else { "inside" }
 }
 ```

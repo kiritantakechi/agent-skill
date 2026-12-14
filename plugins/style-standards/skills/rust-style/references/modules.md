@@ -17,7 +17,7 @@ wiring. Structure is what keeps a codebase comprehensible past ten thousand line
   - RS-MOD-03 [S] Split a file on a seam, not on a line count
   - RS-MOD-04 [S] Keep crate names short, lowercase, and pronounceable
   - RS-MOD-05 [S] Keep a type, its impls, and its unit tests in one file
-  - RS-MOD-06 [S] Nest private modules as deeply as is useful
+  - RS-MOD-06 [S] Nest modules as deeply as is useful
   - RS-MOD-07 [M] Confine platform differences to a `sys` module
   - RS-MOD-08 [S] Isolate generated code in its own module
 
@@ -180,7 +180,7 @@ impl Position {
 }
 ```
 
-### RS-MOD-06 [S] Nest private modules as deeply as is useful
+### RS-MOD-06 [S] Nest modules as deeply as is useful
 
 **Why:** every module is private (RS-API-04), so the tree appears in no caller's code, and
 reorganizing it changes the paths in `lib.rs`'s `pub use` lines and nothing a caller wrote.
@@ -297,9 +297,9 @@ guess the others. Unrelated names in one workspace force everyone to learn the m
 ### RS-MOD-13 [S] Keep the facade crate nearly empty
 
 `pub use` of the pieces, crate-level documentation, and the feature flags that turn optional members
-on and off. A member re-exported whole, `pub use grep_regex as regex;`, carries `#[doc(inline)]`, or
-rustdoc shows one line where its items belong; an item re-exported alone, from a member or from a
-private module, is inlined without it, so nothing else needs the attribute.
+on and off. The facade re-exports a member's types and traits one by one,
+`pub use grep_regex::RegexMatcher;`, and never the member whole, which would put a module on its
+surface (RS-API-04). rustdoc inlines an item re-exported alone, so none needs `#[doc(inline)]`.
 
 **Why:** logic in the facade cannot be used by someone who depends on one piece directly, and it
 makes the facade a fourth thing to version. Its job is curation.

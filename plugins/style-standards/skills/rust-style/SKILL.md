@@ -101,7 +101,7 @@ value.
 ### 2.3 What Rust 1.100 gained
 
 - `!`, the never type, in place of `Infallible` and an empty enum, for an error that cannot happen
-  (RS-ERR-34).
+  (RS-ERR-34), and as the field of a namespace type that has no values (RS-API-11).
 - `mem::DropGuard`, in place of `scopeguard` and a guard struct written for one scope (RS-OWN-35).
 - `str::trim_prefix` and `trim_suffix`, in place of `strip_prefix(..).unwrap_or(..)`;
   `Vec::from_fn`, in place of `(0..n).map(f).collect()` (RS-FUNC-08).
@@ -162,7 +162,7 @@ not worth the name it costs.
 - **API: The Public Surface, Signatures, Invariants, and Evolution**
   - RS-API-01 [M] Keep everything private until proven public
   - RS-API-04 [M] Keep every module private and re-export each public item once, from the root
-  - RS-API-11 [M] Export only types and traits; make every function and constant an associated item
+  - RS-API-11 [M] Export only types and traits; publish every function and constant as an associated item
   - RS-API-12 [M] Be generic in what you accept, concrete in what you return
   - RS-API-16 [M] Separate computing from doing, and push the doing to the edges
   - RS-API-18 [M] Keep every field of a published struct private, including the ones with no invariant

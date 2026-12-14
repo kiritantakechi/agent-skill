@@ -58,7 +58,7 @@ what "production-grade Rust CLI" means in practice.
 
 ### RS-CLI-01 [M] Let `main` do exactly four things
 
-`main` does four things: parse the arguments into a configuration, call `run`, report the error, and
+`main` does four things: parse the arguments into a configuration, run it, report the error, and
 return the exit code. Everything else is delegated.
 
 **Why:** `main` is the one function that cannot return a `Result` to anybody, and what it does can
@@ -78,11 +78,13 @@ struct Config {
     inputs: Vec<OsString>,
 }
 
-fn run(config: &Config) -> Result<(), Failure> {
-    if config.inputs.is_empty() {
-        Err(Failure::NoInput)
-    } else {
-        Ok(())
+impl Config {
+    fn run(&self) -> Result<(), Failure> {
+        if self.inputs.is_empty() {
+            Err(Failure::NoInput)
+        } else {
+            Ok(())
+        }
     }
 }
 
@@ -98,7 +100,7 @@ fn main() -> ExitCode {
     let config = Config {
         inputs: std::env::args_os().skip(1).collect(),
     };
-    match run(&config) {
+    match config.run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {
             eprintln!("{failure}");
@@ -234,23 +236,57 @@ does `--help` state the order?
 
 ```rust
 // verified
-/// Defaults, then file, then environment, then flags — resolved in one place.
+/// One setting as each source gave it. A source is set by name, so no two can be swapped, and the
+/// order is decided in one place: defaults, then file, then environment, then flags.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct Settings {
-    threads: usize,
+pub struct Layered<T> {
+    file: Option<T>,
+    env: Option<T>,
+    flag: Option<T>,
 }
 
-impl Settings {
+impl<T> Layered<T> {
     #[must_use]
-    pub fn resolve(file: Option<usize>, env: Option<usize>, flag: Option<usize>) -> Self {
+    pub fn file(self, value: Option<T>) -> Self {
         Self {
-            threads: flag.or(env).or(file).unwrap_or(1),
+            file: value,
+            ..self
         }
     }
 
     #[must_use]
-    pub fn thread_count(self) -> usize {
-        self.threads
+    pub fn env(self, value: Option<T>) -> Self {
+        Self { env: value, ..self }
+    }
+
+    #[must_use]
+    pub fn flag(self, value: Option<T>) -> Self {
+        Self {
+            flag: value,
+            ..self
+        }
+    }
+
+    /// Returns the value of the latest source that gave one, or `default` when none did.
+    #[must_use]
+    pub fn resolve(self, default: T) -> T {
+        self.flag.or(self.env).or(self.file).unwrap_or(default)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Layered;
+
+    #[test]
+    fn each_source_beats_the_one_before() {
+        let threads = Layered::default();
+        assert_eq!(threads.resolve(1), 1);
+        let threads = threads.file(Some(2));
+        assert_eq!(threads.resolve(1), 2);
+        let threads = threads.env(Some(4));
+        assert_eq!(threads.resolve(1), 4);
+        assert_eq!(threads.flag(Some(8)).resolve(1), 8);
     }
 }
 ```
@@ -502,8 +538,9 @@ pointer, and the exit code should be RS-OUT-09's usage code.
 // verified
 use std::process::ExitCode;
 
-/// A flag the command line does not define.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A flag the command line does not define: one line naming it, and a pointer to the rest.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unrecognised flag `{flag}`; run with --help for the list")]
 pub struct UnknownFlag {
     flag: String,
 }
@@ -513,14 +550,13 @@ impl UnknownFlag {
     pub fn new(flag: impl Into<String>) -> Self {
         Self { flag: flag.into() }
     }
+}
 
-    /// Usage errors get exit code 2, distinct from an operation that ran and failed.
-    pub fn report(&self) -> ExitCode {
-        eprintln!(
-            "unrecognised flag `{}`; run with --help for the list",
-            self.flag
-        );
-        ExitCode::from(2)
+/// Usage errors get exit code 2, distinct from an operation that ran and failed. `main` prints
+/// the error and returns this.
+impl From<UnknownFlag> for ExitCode {
+    fn from(_: UnknownFlag) -> Self {
+        Self::from(2)
     }
 }
 ```

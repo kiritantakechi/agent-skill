@@ -476,14 +476,14 @@ what a caller may rely on belongs in the doc comment.
 
 ```rust
 // verified
-/// Values kept in ascending order.
+/// Values kept in ascending order, which every method may rely on.
 #[derive(Debug, Clone, Default)]
 pub struct Sorted {
     values: Vec<u32>,
 }
 
 impl Sorted {
-    /// Returns the index of `needle`, or where it would be inserted.
+    /// Returns the index of `needle`, or the index where inserting it keeps the values ascending.
     #[must_use]
     pub fn position(&self, needle: u32) -> usize {
         // Binary search: there can be many values, and keeping them ascending is what lets
@@ -594,26 +594,33 @@ backticks. Read the rendered docs for the literals and the plain words it cannot
 
 ```rust
 // verified
-/// One `key=value` line of a configuration file.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Setting {
-    key: String,
-    value: String,
+/// One `key=value` line of a configuration file, borrowed from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Setting<'a> {
+    key: &'a str,
+    value: &'a str,
 }
 
-impl Setting {
+impl<'a> Setting<'a> {
     /// Splits `line` on the first `=`, into the key and the value.
     ///
     /// Every identifier in this sentence is in backticks — `line`, `=`, `None` —
     /// so a reader scanning for a name finds it. Returns `None` when there is no
     /// `=` in the input.
     #[must_use]
-    pub fn split(line: &str) -> Option<Self> {
+    pub fn split(line: &'a str) -> Option<Self> {
         let (key, value) = line.split_once('=')?;
-        Some(Self {
-            key: key.to_owned(),
-            value: value.to_owned(),
-        })
+        Some(Self { key, value })
+    }
+
+    #[must_use]
+    pub fn key(self) -> &'a str {
+        self.key
+    }
+
+    #[must_use]
+    pub fn value(self) -> &'a str {
+        self.value
     }
 }
 ```

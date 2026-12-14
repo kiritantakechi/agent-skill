@@ -86,19 +86,35 @@ behaviour change is coupled to the implementation.
 
 ```rust
 // verified
-/// The test names a behaviour, so renaming the private helper cannot break it.
-#[must_use]
+/// A username, stored in the one form every comparison expects.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Username(String);
+
+impl Username {
+    #[must_use]
+    pub fn new(raw: &str) -> Self {
+        Self(normalize(raw))
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 fn normalize(input: &str) -> String {
     input.trim().to_lowercase()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::normalize;
+    use super::Username;
 
+    /// The test reaches the behaviour through the public type, so renaming the private helper
+    /// cannot break it.
     #[test]
     fn trims_and_lowercases() {
-        assert_eq!(normalize("  Hello  "), "hello");
+        assert_eq!(Username::new("  Hello  ").as_str(), "hello");
     }
 }
 ```

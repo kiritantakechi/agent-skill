@@ -26,13 +26,13 @@ and the **empirical shape of `regex`, `ignore`, `grep-searcher`, and `std`**.
   - RS-API-02 [M] Widen an item only as far as the edge it crosses
   - RS-API-03 [M] Never make an item `pub` to satisfy a test
   - RS-API-04 [M] Keep every module private and re-export each public item once, from the root
-  - RS-API-05 [M] Do not glob re-export from a library root
+  - RS-API-05 [M] Never glob re-export onto the surface
   - RS-API-06 [M] Namespace `#[doc(hidden)] pub` macro support items
   - RS-API-07 [M] Split an enum whose variants are partly internal into two types
   - RS-API-08 [S] Provide one obvious way to do each thing
   - RS-API-09 [M] Do not expose a dependency's types without adopting its semver
   - RS-API-10 [M] Do not leak a std implementation detail you may want to change
-  - RS-API-11 [M] Export only types and traits; make every function and constant an associated item
+  - RS-API-11 [M] Export only types and traits; publish every function and constant as an associated item
 
 - **Parameters and return types**
   - RS-API-12 [M] Be generic in what you accept, concrete in what you return
@@ -139,8 +139,9 @@ item a child module shares with its parent, or a parent with one child, is `pub(
 shared by two modules with no ancestor relationship, or three or more levels apart, is `pub(crate)`,
 since `pub(super)` cannot reach that far. The two spellings coincide for a module directly under the
 crate root, where `super` *is* the root. `pub` is left to the items the root re-exports (RS-API-04),
-so it says "on the surface" and nothing else; clippy's `redundant_pub_crate` would spell every item
-of a private module `pub` and erase that, so the shipped table turns it off.
+so it says "on the surface" and nothing else. clippy's `redundant_pub_crate` asks for plain `pub` on
+a `pub(crate)` or `pub(super)` item of a private module, the reverse of what `unreachable_pub` asks,
+so the shipped table allows it by name.
 
 **Why:** `pub(crate)` on a parent-child edge says any module may depend on the item, which is almost
 never what the code means. Kept to the edges `pub(super)` cannot express, a `pub(crate)` in a diff
@@ -243,19 +244,24 @@ impl Index {
 
 ### RS-API-04 [M] Keep every module private and re-export each public item once, from the root
 
-`lib.rs` declares each module with a bare `mod` and publishes with `pub use`, one line per item, so
-`grep::Searcher` is the only name a caller has for it. There is no prelude: the flat root is already
-the list a prelude would repeat. `lib.rs` may hold two kinds of public module and no other:
-`#[doc(hidden)] pub mod __private` for macro support (RS-API-06), and a module of nothing but
-`pub use` lines for items that would otherwise share a name at the root, as `mpsc::Sender` and
-`broadcast::Sender` would.
+`lib.rs` declares each module with a bare `mod` and publishes each item with `pub use`, naming it
+once, so `grep::Searcher` is the only name a caller has for it. Below the root a module is
+`pub(super)` or `pub(crate)` where it must be reached (RS-API-02), never `pub`. There is no prelude:
+the flat root is already the list a prelude would repeat. A whole crate re-exported,
+`pub use grep_regex as regex;` or `pub extern crate`, is a public module too. `lib.rs` may hold two
+kinds of public module and no other: `#[doc(hidden)] pub mod __private` for macro support
+(RS-API-06), and a module of nothing but `pub use` lines for items that would otherwise clash at the
+root, two types or traits of one name, as `mpsc::Sender` and `broadcast::Sender` are. A derive macro
+and its trait live in different namespaces and do not clash.
 
 **Why:** a path is API, so a second path is a second promise, and readers meet two names for one
-thing in docs, errors and imports. With every module private, a file moves without breaking anyone,
-`unreachable_pub` reports a `pub` the root forgot, and `missing_docs` reaches each item it names.
+thing. With every module private, a file moves without breaking anyone, `unreachable_pub` reports a
+`pub` the root forgot, and `missing_docs` asks for docs on exactly what the root names.
 
-**Check:** `rg -n '^\s*pub mod [a-z]' src/` — each hit is the finding unless it opens a module of
-`pub use` lines in `lib.rs`; and `rg -n 'pub use' -g '*.rs' src/ | rg -v '^src/lib\.rs'` — each
+**Check:** `rg -n '^\s*pub mod [a-z]' src/` passes over `__private` — each hit is the finding unless
+it opens, in `lib.rs`, a module of `pub use` lines whose every name clashes with another the root
+publishes; `rg -n 'pub (use \w+( as \w+)?;|extern crate)' src/lib.rs` — each hit publishes a whole
+crate as a module, the finding; and `rg -n 'pub use' -g '*.rs' src/ | rg -v '^src/lib\.rs'` — each
 surviving hit must pass a private module's own items up toward the root, never name a second path.
 
 ```rust
@@ -306,16 +312,16 @@ pub mod broadcast {
 }
 ```
 
-### RS-API-05 [M] Do not glob re-export from a library root
+### RS-API-05 [M] Never glob re-export onto the surface
 
-`pub use inner::*;`
+`pub use inner::*;`, in `lib.rs` or in a module of `pub use` lines that RS-API-04 allows.
 
 **Why:** it makes the public surface implicit, so adding an internal item can accidentally publish
 it — a semver commitment made by a typo. It also makes `cargo public-api` diffs unreadable.
 Enumerate the re-exports.
 
-**Check:** `rg -n 'pub use .*::\*' -g '*.rs'` finds a glob re-export; each hit in a library root is
-the finding.
+**Check:** `rg -n 'pub use .*::\*' -g '*.rs'` finds a glob re-export; each hit in `lib.rs` is the
+finding.
 
 ```rust
 // verified
@@ -342,7 +348,7 @@ pub use printer::Printer;
 on them and their removal *is* breaking. The namespace is what signals "not for you" and keeps them
 out of autocomplete's way.
 
-**Check:** is each `#[doc(hidden)]` `pub` item under a namespaced module?
+**Check:** is each `#[doc(hidden)]` `pub` item under `__private`?
 
 ### RS-API-07 [M] Split an enum whose variants are partly internal into two types
 
@@ -402,26 +408,33 @@ impl Index {
 }
 ```
 
-### RS-API-11 [M] Export only types and traits; make every function and constant an associated item
+### RS-API-11 [M] Export only types and traits; publish every function and constant as an associated item
 
-The root re-exports types and traits and nothing else (RS-API-04). A function that takes or returns
-a type you own is that type's method or associated function, on the first parameter it reads as a
-sentence with; a constant is an associated `const` of the type it describes, as `u32::MAX` is. An
-operation that no type you own concerns gets a type with no values, `pub struct Hamming(!);`, named
-for its domain so that the call reads `Hamming::distance(a, b)`; it derives `Debug`, which
-`missing_debug_implementations` demands, and nothing else, since it has no value to copy or compare.
-A `static` has no associated form, so a published one is a private `static` that an associated
-function returns. Macros, `extern "C"` functions and the items under `__private` (RS-API-06) stay
-free: a macro and a symbol live where the compiler puts them, and an expansion reaches `__private`
-by its path.
+Besides macros and the two modules RS-API-04 allows, the root re-exports types and traits and
+nothing else. A published function is a method or associated function of the type it concerns; when
+it takes several, it goes on the one a sentence about the call starts with: `haystack.find(needle)`,
+not `needle.find_in(haystack)`. A published constant is an associated `const` of the type it
+describes, as `u32::MAX` is. A function or constant that no type you own concerns is a method of a
+sealed `…Ext` trait where it reads as one of a single foreign value (RS-TRAIT-04); the rest go on a
+type with no values, `pub struct Hamming(!);`, named for its domain so that the call reads
+`Hamming::distance(a, b)`. That type derives `Debug`, which `missing_debug_implementations` demands,
+and nothing else, since it has no value to copy or compare. A `static` has no associated form, so a
+published one is a private `static` that an associated `const` borrows,
+`pub const REQUESTS: &AtomicU64 = &REQUESTS;`, or that an associated function returns where reaching
+it takes work, as a `LazyLock`'s does. Macros stay free: a `#[macro_export]` macro lands at the
+root, and a proc-macro crate may export nothing but its `#[proc_macro*]` functions. So do
+`extern "C"` functions, found by symbol rather than path, and the items under `__private`
+(RS-API-06). A private helper stays a free function: the rule governs the surface.
 
-**Why:** a type is where a reader looks, in autocomplete after `Type::` and on its rustdoc page, so
-a function beside it is hidden from the person holding the value, and loose functions drift apart in
-naming and argument order unseen (RS-API-51). std moved `std::u32::MAX` to `u32::MAX` for this.
+**Why:** a type is where a reader looks, after `Type::` and on its rustdoc page, so a function
+beside it is hidden from whoever holds the value, and loose functions drift apart in naming and
+argument order (RS-API-51). std deprecated `std::u32::MAX` for `u32::MAX` on this ground (RFC 2700).
 
-**Check:** `rg -n '^pub ((const |async |unsafe )*fn|static|const [A-Z])' src/` — each hit is a free
-function, static or constant marked `pub`: the finding. For each associated function of a type with
-no values, does a parameter or the return have a type you own? Then it belongs to that type.
+**Check:** `rg -n '^pub ((const |async |unsafe )*fn|static|const [A-Z])' src/` — each hit outside
+`__private` and without a `#[proc_macro*]` attribute is a free function, static or constant on the
+surface: the finding. `rg -n '^pub use .*::[a-z_]\w*( as \w+)?;' src/lib.rs` — each hit publishes
+something other than a type or trait. For each associated function of a type with no values, does a
+parameter or the return have a type you own? Then it belongs to that type.
 
 ```rust
 // verified — GOOD
@@ -454,6 +467,9 @@ pub struct Hamming(!);
 
 impl Hamming {
     /// The number of places where `left` and `right` differ, or `None` when their lengths do.
+    ///
+    /// Neither string reads as the receiver, and the distance is symmetric, so the two `&str`s
+    /// cannot be transposed into a wrong answer (RS-API-15).
     #[must_use]
     pub fn distance(left: &str, right: &str) -> Option<usize> {
         (left.chars().count() == right.chars().count()).then(|| {
@@ -564,10 +580,12 @@ impl Source {
         Self(offset)
     }
 
-    /// `destination.distance_to(source)` does not compile.
+    /// How far `destination` lies past the source, or `None` when it lies before it.
+    ///
+    /// `destination.distance_to(source)` does not compile, so the order cannot be lost.
     #[must_use]
-    pub fn distance_to(self, destination: Destination) -> u32 {
-        destination.0.abs_diff(self.0)
+    pub fn distance_to(self, destination: Destination) -> Option<u32> {
+        destination.0.checked_sub(self.0)
     }
 }
 
@@ -586,7 +604,7 @@ function that derives a value returns it, and its caller connects it to the sink
 
 **Why:** a function that both computes and writes cannot be tested without a sink, reused with
 another, or parallelized. A middle layer with no I/O, clock, or environment tests in milliseconds,
-which is what makes `run() -> Result<()>` testable (RS-MOD-11).
+which is what makes a `run` that returns `Result` testable (RS-MOD-11).
 
 **Check:** does the function both compute and print, log, write, or send? Split it. How deep in the
 call stack is the deepest I/O call? Everything below the entry layer should be pure.
@@ -871,6 +889,7 @@ is breaking, because every implicit copy becomes a move.
 
 **Check:** for each public type, which of the nine are missing, and does the type's meaning rule
 each one out? Could the type ever grow a `String`, a `Vec` or a handle? Then it is not `Copy` today.
+A namespace type has no values, so it derives `Debug` alone (RS-API-11).
 
 ```rust
 // verified
@@ -988,7 +1007,7 @@ pub enum Validation {
 }
 
 impl Validation {
-    pub fn check(input: &str) -> Self {
+    pub fn of(input: &str) -> Self {
         if input.is_empty() {
             Self::Invalid
         } else {
@@ -1164,9 +1183,9 @@ impl Ratio {
 
 Or when construction is fallible in several distinct ways, or when options will grow.
 
-**Why:** below that threshold an options struct with `Default` and a few `#[must_use]` setters is
-lighter and more transparent. Above it, positional arguments become unreadable and every addition is
-a breaking change.
+**Why:** below that threshold a type whose `new` takes what it cannot do without (RS-API-39) and a
+few `#[must_use]` setters is lighter and more transparent. Above it, positional arguments become
+unreadable and every addition is a breaking change.
 
 **Check:** count the optional parameters. Three is the line; the direction of travel matters more
 than the exact count.
@@ -1190,15 +1209,27 @@ pub enum Scope {
     FirstLine,
 }
 
-/// An options struct beats four positional parameters of related type.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SearchOptions {
+/// A search for one needle, its options set by name rather than as four positional parameters of
+/// related type.
+#[derive(Debug, Clone, Copy)]
+pub struct Search<'a> {
+    needle: &'a str,
     case: Case,
     scope: Scope,
     max_matches: Option<usize>,
 }
 
-impl SearchOptions {
+impl<'a> Search<'a> {
+    #[must_use]
+    pub fn new(needle: &'a str) -> Self {
+        Self {
+            needle,
+            case: Case::default(),
+            scope: Scope::default(),
+            max_matches: None,
+        }
+    }
+
     #[must_use]
     pub fn with_case(mut self, case: Case) -> Self {
         self.case = case;
@@ -1218,16 +1249,16 @@ impl SearchOptions {
     }
 
     #[must_use]
-    pub fn count(self, haystack: &str, needle: &str) -> usize {
+    pub fn count_in(self, haystack: &str) -> usize {
         let hay = match self.scope {
             Scope::WholeInput => haystack,
             Scope::FirstLine => haystack.lines().next().unwrap_or_default(),
         };
         let (hay, needle) = match self.case {
-            Case::Sensitive => (Cow::Borrowed(hay), Cow::Borrowed(needle)),
+            Case::Sensitive => (Cow::Borrowed(hay), Cow::Borrowed(self.needle)),
             Case::Insensitive => (
                 Cow::Owned(hay.to_lowercase()),
-                Cow::Owned(needle.to_lowercase()),
+                Cow::Owned(self.needle.to_lowercase()),
             ),
         };
         let found = hay.matches(needle.as_ref()).count();
@@ -1404,14 +1435,16 @@ inverse or state in the docs why it cannot exist ("hashing is one-way", "the han
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Key(u64);
 
-impl From<Key> for [u8; 8] {
-    fn from(Key(raw): Key) -> Self {
-        raw.to_le_bytes()
+impl Key {
+    /// Returns the key as little-endian bytes, which [`Key::from_le_bytes`] reads back.
+    #[must_use]
+    pub const fn to_le_bytes(self) -> [u8; 8] {
+        self.0.to_le_bytes()
     }
-}
 
-impl From<[u8; 8]> for Key {
-    fn from(bytes: [u8; 8]) -> Self {
+    /// Reads a key from the little-endian bytes [`Key::to_le_bytes`] wrote.
+    #[must_use]
+    pub const fn from_le_bytes(bytes: [u8; 8]) -> Self {
         Self(u64::from_le_bytes(bytes))
     }
 }
@@ -1431,23 +1464,25 @@ their orders. Any disagreement is the finding, and the fix is to change the outl
 
 ```rust
 // verified
-/// Moving bytes from one buffer to another.
-#[derive(Debug)]
-pub struct Transfer(!);
+/// Bytes gathered from other buffers.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Buffer {
+    bytes: Vec<u8>,
+}
 
-impl Transfer {
-    /// Siblings take `(source, target)` in the same order, so the pair cannot be transposed
-    /// silently.
-    #[must_use]
-    pub fn copy_len(source: &[u8], target: &mut Vec<u8>) -> usize {
-        target.extend_from_slice(source);
+impl Buffer {
+    /// Copies `source` onto the end, and returns how many bytes it took.
+    ///
+    /// Every sibling is `target.…_from(source)`, so no call reads the other way round.
+    pub fn copy_from(&mut self, source: &[u8]) -> usize {
+        self.bytes.extend_from_slice(source);
         source.len()
     }
 
-    #[must_use]
-    pub fn move_len(source: &mut Vec<u8>, target: &mut Vec<u8>) -> usize {
-        let moved = source.len();
-        target.append(source);
+    /// Moves every byte of `source` onto the end, leaving it empty, and returns how many it took.
+    pub fn move_from(&mut self, source: &mut Self) -> usize {
+        let moved = source.bytes.len();
+        self.bytes.append(&mut source.bytes);
         moved
     }
 }

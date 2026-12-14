@@ -127,15 +127,17 @@ impl Command for Charge {
     }
 }
 
-/// The function-style form: `-> impl Command`, with the closure returning
-/// `Result`.
-#[must_use]
-fn refund(payee: Entity, amount: u32) -> impl Command {
-    move |world: &mut World| -> Result {
-        let mut entity = world.get_entity_mut(payee)?;
-        let mut gold = entity.get_mut::<Gold>().ok_or(NoPurse(payee))?;
-        gold.0 = gold.0.saturating_add(amount);
-        Ok(())
+impl Gold {
+    /// The function-style form: `-> impl Command`, with the closure returning
+    /// `Result`. Published, it is an associated function of what it concerns.
+    #[must_use]
+    pub fn refund(payee: Entity, amount: u32) -> impl Command {
+        move |world: &mut World| -> Result {
+            let mut entity = world.get_entity_mut(payee)?;
+            let mut gold = entity.get_mut::<Gold>().ok_or(NoPurse(payee))?;
+            gold.0 = gold.0.saturating_add(amount);
+            Ok(())
+        }
     }
 }
 
@@ -179,7 +181,7 @@ mod tests {
         let mut world = World::new();
         let payee = world.spawn(Gold(5)).id();
 
-        world.commands().queue(refund(payee, 7));
+        world.commands().queue(Gold::refund(payee, 7));
         world.flush();
 
         assert_eq!(

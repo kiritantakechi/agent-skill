@@ -79,6 +79,10 @@ cast_precision_loss = "warn"
 cast_sign_loss = "warn"
 float_cmp = "warn"
 
+# `nursery` stays off, and this lint of it is allowed by name as well: it asks
+# for plain `pub` on a `pub(crate)` or `pub(super)` item of a private module,
+# the reverse of what `unreachable_pub` asks (RS-API-02).
+redundant_pub_crate = "allow"
 
 # RELAXED (BV-BUILD-12). Fires on every `Res<T>` parameter a system does not
 # consume, and the suggestion does not compile: `&Res<'_, T>` is not a
