@@ -96,33 +96,21 @@ pub const Status = enum(c_int) {
     out_of_range = 2,
     out_of_memory = 3,
 
-    fn fromError(err: ParseError) Status {
+    fn fromError(err: std.fmt.ParseIntError) Status {
         return switch (err) {
-            error.Invalid => .invalid_argument,
+            error.InvalidCharacter => .invalid_argument,
             error.Overflow => .out_of_range,
         };
     }
 };
-
-const ParseError = error{ Invalid, Overflow };
-
-fn parse(text: []const u8) ParseError!u32 {
-    if (text.len == 0) return error.Invalid;
-    var acc: u32 = 0;
-    for (text) |ch| {
-        if (ch < '0' or ch > '9') return error.Invalid;
-        acc = try std.math.mul(u32, acc, 10);
-        acc = try std.math.add(u32, acc, ch - '0');
-    }
-    return acc;
-}
 
 /// The boundary wrapper: value out through a pointer, failure through the
 /// return value. `out` is untouched unless the status is `.ok`.
 export fn zs_parse_u32(text: ?[*:0]const u8, out: ?*u32) Status {
     const text_ptr = text orelse return .invalid_argument;
     const out_ptr = out orelse return .invalid_argument;
-    const value = parse(std.mem.span(text_ptr)) catch |err| return .fromError(err);
+    const value = std.fmt.parseUnsigned(u32, std.mem.span(text_ptr), 10) catch |err|
+        return .fromError(err);
     out_ptr.* = value;
     return .ok;
 }
@@ -351,7 +339,7 @@ const std = @import("std");
 /// `std.c` has no `strlen`, so it is declared here; `abs` comes from `std.c`.
 extern "c" fn strlen(s: [*:0]const u8) usize;
 
-test "declare by hand only what std.c lacks" {
+test "a hand-declared strlen and std.c's abs both reach libc" {
     const s: [*:0]const u8 = "hello";
     try std.testing.expectEqual(5, strlen(s));
     try std.testing.expectEqual(7, std.c.abs(-7));
@@ -391,7 +379,7 @@ const getpid_fn: *const fn () callconv(.c) std.c.pid_t = &std.c.getpid;
 
 export var zs_version: c_int = 3;
 
-test "bind a symbol as a value" {
+test "symbols bound with @extern are callable and readable" {
     try std.testing.expect(getpid_fn() > 0);
     try std.testing.expectEqual(3, zs_version);
 }
@@ -513,7 +501,7 @@ fn callWithName(gpa: std.mem.Allocator, name: []const u8) !usize {
     return strlen(name_z.ptr);
 }
 
-test "span, sliceTo and dupeSentinel across the boundary" {
+test "a C string or null crosses in as a slice, and goes back with its NUL" {
     try std.testing.expectEqual(5, zs_greet_len("world"));
     try std.testing.expectEqual(0, zs_greet_len(null));
 
@@ -752,7 +740,7 @@ export fn zs_release(handle: Handle) void {
     handle_gpa.free(handle.ptr[0..handle.len]);
 }
 
-test "library-owned buffer round trip" {
+test "a buffer the library allocates is freed by the library's release" {
     handle_gpa = std.testing.allocator;
 
     var handle: Handle = undefined;
@@ -762,7 +750,7 @@ test "library-owned buffer round trip" {
     try std.testing.expectEqualStrings("1234", handle.ptr[0..handle.len]);
 }
 
-test "libc-owned buffer round trip" {
+test "a buffer from malloc is freed with libc free" {
     const rendered = zs_render(99) orelse return error.OutOfMemory;
     defer std.c.free(rendered);
 
@@ -996,7 +984,7 @@ fn double(x: u32) u32 {
     return x * 2;
 }
 
-test "what -fsingle-threaded does to Io" {
+test "async completes either way, and concurrent fails only without threads" {
     const io = std.testing.io;
 
     // `async` still compiles and still returns a `Future`, but under

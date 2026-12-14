@@ -95,12 +95,17 @@ size.
 
 ```zig
 // verified — GOOD
-fn checksum(bytes: []const u8) u64 {
-    var sum: u64 = 0;
-    var index: usize = 0;
-    // A byte checksum is defined modulo 2^64 (ZS-DATA-08).
-    while (index < bytes.len) : (index += 1) sum +%= bytes[index];
-    return sum;
+const std = @import("std");
+
+/// Returns where the first line of `text` ends: the index of its newline, or
+/// `text.len` when it has none. `usize` throughout, as std's index is.
+fn lineEnd(text: []const u8) usize {
+    return std.mem.findScalar(u8, text, '\n') orelse text.len;
+}
+
+test "lineEnd stops at the first newline, or at the end of a text with none" {
+    try std.testing.expectEqual(2, lineEnd("ab\ncd"));
+    try std.testing.expectEqual(2, lineEnd("ab"));
 }
 ```
 
@@ -218,7 +223,7 @@ conversion was spread across statements instead of written in one.
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "index count size" {
+test "the last index plus one is the count, and the count times the unit is the size" {
     const items = [_]u32{ 10, 20, 30 };
     const index_last: usize = items.len - 1; // 2
     const count_total: usize = index_last + 1; // index -> count: +1
@@ -381,7 +386,7 @@ const small: u8 = @truncate(record_count); // Silently turns 300 into 44, in eve
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "cast intent" {
+test "truncate keeps the low bits, bitCast reinterprets, and intCast keeps the value" {
     var word: u32 = 0xdead_beef;
     _ = &word;
     const low_byte: u8 = @truncate(word); // Deliberately keeping the low 8 bits.
@@ -429,7 +434,7 @@ fn payloadSizeBytes(record_count: u32, record_size_bytes: u32) error{Overflow}!u
     return std.math.cast(u16, size_bytes) orelse error.Overflow;
 }
 
-test "checked arithmetic and conversion at the boundary" {
+test "payloadSizeBytes returns Overflow, never a wrapped size" {
     try std.testing.expectEqual(4000, try payloadSizeBytes(100, 40));
     try std.testing.expectError(error.Overflow, payloadSizeBytes(2000, 40)); // fits u32, not u16
     try std.testing.expectError(error.Overflow, payloadSizeBytes(0x8000_0000, 4)); // overflows u32
@@ -504,7 +509,7 @@ const Budget = struct {
     }
 };
 
-test "decl literals" {
+test ".empty and .init resolve against the Budget result type" {
     const a: Budget = .empty;
     const b: Budget = .init(1024);
     try std.testing.expectEqual(0, a.limit_bytes);
@@ -534,7 +539,7 @@ passes no allocator is ZS-MEM-05's finding.
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "arraylist decl literal" {
+test "a list begun as .empty grows on its first append" {
     const gpa = std.testing.allocator;
     var list: std.ArrayList(u32) = .empty;
     defer list.deinit(gpa);
@@ -598,7 +603,7 @@ test "anonymous initializer is not atomic" {
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "swap" {
+test "std.mem.swap exchanges two elements of one array" {
     var pair: [2]u32 = .{ 1, 2 };
     std.mem.swap(u32, &pair[0], &pair[1]);
     try std.testing.expectEqualSlices(u32, &.{ 2, 1 }, &pair);
@@ -657,7 +662,7 @@ const Arena = struct {
     }
 };
 
-test "in-place init" {
+test "an arena initialized in place records its own address as owner" {
     var arena: Arena = undefined;
     arena.init();
     try std.testing.expect(arena.owner == &arena);
@@ -679,21 +684,34 @@ field must also have an out-pointer `init`; one that still has a value-returning
 in the chain, and it is the containing struct that is wrong.
 
 ```zig
-// fragment — GOOD: `Engine` here is the out-pointer version from ZS-DATA-16
+// verified — GOOD
+const std = @import("std");
+
+/// ZS-DATA-16's `Arena`: its `init` takes an out pointer.
+const Arena = struct {
+    buffer: [256]u8,
+    cursor: usize,
+    owner: *Arena,
+
+    pub fn init(arena: *Arena) void {
+        arena.* = .{ .buffer = undefined, .cursor = 0, .owner = arena };
+    }
+};
+
 const Server = struct {
-    engine: Engine, // Engine.init takes an out pointer, so Server.init must too.
+    arena: Arena, // Arena.init takes an out pointer, so Server.init must too.
     port: u16,
 
     pub fn init(server: *Server, port: u16) void {
         server.port = port;
-        server.engine.init();
+        server.arena.init();
     }
 };
 
-test "viral in-place init" {
+test "an arena inside a server initialized in place points at itself" {
     var server: Server = undefined;
     server.init(8080);
-    try std.testing.expect(server.engine.self_ref == &server.engine);
+    try std.testing.expect(server.arena.owner == &server.arena);
 }
 ```
 
@@ -749,9 +767,9 @@ Three layouts, three jobs:
 `@sizeOf` and `@offsetOf` on a default-layout `struct` are not a contract.
 
 Constraints that follow from the table: `packed struct` fields must be integers (exactly their bit
-width), `bool` (1 bit), enums (their tag width), `packed union`, or `packed struct`; **pointers are
-forbidden** in packed types; and all fields of a `packed union` must have the same `@bitSizeOf`
-(`error: field bit width does not match earlier field`).
+width), floats, `bool` (1 bit), enums (their tag width), `packed union`, or `packed struct`;
+**pointers are forbidden** in packed types; and all fields of a `packed union` must have the same
+`@bitSizeOf` (`error: field bit width does not match earlier field`).
 
 **Why:** the default layout is unspecified *on purpose* so the compiler can pack fields optimally,
 which is what you want everywhere except at a boundary where another party has an opinion about byte
@@ -766,10 +784,11 @@ default-layout `struct`.
 // verified — GOOD
 const std = @import("std");
 const assert = std.debug.assert;
+/// The flag byte of a frame header on the wire.
 const Flags = packed struct(u8) {
     compressed: bool,
     encrypted: bool,
-    _reserved: u6 = 0, // Explicit padding: reserved bits are zero, not garbage.
+    reserved: u6 = 0, // Explicit padding: reserved bits are zero, not garbage.
 };
 
 comptime {
@@ -890,7 +909,7 @@ pub fn fill() !void {
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "fixed-capacity list" {
+test "a list over a stack buffer appends with no allocator" {
     var backing: [4]u32 = undefined;
     var list: std.ArrayList(u32) = .initBuffer(&backing);
     list.appendAssumeCapacity(1); // Overflow here is a bug: asserts.
@@ -907,7 +926,7 @@ const Job = struct {
     id: u32,
 };
 
-test "intrusive list" {
+test "@fieldParentPtr recovers each job from its list node" {
     var queue: std.DoublyLinkedList = .{};
     var a: Job = .{ .id = 1 };
     var b: Job = .{ .id = 2 };
@@ -1103,7 +1122,7 @@ const Registry = struct {
     }
 };
 
-test "dimensionality" {
+test "nameOr falls back for a cleared slot and for a slot past the end" {
     var registry: Registry = .{};
     registry.names[1] = "primary";
     registry.clear();
@@ -1254,14 +1273,14 @@ const std = @import("std");
 /// All four values of a `u2` are directions, so no value needs checking.
 const Direction = enum(u2) { north, east, south, west };
 
-fn quarterTurns(direction: Direction) u2 {
-    return @backingInt(direction);
+/// Turns a quarter clockwise; the `u2` wraps from west back to north.
+fn turn(direction: Direction) Direction {
+    return @fromBackingInt(@backingInt(direction) +% 1);
 }
 
-test "every u2 is a valid direction" {
-    const direction: Direction = @fromBackingInt(@intCast(3));
-    try std.testing.expectEqual(Direction.west, direction);
-    try std.testing.expectEqual(3, quarterTurns(direction));
+test "turning clockwise from west wraps to north" {
+    try std.testing.expectEqual(Direction.east, turn(.north));
+    try std.testing.expectEqual(Direction.north, turn(.west));
 }
 ```
 
@@ -1447,7 +1466,7 @@ test "bytes are not codepoints" {
     try std.testing.expectEqual(4, try std.unicode.utf8CountCodepoints(text)); // codepoint_count
 }
 
-test "visit codepoints through a validated view" {
+test "iterating a validated view yields é as one codepoint" {
     const view = try std.unicode.Utf8View.init("café"); // Validates the whole slice, once.
     var it = view.iterator();
     var last: u21 = 0;
@@ -1455,7 +1474,7 @@ test "visit codepoints through a validated view" {
     try std.testing.expectEqual(0xE9, last);
 }
 
-test "decode one codepoint without the deprecated API" {
+test "utf8Decode2 decodes a two-byte sequence to its codepoint" {
     const bytes = "é";
     try std.testing.expectEqual(2, try std.unicode.utf8ByteSequenceLength(bytes[0]));
     try std.testing.expectEqual(0xE9, try std.unicode.utf8Decode2(bytes[0..2].*));
@@ -1601,7 +1620,7 @@ from the same backing buffer.
 // verified — GOOD
 const std = @import("std");
 const assert = std.debug.assert;
-test "pointer and builtin rules" {
+test "align(1) makes a distinct type, @ptrCast slices an array, a void field is not comptime" {
     try std.testing.expect(*u8 != *align(1) u8); // Distinct types...
     var x: u8 = 7;
     const p: *u8 = &x;
@@ -1665,7 +1684,7 @@ const Config = struct {
     grid_size_bytes: u64,
 };
 
-test "zon round trip" {
+test "a config parsed from ZON serializes back to equivalent ZON" {
     const gpa = std.testing.allocator;
     var arena_state: std.heap.ArenaAllocator = .init(gpa);
     defer arena_state.deinit();

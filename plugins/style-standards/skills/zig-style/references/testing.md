@@ -201,7 +201,7 @@ because every missing `free` is absorbed by `arena.deinit()`.
 
 ```zig
 // fragment — BAD
-test "join" {
+test joinAlloc {
     const gpa = std.heap.page_allocator; // leaks are invisible
     const s = try joinAlloc(gpa, ",", &.{ "a", "b" });
     _ = s;
@@ -211,7 +211,7 @@ test "join" {
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "expectEqual: expected first, no @as wrapping needed" {
+test "pop returns the element appended last" {
     var list: std.ArrayList(i32) = .empty;
     defer list.deinit(std.testing.allocator);
     try list.append(std.testing.allocator, 42);
@@ -431,7 +431,7 @@ anything with a `failed command:` line is the same finding observed at runtime.
 
 ```zig
 // fragment — BAD
-test "swarm" {
+test "the stack matches its model under a random swarm" {
     // Surfaces under a misleading `failed command:` line on every green run.
     std.debug.print("seed=0x{x}\n", .{std.testing.random_seed});
     ...
@@ -793,14 +793,14 @@ test proves only that the *first* allocation is checked.
 ```zig
 // fragment — GOOD
 const std = @import("std");
-test "failing_allocator: the first allocation always fails" {
+test "joinAlloc reports OutOfMemory when its first allocation fails" {
     try std.testing.expectError(
         error.OutOfMemory,
         joinAlloc(std.testing.failing_allocator, ",", &.{ "a", "b" }),
     );
 }
 
-test "explicit FailingAllocator at a chosen index" {
+test "joinAlloc reports OutOfMemory when its second allocation fails" {
     var fa: std.testing.FailingAllocator = .init(std.testing.allocator, .{ .fail_index = 1 });
     try std.testing.expectError(error.OutOfMemory, joinAlloc(fa.allocator(), ",", &.{ "a", "b" }));
 }
@@ -838,7 +838,7 @@ var prng2: std.Random.DefaultPrng = .init(@bitCast(wall.toMilliseconds()));
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "seeded randomness, seed reported on failure" {
+test "addition commutes for random operands drawn from the reported seed" {
     const seed: u64 = std.testing.random_seed;
     errdefer std.debug.print("reproduce with: zig build test --seed=0x{x}\n", .{seed});
 
@@ -1062,7 +1062,7 @@ files is the review failure this rule is guarding against.
 
 ```zig
 // fragment — GOOD
-test "snapshot: tree layout" {
+test "dump indents each child two spaces under its parent" {
     const tree: Tree = .{ .label = "root", .children = &.{
         .{ .label = "a", .children = &.{.{ .label = "a1", .children = &.{} }} },
         .{ .label = "b", .children = &.{} },
@@ -1264,7 +1264,7 @@ by a `TODO` comment is a parked failure wearing a skip.
 
 ```zig
 // fragment — GOOD
-test "skip when the environment cannot support the test" {
+test "a written file reads back the same where a filesystem exists" {
     if (@import("builtin").target.os.tag == .wasi) return error.SkipZigTest;
     ...
 }

@@ -183,7 +183,7 @@ deprecated it, for a `changed` row the one that changed it. Section 2.1 lists th
 | `std.heap.GeneralPurposeAllocator` | `init.gpa`, or `var sa: std.heap.SafeAllocator = .init(std.heap.page_allocator, .{});` | gone | 0.16 | ZS-MEM-04 |
 | `std.heap.DebugAllocator` | `std.heap.SafeAllocator`, not generic: `.init(backing, .{})`, always thread-safe, its `Options` `stack_trace_frames`, `check_write_after_free`, `canary`, `bucket_size_log2` and `block_size_log2` | alias | 0.17 | ZS-MEM-04 |
 | `std.heap.Check` | the leak count `SafeAllocator.deinit()` returns: `const leaks = sa.deinit();`, then `assert(leaks == 0)`, the call kept out of the assert | alias | 0.17 | ZS-MEM-04 |
-| `init.gpa` | a `SafeAllocator` in `debug` and `safe` builds whether or not libc is linked, as `std.testing.allocator` is; a `safe` build that links libc no longer gets `c_allocator`, and its leak report still never changes the exit code | changed | 0.17 | ZS-MEM-01 |
+| `init.gpa` | a `SafeAllocator` in `debug` and `safe` builds off wasm, whether or not libc is linked, as `std.testing.allocator` is; a `safe` build that links libc no longer gets `c_allocator`, and its leak report still never changes the exit code | changed | 0.17 | ZS-MEM-01 |
 | `std.heap.ThreadSafeAllocator` | nothing: `SafeAllocator` is thread-safe, and `std.heap.smp_allocator` is the one for a multithreaded `fast` or `small` build | gone | 0.16 | ZS-MEM-03 |
 | `std.heap.stackFallback` | `var bfa: std.heap.BufferFirstAllocator = .init(&buffer, fallback);`, then `bfa.allocator()` as often as you like; `StackFallbackAllocator` likewise | gone | 0.17 | ZS-MEM-03 |
 | `std.process.argsAlloc` | `try init.minimal.args.toSlice(arena)`, a `[]const [:0]const u8`; `argsFree` goes with it | gone | 0.16 | ZS-MEM-01 |
@@ -291,7 +291,7 @@ deprecated it, for a `changed` row the one that changed it. Section 2.1 lists th
 | `std.zig.CrossTarget` | `std.Target.Query` | gone | 0.14 | ZS-INTEROP-18 |
 | `std.Target.SubSystem` | `std.zig.Subsystem`; `builtin.subsystem` has no replacement | gone | 0.17 | ZS-INTEROP-18 |
 | `std.math.sign` | the same name, now returning the narrowest integer that holds `-1`, `0` and `1`, not the argument's type | changed | 0.15 | ZS-DATA-37 |
-| `std.zon.parse.fromSliceAlloc` | `std.zon.parse.fromSlice(T, .{ .gpa = gpa, .arena = arena, .source = source, .diagnostics = &diag })`, which allocates the result into `.arena`; the form that allocates nothing is `fromSliceNoAlloc` | gone | 0.17 | ZS-DATA-39 |
+| `std.zon.parse.fromSliceAlloc` | `std.zon.parse.fromSlice(T, .{ .gpa = gpa, .arena = arena, .source = source, .diagnostics = &diag })`, which allocates the result into `.arena`; for a result type with no pointers, `fromSliceNoAlloc` returns a value that outlives `.arena` | gone | 0.17 | ZS-DATA-39 |
 | `std.zon.parse.free` | nothing: the result lives in the arena `fromSlice` was given | gone | 0.17 | ZS-DATA-39 |
 | `readAlloc` | `reader.readAllocAll` | alias | 0.17 | ZS-CONC-11 |
 | `path.resolve` | `path.resolveAlloc` | alias | 0.17 | ZS-MIG-01 |

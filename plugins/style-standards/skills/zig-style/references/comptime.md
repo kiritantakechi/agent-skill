@@ -118,9 +118,10 @@ finding.
 ```zig
 // verified — GOOD
 export fn tripleSum() u32 {
-    comptime var acc: u32 = 0;
-    inline for (.{ 1, 2, 3 }) |v| acc += v;
-    return acc;
+    comptime var accumulator: u32 = 0;
+    inline for (.{ 1, 2, 3 }) |value| accumulator += value;
+    const sum = accumulator;
+    return sum;
 }
 ```
 
@@ -221,7 +222,7 @@ fn encodedSizeBytes(value: Value) usize {
     };
 }
 
-test "countU32Fields" {
+test countU32Fields {
     try std.testing.expectEqual(2, countU32Fields(struct { a: u32, b: u8, c: u32 }));
 }
 
@@ -356,8 +357,9 @@ pub const Link = struct { next: ?*Link = null };
 
 /// Intrusive FIFO. `T` must have a field `link: Link`.
 pub fn Queue(comptime T: type) type {
-    if (!@hasField(T, "link") or @FieldType(T, "link") != Link)
+    if (!@hasField(T, "link") or @FieldType(T, "link") != Link) {
         @compileError(@typeName(T) ++ " must have a field `link: Queue.Link`");
+    }
     return struct {
         // ...
         head: ?*Link = null,
@@ -457,9 +459,10 @@ const std = @import("std");
 
 /// Contract: `T` must expose `pub fn reset(*T) void`.
 fn resetAll(comptime T: type, items: []T) void {
-    if (!std.meta.hasMethod(*T, "reset"))
+    if (!std.meta.hasMethod(*T, "reset")) {
         @compileError(@typeName(T) ++ " must declare `pub fn reset(*" ++
             @typeName(T) ++ ") void`");
+    }
     for (items) |*item| item.reset();
 }
 ```
@@ -523,7 +526,7 @@ fn defaultRetries(comptime T: type) ?u8 {
     return info.field_attrs[0].defaultValue(info.field_types[0]);
 }
 
-test "accessors" {
+test "the accessors read a field's default, its type and its value" {
     const Config = struct { retries: u8 = 3 };
     try std.testing.expectEqual(3, defaultRetries(Config));
     // The narrow builtin, where it answers the question.
