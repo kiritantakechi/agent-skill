@@ -147,6 +147,12 @@ PUB_MOD = re.compile(
 #: A `pub use` item, and the tree of paths it names.
 PUB_USE = re.compile(r"\bpub use ([^;]*);")
 
+#: A type or trait an example defines in place, by name.
+PUB_TYPE = re.compile(r"^pub (?:struct|enum|union|trait|type) (\w+)", re.MULTILINE)
+
+#: A `pub use` of a path with no `::` in it: a whole crate, as a module.
+PUB_CRATE = re.compile(r"^pub use (?:::)?(\w+)(?: as (\w+))?;", re.MULTILINE)
+
 #: What a namespace module may hold besides its `pub use` items.
 NOT_AN_ITEM = re.compile(r"#!?\[[^\]]*\]|\s+")
 
@@ -163,6 +169,7 @@ SECOND_PATH = "gives its items a second path; keep it private, re-export from th
 UNHIDDEN = "puts macro support on the surface without `#[doc(hidden)]`"
 GLOB = "re-exports a glob, which publishes whatever the module grows"
 LONELY = "re-exports `{}`, which the root can publish itself"
+CRATE = "`pub use {}` publishes a whole crate as a module, a second path (RS-API-04)"
 
 
 def public_modules(b: Block) -> Iterator[Finding]:
@@ -191,11 +198,11 @@ def public_modules(b: Block) -> Iterator[Finding]:
             namespaces[m] = _exports(PUB_USE.findall(body))
         else:
             yield _public_module(b, code, m, SECOND_PATH)
-    root = _exports(
-        u.group(1)
-        for u in PUB_USE.finditer(code)
-        if code.count("{", 0, u.start()) == code.count("}", 0, u.start())
-    )
+    # A name the root defines clashes as surely as one it re-exports.
+    root = _exports(u.group(1) for u in PUB_USE.finditer(code) if _top(code, u.start()))
+    root |= {
+        t.group(1): t.group(1) for t in PUB_TYPE.finditer(code) if _top(code, t.start())
+    }
     for m, names in namespaces.items():
         others = [root, *(n for o, n in namespaces.items() if o is not m)]
         if "*" in names:
@@ -206,6 +213,27 @@ def public_modules(b: Block) -> Iterator[Finding]:
             if not any(other.get(name, path) != path for other in others)
         ]:
             yield _public_module(b, code, m, LONELY.format(lonely[0]), NAMESPACE)
+
+
+def public_crates(b: Block) -> Iterator[Finding]:
+    """Flag a `pub use` of a whole crate at the root (RS-API-04).
+
+    A path with no `::` names a crate, and re-exported whole it is a
+    module of this one, with every item of it a second path.
+    """
+    code = INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), b.code)
+    for m in PUB_CRATE.finditer(code):
+        if _top(code, m.start()):
+            yield fail(
+                CRATE.format(m.group(0).removeprefix("pub use ").rstrip(";")),
+                b.where_at(code.count("\n", 0, m.start())),
+                PUBLIC_MODULE,
+            )
+
+
+def _top(code: str, start: int) -> bool:
+    """Return whether `start` is outside every brace: at the root."""
+    return code.count("{", 0, start) == code.count("}", 0, start)
 
 
 def _public_module(
@@ -466,5 +494,5 @@ PROFILE = Profile(
         migrate=("#[no_mangle]", "gen"),
     ),
     conventions=CONVENTIONS,
-    structural=(unused_defaults, public_modules),
+    structural=(unused_defaults, public_modules, public_crates),
 )
