@@ -237,7 +237,7 @@ differently; so do these, which no spelling keys:
 | 1.99 | Cargo turns incremental compilation off when `CI` is set |
 | 1.97 | v0 symbol mangling is the default, and `linker_messages` warns outside the `warnings` group |
 | 1.94 | closure captures around patterns move, and a `Drop` can run at a different point |
-| 1.91 | bindings drop in the order they are written |
+| 1.91 | a pattern's bindings bind in the order they are written and drop in reverse, an or-pattern's in the order its first alternative writes them |
 | 1.75 | rustc makes the smallest non-generic functions inlinable across crates without `#[inline]` |
 
 **Why:** nothing fails when these change, so the only defence is reading them against the code at

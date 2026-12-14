@@ -50,7 +50,7 @@ codebase that cannot enable `N` has names that need fixing, not a rule that need
 
 ```python
 # verified — GOOD
-from typing import Final
+from typing import Final, override
 
 MAX_RETRIES: Final = 5
 
@@ -66,6 +66,11 @@ class RetryPolicy:
     def next_delay_ms(self, attempt: int) -> int:
         """Return the wait before retry number `attempt`."""
         return self.backoff_ms << attempt
+
+    @override
+    def __repr__(self) -> str:
+        """Spell the policy as a call that builds it."""
+        return f"RetryPolicy(attempts={self.attempts}, backoff_ms={self.backoff_ms})"
 
 
 policy = RetryPolicy(attempts=MAX_RETRIES, backoff_ms=500)

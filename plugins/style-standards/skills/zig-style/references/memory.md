@@ -54,9 +54,11 @@ Every example assumes a file opening with `const std = @import("std");` and
 
 `main` may take `std.process.Init` as its first parameter. Use `init.gpa` for temporary/scoped heap
 and `init.arena.allocator()` for process-lifetime data. Do not hand-roll GPA boilerplate in `main`.
-The `init.gpa` you get is `SafeAllocator` in `debug` and `safe` builds, whether or not libc is
-linked; in `fast` and `small` builds `c_allocator` when linking libc and `smp_allocator` when
-multi-threaded without it; `wasm_allocator` on wasm. `init.arena` is backed by `page_allocator`.
+The `init.gpa` you get is `SafeAllocator` in `debug` and `safe` builds off wasm, whether or not libc
+is linked; in `fast` and `small` builds `c_allocator` when linking libc, `smp_allocator` when
+multi-threaded without it, and `SafeAllocator` again when single-threaded without it. On wasm it is
+`c_allocator` with libc and `wasm_allocator` without, in every mode. `init.arena` is backed by
+`page_allocator`, and by the gpa on wasm.
 
 `std.process.Init` exactly: `minimal: Minimal`, `arena: *std.heap.ArenaAllocator` ("Threadsafe"),
 `gpa: Allocator` ("Threadsafe"), `io: Io`, `environ_map: *Environ.Map` ("Not threadsafe"),
@@ -240,7 +242,7 @@ value, `SafeAllocator.deinit` returning its leak count.
 
 ```zig
 // rejected — zig: struct 'array_list.Aligned(u8,null)' has no member named 'init'
-test "the managed shape" {
+test "the list frees the byte it appended" {
     const gpa = std.testing.allocator;
     var list = std.ArrayList(u8).init(gpa); // ArrayList is unmanaged: no `init`
     defer list.deinit();
@@ -251,7 +253,7 @@ test "the managed shape" {
 ```zig
 // verified
 const std = @import("std");
-test "the unmanaged shape" {
+test "the list frees the byte it appended" {
     const gpa = std.testing.allocator;
     var list: std.ArrayList(u8) = .empty; // decl literal
     defer list.deinit(gpa); // gpa on deinit too
@@ -284,9 +286,8 @@ saying what lifetime it denotes. Then an `Allocator` parameter that comes after 
 ```zig
 // fragment — GOOD: the names say who frees.
 pub fn render(gpa: Allocator, arena: Allocator, doc: *const Doc) Allocator.Error![]u8 {
-    const scratch = try arena.alloc(u8, doc.size_max); // dies with the arena
-    _ = scratch;
-    return gpa.dupe(u8, doc.title);                    // caller must free
+    const outline = try doc.outline(arena); // dies with the arena
+    return gpa.dupe(u8, outline.title); // caller must free
 }
 ```
 
@@ -738,7 +739,7 @@ allocator never owned the backing array (ZS-MEM-08), so growth corrupts it. Conv
 ```zig
 // verified
 const std = @import("std");
-test "fixed backing buffer, no allocator" {
+test "a list over a fixed buffer builds a line with no allocator" {
     var backing: [64]u8 = undefined;
     var line: std.ArrayList(u8) = .initBuffer(&backing);
     line.appendSliceAssumeCapacity("id=");
@@ -746,7 +747,7 @@ test "fixed backing buffer, no allocator" {
     try std.testing.expectEqualStrings("id=7", line.items);
 }
 
-test "FixedBufferAllocator as a hard memory ceiling" {
+test "an allocation past the fixed buffer fails with OutOfMemory" {
     var scratch: [4096]u8 = undefined;
     var fba: std.heap.FixedBufferAllocator = .init(&scratch);
     const scratch_gpa = fba.allocator();
@@ -942,7 +943,7 @@ the direction from pointer order, the comparison `@memmove` performs correctly f
 ```zig
 // verified
 const std = @import("std");
-test "disjoint copy vs overlapping copy" {
+test "@memmove shifts overlapping bytes and @memcpy copies disjoint ones" {
     var ring: [8]u8 = "abcdefgh".*;
     @memmove(ring[1..8], ring[0..7]); // overlapping
     try std.testing.expectEqualStrings("aabcdefg", &ring);
@@ -996,7 +997,7 @@ const Header = extern struct {
     len: u32,
 };
 
-test "no padding bleed on the wire" {
+test "the written header carries zeros where its padding was" {
     comptime assert(@sizeOf(Header) == 8);
     var frame: [@sizeOf(Header)]u8 = @splat(0);
     var w: std.Io.Writer = .fixed(&frame);
@@ -1004,7 +1005,7 @@ test "no padding bleed on the wire" {
     try std.testing.expectEqualSlices(u8, &.{ 3, 0, 0, 0, 17, 0, 0, 0 }, w.buffered());
 }
 
-test "wipe secrets before the frame returns" {
+test "a key stays readable until the deferred secureZero wipes it" {
     var key: [32]u8 = @splat(0xAB);
     defer std.crypto.secureZero(u8, &key);
     try std.testing.expectEqual(0xAB, key[0]);

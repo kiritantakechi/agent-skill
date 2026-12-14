@@ -150,8 +150,8 @@ answering requires reading the body, document it.
 // verified
 /// Returns the unique values, in first-seen order.
 ///
-/// Runs in O(n log n) and allocates once for the result and once for the
-/// seen-set; the input is left untouched.
+/// Runs in O(n log n), and allocates in proportion to the number of distinct values: the result
+/// grows as they are found, and the seen-set takes a node for each. The input is left untouched.
 #[must_use]
 fn unique(values: &[u32]) -> Vec<u32> {
     let mut seen = std::collections::BTreeSet::new();
@@ -287,20 +287,29 @@ the per-node allocation is unnecessary.
 
 ```rust
 // verified
-/// An arena: one allocation for the whole tree, and indices instead of pointers.
+// An arena: one allocation for the whole tree, and index newtypes instead of pointers.
+/// The values of a tree, in one allocation.
 #[derive(Debug, Default)]
 pub struct Arena {
     nodes: Vec<u32>,
 }
 
+/// A value's place in its [`Arena`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct NodeId(usize);
+
 impl Arena {
-    pub fn alloc(&mut self, value: u32) -> usize {
+    /// Stores `value` and returns its id.
+    #[must_use = "the id is the only way to reach the value again"]
+    pub fn alloc(&mut self, value: u32) -> NodeId {
+        let id = NodeId(self.nodes.len());
         self.nodes.push(value);
-        self.nodes.len() - 1
+        id
     }
 
+    /// Returns the value stored under `id`, or `None` for an id another arena issued.
     #[must_use]
-    pub fn get(&self, index: usize) -> Option<u32> {
+    pub fn get(&self, NodeId(index): NodeId) -> Option<u32> {
         self.nodes.get(index).copied()
     }
 }
@@ -818,9 +827,9 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `map_entry` | warn | `contains_key` then `insert` — one lookup with `entry()` — listed because one lookup with `entry()` is the rule a revision demoted to it |
-| clippy | `needless_range_loop` | warn | a range loop that only indexes — iterate, and the bounds checks go — listed because an iterator in place of indices is the rule a revision demoted to it |
-| clippy | `inline_always` | warn | `#[inline(always)]` — `#[expect]` it, citing the benchmark that justifies it — listed because `#[inline]` only with a benchmark (RS-PERF-23) is the rule a revision demoted to it |
+| clippy | `map_entry` | warn | `contains_key` then `insert` — one lookup with `entry()` — listed because a second lookup of the same key is waste the type system cannot see |
+| clippy | `needless_range_loop` | warn | a range loop that only indexes — iterate, and the bounds checks go — listed because an iterator in place of indices is RS-FUNC-17's |
+| clippy | `inline_always` | warn | `#[inline(always)]` — `#[expect]` it, citing the benchmark that justifies it — listed because it enforces RS-PERF-23, `#[inline]` only with a benchmark |
 | clippy | `cast_possible_truncation` | warn | an `as` cast that can drop high bits |
 | clippy | `cast_sign_loss` | warn | an `as` cast from signed to unsigned |
 | clippy | `cast_precision_loss` | warn | an `as` cast to a float that cannot hold every value |

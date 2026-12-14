@@ -174,7 +174,8 @@ No abbreviations in declaration names, parameters, or fields. Four exceptions, a
 
 1. Primitive integer indices passed to a sort or matrix routine (`i`, `j`, `a`, `b`).
 2. Short receiver abbreviations in a type file (ZS-NAME-13): `w: *Writer`, `r: *Reader`,
-   `b: *Build`, `m: *Module`.
+   `b: *Build`, `m: *Module`; and `w`/`r` for a `*std.Io.Writer`/`*std.Io.Reader` parameter
+   anywhere, as std's own `format(self, w: *std.Io.Writer)` spells it.
 3. The established std **role names** for singleton dependencies: `gpa`, `arena`, `scratch`
    (ZS-MEM-06), and `io`. These are not contractions of longer words — they name a role the whole
    ecosystem already agrees on, so expanding them (`general_purpose_allocator`) loses recognition
@@ -697,7 +698,7 @@ file whose functions all start in column 0:
 
 ```sh
 awk '/^(pub )?fn /{s = NR; n = $0}
-     /^}$/{if (s && NR - s > 70) print FILENAME":"s"  "NR - s" lines  "n; s = 0}'
+     /^}$/{if (s && NR - s - 1 > 70) print FILENAME":"s"  "NR - s - 1" lines  "n; s = 0}'
 ```
 
 ## Names beyond the source file

@@ -238,8 +238,13 @@ PROFILE = Profile(
                 "the pattern finds every escape sequence; whether it sits behind the "
                 "one function that decides colour is what the rule asks",
             ),
+            "PS-CONC-10": NotDecisive(
+                "inside anything threaded",
+                "the pattern finds every pop; whether another thread can reach the "
+                "container decides, and a stack local to one call is not one it can",
+            ),
             "PS-CONC-24": NotDecisive(
-                "every hit outside a `TaskGroup`",
+                "every hit not called on a `TaskGroup`",
                 "the pattern finds every task start; being inside a `TaskGroup` is "
                 "what makes it compliant, and the pattern cannot see the block",
             ),

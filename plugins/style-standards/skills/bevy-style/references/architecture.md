@@ -126,10 +126,12 @@ mod tests {
 // verified — BAD: the same arithmetic, now reachable only through a World
 use bevy::prelude::*;
 
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 struct Health(pub f32);
 
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 struct Shield(pub f32);
 
 #[derive(Message, Debug, Clone, Copy)]
@@ -157,7 +159,7 @@ fn absorb(mut hits: MessageReader<Hit>, mut targets: Query<(&mut Health, &mut Sh
 
 ### BV-ARCH-02 [M] Scale the boundary's mechanism to the project; never the rule
 
-The separation is mandatory at every size. How it is enforced is not: a single-binary game draws it
+The separation is mandatory at every size. How it is enforced is not: a single-package game draws it
 between modules, a workspace draws it between crates, and only the crate form can be enforced by the
 compiler.
 
@@ -170,8 +172,7 @@ If nobody can say which files are forbidden to name Bevy, the boundary does not 
 
 | Project shape | Where the line goes | What holds it |
 |---|---|---|
-| One binary | `src/sim/` vs `src/game/` | a CI step over `src/sim/` (BV-ARCH-07) |
-| One library plus a binary | the library is the domain | the binary's dependency list |
+| One package | `src/sim/` vs the rest of the library | a CI step over `src/sim/` (BV-ARCH-07) |
 | Workspace | domain crates vs one view crate | the domain crates' manifests |
 
 ### BV-ARCH-03 [M] Give the boundary exactly one crossing point per direction
@@ -250,12 +251,14 @@ fn write_bodies(
     }
 }
 
-/// Engine-side glue: it decides *when*, and `Body::fall` decides *what*.
-fn integrate(In(bodies): In<Vec<(Entity, Body)>>) -> Vec<(Entity, Body)> {
-    const STEP_SECONDS: f32 = 1.0 / 64.0;
+/// Engine-side glue: it decides *when*, and `Body::fall` decides *what*. In
+/// `FixedUpdate`, `Time` is the fixed clock, so the step is never a constant
+/// (BV-SCHED-05).
+fn integrate(In(bodies): In<Vec<(Entity, Body)>>, time: Res<Time>) -> Vec<(Entity, Body)> {
+    let seconds = time.delta_secs();
     bodies
         .into_iter()
-        .map(|(entity, body)| (entity, body.fall(STEP_SECONDS)))
+        .map(|(entity, body)| (entity, body.fall(seconds)))
         .collect()
 }
 
@@ -271,6 +274,7 @@ impl Plugin for FlightPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy::time::{TimePlugin, TimeUpdateStrategy};
 
     #[test]
     fn the_rule_of_the_game_needs_no_world() {
@@ -340,20 +344,24 @@ mod tests {
 
     #[test]
     fn one_fixed_step_puts_the_domains_answer_on_the_entity() {
+        // One fixed step of real time per `update`.
+        let step = Time::<Fixed>::default().timestep();
         let mut app = App::new();
-        app.add_plugins(FlightPlugin);
+        app.add_plugins((TimePlugin, FlightPlugin))
+            .insert_resource(TimeUpdateStrategy::FixedTimesteps(1));
         let entity = app
             .world_mut()
             .spawn((Transform::default(), Velocity(Vec2::ZERO)))
             .id();
 
-        app.world_mut().run_schedule(FixedUpdate);
+        app.update(); // no virtual time has elapsed yet
+        app.update();
 
         let rest = Body {
             metres: Vec2::ZERO,
             metres_per_second: Vec2::ZERO,
         };
-        let expected = rest.fall(1.0 / 64.0);
+        let expected = rest.fall(step.as_secs_f32());
         let world = app.world();
         let translation = world
             .entity(entity)
@@ -493,10 +501,15 @@ the job, alongside the Linux packages a Bevy build needs.
 
 ```bash
 # fragment — the whole enforcement, as a CI step
-if grep -rn --include='*.rs' -e 'bevy' crates/*-sim/src/; then
-  echo 'a simulation crate named Bevy; see BV-ARCH-01' >&2
-  exit 1
-fi
+# Every domain crate by name (BV-ARCH-08): a glob that matched none would pass having read nothing.
+domains=(crates/combat/src crates/economy/src)
+status=0
+grep -rn --include='*.rs' -e 'bevy' "${domains[@]}" || status=$?
+case $status in
+  0) echo 'a domain crate named Bevy; see BV-ARCH-01' >&2; exit 1 ;;
+  1) ;;  # no match: the boundary holds
+  *) echo 'a domain crate is missing; update the list; see BV-ARCH-07' >&2; exit 1 ;;
+esac
 ```
 
 ### BV-ARCH-08 [S] Name a crate for what it models, not for the engine
@@ -578,7 +591,7 @@ mod tests {
 
 ### BV-ARCH-10 [M] Suffix a `Plugin` type `Plugin` and a `SystemSet` type `Systems`
 
-Departs from RS-NAME-28. A type implementing `Plugin` ends in `Plugin`, and one implementing
+Departs from RS-NAME-29. A type implementing `Plugin` ends in `Plugin`, and one implementing
 `SystemSet` ends in `Systems` — `CombatPlugin`, `MovementSystems` — and no other type ends in either
 word.
 
@@ -692,11 +705,18 @@ pub struct ScorePlugin;
 
 impl Plugin for ScorePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<CombatPlugin>() {
-            app.add_plugins(CombatPlugin);
-        }
         app.init_resource::<Score>()
             .add_systems(FixedUpdate, award_points);
+    }
+
+    /// Every plugin has been built by `finish`, so the check holds whichever
+    /// order the app listed the two in, and adding combat here instead would
+    /// make the app's own `add_plugins(CombatPlugin)` a duplicate (BV-ARCH-12).
+    fn finish(&self, app: &mut App) {
+        assert!(
+            app.is_plugin_added::<CombatPlugin>(),
+            "ScorePlugin reads CombatPlugin's messages, so the app adds both"
+        );
     }
 }
 
@@ -705,10 +725,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn score_depends_on_combat_instead_of_re_registering_it() {
+    fn score_reads_combat_in_either_order() {
         let mut app = App::new();
-        app.add_plugins(ScorePlugin);
-        assert!(app.is_plugin_added::<CombatPlugin>());
+        app.add_plugins((ScorePlugin, CombatPlugin));
+        app.finish();
 
         let entity = app.world_mut().spawn(Health(10)).id();
         let written = app.world_mut().write_message(DamageDealt {
@@ -723,10 +743,13 @@ mod tests {
     }
 
     #[test]
-    fn adding_both_plugins_is_not_a_duplicate() {
+    fn score_without_combat_is_refused_at_startup() {
         let mut app = App::new();
-        app.add_plugins((CombatPlugin, ScorePlugin));
-        assert!(app.is_plugin_added::<ScorePlugin>());
+        app.add_plugins(ScorePlugin);
+
+        // `App` is not `UnwindSafe`, and the panic is the assertion.
+        let finish = std::panic::AssertUnwindSafe(move || app.finish());
+        assert!(std::panic::catch_unwind(finish).is_err());
     }
 }
 ```
@@ -750,7 +773,8 @@ should be.
 // verified
 use bevy::prelude::*;
 
-#[derive(Resource, Debug, Default)]
+#[derive(Resource, Debug, Default, Reflect)]
+#[reflect(Resource)]
 struct WaveCount(u32);
 
 #[derive(Debug, Default)]
@@ -784,8 +808,8 @@ mod tests {
 ### BV-ARCH-13 [S] Reach for `PluginGroup` only when the group is the unit users add
 
 A `PluginGroup` earns its place when callers want to add several plugins at once *and* disable
-individual members. Otherwise a function that calls `add_plugins` with a tuple is the same thing
-without the machinery.
+individual members. Otherwise a tuple, `add_plugins((CombatPlugin, EconomyPlugin))`, is the same
+thing without the machinery, and a plugin type whose `build` adds the tuple gives it a name.
 
 **Why:** `PluginGroup` exists to give `DefaultPlugins` its `build().disable::<T>()` surface. A group
 nobody disables members of pays for a builder, a `PluginGroupBuilder` and a second concept, and
@@ -797,14 +821,16 @@ same feature.
 ### BV-ARCH-14 [S] Give each plugin one module, and re-export it from the crate root
 
 `combat.rs`, a private module, defines `CombatPlugin` and the components, systems and sets it
-registers, and the crate root re-exports `CombatPlugin`, the one path a call site has (RS-API-04).
+registers. The crate root re-exports `CombatPlugin`, and each set another plugin orders against,
+each by the one path a call site has (RS-API-04).
 
 **Why:** it makes the module tree and the plugin tree the same tree, so `add_plugins` reads as a
 table of contents for the source. A module with two plugins is two features that have not been
 separated; a plugin spanning two modules has no single place a reader can start.
 
 **Check:** does every `impl Plugin` sit at the root of its own module, does every feature module
-have exactly one, and is each plugin type named in the crate root's re-exports?
+have exactly one, and are each plugin type and each set another plugin orders against named in the
+crate root's re-exports?
 
 ## The app
 

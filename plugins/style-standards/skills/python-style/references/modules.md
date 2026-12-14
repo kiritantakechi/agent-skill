@@ -132,7 +132,8 @@ PEP 810's lazy imports the module body runs at first *use*, so a registry that p
 import populates itself at an unpredictable moment or not at all.
 
 **Check:** read every module body for a statement that is not a definition, a constant, or an
-import. Each is a candidate; a call is the finding.
+import. Each is a candidate; a call is the finding unless it only builds the value it binds, as
+`logging.getLogger(__name__)`, a `Lock()`, a `ContextVar` (PS-CONC-17) and a `sentinel` do.
 
 ### PS-MOD-08 [S] Defer a costly import with `lazy import` at module scope
 
@@ -280,7 +281,7 @@ branch to disappear. That is usually the correct design.
 ```python
 # verified — GOOD
 def join(parts: list[str], separator: str) -> str:
-    """The general path absorbs the empty list; no branch names it."""
+    """Join `parts`; the general path absorbs the empty list."""
     return separator.join(parts)
 
 

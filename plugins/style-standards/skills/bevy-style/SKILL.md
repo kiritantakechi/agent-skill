@@ -179,10 +179,10 @@ Nothing else departs: a divergence not listed here is a defect, not a dialect.
 
 | rust-style rule | Relation | bevy-style rule | Tier | Reason |
 |---|---|---|---|---|
-| RS-API-18 | overrides | BV-ECS-01 | [M] → [M] | The ECS is the accessor: reflection, scenes, `bsn!` and the remote protocol read fields directly, and a component cannot defend an invariant, so BV-ARCH-04 defends it in the domain |
+| RS-API-18 | overrides | BV-ECS-01 | [M] → [M] | The ECS is the accessor: systems, spawn-site struct literals and `bsn!` reach fields by name, and ECS data cannot defend an invariant, so BV-ARCH-04 defends it in the domain |
 | RS-OUT-10 | extends | BV-ECS-03 | [M] → [M] | Every component, public or not: every panic, `info!` and failed test prints one |
 | RS-API-46 | overrides | BV-ECS-05 | [M] → [M] | A component is spawned by struct literal in every crate, which `#[non_exhaustive]` forbids; it grows by a required component instead |
-| RS-NAME-28 | overrides | BV-ARCH-10 | [M] → [M] | `add_plugins(X)` and `configure_sets(_, X)` are one shape with two meanings, so the name is the only signal, as Bevy's own plugins and sets carry it |
+| RS-NAME-29 | tightens | BV-ARCH-10 | [S] → [M] | `add_plugins(X)` and `configure_sets(_, X)` are one shape with two meanings, so the name is the only signal, as Bevy's own plugins and sets carry it |
 | RS-ERR-13 | overrides | BV-ERR-02 | [M] → [M] | A system has no caller to match on its error — the schedule hands it to the handler — and the schedule takes no other type; what a caller branches on stays a real type in the domain (BV-ERR-03) |
 | RS-BUILD-20 | overrides | BV-BUILD-04 | [M] → [M] | In a game binary the exact pin makes every Bevy bump, patch included, a commit of its own; a library keeps the caret |
 | RS-BUILD-21 | overrides | BV-BUILD-02 | [M] → [M] | Bevy's 177 features move every release, so a hand-picked list goes stale silently; a collection is upstream's own |
@@ -193,7 +193,7 @@ Nothing else departs: a divergence not listed here is a defect, not a dialect.
 Three that look like departures are not. `clippy::wildcard_imports` exempts preludes, and
 `use bevy::prelude::*` is one. RS-API-11 holds: a system, observer, run condition or command factory
 stays a private free `fn`, which is how `add_systems` takes it, and one that another crate names is
-an associated function of the type it concerns, `.run_if(Paused::is_set)` or
+an associated function of the type it concerns, `.run_if(Shop::is_open)` or
 `commands.queue(Gold::refund(payee, 5))`. And RS-NAME-02 holds as it stands: Bevy's packages spell
 `bevy_ecs` with an underscore in upstream's namespace, and a package published from this standard
 uses hyphens (BV-ARCH-08).

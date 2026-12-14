@@ -11,6 +11,9 @@ output-format = "concise"
 # Stable rules only. Preview rules move between releases, and py315 needs no
 # preview since 0.17. A rule this standard cites is one this file enables.
 select = ["ALL"]
+# The imperative summary line (PS-DOC-01): the google convention switches it
+# off, and naming it here is how a rule comes back on top of a convention.
+extend-select = ["D401"]
 
 ignore = [
   # Ruff's own documented formatter-conflict list. D203 is on it too, and is

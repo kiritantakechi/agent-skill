@@ -164,7 +164,8 @@ impl Log {
     ///
     /// # Examples
     /// ```
-    /// # use mycrate::Log;
+    /// use mycrate::Log;
+    ///
     /// let log: Log = ["alpha", "beta", "gamma"].into_iter().collect();
     /// assert_eq!(log.count_matches("mm"), 1);
     /// ```
@@ -188,9 +189,10 @@ impl<'a> FromIterator<&'a str> for Log {
 
 ### RS-DOC-07 [M] Make the first line one third-person sentence, then leave a blank line
 
-The first line is a single sentence in the third person, describing what the item does: "Returns the
-number of matching lines." Not "This function will return…", not a fragment. A blank line follows
-it. It becomes the summary in every index page, so it must stand alone.
+A function's first line is one sentence in the third person saying what it does: "Returns the number
+of matching lines." Not "This function will return…". A type's is a noun phrase saying what a value
+is, as std's are: "A UTF-8–encoded, growable string." A blank line follows it. It becomes the
+summary in every index page, so it must stand alone.
 
 **Why:** rustdoc lifts everything up to the first blank line into every listing, stripped of its
 context. A fragment, or a "This…", reads as noise among eighty siblings, and without the blank line
@@ -211,8 +213,7 @@ pub struct Log {
 impl Log {
     /// Returns the number of matching lines.
     ///
-    /// The summary is one third-person sentence that still reads correctly in an
-    /// index listing, where the item name is shown separately.
+    /// A line matches when it contains `needle`, case and all.
     #[must_use]
     pub fn count_matches(&self, needle: &str) -> usize {
         self.lines
@@ -225,9 +226,9 @@ impl Log {
 
 ### RS-DOC-08 [M] Use the standard section order
 
-Summary, extended description, `# Examples`, `# Errors`, `# Panics`, `# Safety`, `# Performance`,
-`# Platform-specific behavior`, each left out where it does not apply. Consistency lets readers jump
-straight to what they need.
+Summary, extended description, `# Safety`, `# Platform-specific behavior`, `# Errors`, `# Panics`,
+`# Examples`, `# Performance`, each left out where it does not apply: the order `std` writes them
+in. Consistency lets readers jump straight to what they need.
 
 **Why:** readers scan documentation, they do not read it. A predictable order means "can this
 panic?" is answered by looking at a known position rather than reading the whole page — and `std`
@@ -252,14 +253,15 @@ impl FromStr for Timeout {
     /// Accepts a bare integer with no unit suffix. Leading and trailing
     /// whitespace is ignored.
     ///
-    /// # Examples
-    /// ```
-    /// # use mycrate::Timeout;
-    /// assert!(" 30 ".parse::<Timeout>().is_ok());
-    /// ```
-    ///
     /// # Errors
     /// Returns [`ParseIntError`] when the input is not an integer.
+    ///
+    /// # Examples
+    /// ```
+    /// use mycrate::Timeout;
+    ///
+    /// assert!(" 30 ".parse::<Timeout>().is_ok());
+    /// ```
     fn from_str(input: &str) -> Result<Self, Self::Err> {
         input
             .trim()
@@ -348,6 +350,7 @@ impl Samples {
     /// # Panics
     /// Panics when `index` is out of bounds. Use [`Samples::get`] for the checked form.
     #[must_use]
+    #[track_caller]
     #[expect(
         clippy::indexing_slicing,
         reason = "the panic is this function's documented contract; `get` is the checked form"
@@ -392,25 +395,40 @@ sentence. If there is no invariant, ask why the type exists.
 // verified
 /// A list of names that is always sorted and never empty.
 ///
-/// The guarantee is the reason this type exists: callers may binary-search
-/// it without checking, and `first` cannot fail.
-#[derive(Debug, Clone)]
+/// A search needs no sort first, and [`first`](Self::first) cannot fail.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SortedNames {
-    names: Vec<String>,
+    first: String,
+    rest: Vec<String>,
 }
 
 impl SortedNames {
-    /// Returns `None` when `names` is empty, which the type cannot represent.
+    /// Returns `names`, sorted, or `None` when it is empty, which the type cannot represent.
     #[must_use]
     pub fn new(mut names: Vec<String>) -> Option<Self> {
         names.sort_unstable();
-        (!names.is_empty()).then_some(Self { names })
+        let mut names = names.into_iter();
+        let first = names.next()?;
+        Some(Self {
+            first,
+            rest: names.collect(),
+        })
     }
 
-    /// Returns the first name. Never fails, by construction.
+    /// Returns the first name in sorted order.
     #[must_use]
     pub fn first(&self) -> &str {
-        self.names.first().map_or("", String::as_str)
+        &self.first
+    }
+
+    /// Returns whether `name` is in the list.
+    #[must_use]
+    pub fn contains(&self, name: &str) -> bool {
+        self.first == name
+            || self
+                .rest
+                .binary_search_by(|probe| probe.as_str().cmp(name))
+                .is_ok()
     }
 }
 ```
@@ -602,11 +620,10 @@ pub struct Setting<'a> {
 }
 
 impl<'a> Setting<'a> {
+    // Every identifier below is in backticks, so a reader scanning for a name finds it.
     /// Splits `line` on the first `=`, into the key and the value.
     ///
-    /// Every identifier in this sentence is in backticks — `line`, `=`, `None` —
-    /// so a reader scanning for a name finds it. Returns `None` when there is no
-    /// `=` in the input.
+    /// Returns `None` when there is no `=` in `line`.
     #[must_use]
     pub fn split(line: &'a str) -> Option<Self> {
         let (key, value) = line.split_once('=')?;
@@ -696,11 +713,11 @@ pub struct Pattern {
 }
 
 impl Pattern {
+    // Intra-doc links are checked at build time, so neither reference below can rot.
     /// Compiles a pattern.
     ///
     /// The result is consumed by [`Pattern::is_match`], and failures are reported as
-    /// [`CompileError`]. Intra-doc links are checked at build time, so neither
-    /// reference can rot.
+    /// [`CompileError`].
     ///
     /// # Errors
     /// Returns [`CompileError`] when the pattern is empty.
@@ -840,10 +857,9 @@ pub struct Log {
 }
 
 impl Log {
-    /// Returns the matching lines.
-    ///
-    /// The summary was written before the body; it needed no "and", which is the
-    /// signal that the function does one thing.
+    // The summary was written before the body; it needed no "and", which is the signal that the
+    // function does one thing.
+    /// Returns the lines that contain `needle`.
     #[must_use]
     pub fn matching(&self, needle: &str) -> Vec<&str> {
         self.lines

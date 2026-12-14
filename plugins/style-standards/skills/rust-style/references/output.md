@@ -176,7 +176,8 @@ fn finish(mut sink: impl Write) -> io::Result<()> {
 
 Provide `--color=auto|always|never` with `auto` as the default, and use `anstream`/`termcolor`
 rather than emitting escape codes by hand — Windows console handling is not something to
-reimplement.
+reimplement. Under `auto`, the environment decides in `anstream`'s order: `NO_COLOR` first, then
+`CLICOLOR_FORCE`, then `TERM=dumb`, then whether the stream is a terminal.
 
 **Why:** these are the cross-tool conventions users configure once and expect everything to honour.
 Hand-written escape sequences also break on Windows consoles and in CI logs, where the codes end up
@@ -186,21 +187,24 @@ as visible garbage.
 
 ```rust
 // verified
-/// `NO_COLOR` and `TERM=dumb` win over the default, and `--color` wins over both.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ColourChoice {
+// `--color` wins over the environment, and the environment over the terminal test.
+/// What `--color` asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ColorChoice {
+    /// The environment and the stream decide; what a command line without `--color` means.
     Auto,
     Always,
     Never,
 }
 
-/// The three variables resolved into one answer. `CLICOLOR_FORCE` wins over `NO_COLOR`: it is the
-/// explicit override, and it is what lets a CI job force colour into a captured log.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EnvColour {
-    /// `NO_COLOR` is present, or `TERM` is `dumb`.
+// The three variables resolved into one answer, in `anstream`'s order: a user's own `NO_COLOR`
+// beats a `CLICOLOR_FORCE` a CI job set, which beats `TERM`.
+/// What the environment says about color.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EnvColor {
+    /// `NO_COLOR` is present, or `TERM` is `dumb` and `CLICOLOR_FORCE` is absent.
     Suppressed,
-    /// `CLICOLOR_FORCE` is present: colour even when the stream is redirected.
+    /// `CLICOLOR_FORCE` is present and `NO_COLOR` is not: color even when the stream is redirected.
     Forced,
     /// Nothing in the environment has an opinion.
     Permitted,
@@ -212,16 +216,17 @@ pub enum Stream {
     Redirected,
 }
 
-impl ColourChoice {
+impl ColorChoice {
+    /// Returns whether to write color to `stream`.
     #[must_use]
-    pub fn should_use_colour(self, env: EnvColour, stream: Stream) -> bool {
+    pub fn should_use_color(self, env: EnvColor, stream: Stream) -> bool {
         match self {
             Self::Always => true,
             Self::Never => false,
             Self::Auto => match env {
-                EnvColour::Suppressed => false,
-                EnvColour::Forced => true,
-                EnvColour::Permitted => stream == Stream::Terminal,
+                EnvColor::Suppressed => false,
+                EnvColor::Forced => true,
+                EnvColor::Permitted => stream == Stream::Terminal,
             },
         }
     }

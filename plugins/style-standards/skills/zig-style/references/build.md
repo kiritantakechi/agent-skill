@@ -1152,7 +1152,7 @@ fn refuse(diagnostics: *Diagnostics, arg: []const u8, reason: []const u8) error{
     return error.Usage;
 }
 
-test "flags, --, and operands" {
+test "flags before -- are parsed, and what follows -- is an operand" {
     var diagnostics: Diagnostics = .{};
     const argv: []const [:0]const u8 = &.{ "myproj", "-v", "--limit=3", "--", "--not-a-flag" };
     const cli = try parseArgs(argv, &diagnostics);

@@ -309,7 +309,10 @@ PROFILE = Profile(
                 'RUSTFLAGS="-Dwarnings" cargo build',
                 'RUSTDOCFLAGS="-D warnings" cargo doc',
             ),
-            "RS-CONC-24": ("let guard = state.lock().unwrap();",),
+            "RS-CONC-24": (
+                "let guard = state.lock().unwrap();",
+                "if let Ok(mut guard) = cache.lock() {",
+            ),
             "RS-CONC-27": (
                 "static mut COUNTER: u32 = 0;",
                 "static CACHE: Mutex<Option<Config>> = Mutex::new(None);",

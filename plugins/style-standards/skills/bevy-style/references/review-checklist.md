@@ -52,15 +52,15 @@ Run these before reading anything, and report what could not be run rather than 
 
 ```bash
 # fragment — the commands, in the order to run them
-cargo fmt --check
+cargo +nightly fmt --check   # rustfmt.toml's import options are nightly-only (RS-BUILD-26)
 CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets
 cargo test --workspace
 cargo tree --duplicates | rg '^bevy'
-rg -n 'bevy' crates/*-sim/src/
+rg -n 'bevy' crates/combat/src crates/economy/src   # every domain crate, by name
 ```
 
-The last two are the standard's own invariants: one Bevy in the tree, and no engine name in a
-simulation crate. Then run the command after the migration chapter's table over `src/`.
+The last two are the standard's own invariants: one Bevy in the tree, and no engine name in a domain
+crate. Then run the command after the migration chapter's table over `src/`.
 
 ## Output format
 

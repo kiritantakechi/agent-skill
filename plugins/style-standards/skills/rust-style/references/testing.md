@@ -234,7 +234,7 @@ mod tests {
     use super::first_word;
 
     #[test]
-    fn returns_none_for_empty_input() {
+    fn returns_none_for_blank_input() {
         assert_eq!(first_word("   "), None);
     }
 
@@ -283,29 +283,33 @@ the phases are not separated.
 
 ```rust
 // verified
-/// Arrange, act, assert — separated by blank lines so the phases are visible.
+use std::collections::HashSet;
+
+/// Returns `values` without the repeats, each value where it first occurs.
 #[must_use]
-fn dedup(values: &[u32]) -> Vec<u32> {
-    let mut out: Vec<u32> = Vec::with_capacity(values.len());
+fn distinct(values: &[u32]) -> Vec<u32> {
+    let mut seen = HashSet::with_capacity(values.len());
+    let mut kept = Vec::with_capacity(values.len());
     for &value in values {
-        if !out.contains(&value) {
-            out.push(value);
+        if seen.insert(value) {
+            kept.push(value);
         }
     }
-    out
+    kept
 }
 
 #[cfg(test)]
 mod tests {
-    use super::dedup;
+    use super::distinct;
 
+    // Arrange, act, assert, separated by blank lines so the phases are visible.
     #[test]
     fn keeps_the_first_occurrence_of_each_value() {
         let input = [3, 1, 3, 2, 1];
 
-        let result = dedup(&input);
+        let result = distinct(&input);
 
-        assert_eq!(result, vec![3, 1, 2]);
+        assert_eq!(result, [3, 1, 2]);
     }
 }
 ```
@@ -443,10 +447,17 @@ mod tests {
 
     #[test]
     fn saturates_at_both_ends() {
-        assert_eq!(clamp_percent(-1), 0);
-        assert_eq!(clamp_percent(0), 0);
-        assert_eq!(clamp_percent(100), 100);
-        assert_eq!(clamp_percent(101), 100);
+        let edges = [
+            (i32::MIN, 0),
+            (-1, 0),
+            (0, 0),
+            (100, 100),
+            (101, 100),
+            (i32::MAX, 100),
+        ];
+        for (value, expected) in edges {
+            assert_eq!(clamp_percent(value), expected, "clamp_percent({value})");
+        }
     }
 }
 ```
@@ -510,7 +521,7 @@ shared state.
 fn checksum(bytes: &[u8]) -> u32 {
     bytes
         .iter()
-        .fold(0_u32, |acc, &b| acc.rotate_left(3) ^ u32::from(b))
+        .fold(0_u32, |acc, &byte| acc.rotate_left(3) ^ u32::from(byte))
 }
 
 #[cfg(test)]
@@ -518,8 +529,8 @@ mod tests {
     use super::checksum;
 
     #[test]
-    fn is_a_pure_function_of_its_input() {
-        assert_eq!(checksum(b"abc"), checksum(b"abc"));
+    fn mixes_each_byte_into_the_rotated_sum() {
+        assert_eq!(checksum(b"abc"), 0x1b33);
     }
 }
 ```
@@ -865,5 +876,5 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `should_panic_without_expect` | warn | `#[should_panic]` without `expected = "…"` — or return an `Err` instead — listed because a panic test names its message, the rule a revision demoted to it |
+| clippy | `should_panic_without_expect` | warn | `#[should_panic]` without `expected = "…"` — or return an `Err` instead — listed because a panic test names its message |
 | clippy | `redundant_test_prefix` | warn | a `test_` prefix on a function `#[test]` already marks |

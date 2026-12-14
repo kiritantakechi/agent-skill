@@ -161,12 +161,13 @@ assert Rect(width_px=3, height_px=4).width_px == 3
 
 ### PS-API-09 [M] Take an abstract type; return a concrete one
 
-`Iterable[str]` or `Sequence[str]` in, `list[str]` out. Not `list[str]` in and `Iterable[str]` out.
-A mutable parameter type is the exception, where mutating the argument is the point.
+`Iterable[str]` or `Sequence[str]` in, `tuple[str, ...]` out, or a fresh `list[str]` the docstring
+hands over (PS-DATA-10). Not `list[str]` in and `Iterable[str]` out. A mutable parameter type is the
+exception, where mutating the argument is the point.
 
 **Why:** a parameter constrains your callers and a return makes them a promise, so the two want
 opposite generality. Accepting `Iterable` lets a caller pass a generator; returning it denies them
-the indexing and the `.append` you actually gave, and they will cast it back.
+the indexing and the `len` you actually gave, and they will cast it back.
 
 **Check:** every public signature. A concrete container in a parameter, unless the function mutates
 the argument, or an abstract one in a return, is the finding.
@@ -303,8 +304,8 @@ assert Point.from_dict(frozendict(x=1, y=2)) == original  # any mapping, not onl
 
 ### PS-API-18 [M] Keep argument order identical across sibling functions
 
-If `copy_len(source, target)` takes the source first, then `move_len` and `link_len` in the same
-module do too. Fix the order once per package and do not vary it. A keyword-only parameter
+If `append_copy(source, target)` takes the source first, then `append_move` and `append_link` in the
+same module do too. Fix the order once per package and do not vary it. A keyword-only parameter
 (PS-API-08) cannot be transposed, so the rule binds the positional ones.
 
 **Why:** siblings are called from the same code, and the reader generalises from the first one they
@@ -316,24 +317,23 @@ and compare their orders. Any disagreement is the finding, and the outlier is wh
 
 ```python
 # verified — GOOD
-def copy_len(source: bytes, target: bytearray) -> int:
-    """Append `source` to `target`; return how many bytes."""
+def append_copy(source: bytes, target: bytearray) -> None:
+    """Append a copy of `source` to `target`."""
     target.extend(source)
-    return len(source)
 
 
-def move_len(source: bytearray, target: bytearray) -> int:
-    """Move `source` onto the end of `target`, in `copy_len`'s order."""
-    moved = len(source)
+def append_move(source: bytearray, target: bytearray) -> None:
+    """Move `source` to the end of `target`; `append_copy`'s order."""
     target.extend(source)
     source.clear()
-    return moved
 
 
 sink = bytearray()
-assert copy_len(b"ab", sink) == 2
-assert move_len(bytearray(b"c"), sink) == 1
+append_copy(b"ab", sink)
+leftover = bytearray(b"c")
+append_move(leftover, sink)
 assert sink == b"abc"
+assert not leftover
 ```
 
 ### PS-API-19 [M] Give sibling exceptions a uniform shape

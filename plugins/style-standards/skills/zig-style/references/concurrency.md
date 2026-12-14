@@ -260,7 +260,7 @@ pub fn writeCsvRow(w: *Io.Writer, fields: []const []const u8) Io.Writer.Error!vo
     try w.writeByte('\n');
 }
 
-test "the exact bytes, with no process and no files" {
+test "writeCsvRow writes the exact bytes into a memory writer" {
     var aw: Io.Writer.Allocating = .init(std.testing.allocator);
     defer aw.deinit();
     try writeCsvRow(&aw.writer, &.{ "id", "name" });
@@ -289,7 +289,7 @@ mapped back to `error.OutOfMemory`.
 // verified — GOOD
 const std = @import("std");
 const Io = std.Io;
-test "writer allocating" {
+test "an allocating writer grows to hold what was printed" {
     const gpa = std.testing.allocator;
     var aw: Io.Writer.Allocating = .init(gpa);
     defer aw.deinit();
@@ -396,7 +396,7 @@ try expectEqualStrings("", try r.takeDelimiterExclusive('\n')); // '\n' still bu
 // verified — GOOD
 const std = @import("std");
 const Io = std.Io;
-test "line iteration" {
+test "takeDelimiter also returns a last line that has no newline" {
     var r: Io.Reader = .fixed("alpha\nbeta\ngamma"); // note: no trailing newline
     var count: usize = 0;
     while (try r.takeDelimiter('\n')) |line| {
@@ -461,7 +461,7 @@ defer gpa.free(text);
 // verified — the limit on the reader bounds a read-all through it
 const std = @import("std");
 const Io = std.Io;
-test "limit" {
+test "a limited reader stops at its limit" {
     var r: Io.Reader = .fixed("0123456789");
     var lim_buf: [4]u8 = undefined;
     var limited = r.limited(.limited(4), &lim_buf);
@@ -599,7 +599,7 @@ an `advance` following a `writableSlice`/`writableArray`, both of which advanced
 // verified — GOOD
 const std = @import("std");
 const Io = std.Io;
-test "zero copy writes: advance semantics differ" {
+test "writableSlice advances by itself, and writableSliceGreedy waits for advance" {
     var aw: Io.Writer.Allocating = .init(std.testing.allocator);
     defer aw.deinit();
     const w = &aw.writer;
@@ -640,7 +640,7 @@ a directory opened without `.iterate = true`.
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "directory iteration" {
+test "iterating a directory visits each file once" {
     const io = std.testing.io;
     var tmp = std.testing.tmpDir(.{ .iterate = true });
     defer tmp.cleanup();
@@ -683,7 +683,7 @@ that mismatch is an assertion failure, not a compile error.
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "atomic replace" {
+test "an atomic replace leaves the new contents under the old name" {
     const io = std.testing.io;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
@@ -895,7 +895,7 @@ fn produce(io: Io, q: *Io.Queue(u32)) void {
     for (0..4) |i| q.putOne(io, @intCast(i)) catch return;
 }
 
-test "queue producer consumer" {
+test "the consumer drains every item before the queue closes" {
     const io = std.testing.io;
 
     var storage: [2]u32 = undefined;
@@ -937,7 +937,7 @@ fn bump(counter: *std.atomic.Value(u32)) void {
     _ = counter.fetchAdd(1, .monotonic);
 }
 
-test "group" {
+test "a group's await returns after every member ran" {
     const io = std.testing.io;
     var counter: std.atomic.Value(u32) = .init(0);
     var g: Io.Group = .init;
@@ -955,7 +955,7 @@ fn worker(io: Io) Io.Cancelable!void {
     try io.sleep(.fromSeconds(60), .awake);
 }
 
-test "cancel a group instead of abandoning it" {
+test "cancel stops the members of a group and absorbs their Canceled" {
     const io = std.testing.io;
 
     var g: Io.Group = .init;
@@ -1005,7 +1005,7 @@ io.sleep(.fromSeconds(1), .awake) catch {}; // cancellation request silently dro
 // verified — GOOD: cleanup that must not be interrupted
 const std = @import("std");
 const Io = std.Io;
-test "cancel protection around cleanup" {
+test "cleanup under blocked cancel protection runs to the end" {
     const io = std.testing.io;
     const old = io.swapCancelProtection(.blocked);
     defer _ = io.swapCancelProtection(old);
@@ -1237,7 +1237,7 @@ fn waitBoth(io: Io, first: *Io.Event, second: *Io.Event, timeout: Io.Timeout) !v
     try second.waitTimeout(io, deadline);
 }
 
-test "timeout as a deadline, not a per-call duration" {
+test "one deadline bounds both waits, so the second times out" {
     const io = std.testing.io;
     var first: Io.Event = .unset;
     var second: Io.Event = .unset;
@@ -1601,7 +1601,8 @@ const Batcher = struct {
                 error.Closed => return,
                 error.Canceled => |e| return e,
             };
-            assert(n >= 1 and n <= batch_max);
+            assert(n >= 1);
+            assert(n <= batch_max);
             b.applyBatch(batch[0..n]);
         }
     }
@@ -1767,7 +1768,7 @@ either reason.
 
 ```zig
 // fragment — GOOD
-test "address parsing" {
+test "a parsed address keeps its port and prints back the same" {
     const a: net.IpAddress = try .parse("127.0.0.1", 8080);
     try std.testing.expectEqual(8080, a.getPort());
     var buffer: [64]u8 = undefined;
@@ -1809,7 +1810,7 @@ fn serve(io: Io, server: *net.Server) !void {
     try cw.interface.flush();
 }
 
-test "tcp loopback: listen, connect, read with an explicit limit" {
+test "a loopback client reads the whole reply under an explicit limit" {
     const io = std.testing.io;
     const gpa = std.testing.allocator;
 

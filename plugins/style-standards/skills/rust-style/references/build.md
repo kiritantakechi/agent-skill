@@ -671,8 +671,9 @@ test.
 ### RS-BUILD-38 [M] Run the full seven-step CI pipeline
 
 The CI pipeline is: `fmt --check`, `clippy --all-targets --all-features` with warnings denied,
-`test --all-features`, `test --no-default-features`, `doc --no-deps` with rustdoc warnings denied,
-then audit and semver checks on release branches.
+`test --all-features`, `test --no-default-features` (and each feature alone, RS-BUILD-17),
+`doc --no-deps` with rustdoc warnings denied, `cargo audit` on every pull request and on a schedule
+(RS-BUILD-27), and `cargo semver-checks` before each release (RS-BUILD-31).
 
 **Why:** each step catches a class the others cannot — formatting, lints, the two feature
 configurations, documentation links, advisories, and API breakage. Dropping one leaves that class
@@ -818,7 +819,7 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `lint_groups_priority` | deny | a lint group at the same priority as a lint in it — give groups `priority = -1` — listed because it is what keeps `pedantic` at `priority = -1` (RS-BUILD-23) below the lints set one by one, which a revision demoted a rule to |
+| clippy | `lint_groups_priority` | deny | a lint group at the same priority as a lint in it — give groups `priority = -1` — listed because it is what keeps `pedantic` at `priority = -1` (RS-BUILD-23) below the lints set one by one |
 | clippy | `unwrap_used` | deny | `unwrap()` outside tests |
 | clippy | `expect_used` | deny | `expect()` outside tests |
 | clippy | `panic` | deny | `panic!` in library code |

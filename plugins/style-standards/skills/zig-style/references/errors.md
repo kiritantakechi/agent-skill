@@ -816,11 +816,10 @@ fn admit(status: Status, budget: *u32, inflight: u32) void {
     if (budget.* > 0) budget.* -= 1;
     // No `else`: a spent budget is a deliberate no-op — the caller retries later.
 
-    if (status == .draining) {
-        // No `else`: the negative case is stated as an assertion, not a comment.
-        assert(inflight > 0);
-    }
-    if (status == .normal) assert(budget.* < 64);
+    if (status == .normal) return;
+    // Past the `return` the server is draining, and draining with nothing in
+    // flight would have finished: the negative case, stated as an assertion.
+    assert(inflight > 0);
 }
 ```
 
@@ -922,14 +921,14 @@ the whole slice.
 const std = @import("std");
 const assert = std.debug.assert;
 
-fn writeAll(target: []u8, source: []const u8) void {
+fn copyPrefix(target: []u8, source: []const u8) void {
     assert(target.len >= source.len); // Precondition, not a branch.
-    for (source, target[0..source.len]) |s, *t| t.* = s;
+    @memcpy(target[0..source.len], source);
 }
 
 fn copyIfRoom(target: []u8, source: []const u8) bool {
     if (target.len < source.len) return false; // The `if` lives here.
-    writeAll(target, source);
+    copyPrefix(target, source);
     return true;
 }
 ```
@@ -1039,13 +1038,12 @@ governs it.
 ```zig
 // verified — GOOD
 const std = @import("std");
-const assert = std.debug.assert;
 
-test "iterate with capture" {
-    var it = std.mem.splitScalar(u8, "a,b,c", ',');
+test "a capture unwraps each split part" {
+    var parts = std.mem.splitScalar(u8, "a,b,c", ',');
     var count: u32 = 0;
-    while (it.next()) |part| {
-        assert(part.len == 1);
+    while (parts.next()) |part| {
+        try std.testing.expectEqual(1, part.len);
         count += 1;
     }
     try std.testing.expectEqual(3, count);

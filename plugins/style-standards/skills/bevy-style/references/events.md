@@ -118,7 +118,7 @@ impl Plugin for CombatPlugin {
         app.add_message::<DamageDealt>()
             .init_resource::<Score>()
             .init_resource::<Deaths>()
-            .add_systems(Update, (apply_damage, add_score))
+            .add_systems(FixedUpdate, (apply_damage, add_score))
             .add_observer(count_death);
     }
 }
@@ -143,10 +143,10 @@ mod tests {
         );
 
         app.world_mut().trigger(Died { entity: target });
-        // No `update()` in between — the observer already ran.
+        // No schedule has run in between — the observer already did.
         assert_eq!(app.world().resource::<Deaths>().0, 1);
 
-        app.update();
+        app.world_mut().run_schedule(FixedUpdate);
         // One message, two independent readers, both of them served.
         assert_eq!(app.world().resource::<Score>().0, 5);
         assert_eq!(
@@ -298,10 +298,11 @@ pub struct Died {
 #[reflect(Component)]
 struct Loot(pub u32);
 
-#[derive(Resource, Debug, Default)]
+#[derive(Resource, Debug, Default, Reflect)]
+#[reflect(Resource)]
 struct Bank(u32);
 
-/// The observer is named after its event, and reads the target from the field.
+/// The parameter is named after its event, and the target is read from its field.
 fn collect_loot(died: On<Died>, loot: Query<&Loot>, mut bank: ResMut<Bank>) {
     if let Ok(loot) = loot.get(died.entity) {
         bank.0 += loot.0;
@@ -320,8 +321,8 @@ impl Plugin for LootPlugin {
 
 ### BV-EVENT-09 [M] Read the target from the named field
 
-`died.entity`, not `died.event_target()`, and never `trigger.target()` — which no longer exists for
-every event type. `event_target()` is for generic code.
+`died.entity`, not `died.event_target()`, and never `trigger.target()`, which no longer exists.
+`event_target()` is for generic code.
 
 **Why:** the event's author named the field for what the entity *is* in this event — `attacker`,
 `victim`, `container` — where the trait method can only say "the target". On an event with several
@@ -380,7 +381,8 @@ use bevy::prelude::*;
 #[reflect(Component)]
 pub struct Enemy;
 
-#[derive(Resource, Debug, Default)]
+#[derive(Resource, Debug, Default, Reflect)]
+#[reflect(Resource)]
 pub struct EnemyCount(pub usize);
 
 fn count_up(_add: On<Add<Enemy>>, mut count: ResMut<EnemyCount>) {
@@ -463,23 +465,30 @@ pub struct Ally;
 #[reflect(Component)]
 pub struct Morale(pub u32);
 
-/// All the observer is allowed to produce: a note of what needs doing. Drained
-/// every `Update`, so it is a work list and not a second copy of the world.
-#[derive(Resource, Debug, Default, Reflect)]
-#[reflect(Resource)]
-pub struct DeathQueue(pub Vec<Entity>);
+/// All the observer is allowed to produce: a note of what needs doing, read
+/// once by the system below and then gone.
+#[derive(Message, Debug, Clone, Copy)]
+pub struct Fallen {
+    pub entity: Entity,
+}
 
 /// Runs inside the flush, holding up every command queued behind it — so it
-/// does one push and returns. `commands.entity(e).despawn()` at the trigger
-/// site should cost roughly what it looks like it costs.
-fn record_death(died: On<Died>, mut queue: ResMut<DeathQueue>) {
-    queue.0.push(died.entity);
+/// writes one message and returns. `commands.entity(e).despawn()` at the
+/// trigger site should cost roughly what it looks like it costs.
+fn record_death(died: On<Died>, mut fallen: MessageWriter<Fallen>) {
+    fallen.write(Fallen {
+        entity: died.entity,
+    });
 }
 
 /// The unbounded half — work proportional to the number of allies — is a
-/// system: scheduled, parallelisable, and skippable when the queue is empty.
-fn spread_grief(mut queue: ResMut<DeathQueue>, mut allies: Query<&mut Morale, With<Ally>>) {
-    for _dead in queue.0.drain(..) {
+/// system: scheduled, parallelisable, and skipped on a step with nothing to
+/// mourn, which is what `PopulatedMessageReader` asks for.
+fn spread_grief(
+    mut fallen: PopulatedMessageReader<Fallen>,
+    mut allies: Query<&mut Morale, With<Ally>>,
+) {
+    for _fallen in fallen.read() {
         for mut morale in &mut allies {
             morale.0 = morale.0.saturating_sub(1);
         }
@@ -491,9 +500,9 @@ pub struct MoralePlugin;
 
 impl Plugin for MoralePlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<DeathQueue>()
+        app.add_message::<Fallen>()
             .add_observer(record_death)
-            .add_systems(Update, spread_grief);
+            .add_systems(FixedUpdate, spread_grief);
     }
 }
 
@@ -510,24 +519,23 @@ mod tests {
 
         app.world_mut().trigger(Died { entity: victim });
         // The trigger has returned, and all that happened inside it was the note.
-        assert_eq!(app.world().resource::<DeathQueue>().0.as_slice(), &[victim]);
+        assert_eq!(app.world().resource::<Messages<Fallen>>().len(), 1);
         assert_eq!(app.world().entity(ally).get::<Morale>(), Some(&Morale(10)));
 
-        app.update();
-        assert_eq!(app.world().resource::<DeathQueue>().0, Vec::<Entity>::new());
+        app.world_mut().run_schedule(FixedUpdate);
         assert_eq!(app.world().entity(ally).get::<Morale>(), Some(&Morale(9)));
     }
 
     #[test]
-    fn the_queue_is_drained_so_a_death_is_mourned_once() {
+    fn a_death_is_mourned_once() {
         let mut app = App::new();
         app.add_plugins(MoralePlugin);
         let ally = app.world_mut().spawn((Ally, Morale(10))).id();
         let victim = app.world_mut().spawn_empty().id();
 
         app.world_mut().trigger(Died { entity: victim });
-        app.update();
-        app.update();
+        app.world_mut().run_schedule(FixedUpdate);
+        app.world_mut().run_schedule(FixedUpdate);
         assert_eq!(app.world().entity(ally).get::<Morale>(), Some(&Morale(9)));
     }
 }

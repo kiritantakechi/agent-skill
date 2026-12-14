@@ -61,7 +61,9 @@ exclude-newer-package = { pytest = false, ruff = false, ty = false }
 # pytest 9 native TOML. NOT [tool.pytest.ini_options], which takes INI strings —
 # the two cannot coexist, and pytest's own error names this one as recommended.
 [tool.pytest]
-testpaths = ["tests"]
+# `src` too, so the doctests PS-DOC-08 asks for run with everything else.
+testpaths = ["tests", "src"]
+addopts = ["--doctest-modules"]
 # One switch for strict_config, strict_markers, strict_parametrization_ids and
 # strict_xfail.
 strict = true

@@ -41,10 +41,9 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
 sentence "call this to ___", so it instructs the reader rather than describing the function. It must
 fit on one line because tooling shows the first line alone in listings.
 
-**Check:** ruff `D200` for the one-line form and `D415` for the closing punctuation. The imperative
-mood is a review matter: its pydocstyle rule is one of the twelve that `convention = "google"`
-switches off, and the shipped configuration does not select it back, which an `extend-select` naming
-it would do.
+**Check:** ruff `D200` for the one-line form, `D415` for the closing punctuation and `D401` for the
+mood: one of the twelve rules `convention = "google"` switches off, which the shipped configuration
+selects back by name.
 
 ```python
 # verified — GOOD
@@ -239,4 +238,5 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | ruff | `D209` | error | a multi-line docstring's closing quotes not on their own line — listed because `convention = "google"` (PS-DOC-06) keeps it |
 | ruff | `ERA001` | error | commented-out code — version control keeps it — listed because PS-DOC-13's comments say why, and code commented out says nothing |
 | ruff | `W505` | error | docstring or comment text past 72 columns, PEP 8's limit for prose — listed because it does nothing until `max-doc-length` is set, and the shipped configuration sets 72 |
+| ruff | `D401` | error | a summary line not in the imperative mood — `Return`, not `Returns` — listed because `convention = "google"` switches it off and the shipped configuration selects it back (PS-DOC-01) |
 | ruff | `D417` | error | a parameter missing from a docstring's `Args:` — document every one, or none — listed because `google` alone of the three conventions keeps it (PS-DOC-06) |

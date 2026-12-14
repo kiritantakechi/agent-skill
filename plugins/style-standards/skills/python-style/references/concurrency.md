@@ -32,7 +32,7 @@ free-threaded build. Where a rule depends on the build, the block probes it rath
   - PS-CONC-14 [M] Give each consumer a full stream with `threading.concurrent_tee`
   - PS-CONC-15 [S] Publish a thread-safe iterator factory with `threading.synchronized_iterator`
 - **Caches, memoisation, and context**
-  - PS-CONC-16 [M] Put a lock around a memo whose miss is expensive or has an effect
+  - PS-CONC-16 [M] Put a lock around a memo whose miss has an effect
   - PS-CONC-17 [M] Create every `ContextVar` at module scope
   - PS-CONC-18 [M] Never rely on a thread inheriting context; the default differs by build
 - **Randomness and hold times**
@@ -107,7 +107,7 @@ and read each hit: is the target reachable from more than one thread? A module-l
 attribute of a shared instance, and any dict or list that a worker was handed all are.
 
 ```python
-# verified — BAD: this is the measured 73% loss, made deterministic
+# verified — BAD: the race behind the measured loss
 import threading
 
 counter = 0
@@ -118,8 +118,7 @@ def bump() -> None:
     global counter
     start.wait()
     for _ in range(20_000):
-        seen = counter  # the read and the write are separate steps, and
-        counter = seen + 1  # another thread writes between them
+        counter += 1  # a read, an add and a write; another thread lands between
 
 
 threads = [threading.Thread(target=bump) for _ in range(4)]
@@ -267,6 +266,7 @@ invariant is the finding; a lock whose invariant cannot be named is unnecessary 
 ```python
 # verified — GOOD
 import threading
+from typing import override
 
 
 class BoundedLog:
@@ -291,6 +291,11 @@ class BoundedLog:
         """Return a snapshot, oldest first."""
         with self._lock:
             return tuple(self._lines)
+
+    @override
+    def __repr__(self) -> str:
+        """Show the limit and a snapshot of the lines."""
+        return f"BoundedLog(limit={self._limit}, lines={self.lines()!r})"
 
 
 recent = BoundedLog(2)
@@ -317,9 +322,9 @@ the current thread is a defect.
 `for key, value in dict(shared).items():` and `for item in list(shared):`. Iterating the live object
 while another thread writes to it is the defect.
 
-**Why:** on a GIL build this raised `RuntimeError: dictionary changed size during iteration`. The
-free-threaded build's internal locks keep the container intact but do not make your iteration a
-transaction, so the loud failure became a quiet one: an element seen twice, or missed entirely.
+**Why:** a dict another thread resizes mid-loop raises `RuntimeError` on both builds, whenever the
+write lands; a list never raises, and an element is seen twice or missed. The free-threaded build
+keeps each container intact, not your loop.
 
 **Check:** for each `for ... in <name>` where `<name>` is not a local, ask whether any thread writes
 to it. `rg -n 'for .+ in (self\.)?[a-z_]+(\.items\(\)|\.keys\(\)|\.values\(\))?:' src/` and read the
@@ -488,6 +493,7 @@ functions that touch different state, is the finding.
 # verified — GOOD
 import threading
 from dataclasses import dataclass, replace
+from typing import override
 
 
 @dataclass(frozen=True, slots=True)
@@ -514,6 +520,11 @@ class Tracker:
     def position(self) -> Position:
         """Return where the tracker is; a frozen value, whole."""
         return self._at
+
+    @override
+    def __repr__(self) -> str:
+        """Show where the tracker is."""
+        return f"Tracker(at={self._at!r})"
 
 
 tracker = Tracker()
@@ -673,7 +684,7 @@ assert sorted(i for part in got.values() for i in part) == list(range(30))
 
 ## Caches, memoisation, and context
 
-### PS-CONC-16 [M] Put a lock around a memo whose miss is expensive or has an effect
+### PS-CONC-16 [M] Put a lock around a memo whose miss has an effect
 
 Not around the cache read — around the miss. Neither `functools.lru_cache` nor
 `functools.cached_property` is single-flight: the first holds no lock across the call and the second
@@ -967,8 +978,8 @@ assert asyncio.run(main(), loop_factory=asyncio.EventLoop) == "done"
 re-raises as an `ExceptionGroup`, which `except*` catches (PS-ERR-11); if it exits normally, every
 task has finished. A loose task has neither, so its failure surfaces, if at all, at shutdown.
 
-**Check:** `rg -n 'create_task|ensure_future' src/` — every hit outside a `TaskGroup` needs a
-reference kept to the task, which ruff `RUF006` checks.
+**Check:** `rg -n 'create_task|ensure_future' src/` — every hit not called on a `TaskGroup` is the
+finding; ruff `RUF006` catches the subset whose task nothing even keeps.
 
 ```python
 # verified — GOOD

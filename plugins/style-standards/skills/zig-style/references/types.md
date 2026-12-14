@@ -163,20 +163,35 @@ pub fn sum(items: anytype) i64 {
 // verified — GOOD
 const std = @import("std");
 
-/// Writes `items` as comma-separated decimals.
-pub fn writeCsv(
+/// Writes the fields of `row` as one line of comma-separated decimals. A struct
+/// of any integer fields has no narrower signature, so this is `anytype`.
+pub fn writeRow(
     w: *std.Io.Writer,
-    /// Must be a slice whose element type is an integer.
-    items: anytype,
+    /// Must be a struct or tuple whose fields are all integers.
+    row: anytype,
 ) std.Io.Writer.Error!void {
-    const T = @TypeOf(items);
-    const info = @typeInfo(T);
-    if (info != .pointer or info.pointer.size != .slice)
-        @compileError("writeCsv expects a slice, got " ++ @typeName(T));
-    if (@typeInfo(info.pointer.child) != .int)
-        @compileError("writeCsv expects integer elements, got " ++
-            @typeName(info.pointer.child));
-    for (items) |item| try w.print("{d},", .{item});
+    const T = @TypeOf(row);
+    if (@typeInfo(T) != .@"struct") {
+        @compileError("writeRow expects a struct or tuple, got " ++ @typeName(T));
+    }
+    const info = @typeInfo(T).@"struct";
+    inline for (info.field_names, info.field_types, 0..) |name, Field, index| {
+        switch (@typeInfo(Field)) {
+            .int, .comptime_int => {},
+            else => @compileError("writeRow expects integer fields; `" ++ name ++
+                "` is " ++ @typeName(Field)),
+        }
+        if (index != 0) try w.writeByte(',');
+        try w.print("{d}", .{@field(row, name)});
+    }
+    try w.writeByte('\n');
+}
+
+test writeRow {
+    var buffer: [16]u8 = undefined;
+    var w: std.Io.Writer = .fixed(&buffer);
+    try writeRow(&w, .{ 1, 22, 333 });
+    try std.testing.expectEqualStrings("1,22,333\n", w.buffered());
 }
 ```
 

@@ -441,8 +441,9 @@ WHY_LINES = 3
 
 #: An inline code span, which is content rather than prose: `"1.2"` as
 #: a caret requirement, `from_secs_f32(0.5)` as a literal. Filling keeps
-#: a span on one line.
-_SPAN = re.compile(r"(`+)[^`\n]*?\1")
+#: a span on one line. A run of backticks closes only on a run of the
+#: same length, as in CommonMark, so a ``x`y`` span holds a backtick.
+_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 
 
 def _prose(blocks: Iterable[Block]) -> Iterator[str]:

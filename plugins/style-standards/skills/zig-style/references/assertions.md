@@ -176,9 +176,11 @@ fn read(buffer: []const u8, offset: usize) u8 {
 
 ```zig
 // fragment — GOOD
-fn read(buffer: []const u8, offset: usize) u8 {
-    assert(offset < buffer.len); // Keep it: it documents and it fires in test builds.
-    return buffer[offset]; // Slice indexing is safety-checked in `debug`/`safe`.
+fn read(buffer: []const u8, offset: usize) error{OutOfBounds}!u8 {
+    // An `if` survives every build mode; an `assert` and the slice's own bounds
+    // check are both gone in `fast`.
+    if (offset >= buffer.len) return error.OutOfBounds;
+    return buffer[offset];
 }
 ```
 
@@ -872,7 +874,8 @@ there is nothing left to prove. A `while` is a claim that the termination argume
 range, and that claim has to be paid for. Four shapes, all legitimate:
 
 - (a) iterate a counted range and close with `else unreachable` when the loop must exit early;
-- (b) iterate a counted range and close with `else` + a panic naming the exceeded limit;
+- (b) iterate a counted range and close with `else` returning an error that names the exceeded
+  limit;
 - (c) keep a `while` and a witness counter, and assert the counter against a named `_max` constant
   *inside* the loop, so it fires on the offending iteration rather than after the hang;
 - (d) a loop that genuinely cannot terminate — an event loop — is commented as intentional, and the
@@ -906,17 +909,16 @@ fn listContains(head: ?*ListNode, count: u32, needle: *const ListNode) bool {
     } else unreachable; // The list is `count` long, so the loop always exits early.
 }
 
-// (b) Counted range; exceeding the bound is a real, reportable condition.
-fn parseImports(text: []const u8) u32 {
-    const imports_count_max = 1024;
+// (b) Counted range; the input can exceed the bound, so that is an error, not a panic.
+const imports_count_max = 1024;
+
+fn countImports(text: []const u8) error{TooManyImports}!u32 {
     var rest = text;
     var count: u32 = 0;
     for (0..imports_count_max + 1) |_| { // +1: exactly `_max` imports is legal.
         _, rest = std.mem.cut(u8, rest, "@import(") orelse break;
         count += 1;
-    } else {
-        std.debug.panic("more than {d} imports in one file", .{imports_count_max});
-    }
+    } else return error.TooManyImports; // More than `imports_count_max`.
     assert(count <= imports_count_max);
     return count;
 }
@@ -936,15 +938,20 @@ fn converge(start: f64) f64 {
     return value;
 }
 
-// (d) Deliberately unbounded, stated as such, with a witness asserted after.
-fn eventLoopIterations(budget: u32) u32 {
+// (d) Deliberately unbounded, stated as such; the reverse property is asserted:
+// the loop leaves only through a shutdown, never by running out of events.
+const Event = enum { tick, shutdown };
+
+fn serve(events: []const Event) u32 {
     var ticks: u32 = 0;
-    while (true) {
-        // This loop is intentionally unbounded: it is the process event loop.
+    var cursor: usize = 0;
+    while (true) { // Intentionally unbounded: this is the process event loop.
+        const event = events[cursor];
+        cursor += 1;
+        if (event == .shutdown) break;
         ticks += 1;
-        if (ticks == budget) break;
     }
-    assert(ticks == budget);
+    assert(events[cursor - 1] == .shutdown);
     return ticks;
 }
 ```
@@ -1034,7 +1041,7 @@ does not segfault.
 
 ```zig
 // fragment — GOOD
-test "fuzz the parser against its own assertions" {
+test "the parser's assertions hold for every fuzz input" {
     try std.testing.fuzz({}, fuzzOne, .{});
 }
 

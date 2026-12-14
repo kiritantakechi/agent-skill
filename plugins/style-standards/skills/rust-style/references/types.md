@@ -42,21 +42,21 @@ double stays concrete (RS-TYPE-04), and a closed set is an enum (RS-TYPE-02).
 argument order, its assumption that a handle is always available. Designed against the caller's
 need, it comes out total and symmetric, and the test double is free because the seam exists.
 
-**Check:** for each concrete type used across a module boundary that has a second implementation or
-a test double, is the consumer written against a trait or against the type? A function taking
-`&File` where it only reads is the finding.
+**Check:** for each concrete type a consumer takes across a module boundary, does it have, or
+plainly will have, a second implementation or a test double? Then the consumer is written against a
+trait. A function taking `&File` where it only reads is the finding.
 
 ```rust
 // verified
-use std::io::{self, Read};
+use std::io::{self, BufRead};
 
-/// Program against the capability, not the type that provides it.
+// Program against the capability, not the type that provides it: a file, a socket, a test's bytes.
+/// Returns the first line of `source` without its line ending, or `""` when it is empty.
 ///
 /// # Errors
 /// Propagates any read error from the source.
-fn first_line(source: &mut impl Read) -> io::Result<String> {
-    let text = io::read_to_string(source)?;
-    Ok(text.lines().next().unwrap_or_default().to_owned())
+fn first_line(source: impl BufRead) -> io::Result<String> {
+    source.lines().next().unwrap_or_else(|| Ok(String::new()))
 }
 ```
 
@@ -66,18 +66,35 @@ fn first_line(source: &mut impl Read) -> io::Result<String> {
 derivable `Clone`, `PartialEq`, `Debug`, and `Serialize`, none of which `Box<dyn Trait>` gives. For
 two to six known implementations it loses only on extensibility, which a closed set does not want.
 
-**Check:** is the set of implementations known at compile time and controlled by you? Then it is an
-enum.
+**Check:** is the set of implementations known when you write the code, controlled by you, and
+chosen among at run time? Then it is an enum. A choice a caller makes at compile time, as a type
+parameter, is a sealed trait (RS-TRAIT-22).
 
 ```rust
-// fragment — BAD: allocation, vtable, no derives, no exhaustiveness
-fn make(kind: &str) -> Box<dyn Encoder> { /* … */ }
+// fragment — BAD: an allocation and a vtable per encoder, no derives, no exhaustiveness
+trait Encoder { fn encode(&self, fields: &[&str]) -> String; }
+fn encoder(format: Format) -> Box<dyn Encoder> { /* … */ }
 ```
 
 ```rust
-// fragment — GOOD: the set is closed, so name it
-#[derive(Debug, Clone, PartialEq)]
-enum Encoder { Json, Csv, Text }
+// verified
+/// A format a row of fields can be written in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Encoder {
+    Csv,
+    Tsv,
+}
+
+impl Encoder {
+    /// Returns `fields` joined into one line of this format.
+    #[must_use]
+    pub fn encode(self, fields: &[&str]) -> String {
+        match self {
+            Self::Csv => fields.join(","),
+            Self::Tsv => fields.join("\t"),
+        }
+    }
+}
 ```
 
 ## Generics
@@ -121,4 +138,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `wildcard_enum_match_arm` | warn | a `_` arm in a `match` over an enum of this crate — a new variant must break every site that has to change; an enum from another crate that is `#[non_exhaustive]` is not flagged |
+| clippy | `wildcard_enum_match_arm` | warn | a `_` arm in a `match` over any enum, this crate's or another's — a new variant must break every site that has to change. It flags a `#[non_exhaustive]` enum from another crate too: test one variant of it with `==` or `matches!`, which it passes, or keep the `match` under `#[expect(clippy::wildcard_enum_match_arm, reason = "… is #[non_exhaustive]")]` |

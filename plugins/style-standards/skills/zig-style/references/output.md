@@ -132,7 +132,7 @@ const Version = struct {
     }
 };
 
-test "custom format method" {
+test "{f} prints a Version as major.minor.patch" {
     const v: Version = .{ .major = 0, .minor = 17, .patch = 0 };
     try std.testing.expectFmt("zig 0.17.0", "zig {f}", .{v});
 }
@@ -240,7 +240,7 @@ review is cheaper than finding them from the compiler twice.
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "specifier table" {
+test "each specifier renders as the table shows" {
     try std.testing.expectFmt("abc", "{s}", .{"abc"});
     try std.testing.expectFmt("42 -7", "{d} {d}", .{ 42, -7 });
     try std.testing.expectFmt("3.14", "{d:.2}", .{3.14159});
@@ -420,7 +420,7 @@ is the only line of defence.
 ```zig
 // fragment — GOOD
 const std = @import("std");
-test "fill, alignment, width, precision" {
+test "fill and alignment pad to the width, and precision rounds" {
     try std.testing.expectFmt("[      42]", "[{d:>8}]", .{42});
     try std.testing.expectFmt("[42      ]", "[{d:<8}]", .{42});
     try std.testing.expectFmt("[   42   ]", "[{d:^8}]", .{42});
@@ -467,7 +467,7 @@ finds them, and ZS-MIG-03 runs it in CI.
 // verified — GOOD
 const std = @import("std");
 const Writer = std.Io.Writer;
-test "std.fmt surface in 0.17" {
+test "printing to the heap or a buffer gives the same text, and Options pads" {
     const gpa = std.testing.allocator;
 
     const heap = try gpa.print("{s}-{d}", .{ "id", 7 });
@@ -556,7 +556,7 @@ argument types. In the other direction: a `comptimePrint` whose result feeds exa
 // verified — GOOD
 const std = @import("std");
 const assert = std.debug.assert;
-test "comptimePrint and count" {
+test "comptimePrint gives a comptime-known string and count only measures" {
     const banner = std.fmt.comptimePrint("v{d}.{d}", .{ 0, 17 });
     comptime assert(banner.len == 5); // length is known at compile time
     try std.testing.expectEqualStrings("v0.17", banner);
@@ -831,7 +831,7 @@ mode.
 ```zig
 // verified — GOOD
 const std = @import("std");
-test "stderr color through the lock's own terminal" {
+test "color goes through the terminal that locking stderr detected" {
     const io = std.testing.io;
     var buffer: [64]u8 = undefined;
     // The lock detected the mode, honoring NO_COLOR and CLICOLOR_FORCE.

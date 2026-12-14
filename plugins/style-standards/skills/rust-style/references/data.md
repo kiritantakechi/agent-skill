@@ -46,8 +46,9 @@ legally occur; that pair is an enum.
 
 ```rust
 // verified
-/// The set is closed, so `match` proves every phase is handled.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+// The set is closed, so `match` proves every phase is handled.
+/// The phase a connection is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Phase {
     Handshake,
     Streaming,
@@ -56,6 +57,7 @@ pub enum Phase {
 }
 
 impl Phase {
+    /// Returns whether a write is accepted in this phase.
     #[must_use]
     pub fn accepts_writes(self) -> bool {
         matches!(self, Self::Handshake | Self::Streaming)
@@ -84,26 +86,30 @@ Does the crate hold more than one `Vec` indexed by `usize`? Those are distinct t
 
 ```rust
 // verified
-/// Illegal states are unrepresentable: there is no way to build an empty selection.
-#[derive(Debug, Clone)]
+use std::num::NonZeroUsize;
+
+// "Never empty" is in the type, not in prose: no path builds an empty selection.
+/// One or more selected names.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Selection {
     first: String,
     rest: Vec<String>,
 }
 
 impl Selection {
+    /// Returns a selection of one name.
     #[must_use]
-    pub fn new(first: String) -> Self {
+    pub fn new(first: impl Into<String>) -> Self {
         Self {
-            first,
+            first: first.into(),
             rest: Vec::new(),
         }
     }
 
-    /// Never zero: the type cannot represent an empty selection, so there is no `is_empty`.
+    /// Returns how many names are selected, which the type says is never zero.
     #[must_use]
-    pub fn count(&self) -> usize {
-        1 + self.rest.len()
+    pub fn len(&self) -> NonZeroUsize {
+        NonZeroUsize::MIN.saturating_add(self.rest.len())
     }
 }
 ```
@@ -129,10 +135,14 @@ or with an index into a different arena (RS-DATA-02).
 
 ```rust
 // verified
-/// Index newtypes instead of pointers: one allocation, and the graph stays `Send`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use std::num::TryFromIntError;
+
+// Index newtypes instead of pointers: one allocation, and the graph stays `Send`.
+/// A node of one [`Tree`]; ids order by when their nodes were added.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(u32);
 
+/// A tree whose nodes point to their parents.
 #[derive(Debug, Default)]
 pub struct Tree {
     nodes: Vec<Node>,
@@ -143,13 +153,23 @@ struct Node {
     parent: Option<NodeId>,
 }
 
+/// The tree already holds as many nodes as a [`NodeId`] can name.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("a tree holds at most {} nodes", u32::MAX)]
+pub struct TreeFullError(#[from] TryFromIntError);
+
 impl Tree {
-    pub fn push(&mut self, parent: Option<NodeId>) -> NodeId {
-        let id = NodeId(u32::try_from(self.nodes.len()).unwrap_or(u32::MAX));
+    /// Adds a node under `parent`, or a root where it is `None`, and returns its id.
+    ///
+    /// # Errors
+    /// Returns [`TreeFullError`] once the tree holds `u32::MAX` nodes.
+    pub fn push(&mut self, parent: Option<NodeId>) -> Result<NodeId, TreeFullError> {
+        let id = NodeId(u32::try_from(self.nodes.len())?);
         self.nodes.push(Node { parent });
-        id
+        Ok(id)
     }
 
+    /// Returns the parent of `node`, or `None` for a root.
     #[must_use]
     pub fn parent(&self, NodeId(index): NodeId) -> Option<NodeId> {
         self.nodes.get(index as usize).and_then(|node| node.parent)
@@ -224,9 +244,10 @@ licence to break every invariant, which targeted mutators (`insert`, `remove`) c
 returning the container; each hit is the finding — the slice, `&str` and `&Path` say the same thing
 without naming it. A map or a set has no borrowed view in std, so the answer there is not a
 different return type but a smaller question: `get`, `contains`, or an iterator (RS-API-19). For
-each `&mut`-returning accessor, ask what invariant a caller could break with it; if the answer is
-"none", the accessor is still wrong, since the operation the caller came for is the thing to hand
-out, not the collection it would have reached through.
+each `&mut`-returning accessor: a `&mut` to a std container is the finding whatever invariant it
+guards, since the operation the caller came for is the thing to hand out, not the collection it
+would reach through; a `&mut` to a type that guards its own invariants, as `&mut Matcher` does,
+stands (RS-NAME-16).
 
 ## Equality
 
@@ -281,7 +302,8 @@ target — a portability bug that only appears there. `as` truncates at run time
 which is why it is the wrong default for narrowing.
 
 **Check:** is `as u32`, `as usize` or `as i32` applied to a value that could exceed the target
-range? Each wants `try_from`; the `cast_*` rows below flag the casts that can lose data.
+range? Each wants `try_from`; the `cast_*` rows of the performance chapter's Decided-by-tools table
+flag the casts that can lose data.
 
 ```rust
 // verified

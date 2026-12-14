@@ -61,21 +61,29 @@ use bevy::prelude::*;
 
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component)]
-struct Player;
+pub struct Player;
 
-/// The HUD panel, and the player it follows.
-#[derive(Component, Debug, Clone, Copy, Reflect)]
+/// The HUD panel's link to what it follows (BV-ECS-11).
+#[derive(Component, Debug, Reflect)]
 #[reflect(Component)]
-struct Hud {
-    pub follows: Entity,
-}
+#[relationship(relationship_target = FollowedBy)]
+pub struct Follows(#[entities] pub Entity);
+
+/// The panels following an entity. Bevy maintains it.
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
+#[relationship_target(relationship = Follows)]
+pub struct FollowedBy(Vec<Entity>);
 
 /// No HUD yet is an absence the game expects, so `Single` skips the system
-/// until there is one. A HUD following a player who is gone is not, so that
-/// is the `?`.
-fn update_hud(hud: Single<(&Hud, &mut Node)>, players: Query<&Transform, With<Player>>) -> Result {
-    let (hud, mut node) = hud.into_inner();
-    let player = players.get(hud.follows)?;
+/// until there is one. A HUD following something that is not a placed player
+/// is not, so that is the `?`.
+fn update_hud(
+    hud: Single<(&Follows, &mut Node)>,
+    players: Query<&Transform, With<Player>>,
+) -> Result {
+    let (follows, mut node) = hud.into_inner();
+    let player = players.get(follows.0)?;
     node.left = px(player.translation.x);
     Ok(())
 }
@@ -154,7 +162,7 @@ pub struct RepairPlugin;
 
 impl Plugin for RepairPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, charge_for_repairs);
+        app.add_systems(FixedUpdate, charge_for_repairs);
     }
 }
 
@@ -168,7 +176,7 @@ mod tests {
         app.add_plugins(RepairPlugin);
         let payer = app.world_mut().spawn((Repairing, Gold(50))).id();
 
-        app.update();
+        app.world_mut().run_schedule(FixedUpdate);
 
         assert_eq!(
             app.world().get_entity(payer).map(|e| e.get::<Gold>()),
@@ -314,14 +322,17 @@ pub struct EquippedWeapon {
 }
 
 /// The boundary, and the only place `CombatError` becomes a `BevyError`:
-/// one `.context(..)?`, in the one function the schedule can see.
+/// one `.context(..)?`, in the one function the schedule can see. A hit is
+/// spent once it lands, so the next step does not land it again.
 fn apply_pending_hits(
-    mut targets: Query<(&Armor, &mut Health), With<PendingHit>>,
+    mut commands: Commands,
+    mut targets: Query<(Entity, &Armor, &mut Health), With<PendingHit>>,
     weapon: Res<EquippedWeapon>,
 ) -> Result {
-    for (armor, mut health) in &mut targets {
+    for (target, armor, mut health) in &mut targets {
         let damage = resolve_hit(weapon.tier, armor.0).context("applying a pending hit")?;
         health.0 = health.0.saturating_sub(damage);
+        commands.entity(target).remove::<PendingHit>();
     }
     Ok(())
 }
@@ -332,7 +343,7 @@ pub struct CombatPlugin;
 impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<EquippedWeapon>()
-            .add_systems(Update, apply_pending_hits);
+            .add_systems(FixedUpdate, apply_pending_hits);
     }
 }
 
@@ -381,15 +392,18 @@ mod tests {
             .id();
 
         app.world_mut().insert_resource(EquippedWeapon { tier: 1 });
-        app.update();
+        app.world_mut().run_schedule(FixedUpdate);
+        app.world_mut().run_schedule(FixedUpdate);
+        // One hit, landed once: the second step found it spent.
         assert_eq!(
             app.world().get_entity(target).map(|e| e.get::<Health>()),
             Ok(Some(&Health(14)))
         );
 
-        // The handler also receives panics, so surviving `update` proves
+        // The handler also receives panics, so surviving a step proves
         // nothing. Run once, the system hands back what it returned,
         // and a panic would unwind through the test instead.
+        app.world_mut().entity_mut(target).insert(PendingHit);
         app.world_mut().insert_resource(EquippedWeapon { tier: 9 });
         let ran: Result<(), _> = app.world_mut().run_system_once(apply_pending_hits);
         assert!(matches!(
@@ -516,36 +530,49 @@ pub struct CameraRig {
     pub focus: Vec3,
 }
 
-/// `Single` skips the system while no player exists, so the frame after the
-/// player dies leaves the rig watching the last one rather than failing.
-fn aim_rig(player: Single<Entity, With<Player>>, mut rig: ResMut<CameraRig>) {
-    rig.watching = Some(*player);
+/// Moves the rig's focus to what it watches. A command gets the whole `World`,
+/// which is where the pairs live: every lookup below has a shorter-named twin
+/// — `resource`, `entity` — and each of those turns a watched entity despawned
+/// before the flush into a crash.
+#[derive(Debug, Clone, Copy)]
+pub struct Refocus;
+
+impl Command for Refocus {
+    type Out = ();
+
+    fn apply(self, world: &mut World) {
+        // A rig that does not exist, or watches nothing, has nothing to do.
+        let Some(watching) = world
+            .get_resource::<CameraRig>()
+            .and_then(|rig| rig.watching)
+        else {
+            return;
+        };
+
+        // The watched entity may have been despawned since the rig recorded it.
+        let Some(translation) = world
+            .get_entity(watching)
+            .ok()
+            .and_then(|watched| watched.get::<Transform>().map(|t| t.translation))
+        else {
+            return;
+        };
+
+        if let Some(mut rig) = world.get_resource_mut::<CameraRig>() {
+            rig.focus = translation;
+        }
+    }
 }
 
-/// An exclusive system is where the `World` pairs live. Every lookup below
-/// has a shorter-named twin — `resource`, `entity`, `get(..).unwrap()` —
-/// and each of those turns a frame the rig is one tick stale into a crash.
-fn record_focus(world: &mut World) {
-    // A frame before the rig exists is a skipped frame, not a failure.
-    let Some(watching) = world
-        .get_resource::<CameraRig>()
-        .and_then(|rig| rig.watching)
-    else {
-        return;
-    };
-
-    // The watched entity may have been despawned since the rig recorded it.
-    let Some(translation) = world
-        .get_entity(watching)
-        .ok()
-        .and_then(|watched| watched.get::<Transform>().map(|t| t.translation))
-    else {
-        return;
-    };
-
-    if let Some(mut rig) = world.get_resource_mut::<CameraRig>() {
-        rig.focus = translation;
-    }
+/// `Single` skips the system while no player exists, so the frame after the
+/// player dies leaves the rig watching the last one rather than failing.
+fn aim_rig(
+    mut commands: Commands,
+    player: Single<Entity, With<Player>>,
+    mut rig: ResMut<CameraRig>,
+) {
+    rig.watching = Some(*player);
+    commands.queue(Refocus);
 }
 
 #[derive(Debug, Default)]
@@ -554,7 +581,7 @@ pub struct CameraRigPlugin;
 impl Plugin for CameraRigPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CameraRig>()
-            .add_systems(Update, (aim_rig, record_focus).chain());
+            .add_systems(Update, aim_rig);
     }
 }
 
@@ -574,10 +601,11 @@ mod tests {
         app.update();
 
         // `Single` skips `aim_rig`, and `get_entity` finds a despawned id
-        // that `record_focus` steps past. The panicking halves would crash
-        // this frame; the default handler would crash on a returned error.
+        // that `Refocus` steps past. The panicking halves would crash here;
+        // the default handler would crash on a returned error.
         assert!(app.world_mut().despawn(player));
         app.update();
+        Refocus.apply(app.world_mut());
 
         let rig = app.world().resource::<CameraRig>();
         assert_eq!(rig.watching, Some(player));
@@ -594,7 +622,7 @@ mod tests {
         app.world_mut().spawn(Player);
 
         // Nothing here can fail, so an `update` that completes is one in
-        // which both systems ran past the missing transform.
+        // which the system and its command ran past the missing transform.
         app.update();
 
         let rig = app.world().resource::<CameraRig>();
@@ -663,6 +691,9 @@ use bevy::render::settings::{RenderCreation, WgpuSettings};
 /// One decision per failure kind. The default is a single blanket policy
 /// — log, `AppExit::error()`, stop — for all four.
 ///
+/// Nothing here logs: Bevy logs each error before it calls the handler, and
+/// calls it again every frame while rendering is stopped.
+///
 /// `RenderErrorPolicy::Ignore` appears nowhere below on purpose: it keeps
 /// drawing into a faulted device, which strobes when the fault repeats.
 fn on_render_error(
@@ -674,20 +705,15 @@ fn on_render_error(
         // A driver reset or a laptop waking from sleep: rebuild the device
         // and let `RenderStartup` run again.
         ErrorType::DeviceLost => {
-            warn!("render device lost, rebuilding: {}", error.description);
             let settings = Box::new(WgpuSettings::default());
             RenderErrorPolicy::Recover(RenderCreation::Automatic(settings))
         }
         // Out of memory repeats until something is freed, so freeze the image
         // and keep the app alive long enough to autosave.
-        ErrorType::OutOfMemory => {
-            error!("out of video memory; rendering stopped");
-            RenderErrorPolicy::StopRendering
-        }
+        ErrorType::OutOfMemory => RenderErrorPolicy::StopRendering,
         // A validation or internal fault is a bug in our own render code, so
         // stop with an exit code the launcher can act on (BV-ERR-09).
         ErrorType::Validation | ErrorType::Internal => {
-            error!("unrecoverable render error: {}", error.description);
             main_world.write_message(AppExit::error());
             RenderErrorPolicy::StopRendering
         }

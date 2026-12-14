@@ -368,7 +368,7 @@ that another task can still be allocating from — those three are documented "N
 ```zig
 // verified
 const std = @import("std");
-test "arena per phase" {
+test "each phase allocates from an arena that is reset when the phase ends" {
     var arena: std.heap.ArenaAllocator = .init(std.heap.page_allocator);
     defer arena.deinit();
 
@@ -403,7 +403,7 @@ path, an `ensureTotalCapacity` is the finding too: it reserves more than the bou
 ```zig
 // verified
 const std = @import("std");
-test "reserve the bound exactly, then AssumeCapacity in the hot path" {
+test "appends within an exactly reserved bound never grow the list" {
     const gpa = std.testing.allocator;
     var ids: std.ArrayList(u32) = try .initCapacity(gpa, 1024);
     defer ids.deinit(gpa);
@@ -469,7 +469,7 @@ the reassembly cost for nothing and should be a plain `ArrayList`.
 const std = @import("std");
 const Row = struct { id: u32, score: f32, live: bool };
 
-test "column scan" {
+test "a scan over two columns sums only the live scores" {
     const gpa = std.testing.allocator;
     var rows: std.MultiArrayList(Row) = .empty;
     defer rows.deinit(gpa);
@@ -533,9 +533,9 @@ rule. A kernel whose bounds are two integers of one type is exempt from ZS-API-0
 because a struct would reintroduce the aggregate load the extraction removes; document the order
 instead.
 
-**Why:** aliasing. Through a `*Journal`, a store to `journal.sectors[i]` may in principle alias
-`journal.sector_count`, so every iteration must reload the count; passed by value, the count cannot
-alias anything, and a human reader can spot redundant computation more easily too.
+**Why:** aliasing. Through a `*Journal`, a byte stored to `journal.sectors[i]` may alias
+`journal.key`, so every iteration must reload the key; passed by value, the key cannot alias
+anything, and a human reader can spot redundant computation more easily too.
 
 **Check:** this rule is only invocable with a profile. In review, the finding is the *reverse*
 direction: a PR that converts methods to free functions across a module without a benchmark in the
@@ -546,23 +546,39 @@ writes through has not made the aliasing argument at all.
 // verified
 const std = @import("std");
 const assert = std.debug.assert;
+
 const Journal = struct {
-    sectors: []const u8,
-    sector_size: u32,
-    sector_count: u32,
+    sectors: []u8,
+    sector_size: usize,
+    sector_count: usize,
+    key: u8,
 
     /// Thin wrapper: reads the fields once, then gets out of the way.
-    fn checksum(journal: *const Journal) u64 {
-        return checksumSectors(journal.sectors, journal.sector_size * journal.sector_count);
+    fn mask(journal: *Journal) void {
+        const length = journal.sector_size * journal.sector_count;
+        assert(length <= journal.sectors.len);
+        maskBytes(journal.sectors[0..length], journal.key);
     }
 };
 
-/// Hot loop. Primitives only, so nothing can alias `length`.
-fn checksumSectors(bytes: []const u8, length: u32) u64 {
-    assert(length <= bytes.len);
-    var sum: u64 = 0;
-    for (bytes[0..length]) |byte| sum += byte;
-    return sum;
+/// Hot loop. A slice and a byte by value, so no store through `bytes` can change `key`.
+fn maskBytes(bytes: []u8, key: u8) void {
+    for (bytes) |*byte| byte.* ^= key;
+}
+
+test "masking twice with one key restores the sectors and leaves the tail alone" {
+    var storage: [8]u8 = "abcdefgh".*;
+    var journal: Journal = .{
+        .sectors = &storage,
+        .sector_size = 2,
+        .sector_count = 3,
+        .key = 0x5a,
+    };
+    journal.mask();
+    try std.testing.expectEqualStrings("gh", storage[6..]);
+    try std.testing.expect(!std.mem.eql(u8, "abcdef", storage[0..6]));
+    journal.mask();
+    try std.testing.expectEqualStrings("abcdefgh", &storage);
 }
 ```
 
@@ -622,8 +638,9 @@ const QueueAny = struct {
 
 /// Intrusive FIFO. `T` must have a field `link: Link`.
 pub fn Queue(comptime T: type) type {
-    if (!@hasField(T, "link") or @FieldType(T, "link") != Link)
+    if (!@hasField(T, "link") or @FieldType(T, "link") != Link) {
         @compileError(@typeName(T) ++ " must have a field `link: Link`");
+    }
     return struct {
         const Self = @This();
 
@@ -946,7 +963,7 @@ fn sumVectorized(values: []const u32) u32 {
 ```zig
 // verified
 const std = @import("std");
-test "blend and permute" {
+test "@select blends lanes by a mask and @shuffle reorders them" {
     const V = @Vector(4, i32);
     const a: V = .{ 1, 2, 3, 4 };
     const b: V = .{ 10, 20, 30, 40 };
@@ -1023,7 +1040,7 @@ const Counters = struct {
     consumed: std.atomic.Value(u64) align(std.atomic.cache_line) = .init(0),
 };
 
-test "no false sharing" {
+test "each counter occupies its own cache line" {
     try std.testing.expect(@sizeOf(Counters) >= 2 * std.atomic.cache_line);
 }
 ```

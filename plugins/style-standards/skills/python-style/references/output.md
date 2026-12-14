@@ -231,7 +231,8 @@ type changes every log line that mentions it.
 ### PS-OUT-13 [M] Send program output to stdout and diagnostics to stderr
 
 The result goes to stdout, written with `sys.stdout.write`. Progress, warnings and errors go to
-stderr, through `logging`. `print` is for neither: `T201` reads every one as a forgotten debug line.
+stderr, through `logging`, except the entry point's one-line report of an expected failure, which it
+writes itself (PS-OUT-23). `print` is for neither: `T201` reads every one as a forgotten debug line.
 
 **Why:** this is what makes a program composable: `prog | wc -l` must count results, not progress
 messages. Mixing them means the pipeline consumer receives your diagnostics as data, and redirecting
@@ -329,9 +330,10 @@ assert main([]) == 0
 ### PS-OUT-17 [M] Colour only a terminal, and honour `NO_COLOR` and `CLICOLOR_FORCE`
 
 Write escape sequences only when `--color=auto|always|never` says so, with `auto` the default. Under
-`auto`, a non-empty `CLICOLOR_FORCE` turns colour on, a non-empty `NO_COLOR` or `TERM=dumb` turns it
-off, and otherwise the stream's `isatty()` decides. One function makes that decision, and every
-escape sequence is written behind it.
+`auto`, a non-empty `NO_COLOR` turns colour off, then a non-empty `CLICOLOR_FORCE` turns it on, then
+`TERM=dumb` turns it off, and otherwise the stream's `isatty()` decides: a user's own `NO_COLOR`
+beats a `CLICOLOR_FORCE` a CI job set, as in Rust's `anstream`. One function makes that decision,
+and every escape sequence is written behind it.
 
 **Why:** these are the conventions users configure once and expect every tool to honour. Escape
 codes written unconditionally end up as visible garbage in a file, a pipe and a CI log.
@@ -341,8 +343,17 @@ is the finding, and so is a program that writes any and never reads `NO_COLOR`.
 
 ```python
 # verified — GOOD
-from typing import Literal, Protocol
+import enum
+from typing import Protocol, override
 lazy from collections.abc import Mapping
+
+
+class ColourChoice(enum.StrEnum):
+    """What `--color` asked for; the command line spells it."""
+
+    AUTO = "auto"
+    ALWAYS = "always"
+    NEVER = "never"
 
 
 class Stream(Protocol):
@@ -354,16 +365,18 @@ class Stream(Protocol):
 
 
 def use_colour(
-    choice: Literal["auto", "always", "never"],
+    choice: ColourChoice,
     stream: Stream,
     environ: Mapping[str, str],
 ) -> bool:
-    """Whether to write escape sequences to `stream`."""
-    if choice != "auto":
-        return choice == "always"
+    """Return whether to write escape sequences to `stream`."""
+    if choice is not ColourChoice.AUTO:
+        return choice is ColourChoice.ALWAYS
+    if environ.get("NO_COLOR", "") != "":
+        return False
     if environ.get("CLICOLOR_FORCE", "") != "":
         return True
-    if environ.get("NO_COLOR", "") != "" or environ.get("TERM") == "dumb":
+    if environ.get("TERM") == "dumb":
         return False
     return stream.isatty()
 
@@ -375,11 +388,19 @@ class Pipe:
         """Whether the stream is a terminal."""
         return False
 
+    @override
+    def __repr__(self) -> str:
+        """Name the stand-in."""
+        return "Pipe()"
 
-assert not use_colour("auto", Pipe(), {})
-assert not use_colour("auto", Pipe(), {"NO_COLOR": "1"})
-assert use_colour("auto", Pipe(), {"CLICOLOR_FORCE": "1"})
-assert not use_colour("never", Pipe(), {"CLICOLOR_FORCE": "1"})
+
+auto = ColourChoice(
+    "auto"
+)  # what argparse's `type=ColourChoice` makes of `--color=auto`
+assert not use_colour(auto, Pipe(), {})
+assert use_colour(auto, Pipe(), {"CLICOLOR_FORCE": "1"})
+assert not use_colour(auto, Pipe(), {"NO_COLOR": "1", "CLICOLOR_FORCE": "1"})
+assert not use_colour(ColourChoice.NEVER, Pipe(), {"CLICOLOR_FORCE": "1"})
 ```
 
 ### PS-OUT-18 [M] Give a type a `__repr__` that says what it is
@@ -390,8 +411,9 @@ Ideally one that could be evaluated back: `Point(x=1, y=2)`.
 it — in a traceback, a debugger, or a failed assertion diff. The `dataclass` decorator writes a good
 one for free, which is one more reason to reach for it.
 
-**Check:** every class that is not a dataclass and has no `__repr__`. `RUF` does not catch this; it
-is a review matter.
+**Check:** every class that defines no `__repr__` and is not a dataclass, an enum, a `NamedTuple`,
+an exception or a `Protocol`, which each bring their own. `RUF` does not catch this; it is a review
+matter.
 
 ### PS-OUT-19 [S] Give a type a `__str__` only when it has a human form
 
@@ -426,6 +448,11 @@ class Span:
     def __init__(self, seconds: int) -> None:
         """Hold `seconds`."""
         self.seconds = seconds
+
+    @override
+    def __repr__(self) -> str:
+        """Spell the value as a call that builds it."""
+        return f"Span({self.seconds})"
 
     @override
     def __format__(self, spec: str) -> str:
@@ -558,7 +585,7 @@ def port(raw: str) -> int:
 
 
 def message(error: BaseException) -> str:
-    """The error and each cause beneath it, on one line."""
+    """Return the error and each cause beneath it, on one line."""
     parts: list[str] = []
     current: BaseException | None = error
     while current is not None:
@@ -586,7 +613,7 @@ already uses, and a distinct code for any other class a script must branch on. `
 status and the module's guard hands it to `sys.exit`. Document the codes in `--help`.
 
 **Why:** scripts branch on the exit code and cannot branch on prose. An uncaught exception exits `1`
-too, so a program that returns `1` for everything makes its own failures look like bugs.
+too, so a failure a script must tell apart from a crash needs a code of its own.
 
 **Check:** does `main` return a status, and is each code documented and covered by a test that runs
 the program? A `sys.exit(1)` for a usage error is the finding.
@@ -605,7 +632,7 @@ class Status(enum.IntEnum):
 
 
 def status(error: Exception | None) -> Status:
-    """The status a run that ended with `error` returns."""
+    """Return the status for a run that ended with `error`."""
     if error is None:
         return Status.OK
     if isinstance(error, ValueError):

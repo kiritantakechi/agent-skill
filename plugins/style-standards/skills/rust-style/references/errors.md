@@ -30,12 +30,12 @@ and an exit code.
   - RS-ERR-09 [M] Handle or propagate — never both
 
 - **Designing error types**
-  - RS-ERR-10 [M] Define one error enum per library, one variant per branchable failure
+  - RS-ERR-10 [M] Define one error type per library, one variant per branchable failure
   - RS-ERR-11 [S] Derive the boilerplate with `thiserror`
   - RS-ERR-12 [M] Carry the context that identifies which operation failed
   - RS-ERR-13 [M] Never expose a catch-all error from a library
   - RS-ERR-14 [S] Offer inspection methods for the properties callers branch on
-  - RS-ERR-15 [S] Prefer a struct with a private `kind` to a single-variant enum
+  - RS-ERR-15 [S] Prefer a struct with a private `kind` to an enum whose variants will grow
   - RS-ERR-16 [S] Implement `Clone` on an error only when it is genuinely free
   - RS-ERR-17 [S] Keep foreign protocol codes as data, not as prose
 
@@ -111,7 +111,7 @@ pub struct Empty;
 ### RS-ERR-02 [M] Never discard a `Result` silently
 
 `Result` is `#[must_use]`. If a failure is genuinely ignorable, say so explicitly and record why. A
-`Result<(), Infallible>` cannot fail, and `unused_must_use` does not ask for it to be handled.
+`Result<(), !>` cannot fail, and `unused_must_use` does not ask for it to be handled.
 
 **Why:** `let _ = f();` and `#[allow(unused_must_use)]` both suppress the compiler's only warning
 about an unhandled failure, and they read identically whether the author thought about it or not.
@@ -276,7 +276,7 @@ itself logged.
 ```
 
 ```rust
-// fragment — GOOD: the From impl carries the source, and `?` applies it
+// fragment — GOOD: the variant keeps the `io::Error` as its source
 .map_err(Error::Io)?
 ```
 
@@ -295,12 +295,13 @@ control flow — say so in a comment.
 
 ## Designing error types
 
-### RS-ERR-10 [M] Define one error enum per library, one variant per branchable failure
+### RS-ERR-10 [M] Define one error type per library, one variant per branchable failure
 
-Not one variant per call site, and not one variant total. Not one error type per module either: one
-crate-level `Error` with well-chosen variants beats fifteen types that need `From` impls between
-them. Split only when a sub-API is genuinely independent — the way `grep-matcher` and
-`grep-searcher` are separate crates, not separate modules.
+An enum, or a struct with a private kind (RS-ERR-15). Not one variant per call site, and not one
+variant total. Not one error type per module either: one crate-level `Error` with well-chosen
+variants beats fifteen types that need `From` impls between them. Split only when a sub-API is
+genuinely independent — the way `grep-matcher` and `grep-searcher` are separate crates, not separate
+modules.
 
 **Why:** the variant set is the caller's vocabulary for recovery: too few and "file missing"
 (retryable) is not "file corrupt" (not); too many and the enum is a log of your call graph. N types
@@ -374,16 +375,17 @@ the variant set stays free to evolve.
 **Check:** what do callers actually ask of this error? If the answer is "whether it is worth
 retrying", ship that method rather than making everyone re-derive it from six variants.
 
-### RS-ERR-15 [S] Prefer a struct with a private `kind` to a single-variant enum
+### RS-ERR-15 [S] Prefer a struct with a private `kind` to an enum whose variants will grow
 
-`pub struct Error { kind: ErrorKind, … }` with `pub fn kind(&self) -> ErrorKind`.
+`pub struct Error { kind: ErrorKind, … }` with `pub fn kind(&self) -> ErrorKind`, once the variants
+share context, such as the path every failure names, or the set will grow.
 
 **Why:** it is the most evolvable shape available: variants can be added, fields can be added, and
 the internal representation can change entirely, all without a breaking change — because callers
 never named the layout. `io::Error` and `std::num::ParseIntError` are both built this way.
 
-**Check:** a one-variant `pub enum` gains nothing over a struct and locks the shape in. If the
-variant set is genuinely one, use a struct.
+**Check:** do the variants repeat one field, or has the set grown in the last releases? Either is
+the struct. A one-variant `pub enum` gains nothing over a struct and locks the shape in.
 
 ```rust
 // verified
@@ -694,17 +696,44 @@ caller can use? Does any `Drop` call `unwrap`, `expect`, `assert`, or anything e
 
 ```rust
 // verified
-use std::io::{self, Write};
+use std::{
+    fs::File,
+    io::{self, BufWriter, Write},
+};
 
-/// `Drop` on a buffered writer swallows the error, so flush explicitly and check it.
-///
-/// # Errors
-/// Returns the first write or flush error encountered.
-fn write_all(mut sink: impl Write, lines: &[String]) -> io::Result<()> {
-    for line in lines {
-        writeln!(sink, "{line}")?;
+// A dropped `BufWriter` swallows a failed final flush, so `finish` is the path that reports it.
+/// A report being written to a file.
+#[derive(Debug)]
+pub struct Report {
+    out: BufWriter<File>,
+}
+
+impl Report {
+    /// Returns a report written to `file`.
+    #[must_use]
+    pub fn new(file: File) -> Self {
+        Self {
+            out: BufWriter::new(file),
+        }
     }
-    sink.flush()
+
+    /// Writes `line` as the report's next line.
+    ///
+    /// # Errors
+    /// Propagates any write error.
+    pub fn write_line(&mut self, line: &str) -> io::Result<()> {
+        writeln!(self.out, "{line}")
+    }
+
+    /// Flushes the report and returns its file.
+    ///
+    /// # Errors
+    /// Returns the error of the final flush, which a drop would have swallowed.
+    pub fn finish(self) -> io::Result<File> {
+        self.out
+            .into_inner()
+            .map_err(io::IntoInnerError::into_error)
+    }
 }
 ```
 
