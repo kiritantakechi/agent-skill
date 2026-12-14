@@ -95,7 +95,7 @@ pub trait Matcher {
     fn matches(&self, haystack: &str) -> bool;
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Literal(String);
 
 impl Matcher for Literal {

@@ -33,7 +33,7 @@ the standard library provides what it was for, so it is rewritten wherever it st
 it accepts it, and it means what it did, with a warning, which `CARGO_BUILD_WARNINGS=deny` makes a
 failed build, or for `static mut` a lint that denies a reference to one. A spelling with `…` in it
 is a shape: code left out where the `…` stands, which no fixed string finds, so its owning rule's
-Check does. Its Since is the release from which it does so — for an `alias`, the one that stabilised
+Check does. Its Since is the release from which it does so — for an `alias`, the one that stabilized
 the replacement — or `2024` for a change the edition made; section 2.1 lists the `changed` rows of
 1.100 and of edition 2024, and section 2.2 the `gone` ones. The command after the table finds every
 `gone` and `alias` row but a shape.
@@ -85,7 +85,7 @@ the replacement — or `2024` for a change the edition made; section 2.1 lists t
 | `#[non_exhaustive]` | a `match` on such a type reads the discriminant, which changes what a closure captures | changed | 1.95 | RS-MIG-05 |
 | `panic!` | its message carries the thread ID | changed | 1.91 | RS-MIG-05 |
 | `extern "C" fn` | a panic that escapes one aborts the process | changed | 1.81 | RS-MIG-05 |
-| `Atomic*::fetch_update` | `try_update`, which it now aliases | deprecated | 1.99 | RS-CONC-25 |
+| `Atomic*::fetch_update` | `try_update`, which it now aliases | deprecated | 1.99 | RS-MIG-04 |
 | `std::<int>::MAX` | `<int>::MAX`; `MIN` and the other module constants likewise | deprecated | 1.99 | RS-MIG-04 |
 | `static mut` | builds, and a reference to one is denied (`static_mut_refs`); `OnceLock`, `LazyLock` or an atomic | deprecated | 2024 | RS-CONC-27 |
 | `unsafe fn` | builds, and its body is no longer one `unsafe` block: `unsafe_op_in_unsafe_fn` warns on each operation, which CI denies | deprecated | 2024 | RS-UNSAFE-06 |

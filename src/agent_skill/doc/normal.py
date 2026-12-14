@@ -347,11 +347,12 @@ def landed(
 #: reader finds a spelling of it in their code. A `gone` member the
 #: code reaches through a value is no fixed string's (`sought`).
 _FOUND = {
-    "changed": "its owning rule's Check finds it",
+    "changed": "Its owning rule's Check finds it",
     "gone": (
-        "the `rg` command after that table finds every `gone` and `alias` "
-        "spelling the code writes out but a shape, whatever its release, and "
-        "the type checker every `gone` member the code reaches through a value"
+        "The `rg` command after that table finds each `gone` and `alias` "
+        "spelling the code writes out, whatever its release, except a shape; "
+        "the type checker finds each `gone` member the code reaches through a "
+        "value"
     ),
 }
 
@@ -368,7 +369,7 @@ def older(family: str, status: str) -> Paragraph:
     """
     said = (
         f"A `{status}` row of an earlier release is in the migration table, "
-        f"`{family}` in section 6, with its Since; {_FOUND[status]}."
+        f"`{family}` in section 6, with its Since. {_FOUND[status]}."
     )
     return Paragraph(words(said))
 

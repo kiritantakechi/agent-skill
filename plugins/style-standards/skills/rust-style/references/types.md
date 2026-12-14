@@ -1,4 +1,4 @@
-# Types
+# Types: Capabilities, Closed Sets, Contracts, and Generality
 
 Scope: how a type states what a seam needs and what a set lists: the capability named as a trait
 before the type that provides it, a closed set kept an enum, the contract of a trait written down,
@@ -78,10 +78,13 @@ fn encoder(format: Format) -> Box<dyn Encoder> { /* … */ }
 
 ```rust
 // verified
-/// A format a row of fields can be written in.
+/// A format a row of fields can be written in. More formats may come in a minor version.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Encoder {
+    /// Comma-separated values.
     Csv,
+    /// Tab-separated values.
     Tsv,
 }
 
@@ -113,7 +116,8 @@ yours?
 
 ```rust
 // verified
-/// The contract is documented, not just the signature.
+// The contract is documented, not just the signature.
+/// Puts text into one canonical form.
 pub trait Normalizer {
     /// Returns `input` in canonical form.
     ///

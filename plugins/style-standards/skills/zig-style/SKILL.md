@@ -83,7 +83,7 @@ proceed with the stricter reading.
 | `zig fetch` | without `--save`, a command that fills only the global cache: `zig fetch --save` and `zig build` fill `zig-pkg/` | ZS-BUILD-12 |
 
 A `changed` row of an earlier release is in the migration table, `ZS-MIG` in section 6, with its
-Since; its owning rule's Check finds it.
+Since. Its owning rule's Check finds it.
 
 ### 2.2 No longer compiles
 
@@ -139,10 +139,10 @@ Since; its owning rule's Check finds it.
 | `std.gpu` | `std.spirv` | ZS-MIG-01 |
 | `dupeZ` | `allocator.dupeSentinel(u8, s, 0)` | ZS-INTEROP-10 |
 
-A `gone` row of an earlier release is in the migration table, `ZS-MIG` in section 6, with its Since;
-the `rg` command after that table finds every `gone` and `alias` spelling the code writes out but a
-shape, whatever its release, and the type checker every `gone` member the code reaches through a
-value.
+A `gone` row of an earlier release is in the migration table, `ZS-MIG` in section 6, with its Since.
+The `rg` command after that table finds each `gone` and `alias` spelling the code writes out,
+whatever its release, except a shape; the type checker finds each `gone` member the code reaches
+through a value.
 
 ### 2.3 What Zig 0.17 gained
 

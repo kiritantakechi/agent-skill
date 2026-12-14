@@ -110,8 +110,8 @@ fn normalize(input: &str) -> String {
 mod tests {
     use super::Username;
 
-    /// The test reaches the behaviour through the public type, so renaming the private helper
-    /// cannot break it.
+    // The test reaches the behaviour through the public type, so renaming the private helper
+    // cannot break it.
     #[test]
     fn trims_and_lowercases() {
         assert_eq!(Username::new("  Hello  ").as_str(), "hello");
@@ -133,7 +133,8 @@ is several tests.
 
 ```rust
 // verified
-/// One concept per test: each fails for exactly one reason.
+// One concept per test: each fails for exactly one reason.
+/// Splits `input` at its first `:`.
 #[must_use]
 fn parse_pair(input: &str) -> Option<(&str, &str)> {
     input.split_once(':')
@@ -169,7 +170,8 @@ to private items, which is what makes unit testing possible at all.
 
 ```rust
 // verified
-/// Unit tests sit at the bottom of the file they test and can reach private items.
+// Unit tests sit at the bottom of the file they test and can reach private items.
+/// Counts the ASCII digits in `input`.
 fn digits(input: &str) -> usize {
     input.chars().filter(char::is_ascii_digit).count()
 }
@@ -223,7 +225,8 @@ it into an investigation.
 
 ```rust
 // verified
-/// Each name is a sentence about behaviour, readable in the failure output.
+// Each name is a sentence about behaviour, readable in the failure output.
+/// Returns the first word of `line`, or `None` for a blank line.
 #[must_use]
 fn first_word(line: &str) -> Option<&str> {
     line.split_whitespace().next()
@@ -329,7 +332,8 @@ assertion that is a single comparison or a single emptiness test.
 
 ```rust
 // verified
-/// `assert_eq!` prints both sides; `assert!(a == b)` prints neither.
+// `assert_eq!` prints both sides; `assert!(a == b)` prints neither.
+/// Splits `line` at each comma, and trims each field.
 #[must_use]
 fn split_csv(line: &str) -> Vec<&str> {
     line.split(',').map(str::trim).collect()
@@ -358,7 +362,8 @@ what turns "one of forty cases is wrong" into "case seven is wrong".
 
 ```rust
 // verified
-/// The message names the case, so a table failure identifies itself.
+// The message names the case, so a table failure identifies itself.
+/// Returns `input` trimmed and lowercased, with each space a `-`.
 #[must_use]
 fn slug(input: &str) -> String {
     input.trim().replace(' ', "-").to_lowercase()
@@ -393,13 +398,18 @@ and breaks on improvements.
 
 ```rust
 // verified
-/// Matching the variant, not its `Display` string, keeps the test stable across rewording.
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+// Matching the variant, not its `Display` string, keeps the test stable across rewording.
+/// Why a pattern was rejected. More reasons may come in a minor version.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
+#[non_exhaustive]
 pub enum Error {
+    /// The pattern holds a `?`, at byte `offset`.
     #[error("invalid pattern at byte {offset}")]
     Pattern { offset: usize },
 }
 
+/// Returns the length of `pattern` once it compiles.
+///
 /// # Errors
 /// Returns [`Error::Pattern`] when the input contains `?`.
 fn compile(pattern: &str) -> Result<usize, Error> {
@@ -435,7 +445,8 @@ one-past-the-end are the two most commonly missing.
 
 ```rust
 // verified
-/// The boundaries are finite, so they are enumerated rather than sampled.
+// The boundaries are finite, so they are enumerated rather than sampled.
+/// Returns `value` clamped to the range 0 through 100.
 #[must_use]
 fn clamp_percent(value: i32) -> u8 {
     value.clamp(0, 100).try_into().unwrap_or(0)
@@ -475,7 +486,8 @@ be a table.
 
 ```rust
 // verified
-/// Table-driven: adding the eleventh case costs one line.
+// Table-driven: adding the eleventh case costs one line.
+/// Returns whether `input` is an identifier: a letter or `_`, then letters, digits and `_`.
 #[must_use]
 fn is_ident(input: &str) -> bool {
     let mut chars = input.chars();
@@ -516,7 +528,8 @@ shared state.
 
 ```rust
 // verified
-/// No shared directory, no fixed port, no environment: the test is order-independent.
+// No shared directory, no fixed port, no environment: the test is order-independent.
+/// Returns a rolling checksum of `bytes`.
 #[must_use]
 fn checksum(bytes: &[u8]) -> u32 {
     bytes
@@ -583,7 +596,8 @@ rather than changed something adjacent.
 
 ```rust
 // verified
-/// The regression test pins the exact input that was wrong before the fix.
+// The regression test pins the exact input that was wrong before the fix.
+/// Returns `input` without its leading byte order mark, if it has one.
 #[must_use]
 fn strip_bom(input: &str) -> &str {
     input.trim_prefix('\u{feff}')
@@ -593,7 +607,7 @@ fn strip_bom(input: &str) -> &str {
 mod tests {
     use super::strip_bom;
 
-    /// Regression: a leading BOM used to be counted as a content character (#412).
+    // Regression: a leading BOM used to be counted as a content character (#412).
     #[test]
     fn removes_a_leading_byte_order_mark() {
         assert_eq!(strip_bom("\u{feff}name"), "name");
@@ -618,12 +632,14 @@ untested, that is the finding.
 
 ```rust
 // verified
-/// A law that holds over the whole domain: `decode(encode(x)) == x`.
+// A law that holds over the whole domain: `decode(encode(x)) == x`.
+/// Returns `value` as four big-endian bytes.
 #[must_use]
 fn encode(value: u32) -> [u8; 4] {
     value.to_be_bytes()
 }
 
+/// Returns the value four big-endian bytes encode.
 #[must_use]
 fn decode(bytes: [u8; 4]) -> u32 {
     u32::from_be_bytes(bytes)
@@ -657,12 +673,14 @@ deleted, the oracle went with it (RS-UNSAFE-10).
 
 ```rust
 // verified
-/// Differential: the naive implementation is the oracle for the fast one.
+// Differential: the naive implementation is the oracle for the fast one.
+/// Counts each `needle` in `haystack`, one `char` at a time.
 #[must_use]
 fn count_naive(haystack: &str, needle: char) -> usize {
     haystack.chars().filter(|&c| c == needle).count()
 }
 
+/// Counts each `needle` in `haystack`, as [`count_naive`] does.
 #[must_use]
 fn count_fast(haystack: &str, needle: char) -> usize {
     haystack.matches(needle).count()
@@ -849,7 +867,8 @@ If there is none, delete it.
 
 ```rust
 // verified
-/// The test exercises this crate's logic, not `Vec`'s.
+// The test exercises this crate's logic, not `Vec`'s.
+/// Returns `left` and `right` merged into one sorted vector.
 #[must_use]
 fn merge_sorted(left: &[u32], right: &[u32]) -> Vec<u32> {
     let mut out = Vec::with_capacity(left.len() + right.len());

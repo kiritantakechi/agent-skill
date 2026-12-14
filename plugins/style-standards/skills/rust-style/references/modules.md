@@ -77,7 +77,7 @@ also tells contributors where new code goes.
 //! Compiles a pattern into a matcher. Nothing here reads files or writes output.
 
 /// A compiled pattern.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Pattern {
     literal: String,
 }
@@ -145,8 +145,9 @@ split, so the only reason to do it is file size (RS-MOD-03).
 
 ```rust
 // verified
-/// The type and its `impl` live together; nothing about it is spread across files.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+// The type and its `impl` live together; nothing about it is spread across files.
+/// A place in a text file, by line and column.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Position {
     line: u32,
     column: u32,
@@ -187,9 +188,9 @@ one item needs an arm per platform, write `cfg_select!` rather than depending on
 mentally running the preprocessor, and the Windows path silently rots because nobody reads it. One
 boundary means one place to keep in sync.
 
-**Check:** `rg -n 'cfg!?\(.*\b(unix|windows|target_(os|family))\b' src/` finds each platform test,
-as an attribute, a `cfg!` or nested in `all`, `any` or `not`. Anything outside `sys/` needs a
-reason.
+**Check:** `rg -n 'cfg!?\(.*\b(unix|windows|target_(os|family))\b|cfg_select!' src/` finds each
+platform test, as an attribute, a `cfg!` or nested in `all`, `any` or `not`, and each `cfg_select!`.
+Anything outside `sys/` needs a reason.
 
 ### RS-MOD-08 [S] Isolate generated code in its own module
 
@@ -247,8 +248,9 @@ only be exercised by running the process. The split costs one file.
 
 ```rust
 // verified
-/// The library holds the logic; a binary would only wire this up.
-#[derive(Debug, Clone, Copy, Default)]
+// The library holds the logic; a binary would only wire this up.
+/// How many lines a search scanned, and how many of them matched.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Stats {
     matched: u64,
     scanned: u64,
@@ -440,7 +442,7 @@ use thiserror::Error;
 use crate::manifest::Manifest;
 
 /// The manifests of a workspace, by path.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Workspace {
     manifests: BTreeMap<PathBuf, Manifest>,
 }
@@ -448,7 +450,7 @@ pub struct Workspace {
 /// A manifest could not be read.
 #[derive(Debug, Error)]
 #[error("failed to read a manifest")]
-pub struct ReadError(#[from] io::Error);
+pub struct Error(#[from] io::Error);
 
 mod manifest {
     /// One package's manifest.
@@ -621,10 +623,9 @@ mod parser {
     /// Returns [`Error`] when `input` is empty.
     pub(super) fn run(input: &str) -> Result<usize, Error> {
         if input.is_empty() {
-            Err(Error)
-        } else {
-            Ok(input.len())
+            return Err(Error);
         }
+        Ok(input.len())
     }
 }
 
@@ -639,10 +640,9 @@ mod renderer {
     /// Returns [`Error`] when `width` is zero.
     pub(super) fn run(width: usize) -> Result<String, Error> {
         if width == 0 {
-            Err(Error)
-        } else {
-            Ok(" ".repeat(width))
+            return Err(Error);
         }
+        Ok(" ".repeat(width))
     }
 }
 ```

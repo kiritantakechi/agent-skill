@@ -307,7 +307,7 @@ transfer ownership should not use the prefix.
 ```rust
 // verified
 /// A growable buffer of bytes.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Buffer {
     bytes: Vec<u8>,
 }
@@ -359,7 +359,7 @@ nor `Result`, and is not the `_unchecked`/`_mut` sibling of one that does, is th
 // verified
 // Getters omit `get_`: what is returned is the whole name.
 /// A growable buffer of bytes.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Buffer {
     bytes: Vec<u8>,
 }
@@ -536,7 +536,7 @@ searching, which matters because iterator types are otherwise opaque.
 ```rust
 // verified
 /// A log of lines, oldest first.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Log {
     lines: Vec<String>,
 }

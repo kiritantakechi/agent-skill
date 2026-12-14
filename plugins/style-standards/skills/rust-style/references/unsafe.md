@@ -154,7 +154,7 @@ missing; only reading catches one that says nothing.
 ```rust
 // verified
 /// Readings taken in order.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Samples {
     values: Vec<u32>,
 }

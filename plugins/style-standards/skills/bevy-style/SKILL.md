@@ -95,7 +95,7 @@ proceed with the stricter reading.
 | `"compressed_image_saver"` | a BCn/ASTC backend; the Basis one is `"compressed_image_saver_universal"` | BV-BUILD-03 |
 
 A `changed` row of an earlier release is in the migration table, `BV-MIG` in section 6, with its
-Since; its owning rule's Check finds it.
+Since. Its owning rule's Check finds it.
 
 ### 2.2 No longer compiles
 
@@ -140,10 +140,10 @@ Since; its owning rule's Check finds it.
 | `BorderRadius { top_left: Val::Px(…), … }` | `CornerRadius` fields, such as `px(10.).into()` | BV-MIG-02 |
 | `MeshTag(…)` | `MeshTag::new(x)`, read as `tag.value` | BV-MIG-02 |
 
-A `gone` row of an earlier release is in the migration table, `BV-MIG` in section 6, with its Since;
-the `rg` command after that table finds every `gone` and `alias` spelling the code writes out but a
-shape, whatever its release, and the type checker every `gone` member the code reaches through a
-value.
+A `gone` row of an earlier release is in the migration table, `BV-MIG` in section 6, with its Since.
+The `rg` command after that table finds each `gone` and `alias` spelling the code writes out,
+whatever its release, except a shape; the type checker finds each `gone` member the code reaches
+through a value.
 
 ### 2.3 What Bevy 0.20 gained
 

@@ -82,7 +82,7 @@ proceed with the stricter reading.
 | `sys.stdout` | writes with the `surrogateescape` error handler under UTF-8 mode, as `sys.stdin` reads, where an unencodable character raised | PS-OUT-02 |
 
 A `changed` row of an earlier release is in the migration table, `PS-MIG` in section 6, with its
-Since; its owning rule's Check finds it.
+Since. Its owning rule's Check finds it.
 
 ### 2.2 No longer compiles
 
@@ -130,10 +130,10 @@ Since; its owning rule's Check finds it.
 | `typing.NamedTuple(…, x=…)` | raises `TypeError` for a field given as a keyword; `class P(NamedTuple)` | PS-MIG-05 |
 | `typing.TypedDict("…")` | raises `TypeError` given a name and no fields; `class TD(TypedDict)` | PS-MIG-05 |
 
-A `gone` row of an earlier release is in the migration table, `PS-MIG` in section 6, with its Since;
-the `rg` command after that table finds every `gone` and `alias` spelling the code writes out but a
-shape, whatever its release, and the type checker every `gone` member the code reaches through a
-value.
+A `gone` row of an earlier release is in the migration table, `PS-MIG` in section 6, with its Since.
+The `rg` command after that table finds each `gone` and `alias` spelling the code writes out,
+whatever its release, except a shape; the type checker finds each `gone` member the code reaches
+through a value.
 
 ### 2.3 What Python 3.15 gained
 

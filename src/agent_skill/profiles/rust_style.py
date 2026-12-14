@@ -44,6 +44,17 @@ META_DOC = declare("conventions", "rs_meta_doc", Level.FAIL)
 UNUSED_DEFAULT = declare("conventions", "rs_unused_default", Level.NOTE)
 PUBLIC_MODULE = declare("conventions", "rs_public_module", Level.FAIL)
 NAMESPACE = declare("conventions", "rs_namespace", Level.FAIL)
+FREE_ITEM = declare("conventions", "rs_free_item", Level.FAIL)
+
+#: An attribute that publishes a function by symbol or as a macro rather
+#: than by path, which RS-API-11 leaves free: on one of the three lines
+#: above, before the `}` that closes the item above.
+BY_SYMBOL = Near(
+    r"#\[(?:proc_macro\w*|unsafe\((?:no_mangle|export_name)\b)",
+    above=3,
+    stop=r"^\s*\}",
+    own=False,
+)
 
 CONVENTIONS = (
     # RS-API-21 — a public signature never takes a bare `bool`.
@@ -80,7 +91,17 @@ CONVENTIONS = (
         r"\bpub fn (?!with_|from_)(\w+)\((?:mut )?self"
         r"(?:,\s*(?![^)]*:\s*(?:&\s*)?Self\b)[^)]*)?\)\s*->\s*Self\b",
         "by-value setter `{1}` is not spelled `with_*`",
-        needs=(Near(r"self\.\w+\s*=[^=]", below=7),),
+        needs=(Near(r"self\.\w+\s*=[^=]|\.\.self\b", below=7),),
+    ),
+    # RS-API-11 — the surface is types and traits: a function, static or
+    # constant at the top of an example is a free item on it. One under
+    # `__private` is indented, and so is never read.
+    LineRule(
+        FREE_ITEM,
+        r"^pub (?:(?:const |async |unsafe )*fn|static|const(?! fn\b)) (\w+)",
+        "`{1}` is a free item on the surface; make it an associated one (RS-API-11)",
+        unless_own=RuleId.parse("RS-API-11"),
+        unless=Unless(near=(BY_SYMBOL,)),
     ),
     LineRule(
         META_DOC,
@@ -296,7 +317,6 @@ PROFILE = Profile(
             "RS-OUT-02": ('    print!("{name}: ");',),
             "RS-OUT-03": ("        std::process::exit(2);",),
             "RS-OUT-07": ("    env_logger::init();",),
-            "RS-API-42": ("pub fn set_limit(&mut self, limit: usize) -> &mut Self {",),
             "RS-BUILD-13": ('serde = { version = "1", optional = true }',),
             "RS-BUILD-46": (
                 "- uses: actions/checkout@v7",
@@ -349,13 +369,31 @@ PROFILE = Profile(
                 'path.strip_suffix(".tmp").unwrap_or(path)',
             ),
             "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
-            # A free function and a module constant on the surface.
             # A whole crate on the surface, and a module of the crate.
             "RS-API-04": ("pub use grep_regex as regex;", "pub mod config;"),
+            # A free function, static and constant on the surface, and a
+            # function re-exported alone and in the group rustfmt merges
+            # imports into.
             "RS-API-11": (
                 "pub fn parse_config(text: &str) -> Result<Config, Error> {",
+                "pub static REQUESTS: AtomicU64 = AtomicU64::new(0);",
                 "pub const DEFAULT_PORT: u16 = 8080;",
                 "pub use config::parse_config;",
+                "pub use config::{Config, parse_config};",
+            ),
+            # A platform test as an attribute, as a `cfg!` and nested,
+            # and the `cfg_select!` that holds one arm per platform.
+            "RS-MOD-07": (
+                "#[cfg(unix)]",
+                'if cfg!(target_os = "macos") {',
+                '#[cfg(all(feature = "simd", not(windows)))]',
+                "cfg_select! {",
+            ),
+            # A builder's `set_` setter, and a by-value one not spelled
+            # `with_*`.
+            "RS-API-42": (
+                "pub fn set_limit(&mut self, limit: usize) -> &mut Self {",
+                "pub fn depth(self, depth: usize) -> Self { Self { depth, ..self } }",
             ),
             "RS-FUNC-24": ("    pub const fn attempts() -> u32 {",),
         }
@@ -365,7 +403,6 @@ PROFILE = Profile(
     # `sensitivity` insists on, so the list only shrinks.
     unproven=rules(
         "RS-API-18",
-        "RS-MOD-07",
         "RS-OWN-33",
     ),
     # Measured, not judged: each of these was promoted to accuse and
@@ -378,8 +415,9 @@ PROFILE = Profile(
         {
             "RS-API-42": NotDecisive(
                 "fn set_",
-                "the span finds every `set_` method; whether the type is a builder "
-                "decides, and an ordinary struct's setter is not this rule's subject",
+                "the spans find every `set_` method and every by-value one that "
+                "changes a field, `with_*` too; whether the type is a builder, or the "
+                "name is `with_*`, decides",
             ),
             "RS-ERR-08": NotDecisive(
                 "map_err(|_|",

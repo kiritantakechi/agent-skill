@@ -100,7 +100,8 @@ it.
 
 ```rust
 // verified
-/// One error type per crate boundary, documented once and linked to from each `# Errors`.
+// One error type per crate boundary, documented once and linked to from each `# Errors`.
+/// Why a search failed. More reasons may come in a minor version.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
@@ -154,7 +155,7 @@ public items; a large gap is the list of items with no example.
 ```rust
 // verified
 /// The lines of a log.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Log {
     lines: Vec<String>,
 }
@@ -205,7 +206,7 @@ three sentences is a missing blank line.
 ```rust
 // verified
 /// The lines of a log.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Log {
     lines: Vec<String>,
 }
@@ -286,23 +287,29 @@ exists.
 
 ```rust
 // verified
+use std::{fs, io, path::Path};
+
 /// A configuration, as the number of directives it holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Config {
     directives: usize,
 }
 
 impl Config {
-    /// Loads the configuration file.
+    /// Loads the configuration file at `path`.
     ///
     /// # Errors
-    /// Returns [`Error::Missing`] when the path does not exist, and
-    /// [`Error::Empty`] when the file contains no directives — the two are
-    /// distinguished so a caller can create a default in the first case.
-    pub fn load(text: Option<&str>) -> Result<Self, Error> {
-        let Some(text) = text else {
-            return Err(Error::Missing);
-        };
+    /// Returns [`Error::Missing`] when nothing exists at `path`, [`Error::Empty`]
+    /// when the file holds no directives, and [`Error::Read`] when it exists but
+    /// cannot be read. The first is told apart so a caller can create a default.
+    pub fn load(path: &Path) -> Result<Self, Error> {
+        let text = fs::read_to_string(path).map_err(|error| {
+            if error.kind() == io::ErrorKind::NotFound {
+                Error::Missing
+            } else {
+                Error::Read(error)
+            }
+        })?;
         match text.lines().filter(|line| !line.trim().is_empty()).count() {
             0 => Err(Error::Empty),
             directives => Ok(Self { directives }),
@@ -310,15 +317,20 @@ impl Config {
     }
 }
 
-/// Why a configuration could not be loaded.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+/// Why a configuration could not be loaded. More reasons may come in a minor
+/// version.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum Error {
-    /// No file was found at the given path.
+    /// No file exists at the given path.
     #[error("configuration file is missing")]
     Missing,
     /// The file exists but holds no directives.
     #[error("configuration file is empty")]
     Empty,
+    /// The file exists but could not be read.
+    #[error("configuration file could not be read")]
+    Read(#[source] io::Error),
 }
 ```
 
@@ -339,7 +351,7 @@ clippy's `missing_panics_doc` catches only a missing section.
 ```rust
 // verified
 /// Readings taken in order.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Samples {
     values: Vec<u32>,
 }
@@ -447,7 +459,7 @@ would hit as a surprising borrowck error wants a line.
 ```rust
 // verified
 /// An index over a body of text.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Index {
     offsets: Vec<usize>,
 }
@@ -495,7 +507,7 @@ what a caller may rely on belongs in the doc comment.
 ```rust
 // verified
 /// Values kept in ascending order, which every method may rely on.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Sorted {
     values: Vec<u32>,
 }
@@ -539,7 +551,7 @@ comment merely restates the line, delete the comment.
 ```rust
 // verified
 /// The text of a file as it was read.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Document {
     text: String,
 }
@@ -608,7 +620,7 @@ makes a name findable in a paragraph. It also disambiguates ordinary English wor
 identifiers — `match`, `type`, `Box`.
 
 **Check:** clippy's `doc_markdown` (pedantic) flags a `snake_case` or `CamelCase` token outside
-backticks. Read the rendered docs for the literals and the plain words it cannot recognise.
+backticks. Read the rendered docs for the literals and the plain words it cannot recognize.
 
 ```rust
 // verified
@@ -670,7 +682,7 @@ load-bearing is hidden.
 ### RS-DOC-25 [S] Give a surviving TODO an owner and an issue link
 
 Avoid TODO comments in published code. If one must stay, give it an owner and an issue link:
-`// TODO(#412): handle nested groups`. A bare `// TODO` is a wish.
+`// TODO(ana, #412): handle nested groups`. A bare `// TODO` is a wish.
 
 **Why:** a TODO with no owner and no ticket is invisible to every process that would ever act on it,
 so it accumulates forever. With an issue number it is tracked work; without one it is decoration.
@@ -717,16 +729,15 @@ impl Pattern {
     /// Compiles a pattern.
     ///
     /// The result is consumed by [`Pattern::is_match`], and failures are reported as
-    /// [`CompileError`].
+    /// [`Error`].
     ///
     /// # Errors
-    /// Returns [`CompileError`] when the pattern is empty.
-    pub fn compile(pattern: &str) -> Result<Self, CompileError> {
+    /// Returns [`Error`] when the pattern is empty.
+    pub fn compile(pattern: &str) -> Result<Self, Error> {
         if pattern.is_empty() {
-            Err(CompileError)
-        } else {
-            Ok(Self { len: pattern.len() })
+            return Err(Error);
         }
+        Ok(Self { len: pattern.len() })
     }
 
     /// Reports whether `haystack` matches a pattern compiled by [`Pattern::compile`].
@@ -739,7 +750,7 @@ impl Pattern {
 /// The pattern could not be compiled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("pattern was empty")]
-pub struct CompileError;
+pub struct Error;
 ```
 
 ### RS-DOC-28 [S] Link the first mention, not every mention
@@ -851,7 +862,7 @@ which is a strictly better time to learn it than after publishing.
 ```rust
 // verified
 /// The lines of a log.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Log {
     lines: Vec<String>,
 }

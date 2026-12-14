@@ -46,6 +46,7 @@ dbg_macro = "deny"
 undocumented_unsafe_blocks = "deny"  # only meaningful if unsafe is allowed
 multiple_unsafe_ops_per_block = "deny"  # likewise: one unsafe operation, one SAFETY comment
 mem_forget = "deny"
+exit = "deny"                        # only `main` ends the process (RS-OUT-03)
 
 # Prefer `#[expect(…, reason = "…")]` to `#[allow]`, and make every remaining
 # allow say why: a suppression that stops being needed becomes a warning.
@@ -59,20 +60,15 @@ allow_attributes_without_reason = "warn"
 # print_stdout = "deny"
 # print_stderr = "deny"
 
-# Correctness-adjacent warnings worth keeping loud.
-cast_possible_truncation = "warn"
-cast_precision_loss = "warn"
-cast_sign_loss = "warn"
-float_cmp = "warn"
-
 # Restriction lints that decide a rule of this standard on their own.
 redundant_test_prefix = "warn"       # a `test_` prefix on a function `#[test]` already marks
 mod_module_files = "warn"            # `foo.rs` beside `foo/`, never `foo/mod.rs`
 wildcard_enum_match_arm = "warn"     # no `_` arm over an enum, so a new variant breaks the match
 
 # `nursery` stays off, and this lint of it is allowed by name as well: it asks
-# for plain `pub` on a `pub(crate)` or `pub(super)` item of a private module,
-# the reverse of what `unreachable_pub` asks (RS-API-02).
+# for plain `pub` on a `pub(crate)` item of a private module, and on a
+# `pub(super)` one directly under the root, the reverse of what
+# `unreachable_pub` asks (RS-API-02).
 redundant_pub_crate = "allow"
 
 [workspace.lints.rustdoc]

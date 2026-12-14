@@ -88,14 +88,15 @@ impl Config {
     }
 }
 
-/// The run failed for a reason worth reporting.
-#[derive(Debug, Clone, Copy, thiserror::Error)]
+/// The run failed for a reason worth reporting. Closed: a run has this one way to fail.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 pub enum Failure {
+    /// The command line named no file to read.
     #[error("no input files")]
     NoInput,
 }
 
-/// Parse, run, report, exit — and nothing else.
+// Parse, run, report, exit — and nothing else.
 fn main() -> ExitCode {
     let config = Config {
         inputs: std::env::args_os().skip(1).collect(),
@@ -586,8 +587,9 @@ impl UnknownFlag {
     }
 }
 
-/// Usage errors get exit code 2, distinct from an operation that ran and failed. `main` prints
-/// the error and returns this.
+// Usage errors get exit code 2, distinct from an operation that ran and failed. `main` prints
+// the error and returns this.
+/// Exits with 2, the code for a usage error.
 impl From<UnknownFlag> for ExitCode {
     fn from(_: UnknownFlag) -> Self {
         Self::from(2)

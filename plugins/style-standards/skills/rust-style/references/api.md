@@ -295,7 +295,7 @@ surviving hit must pass a private module's own items up toward the root, never n
 // verified — GOOD
 mod pattern {
     /// A compiled pattern.
-    #[derive(Debug, Clone)]
+    #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct Pattern {
         literal: String,
     }
@@ -357,12 +357,12 @@ finding.
 // verified
 // The facade re-exports the surface; the internal split stays private.
 mod matcher {
-    #[derive(Debug, Clone, Copy)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct Matcher;
 }
 
 mod printer {
-    #[derive(Debug, Clone, Copy)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct Printer;
 }
 
@@ -465,9 +465,11 @@ argument order (RS-API-51). std deprecated `std::u32::MAX` for `u32::MAX` on thi
 
 **Check:** `rg -n '^pub ((const |async |unsafe )*fn|static|const [A-Z])' src/` — each hit outside
 `__private` and without a `#[proc_macro*]` attribute is a free function, static or constant on the
-surface: the finding. `rg -n '^pub use .*::[a-z_]\w*( as \w+)?;' src/lib.rs` — each hit publishes
-something other than a type or trait. For each associated function of a type with no values, does a
-parameter or the return have a type you own? Then it belongs to that type.
+surface: the finding.
+`rg -n -U '^pub use [^;]*(::|[{,]\s*)[a-z_]\w*(\s+as\s+\w+)?\s*[,};]' src/lib.rs` — each hit, alone
+or in a group, publishes something other than a type or trait. For each associated function of a
+type with no values, does a parameter or the return have a type you own? Then it belongs to that
+type.
 
 ```rust
 // verified — GOOD
@@ -888,7 +890,7 @@ pub trait Sink {
 ```rust
 // verified
 /// The items a report lists.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Listing {
     items: Vec<String>,
 }
@@ -1400,8 +1402,10 @@ line is noise. It also matches the convention every major crate uses, so users g
 (RS-NAME-16).
 
 **Check:** `rg -n 'fn set_\w+\(&mut self' -g '*.rs'` lists the `set_` methods; each on a builder is
-the finding. `rg -n 'pub fn \w+\((mut )?self\b[^)]*\)\s*->\s*Self\b' -g '*.rs'` lists the by-value
-methods that return `Self`; each that changes a field and is not named `with_*` is the finding.
+the finding.
+`rg -n -U 'pub fn \w+\((mut )?self\b[^)]*\)\s*->\s*Self\s*\{[^}]*(self\.\w+\s*=[^=]|\.\.self\b)' -g '*.rs'`
+lists the by-value methods that return `Self` with a field changed; each not named `with_*` is the
+finding.
 
 ### RS-API-43 [M] Validate in `build()`, not in the setters
 
@@ -1629,12 +1633,14 @@ variants and empty for one is either a missing field or a variant that belongs e
 use std::{io, path::PathBuf};
 
 // Sibling variants carry comparable context, so one reporter renders them all.
-/// What went wrong with a file.
+/// What went wrong with a file. More failures may come in a minor version.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
+    /// The file at `path` could not be read.
     #[error("failed to read {path}")]
     Read { path: PathBuf, source: io::Error },
+    /// The file at `path` could not be written.
     #[error("failed to write {path}")]
     Write { path: PathBuf, source: io::Error },
 }
@@ -1741,4 +1747,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `float_cmp` | warn | `==` or `!=` between floats, where `total_cmp` or a tolerance says what equal means |
+| clippy | `float_cmp` | warn | `==` or `!=` between floats, where `total_cmp` or a tolerance says what equal means — listed because a float's `PartialEq` is exact, which two ways of computing one value seldom are |

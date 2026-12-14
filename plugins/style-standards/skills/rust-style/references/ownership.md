@@ -220,7 +220,7 @@ This is worth doing as an exercise on any codebase you inherit; the hit rate is 
 // verified
 // `std::mem::take` moves the items out and leaves an empty `Vec`, with no clone.
 /// Items waiting to be sent together.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Batch {
     pending: Vec<String>,
 }

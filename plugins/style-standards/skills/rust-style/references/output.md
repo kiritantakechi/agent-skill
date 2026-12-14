@@ -46,7 +46,8 @@ confirm the data is intact.
 // verified
 use std::io::{self, Write};
 
-/// Results to the sink the caller chose, diagnostics to another: composable either way.
+// Results to the sink the caller chose, diagnostics to another: composable either way.
+/// Writes each line to `results`, and a note for each empty one to `diagnostics`.
 ///
 /// # Errors
 /// Propagates any write error.
@@ -78,7 +79,8 @@ another thread can reach, is the finding.
 // verified — GOOD
 use std::io::{self, Write};
 
-/// Both lines of the record leave under one lock.
+// Both lines of the record leave under one lock.
+/// Prints `name`, then `detail` indented on the line below.
 ///
 /// # Errors
 /// Propagates any write error.
@@ -163,7 +165,8 @@ introduced by the optimization in RS-PERF-19.
 // verified
 use std::io::{self, Write};
 
-/// The flush is explicit and its result is propagated, not dropped by `Drop`.
+// The flush is explicit and its result is propagated, not dropped by `Drop`.
+/// Flushes `sink`, the last write before the process exits.
 ///
 /// # Errors
 /// Returns the flush error if the final block cannot be written.
@@ -188,18 +191,20 @@ as visible garbage.
 ```rust
 // verified
 // `--color` wins over the environment, and the environment over the terminal test.
-/// What `--color` asked for.
+/// What `--color` asked for. Closed: the flag takes these three words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ColorChoice {
     /// The environment and the stream decide; what a command line without `--color` means.
     Auto,
+    /// `--color=always`.
     Always,
+    /// `--color=never`.
     Never,
 }
 
 // The three variables resolved into one answer, in `anstream`'s order: a user's own `NO_COLOR`
 // beats a `CLICOLOR_FORCE` a CI job set, which beats `TERM`.
-/// What the environment says about color.
+/// What the environment says about color. Closed: it forbids color, forces it, or is silent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EnvColor {
     /// `NO_COLOR` is present, or `TERM` is `dumb` and `CLICOLOR_FORCE` is absent.
@@ -210,9 +215,12 @@ pub enum EnvColor {
     Permitted,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Where a stream goes. Closed: to a terminal or elsewhere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Stream {
+    /// A terminal a person reads.
     Terminal,
+    /// A file, a pipe, or anything else that is not a terminal.
     Redirected,
 }
 
@@ -246,7 +254,8 @@ cannot be turned off by the user. Debug prints that ship are also the most commo
 in logs.
 
 **Check:** does shipped code report a diagnostic with `println!` or `eprintln!`? Each is the
-finding. A `dbg!` is the `dbg_macro` row.
+finding, except the one report of a failure that `main` prints before it exits (RS-OUT-08). A `dbg!`
+is the `dbg_macro` row.
 
 ### RS-OUT-07 [M] Log from a library through the facade, and install no logger
 
@@ -266,7 +275,7 @@ each hit in library code, which is not `main.rs` or `src/bin/`, is the finding.
 ```rust
 // verified — GOOD: the library emits, and the binary decides where records go
 /// A text read whole.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Text {
     body: String,
 }
@@ -315,16 +324,19 @@ the other side.
 // verified
 use std::process::ExitCode;
 
-/// Why the run did not succeed.
-#[derive(Debug, Clone, Copy, thiserror::Error)]
+/// Why the run did not succeed. Closed: each failure has an exit code scripts rely on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 pub enum Failure {
+    /// The command line could not be understood.
     #[error("bad usage")]
     Usage,
+    /// The run finished and nothing matched.
     #[error("nothing matched")]
     NotFound,
 }
 
-/// Distinct exit codes let a script tell the failure modes apart.
+// Distinct exit codes let a script tell the failure modes apart.
+/// Exits with 2 on bad usage and 1 when nothing matched.
 impl From<Failure> for ExitCode {
     fn from(failure: Failure) -> Self {
         match failure {
@@ -369,8 +381,9 @@ each returning an `impl fmt::Display` built with `fmt::from_fn`, and skip the tr
 // verified
 use std::fmt;
 
-/// `Display` is for users; `Debug` is for developers. They are not the same text.
-#[derive(Debug, Clone, Copy)]
+// `Display` is for users; `Debug` is for developers. They are not the same text.
+/// A size in bytes, displayed in bytes below a KiB and in whole KiB from there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Bytes(u64);
 
 impl fmt::Display for Bytes {
@@ -389,16 +402,19 @@ impl fmt::Display for Bytes {
 // verified
 use std::fmt;
 
-/// Two renderings, so two methods and no `Display`; neither allocates.
-#[derive(Debug, Clone, Copy)]
+// Two renderings, so two methods and no `Display`; neither allocates.
+/// A duration in whole seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Elapsed(u64);
 
 impl Elapsed {
+    /// Returns the duration as `3s`.
     #[must_use]
     pub fn short(self) -> impl fmt::Display {
         fmt::from_fn(move |f| write!(f, "{}s", self.0))
     }
 
+    /// Returns the duration as `3 seconds`.
     #[must_use]
     pub fn verbose(self) -> impl fmt::Display {
         fmt::from_fn(move |f| write!(f, "{} seconds", self.0))
@@ -424,3 +440,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
 | rustc | `missing_debug_implementations` | deny | a public type without a `Debug` impl |
+| clippy | `exit` | deny | `process::exit` anywhere but `main` — listed because a library that ends the process is RS-OUT-03's defect |

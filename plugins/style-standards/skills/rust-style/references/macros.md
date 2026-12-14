@@ -77,7 +77,8 @@ checkable — a macro whose reason is not on this list needs a written justifica
 
 ```rust
 // verified
-/// A declarative macro where a function genuinely cannot express the shape.
+// A declarative macro where a function genuinely cannot express the shape.
+/// Expands to the names given, as an array of string literals.
 macro_rules! field_names {
     ($($name:ident),+ $(,)?) => {
         [$(stringify!($name)),+]
@@ -145,7 +146,7 @@ would be a second path, held in a public module that RS-API-04 does not allow.
 // the values may be of different types, which no function's parameter list can take.
 /// Builds a `Vec<String>` from values of any `Display` types, as the arguments of a command.
 #[macro_export]
-macro_rules! rs_style_args {
+macro_rules! command_args {
     ($($value:expr),* $(,)?) => {
         ::std::vec![$(::std::string::ToString::to_string(&$value)),*]
     };
@@ -154,7 +155,7 @@ macro_rules! rs_style_args {
 /// Returns the arguments of a search for at most three matches.
 #[must_use]
 fn sample() -> Vec<String> {
-    rs_style_args!["--max-count", 3]
+    command_args!["--max-count", 3]
 }
 ```
 
@@ -172,7 +173,7 @@ imported: it works in your crate and fails, or resolves to the wrong item, in th
 ```rust
 // verified
 /// A batch of work for the pipeline.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Batch {
     items: Vec<u32>,
 }
@@ -182,7 +183,8 @@ impl Batch {
     pub const MAX: u32 = 64;
 }
 
-/// `$crate` names this crate from wherever the macro is expanded, and `::core` the real `core`.
+// `$crate` names this crate from wherever the macro is expanded, and `::core` the real `core`.
+/// Evaluates to `$value`, capped at `Batch::MAX`.
 #[macro_export]
 macro_rules! clamp_to_max {
     ($value:expr) => {
@@ -284,8 +286,8 @@ fn sample() -> Vec<String> {
 ### RS-MACRO-14 [S] Emit a helpful `compile_error!` from a catch-all arm
 
 **Why:** the default failure is `no rules expected this token in macro invocation`, which tells the
-user nothing about what shape was expected. A final arm with `compile_error!("expected `name =
-value`")` turns that into an instruction.
+user nothing about what shape was expected. A final arm with
+``compile_error!("expected `name = value`")`` turns that into an instruction.
 
 **Check:** invoke the macro wrongly and read the error. Would a new user know what to fix?
 
@@ -303,8 +305,9 @@ of one representative expansion, reviewed rather than auto-accepted?
 
 ### RS-MACRO-16 [M] Do not rely on hygiene to protect you from caller identifiers
 
-An item a `macro_rules!` expansion defines, such as a helper `fn`, and any item a proc macro
-generates, or a local it does not span with `Span::mixed_site()`, gets a distinctive prefix.
+Give a distinctive prefix to every item an expansion defines, a helper `fn` in a `macro_rules!` or
+any item a proc macro generates, and to each local a proc macro does not span with
+`Span::mixed_site()`.
 
 **Why:** `macro_rules!` hygiene covers only local variables and labels, so a defined item lands in
 the caller's module and collides with theirs. A proc macro's tokens resolve at the call site unless
