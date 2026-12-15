@@ -75,6 +75,9 @@ class Language:
     comment: str = "//"
     #: what delimits a string
     quotes: str = '"'
+    #: whether a string that opens a body is prose, as Python's
+    #: docstrings are
+    docstrings: bool = False
     #: what a file of it is named
     suffix: str = ".txt"
     #: body-line indices inside a test, for a rule scoped to test code
@@ -395,19 +398,18 @@ class Toolchain(Protocol):
         when it does not, any file it needs written under `out` and any
         cache it fills kept there; None for a spelling this toolchain
         cannot look up. `since` is the row's Since: an edition, where
-        the language has them, is what made the change, and so what
-        the spelling is compiled under. A migration row marked `gone` is
-        verified by it (normalize-the-standards, decision 9), and the
-        driver runs it.
+        the language has them, is what made the change, and so what the
+        spelling is compiled under. A migration row marked `gone` is
+        verified by it, and the driver runs it.
         """
         ...
 
     def excused(self, skill: Skill) -> Mapping[str, str]:
         """Return what of its shipped config `skill`'s examples skip.
 
-        Each lint code a fenced snippet cannot satisfy, with the reason
-        (normalize-the-standards, decision 12); a reason left out fails
-        the run, as any exemption without one does.
+        Each lint code a fenced snippet cannot satisfy, with the reason;
+        a reason left out fails the run, as any exemption without one
+        does.
         """
         ...
 
@@ -418,7 +420,7 @@ class Toolchain(Protocol):
         and the level it is set to, as a row states one. A group, or a
         selection of everything, sets nothing one by one, and a compiler
         ships no configuration. A row is owed to each set at a level
-        that fails a run (normalize-the-standards, decision 8).
+        that fails a run.
         """
         ...
 
@@ -426,9 +428,9 @@ class Toolchain(Protocol):
 def extracted(skill: Skill, language: Language) -> list[Block]:
     """Return the blocks a toolchain extracts: each `verified` one.
 
-    `SKILL.md` included. Rust used to skip a block above every rule
-    heading, which is where `SKILL.md` keeps its examples, while Zig
-    compiled one; a `verified` marker is a claim wherever it stands.
+    `SKILL.md` included, though it keeps its examples above every rule
+    heading: a `verified` marker is a claim wherever it stands, in every
+    language.
     """
     return skill.blocks(language.fence, verified=True)
 

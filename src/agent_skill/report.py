@@ -17,13 +17,12 @@ lazy from agent_skill.ids import Location
 class Level(Enum):
     """A finding blocks, informs, or says that the check could not look.
 
-    The third one was added because a check that cannot run looks
-    exactly like a check that passes, and the repository has already
-    paid for that twice: a zig probe that reported 375 symbols present
-    including a fake one, and clippy reported clean because it exits 0
-    on a warning. `UNRUN` blocks like `FAIL` but reads differently,
-    because "there is a defect here" and "nobody looked" call for
-    different actions.
+    The third because a check that cannot run looks exactly like a check
+    that passes: a zig probe in code the compiler never analyzes reports
+    every symbol present, a fake one included, and clippy exits 0 on a
+    warning. `UNRUN` blocks like `FAIL` but reads differently, because
+    "there is a defect here" and "nobody looked" call for different
+    actions.
     """
 
     FAIL = "FAIL"

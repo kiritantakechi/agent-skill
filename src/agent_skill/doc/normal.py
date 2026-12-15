@@ -193,7 +193,7 @@ def normal(doc: Doc, *, chapter: bool) -> Doc:
 
 
 # ------------------------------------------------------------------
-# section 4, a projection of the chapters (decision 7)
+# section 4, a projection of the chapters
 
 #: A chapter as section 4 groups its rules: its title, and each rule's
 #: ID, tier and title as its contents line states them.
@@ -248,7 +248,7 @@ def projection(ids: Iterable[RuleId], chapters: Sequence[Mapped]) -> tuple[Block
 
 
 # ------------------------------------------------------------------
-# the migration table's command (decision 9)
+# the migration table's command
 
 #: The info string of the fence holding the reader's command.
 SHELL = "sh"
@@ -258,7 +258,7 @@ def sought(rows: Sequence[Migration]) -> tuple[str, ...]:
     """Return the old spellings a reader searches for, in row order.
 
     Each `gone` or `alias` row's: a spelling to rewrite wherever it
-    stands. One that changed behaviour, or is deprecated and still
+    stands. One that changed behavior, or is deprecated and still
     works, is a rule's to judge, not a hit; so is a shape, which no
     fixed string finds (`Migration.shape`).
 
@@ -268,7 +268,7 @@ def sought(rows: Sequence[Migration]) -> tuple[str, ...]:
     see; and a bare `.finished(` cannot fail a build, since a live
     member may share the name (`EntityCommands::observe`). The type
     checker finds that call: `ty` as `unresolved-attribute`, `rustc`
-    and `zig` as an error, on code they analyse.
+    and `zig` as an error, on code they analyze.
     """
     found = (r.spelling for r in rows if r.status in SOUGHT and not r.shape)
     return tuple(dict.fromkeys(s for s in found if s is not None))
@@ -332,7 +332,7 @@ def with_command(doc: Doc, header: Sequence[str]) -> Doc:
 
 
 # ------------------------------------------------------------------
-# sections 2.1 and 2.2, projections of the migration table (decision 9)
+# sections 2.1 and 2.2, projections of the migration table
 
 
 def landed(

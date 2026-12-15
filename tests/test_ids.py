@@ -432,7 +432,7 @@ def test_a_relation_reads_back_as_it_was_printed() -> None:
     for relation in Relation:
         assert Relation.parse(str(relation)) is relation
     assert Relation.try_parse("replaces") is None
-    assert Relation.try_parse("Realises") is None
+    assert Relation.try_parse("Realizes") is None
 
 
 def test_a_tier_binds_more_code_up_the_order() -> None:
@@ -450,10 +450,10 @@ TIER, REASON = Breach.TIER, Breach.REASON
 #: The law, row by row: the relation, the tier held against, the rule's
 #: tier, whether a reason is given, and how the row breaks it.
 LAW = [
-    (Relation.REALISES, M, M, False, ()),
-    (Relation.REALISES, M, M, True, ()),
-    (Relation.REALISES, M, S, False, (TIER,)),
-    (Relation.REALISES, S, MB, False, (TIER,)),
+    (Relation.REALIZES, M, M, False, ()),
+    (Relation.REALIZES, M, M, True, ()),
+    (Relation.REALIZES, M, S, False, (TIER,)),
+    (Relation.REALIZES, S, MB, False, (TIER,)),
     (Relation.EXTENDS, MB, MB, True, ()),
     (Relation.EXTENDS, M, MB, True, (TIER,)),
     (Relation.EXTENDS, M, M, False, (REASON,)),
@@ -473,7 +473,7 @@ LAW = [
     (Relation.ABSENT, S, None, False, (REASON,)),
     (Relation.ABSENT, S, S, True, (TIER,)),
     # A tier not known breaks nothing: no rule is another finding.
-    (Relation.REALISES, M, None, False, ()),
+    (Relation.REALIZES, M, None, False, ()),
     (Relation.TIGHTENS, None, M, True, ()),
 ]
 

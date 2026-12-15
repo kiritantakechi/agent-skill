@@ -45,7 +45,7 @@ def test_an_unreadable_declaration_is_not_an_exception(
 def test_an_unreadable_declaration_is_not_agreement(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Silence here used to be a traceback, and before that, a pass."""
+    """An unreadable declaration is a complaint, not a pass."""
     monkeypatch.setattr("agent_skill.harness.declared_pins", lambda: None)
     complaint = version_mismatch("rg", "ripgrep 15.2.0")
     assert complaint, "an unreadable pin read as agreement with the running version"

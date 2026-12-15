@@ -102,7 +102,7 @@ proves the fixture rather than the pattern.
 
 ### Requirement: Promotion is decided per rule, never in bulk
 
-Moving a Check from prose to a command SHALL be a judgement made about that rule, and a promotion
+Moving a Check from prose to a command SHALL be a judgment made about that rule, and a promotion
 SHALL NOT be applied across a set of rules on the strength of their sharing a syntactic shape.
 
 #### Scenario: A body of prose Checks is converted

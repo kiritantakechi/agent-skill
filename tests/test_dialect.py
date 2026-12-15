@@ -4,9 +4,6 @@ r"""Whether a `\\|` is an operator or a literal.
 pattern. Wrong in the permissive direction, the check stops reporting
 the defect it exists for — and a `\\|` left in an `rg` pattern matches a
 literal pipe, finds nothing, and reads as clean.
-
-Written from scratch in `migrate-checks-to-ripgrep` and touched by
-exactly one negative control until now.
 """
 
 import pytest

@@ -409,7 +409,8 @@ use std::num::TryFromIntError;
 pub struct Age(u8);
 
 /// The number of years is more than an [`Age`] holds.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+// No `Hash`: `TryFromIntError` has none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("an age is at most 255 years")]
 pub struct AgeError(#[from] TryFromIntError);
 
@@ -844,7 +845,7 @@ pub struct Options {
 }
 
 impl Options {
-    /// Returns whether output is coloured.
+    /// Returns whether output is colored.
     #[must_use]
     pub fn wants_color(self) -> bool {
         self.color

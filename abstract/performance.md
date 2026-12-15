@@ -1,6 +1,6 @@
 # Performance
 
-Scope: deciding what to make faster and proving that it is: measuring before optimising and
+Scope: deciding what to make faster and proving that it is: measuring before optimizing and
 estimating on paper first, the complexity and the cost a design commits to, how a benchmark is built
 and kept, and the habits of loops, allocation, input and output and data layout that decide cost.
 Contention between threads is the concurrency chapter's.
@@ -8,21 +8,21 @@ Contention between threads is the concurrency chapter's.
 ## Contents
 
 - **Deciding what to change**
-  - AS-PERF-01 [M] Measure before optimising, and keep a change only for the gain it shows
+  - AS-PERF-01 [M] Measure before optimizing, and keep a change only for the gain it shows
   - AS-PERF-02 [M] Fix the complexity before the constant
   - AS-PERF-03 [S] Estimate a design's cost on paper before measuring it
   - AS-PERF-04 [S] State the cost of an operation where a caller would otherwise guess
 - **Measuring**
   - AS-PERF-05 [M] Measure the build that ships
-  - AS-PERF-06 [M] Time a benchmark with a harness that repeats it and keeps the optimiser from deleting the work
-  - AS-PERF-07 [M] Keep the benchmark of an optimised workload where it can be run again
+  - AS-PERF-06 [M] Time a benchmark with a harness that repeats it and keeps the optimizer from deleting the work
+  - AS-PERF-07 [M] Keep the benchmark of an optimized workload where it can be run again
 - **Work inside a loop**
-  - AS-PERF-08 [M] Hoist the work that does not change out of the loop, and do not count on the optimiser to
+  - AS-PERF-08 [M] Hoist the work that does not change out of the loop, and do not count on the optimizer to
   - AS-PERF-09 [S] Allocate outside the loop and reuse the storage on each pass
   - AS-PERF-10 [S] Reserve a collection's capacity when its size is known
 - **Data and input and output**
   - AS-PERF-11 [M] Batch the operations whose fixed cost dwarfs their work
-  - AS-PERF-12 [M] Stream a large sequence rather than materialising it
+  - AS-PERF-12 [M] Stream a large sequence rather than materializing it
   - AS-PERF-13 [M] Handle bytes as bytes until text is needed
   - AS-PERF-14 [M] Choose the collection by the access pattern
   - AS-PERF-15 [S] Lay out data by how it is read
@@ -33,9 +33,9 @@ Contention between threads is the concurrency chapter's.
 
 ## Deciding what to change
 
-### AS-PERF-01 [M] Measure before optimising, and keep a change only for the gain it shows
+### AS-PERF-01 [M] Measure before optimizing, and keep a change only for the gain it shows
 
-An optimisation starts from a measurement of the whole operation that users wait for, not from a
+An optimization starts from a measurement of the whole operation that users wait for, not from a
 suspicion about one function, and it is kept only if a second measurement of the same workload shows
 a difference that matters. A change whose gain is within noise is reverted, because the readable
 version is the default and only a measurement overturns it. The expensive part is usually somewhere
@@ -43,9 +43,9 @@ nobody looked.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-01 | realises | [M] | |
-| rust-style | RS-PERF-01 | realises | [M] | |
-| zig-style | ZS-PERF-28 | realises | [M] | |
+| python-style | PS-PERF-01 | realizes | [M] | |
+| rust-style | RS-PERF-01 | realizes | [M] | |
+| zig-style | ZS-PERF-28 | realizes | [M] | |
 
 ### AS-PERF-02 [M] Fix the complexity before the constant
 
@@ -56,22 +56,22 @@ step.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-03 | realises | [M] | |
-| rust-style | RS-PERF-02 | realises | [M] | |
-| zig-style | ZS-PERF-01 | realises | [M] | |
+| python-style | PS-PERF-03 | realizes | [M] | |
+| rust-style | RS-PERF-02 | realizes | [M] | |
+| zig-style | ZS-PERF-01 | realizes | [M] | |
 
 ### AS-PERF-03 [S] Estimate a design's cost on paper before measuring it
 
 Before a design is built or a benchmark is run, the cost is written down as arithmetic: how many
 items, how many bytes, how many round trips, at what rate, set against what the machine does in a
 step. The estimate usually settles the question in a minute, says what the benchmark should report,
-and catches an optimisation aimed at a resource that was never the bottleneck.
+and catches an optimization aimed at a resource that was never the bottleneck.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-05 | realises | [S] | |
-| rust-style | RS-PERF-03 | realises | [S] | |
-| zig-style | ZS-PERF-02 | realises | [S] | |
+| python-style | PS-PERF-05 | realizes | [S] | |
+| rust-style | RS-PERF-03 | realizes | [S] | |
+| zig-style | ZS-PERF-02 | realizes | [S] | |
 
 ### AS-PERF-04 [S] State the cost of an operation where a caller would otherwise guess
 
@@ -82,65 +82,65 @@ careless one calls it in a loop.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-04 | realises | [S] | |
-| rust-style | RS-PERF-04 | realises | [S] | |
-| zig-style | ZS-PERF-05 | realises | [S] | |
+| python-style | PS-PERF-04 | realizes | [S] | |
+| rust-style | RS-PERF-04 | realizes | [S] | |
+| zig-style | ZS-PERF-05 | realizes | [S] | |
 
 ## Measuring
 
 ### AS-PERF-05 [M] Measure the build that ships
 
-A timing is taken from the build that is released, with the optimisations and the settings it ships
-with, and a number from an unoptimised build is never quoted. An unoptimised build removes the
-optimisations the design depends on, so it can rank two implementations in the opposite order from
+A timing is taken from the build that is released, with the optimizations and the settings it ships
+with, and a number from an unoptimized build is never quoted. An unoptimized build removes the
+optimizations the design depends on, so it can rank two implementations in the opposite order from
 the one that ships.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | | absent | | Python code has no optimisation mode to mistake for the shipped one: the interpreter that runs it is the one measured, and which interpreter build to choose is PS-PERF-16's |
-| rust-style | RS-PERF-06 | realises | [M] | |
-| zig-style | ZS-PERF-21 | realises | [M] | |
+| python-style | | absent | | Python code has no optimization mode to mistake for the shipped one: the interpreter that runs it is the one measured, and which interpreter build to choose is PS-PERF-16's |
+| rust-style | RS-PERF-06 | realizes | [M] | |
+| zig-style | ZS-PERF-21 | realizes | [M] | |
 
-### AS-PERF-06 [M] Time a benchmark with a harness that repeats it and keeps the optimiser from deleting the work
+### AS-PERF-06 [M] Time a benchmark with a harness that repeats it and keeps the optimizer from deleting the work
 
 A benchmark runs the work more than once, discards or accounts for the cold first run, and reports a
-spread rather than one reading. Its inputs and results are passed through something the optimiser
+spread rather than one reading. Its inputs and results are passed through something the optimizer
 cannot see through, so that a computation whose result is unused or whose input is constant is not
 removed or folded away and the number measures the work and not an empty loop.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-15 | realises | [M] | |
-| rust-style | RS-PERF-29 | realises | [M] | |
-| zig-style | ZS-PERF-26 | realises | [M] | |
+| python-style | PS-PERF-15 | realizes | [M] | |
+| rust-style | RS-PERF-29 | realizes | [M] | |
+| zig-style | ZS-PERF-26 | realizes | [M] | |
 
-### AS-PERF-07 [M] Keep the benchmark of an optimised workload where it can be run again
+### AS-PERF-07 [M] Keep the benchmark of an optimized workload where it can be run again
 
-The benchmark that justified an optimisation stays in the repository, runnable, with inputs that are
+The benchmark that justified an optimization stays in the repository, runnable, with inputs that are
 fixed or generated from a seed, so that a later reader can tell whether the trade still holds.
 Without a way to measure again, the next reader sees only the cost in readability and cannot judge
 the benefit.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-20 | realises | [M] | |
-| rust-style | RS-PERF-30 | realises | [M] | |
-| zig-style | ZS-PERF-27 | realises | [M] | |
+| python-style | PS-PERF-20 | realizes | [M] | |
+| rust-style | RS-PERF-30 | realizes | [M] | |
+| zig-style | ZS-PERF-27 | realizes | [M] | |
 
 ## Work inside a loop
 
-### AS-PERF-08 [M] Hoist the work that does not change out of the loop, and do not count on the optimiser to
+### AS-PERF-08 [M] Hoist the work that does not change out of the loop, and do not count on the optimizer to
 
 What a loop computes the same way on every pass is computed once above it: a compiled pattern, a
-configuration read, a length, a field behind a reference. The optimiser may do this for the code it
+configuration read, a length, a field behind a reference. The optimizer may do this for the code it
 can prove safe, and it is not obliged to, so the hoist is written by hand where it matters and the
 code does not depend on it being made.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-11 | realises | [M] | |
-| rust-style | RS-PERF-26 | realises | [M] | |
-| zig-style | ZS-PERF-13 | realises | [M] | |
+| python-style | PS-PERF-11 | realizes | [M] | |
+| rust-style | RS-PERF-26 | realizes | [M] | |
+| zig-style | ZS-PERF-13 | realizes | [M] | |
 
 ### AS-PERF-09 [S] Allocate outside the loop and reuse the storage on each pass
 
@@ -150,9 +150,9 @@ its own, and per iteration it turns a linear pass into one dominated by allocato
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-13 | realises | [S] | |
-| rust-style | RS-PERF-08 | realises | [S] | |
-| zig-style | ZS-PERF-09 | realises | [S] | |
+| python-style | PS-PERF-13 | realizes | [S] | |
+| rust-style | RS-PERF-08 | realizes | [S] | |
+| zig-style | ZS-PERF-09 | realizes | [S] | |
 
 ### AS-PERF-10 [S] Reserve a collection's capacity when its size is known
 
@@ -163,8 +163,8 @@ reservation also moves the one step that can fail out of the loop that fills it.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | | absent | | A list has no capacity to reserve: it grows by itself and offers no call to size it ahead, so the saving is made by building it from a comprehension or a join |
-| rust-style | RS-PERF-07 | realises | [S] | |
-| zig-style | ZS-PERF-10 | realises | [S] | |
+| rust-style | RS-PERF-07 | realizes | [S] | |
+| zig-style | ZS-PERF-10 | realizes | [S] | |
 
 ## Data and input and output
 
@@ -177,11 +177,11 @@ per-item interface, moving to a batch one breaks every call site.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-08 | realises | [M] | |
-| rust-style | RS-PERF-19 | realises | [M] | |
-| zig-style | ZS-PERF-06 | realises | [M] | |
+| python-style | PS-PERF-08 | realizes | [M] | |
+| rust-style | RS-PERF-19 | realizes | [M] | |
+| zig-style | ZS-PERF-06 | realizes | [M] | |
 
-### AS-PERF-12 [M] Stream a large sequence rather than materialising it
+### AS-PERF-12 [M] Stream a large sequence rather than materializing it
 
 A sequence a caller consumes once is handed over as it is produced, not collected first, and data
 that is copied onward is moved in chunks and not read whole. Collecting costs memory in proportion
@@ -190,9 +190,9 @@ difference between working and not, and a caller who wants all of it can always 
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-09 | realises | [M] | |
-| rust-style | RS-PERF-22 | realises | [M] | |
-| zig-style | ZS-PERF-07 | realises | [M] | |
+| python-style | PS-PERF-09 | realizes | [M] | |
+| rust-style | RS-PERF-22 | realizes | [M] | |
+| zig-style | ZS-PERF-07 | realizes | [M] | |
 
 ### AS-PERF-13 [M] Handle bytes as bytes until text is needed
 
@@ -202,8 +202,8 @@ what is only searched costs a pass over the data and rejects input that could ha
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-10 | realises | [M] | |
-| rust-style | RS-PERF-21 | realises | [M] | |
+| python-style | PS-PERF-10 | realizes | [M] | |
+| rust-style | RS-PERF-21 | realizes | [M] | |
 | zig-style | | absent | | A Zig string is a byte slice, and there is no decoding step to skip or to get wrong: text is bytes by construction |
 
 ### AS-PERF-14 [M] Choose the collection by the access pattern
@@ -215,9 +215,9 @@ quadratic work, so the access the code makes is named before the collection is p
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-07 | realises | [M] | |
-| rust-style | RS-PERF-11 | realises | [M] | |
-| zig-style | ZS-PERF-16 | realises | [M] | |
+| python-style | PS-PERF-07 | realizes | [M] | |
+| rust-style | RS-PERF-11 | realizes | [M] | |
+| zig-style | ZS-PERF-16 | realizes | [M] | |
 
 ### AS-PERF-15 [S] Lay out data by how it is read
 
@@ -228,9 +228,9 @@ the loop that reads.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-14 | realises | [S] | |
-| rust-style | RS-PERF-13 | realises | [S] | |
-| zig-style | ZS-PERF-12 | realises | [S] | |
+| python-style | PS-PERF-14 | realizes | [S] | |
+| rust-style | RS-PERF-13 | realizes | [S] | |
+| zig-style | ZS-PERF-12 | realizes | [S] | |
 
 ### AS-PERF-16 [S] Map a file into memory only to read a large one at random
 
@@ -241,9 +241,9 @@ and the access, not a default.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-PERF-12 | realises | [S] | |
-| rust-style | RS-PERF-20 | realises | [S] | |
-| zig-style | ZS-PERF-08 | realises | [S] | |
+| python-style | PS-PERF-12 | realizes | [S] | |
+| rust-style | RS-PERF-20 | realizes | [S] | |
+| zig-style | ZS-PERF-08 | realizes | [S] | |
 
 ### AS-PERF-17 [S] Keep the generic layer thin and the work in one non-generic core
 
@@ -256,5 +256,5 @@ number of types.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | | absent | | A Python function is compiled once and serves every type, so there are no copies of a generic body to keep small |
-| rust-style | RS-PERF-24 | realises | [S] | |
-| zig-style | ZS-PERF-15 | realises | [S] | |
+| rust-style | RS-PERF-24 | realizes | [S] | |
+| zig-style | ZS-PERF-15 | realizes | [S] | |

@@ -71,9 +71,9 @@ Anything assigning attributes dynamically, or using `functools.cached_property`,
 Everything else does not. A weak reference is not a reason to keep it: `weakref_slot=True` gives it
 a slot. On a plain class, write the same thing as `__slots__ = ("name",)`.
 
-**Why:** without the instance `__dict__`, a misspelt attribute raises `AttributeError` at the moment
-of the mistake instead of silently becoming a new one. The instance is also smaller and faster, the
-more so on the free-threaded build: a non-GC object is 32 bytes there, against 16 on the default.
+**Why:** without the instance `__dict__`, a misspelled attribute raises `AttributeError` at once
+instead of silently becoming a new one. The instance is also smaller and faster, the more so on the
+free-threaded build: a non-GC object is 32 bytes there, against 16 on the default.
 
 **Check:** ruff `SLOT000`, `SLOT001` and `SLOT002` for a `str`, `tuple` or `namedtuple` subclass.
 For dataclasses, `rg -n '@dataclass' src/` and read for `slots=`. A class instantiated more than a
@@ -114,14 +114,14 @@ and fields used for some kinds only is the union written without the type checke
 
 ### PS-DATA-04 [M] Use `StrEnum` or `IntEnum` only when the value crosses a boundary
 
-A plain `Enum` inside your own code. `StrEnum` when the member must serialise as its value into
+A plain `Enum` inside your own code. `StrEnum` when the member must serialize as its value into
 JSON, a URL, or a database column, and convert at that edge.
 
 **Why:** a mixin member compares equal to its raw value, which a boundary wants and the inside does
 not: `Kind.READ == "read"` is true, so a stray string silently satisfies a comparison that should
 have failed.
 
-**Check:** every `StrEnum`/`IntEnum`. If no serialisation crosses a process boundary, it should be a
+**Check:** every `StrEnum`/`IntEnum`. If no serialization crosses a process boundary, it should be a
 plain `Enum`.
 
 ```python
@@ -331,7 +331,7 @@ unnecessary.
 
 ### PS-DATA-15 [M] Give a domain value its own type rather than a bare `str` or `int`
 
-`UserId`, `Email`, `Cents` — a `NewType` at minimum, a frozen dataclass where there is behaviour. A
+`UserId`, `Email`, `Cents` — a `NewType` at minimum, a frozen dataclass where there is behavior. A
 quantity's unit is part of its type the same way: `Cents`, not an `int` that a name alone says is
 cents; a primitive left as one names its unit instead (PS-NAME-05).
 
@@ -375,5 +375,5 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| ty | `mismatched-enum-name` | error | `Color = Enum("Colour", …)`: a functional enum bound to a name other than the one it was given |
+| ty | `mismatched-enum-name` | error | `Color = Enum("Shade", …)`: a functional enum bound to a name other than the one it was given |
 | ty | `mismatched-namedtuple-name` | error | a functional named tuple bound to a name other than the one it was given |

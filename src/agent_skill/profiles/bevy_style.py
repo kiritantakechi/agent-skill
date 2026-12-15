@@ -172,8 +172,8 @@ PROFILE = Profile(
     verified_as=(
         "compiles as written against Bevy {pin} on Rust {toolchain}, edition 2024"
     ),
-    # rust-style's: a delta's `[M!]` is its anchor's (normalize-the-
-    # standards, decision 10), and SKILL.md says how a game reads it.
+    # rust-style's: a delta's `[M!]` is its anchor's, and SKILL.md says
+    # how a game reads it.
     strict_scope="library and high-reliability",
     delta=Delta(
         anchor="rust-style",
@@ -326,7 +326,7 @@ PROFILE = Profile(
             "BV-VIEW-04": NotDecisive(
                 "Text::new",
                 "the span finds every text spawn; whether the same tuple also carries "
-                "a font and a colour decides, which the matched line does not show",
+                "a font and a color decides, which the matched line does not show",
             ),
         }
     ),
@@ -342,7 +342,7 @@ PROFILE = Profile(
         "view": "Bevy's UI and rendering",
     },
     # The eval suite's cases: two BAD examples to review, two spellings
-    # the target rejects (one-abstract-standard, decision 8).
+    # the target rejects.
     evals=Evals(
         review=listed("BV-ECS-02", "BV-ARCH-01"),
         migrate=("remove_children", "DefaultErrorHandler"),

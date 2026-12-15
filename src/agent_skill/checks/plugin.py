@@ -1,12 +1,12 @@
 """The plugin the skills ship as, against its manifests.
 
-The skills reach a reader as the `style-standards` plugin: one
-directory that two hosts install. Claude Code reads its manifest from
+The skills reach a reader as the `style-standards` plugin: one directory
+that two hosts install. Claude Code reads its manifest from
 `.claude-plugin/`, Antigravity from `.antigravity-plugin/`, and both
-read the same `skills/` and the same icon. Nothing read those JSON
-files at first: a skill added beside the others, a version stated
-twice, or a manifest naming a path that moved would ship as written. So
-each is held to the layout and the skills.
+read the same `skills/` and the same icon. Unread, those JSON files
+would ship as written: a skill added beside the others, a version stated
+twice, or a manifest naming a path that moved. So each is held to the
+layout and the skills.
 
 Claude Code's validator runs over its manifest and the marketplace.
 Antigravity's, `agy`, has no build this repository's CI can install,

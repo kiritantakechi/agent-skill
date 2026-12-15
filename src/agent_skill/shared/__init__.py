@@ -110,9 +110,8 @@ PASSAGES: tuple[Passage, ...] = (
 
 #: The template every standard's frontmatter description follows: the
 #: use case first, the artifacts that trigger it, the target; each `…`
-#: the standard's own words (normalize-the-standards, decision 13). A
-#: frontmatter field rather than a section, so it is matched as one line
-#: of text rather than aligned as blocks.
+#: the standard's own words. A frontmatter field rather than a section,
+#: so it is matched as one line of text rather than aligned as blocks.
 DESCRIPTION = "description.md"
 
 
@@ -278,7 +277,7 @@ def align(template: tuple[Block, ...], actual: tuple[Block, ...]) -> Alignment:
     """Pair each fixed template block with its copy in `actual`.
 
     Equal trees first, in order. A block that was edited still has a
-    counterpart — the closest unpaired block between its neighbours' —
+    counterpart — the closest unpaired block between its neighbors' —
     so a drifted sentence is reported as drifted rather than as missing
     beside some unexplained text, and `fmt` can put the template's
     version in its place.

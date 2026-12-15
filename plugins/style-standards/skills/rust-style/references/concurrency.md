@@ -7,7 +7,7 @@ mutability within one thread is the ownership chapter's; `unsafe impl Send` and 
 unsafe chapter's; concurrency as a speed-up to measure is the performance chapter's.
 
 Rust removes data races, not concurrency bugs. Deadlocks, livelocks, lost wakeups, unbounded queues,
-and cancellation-safety violations are all still yours to avoid. The best defence is choosing the
+and cancellation-safety violations are all still yours to avoid. The best defense is choosing the
 simplest model that solves the problem — which is very often "not async" and quite often "not
 concurrent".
 
@@ -116,12 +116,12 @@ determines the model.
 
 ### RS-CONC-03 [M] Do not adopt async for a CLI that does a handful of file reads
 
-`tokio` brings a runtime, a scheduler, coloured functions, and a large dependency tree; a CLI that
+`tokio` brings a runtime, a scheduler, colored functions, and a large dependency tree; a CLI that
 opens fifty files should just open them.
 
 **Why:** async's benefit appears at high concurrency, and fifty sequential file reads have none.
-What you do get is a function-colouring constraint through the whole codebase and a much larger
-build (RS-BUILD-18). It is RS-CONC-02's choice, made for the commonest case.
+What you do get is a function-coloring constraint through the whole codebase and a much larger build
+(RS-BUILD-18). It is RS-CONC-02's choice, made for the commonest case.
 
 **Check:** how many operations are in flight at once? Below a few hundred, blocking I/O on a small
 pool is simpler and usually faster.
@@ -862,7 +862,7 @@ pub trait Fetch {
 
 Cancellation in async is a drop, at whichever `.await` the future is suspended. A future that can be
 dropped before it completes — inside a `select!`, under a `timeout`, or in a task that can be
-aborted — holds no resource across an await that its drop there would corrupt. One cancelled only at
+aborted — holds no resource across an await that its drop there would corrupt. One canceled only at
 shutdown may leak a temporary.
 
 **Why:** there is no cancellation notification and no async destructor, so cleanup has to work
@@ -1189,4 +1189,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
-| clippy | `unused_async` | warn | an `async fn` that never awaits — listed because an `async fn` that never awaits colours every caller for nothing |
+| clippy | `unused_async` | warn | an `async fn` that never awaits — listed because an `async fn` that never awaits colors every caller for nothing |

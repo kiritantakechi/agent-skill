@@ -292,7 +292,7 @@ owns its subject; a row for a lint that is on by default SHALL say why it is lis
 
 #### Scenario: A row names a lint the tool does not have
 
-- **WHEN** a row names a lint that the pinned tool does not recognise
+- **WHEN** a row names a lint that the pinned tool does not recognize
 - **THEN** the run fails, as a citation of a withdrawn check does
 
 #### Scenario: A configured lint with no row
@@ -380,7 +380,7 @@ the review protocol, which are where a standard keeps its history.
 - **WHEN** the version is the point, such as a call whose meaning changed in the release before the
   target
 - **THEN** it belongs in the migration chapter or §2, which may name any version, and the rule
-  states the target's behaviour
+  states the target's behavior
 
 #### Scenario: A version in an example's code
 
@@ -452,14 +452,14 @@ A citation of a rule SHALL be its ID, unquoted and unqualified by a path or a ch
 
 ### Requirement: A Check that names a pattern runs it
 
-A Check SHALL be either judgement in prose, or one or more runnable `rg` commands followed by the
+A Check SHALL be either judgment in prose, or one or more runnable `rg` commands followed by the
 finding they report. Prose that names a pattern to search for without giving a runnable command
 SHALL fail.
 
 #### Scenario: A prose grep
 
 - **WHEN** a Check reads "grep for `just_pressed` in a `FixedUpdate` system"
-- **THEN** the run fails: the pattern is either a command, with its fixture, or judgement
+- **THEN** the run fails: the pattern is either a command, with its fixture, or judgment
 
 ### Requirement: Section 2 has three subsections, and each item of the third names its rule
 
@@ -592,36 +592,36 @@ or build-provenance phrasing.
 
 ### Requirement: A concept lives in the same chapter in every standard
 
-A rule that realises an entry of the abstract standard SHALL stand in the chapter whose vocabulary
+A rule that realizes an entry of the abstract standard SHALL stand in the chapter whose vocabulary
 word holds that entry in the abstract standard. Every base standard SHALL ship each chapter in which
-it realises an entry.
+it realizes an entry.
 
-#### Scenario: A realisation in another chapter
+#### Scenario: A realization in another chapter
 
-- **WHEN** zig-style's rule realising a documentation entry stands in `naming.md`
+- **WHEN** zig-style's rule realizing a documentation entry stands in `naming.md`
 - **THEN** the run fails, naming the rule and `documentation.md`; `revise` moves it
 
 #### Scenario: A concern split across two chapters
 
-- **WHEN** python-style keeps an output entry's realisation in `output.md` and rust-style keeps it
+- **WHEN** python-style keeps an output entry's realization in `output.md` and rust-style keeps it
   in `cli.md`
 - **THEN** the run fails for rust-style; one concept has one address in every standard
 
-### Requirement: A chapter that realises no concept is owned by a domain feature
+### Requirement: A chapter that realizes no concept is owned by a domain feature
 
-A chapter of a standard that holds no realisation of any entry, and whose word names no chapter of
+A chapter of a standard that holds no realization of any entry, and whose word names no chapter of
 the abstract standard, SHALL be declared in the standard's profile with the domain feature that owns
-it. A declared domain chapter SHALL exist, and SHALL realise no entry.
+it. A declared domain chapter SHALL exist, and SHALL realize no entry.
 
 #### Scenario: An undeclared chapter
 
-- **WHEN** rust-style ships `macros.md`, realising no entry, and its profile declares no domain
+- **WHEN** rust-style ships `macros.md`, realizing no entry, and its profile declares no domain
   feature for it
 - **THEN** the run fails, naming the chapter
 
-#### Scenario: A domain chapter that realises a concept
+#### Scenario: A domain chapter that realizes a concept
 
-- **WHEN** a rule in a declared domain chapter realises an entry
+- **WHEN** a rule in a declared domain chapter realizes an entry
 - **THEN** the run fails: the entry's chapter is its address, and the rule moves there
 
 ### Requirement: A shipped CI asset pins every action to a commit
@@ -645,3 +645,28 @@ its ref SHALL be passed as that action's input instead.
 
 - **WHEN** a `uses:` names a full commit with no version comment
 - **THEN** the run fails: a reader cannot tell which release a bump moves from
+
+### Requirement: English is spelled the American way
+
+The prose of every standard and the comments and docstrings of its examples and assets SHALL spell
+English the American way: `color`, `behavior`, `-ize`, `analyze`, `labeled`, `canceled`, `center`,
+`catalog`. So SHALL the abstract standard, the shared templates, the README, the specs and the
+harness's own prose, comments, docstrings and names. Code an example writes against an API SHALL keep
+the spelling that API gives it, and an archived change SHALL keep the spelling it was written in.
+
+#### Scenario: A standard spells a word the British way
+
+- **WHEN** a chapter's prose, or a comment in an example or an asset, holds a form the spelling table
+  lists, such as `behaviour`
+- **THEN** the run fails, naming the word and its American form
+
+#### Scenario: A British form outside the standards
+
+- **WHEN** the README, the abstract standard, a spec, a shared template, or a comment or docstring of
+  the harness holds such a form
+- **THEN** the test suite fails, naming the file, the line and the fix
+
+#### Scenario: Code spells a word as its API does
+
+- **WHEN** an example's code, outside its comments, names an identifier with a British form in it
+- **THEN** nothing is reported: the identifier is the API's spelling, not the standard's

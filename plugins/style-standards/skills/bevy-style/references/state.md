@@ -129,7 +129,7 @@ exception: a resource holding a `Vec` of things the ECS could have held, on the 
 boundary, is the defect this rule is about.
 
 **Why:** a collection in a resource gives up per-item queries, change detection, parallel iteration,
-relationships, reflection and despawn, and it serialises every system that touches it against every
+relationships, reflection and despawn, and it serializes every system that touches it against every
 other.
 
 **Check:** for each collection in a resource, ask what the elements are. If they have identity and a
@@ -285,7 +285,7 @@ are separate resources.
 
 `bevy_settings`'s `SettingsPlugin` loads a resource from the platform's own preferences directory at
 startup, and gives you two commands to write it back. It replaces the load system, the path
-constant, and the serialisation between them — but not the decision of *when* to save. Three things
+constant, and the serialization between them — but not the decision of *when* to save. Three things
 about it are not guessable:
 
 - **Saving is explicit.** The plugin loads; it does not save.
@@ -310,7 +310,7 @@ error on a struct with named fields, where the keys are the field names. The fea
 platform, the save that never fires because nothing watched for the change, and a settings file in a
 bespoke format nobody else can read.
 
-**Check:** does anything in the game still build a config path, or serialise settings by hand? Both
+**Check:** does anything in the game still build a config path, or serialize settings by hand? Both
 are what this replaces. Then find the save: a `SettingsGroup` with no `SaveSettings*` anywhere is a
 resource that loads once and never persists a change. BV-STATE-08 still governs what goes in:
 settings are configuration, so progress does not belong in the same type.

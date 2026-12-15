@@ -13,7 +13,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
 
 - **Casing and word choice**
   - PS-NAME-01 [M] Apply PEP 8's casing rules mechanically
-  - PS-NAME-02 [M] Capitalise every letter of an acronym in a CapWords name
+  - PS-NAME-02 [M] Capitalize every letter of an acronym in a CapWords name
   - PS-NAME-03 [M] Use two leading underscores only for name mangling
   - PS-NAME-04 [M] Spell names out; abbreviate only as scope tightens
   - PS-NAME-05 [M] Put units and qualifiers last, sorted by descending significance
@@ -72,7 +72,7 @@ policy = RetryPolicy(attempts=MAX_RETRIES, backoff_ms=500)
 assert policy.next_delay_ms(2) == 2_000
 ```
 
-### PS-NAME-02 [M] Capitalise every letter of an acronym in a CapWords name
+### PS-NAME-02 [M] Capitalize every letter of an acronym in a CapWords name
 
 `HTTPClient`, `XMLParser`, `JSONDecodeError`. Never `HttpClient`, `XmlParser`, `JsonDecodeError`. In
 a `snake_case` name the acronym is lower case like every other word: `parse_url`, `http_client`.
@@ -160,7 +160,7 @@ API teaches itself; where they cannot, every name must be looked up individually
 half of PS-NAME-12.
 
 **Check:** read each class body and each module's public surface as a list. A name that breaks the
-pattern its neighbours establish is the finding.
+pattern its neighbors establish is the finding.
 
 ### PS-NAME-08 [M] Name a module for its concept; never `utils`, `helpers` or `common`
 

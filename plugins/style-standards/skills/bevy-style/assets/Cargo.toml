@@ -51,7 +51,7 @@ explicit_outlives_requirements = "warn"
 # Commands, MessageReader, Local — because each carries the world and state
 # lifetimes: fourteen warnings in one five-system plugin. A compliant form does
 # exist and does compile (`Query<'_, '_, &mut T>`, `Res<'_, T>`); it buys
-# nothing but two apostrophes per parameter, so this is a noise judgement.
+# nothing but two apostrophes per parameter, so this is a noise judgment.
 elided_lifetimes_in_paths = "allow"
 
 [workspace.lints.clippy]
@@ -101,7 +101,7 @@ needless_pass_by_value = "allow"
 broken_intra_doc_links = "deny"      # a link that stopped resolving fails `cargo doc`
 
 [profile.dev.package."*"]
-# An unoptimised Bevy is unusably slow, and dependencies are compiled once.
+# An unoptimized Bevy is unusably slow, and dependencies are compiled once.
 # The game's own crates stay at the dev default, so the edit-compile-run loop
 # is fast.
 opt-level = 3                        # BV-BUILD-07

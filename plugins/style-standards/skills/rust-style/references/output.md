@@ -1,7 +1,7 @@
 # Output: Streams, Logging, Exit Status, and Rendering
 
 Scope: what a Rust program writes and how it ends: results to stdout and diagnostics to stderr, one
-record per write, the flush before exit, colour, logging through a facade, how a failure is printed
+record per write, the flush before exit, color, logging through a facade, how a failure is printed
 and which status the run exits with, and how a value renders (`Debug`, `Display`). Parsing
 arguments, a closed pipe, progress and the machine-readable mode are the cli chapter's; how a
 failure is carried to the place that prints it is the errors chapter's; buffering for speed is the
@@ -116,7 +116,7 @@ neither `main.rs`, nor `src/bin/`, nor a test or an example, is the finding.
 use std::io::{self, Write};
 
 /// What a search found.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Summary {
     matched: usize,
 }
@@ -135,7 +135,7 @@ impl Summary {
 ```rust
 // verified — BAD: the library decides what is said and how the process ends
 /// What a search found.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Summary {
     matched: usize,
 }
@@ -182,7 +182,7 @@ rather than emitting escape codes by hand — Windows console handling is not so
 reimplement. Under `auto`, the environment decides in `anstream`'s order: `NO_COLOR` first, then
 `CLICOLOR_FORCE`, then `TERM=dumb`, then whether the stream is a terminal.
 
-**Why:** these are the cross-tool conventions users configure once and expect everything to honour.
+**Why:** these are the cross-tool conventions users configure once and expect everything to honor.
 Hand-written escape sequences also break on Windows consoles and in CI logs, where the codes end up
 as visible garbage.
 
@@ -204,12 +204,12 @@ pub enum ColorChoice {
 
 // The three variables resolved into one answer, in `anstream`'s order: a user's own `NO_COLOR`
 // beats a `CLICOLOR_FORCE` a CI job set, which beats `TERM`.
-/// What the environment says about colour. Closed: it forbids colour, forces it, or is silent.
+/// What the environment says about color. Closed: it forbids color, forces it, or is silent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EnvColor {
     /// `NO_COLOR` is present, or `TERM` is `dumb` and `CLICOLOR_FORCE` is absent.
     Suppressed,
-    /// `CLICOLOR_FORCE` is present and `NO_COLOR` is not: colour even when the stream is
+    /// `CLICOLOR_FORCE` is present and `NO_COLOR` is not: color even when the stream is
     /// redirected.
     Forced,
     /// Nothing in the environment has an opinion.
@@ -226,7 +226,7 @@ pub enum Stream {
 }
 
 impl ColorChoice {
-    /// Returns whether to write colour to `stream`.
+    /// Returns whether to write color to `stream`.
     #[must_use]
     pub fn should_use_color(self, env: EnvColor, stream: Stream) -> bool {
         match self {
@@ -364,16 +364,16 @@ build on a public type without one. Manual impls are fine; absence is not.
 
 ### RS-OUT-11 [M] Keep `Debug` for programmers and `Display` for users
 
-**Why:** `Debug` output may change at any time and favours completeness; `Display` is part of the
-contract and favours clarity. A `Display` that delegates to `Debug` publishes internal structure,
-the defect in RS-OUT-08.
+**Why:** `Debug` output may change at any time and favors completeness; `Display` is part of the
+contract and favors clarity. A `Display` that delegates to `Debug` publishes internal structure, the
+defect in RS-OUT-08.
 
 **Check:** does any `Display` impl call `{:?}`? Does any `Debug` impl omit a field to look tidier?
 
 ### RS-OUT-12 [S] Implement `Display` only when there is one obvious rendering
 
 **Why:** `Display` takes no options, so if there are two reasonable renderings — short and verbose,
-coloured and plain, absolute and relative — the trait forces you to pick one and users must
+colored and plain, absolute and relative — the trait forces you to pick one and users must
 reimplement the other. Explicit methods can take arguments.
 
 **Check:** are there two ways a user would reasonably want to print this? Then ship two methods,

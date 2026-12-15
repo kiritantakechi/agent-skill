@@ -254,18 +254,18 @@ class Relation(Enum):
     """How a rule stands to what it is held against.
 
     What it is held against is a concept of the abstract standard, which
-    a base standard's rule realises, or an anchor's rule, which a
-    delta's rule departs from (one-abstract-standard, decision 2): one
-    type for both maps, so they cannot read a relation two ways. A rule
-    `realises` what it is held against at its tier, `extends` it over a
-    wider domain at its tier, `tightens` it to a tier that binds more
-    code, or `overrides` it by saying something else. A concept a tool
-    decides is `decided` by a row of a `Decided by tools` table, and one
-    the standard's domain has no instance of is `absent`: neither names
-    a rule, so neither has a tier.
+    a base standard's rule realizes, or an anchor's rule, which a
+    delta's rule departs from: one type for both maps, so they cannot
+    read a relation two ways. A rule `realizes` what it is held against
+    at its tier, `extends` it over a wider domain at its tier,
+    `tightens` it to a tier that binds more code, or `overrides` it by
+    saying something else. A concept a tool decides is `decided` by a
+    row of a `Decided by tools` table, and one the standard's domain has
+    no instance of is `absent`: neither names a rule, so neither has a
+    tier.
     """
 
-    REALISES = "realises"
+    REALIZES = "realizes"
     EXTENDS = "extends"
     TIGHTENS = "tightens"
     OVERRIDES = "overrides"
@@ -297,7 +297,7 @@ class Relation(Enum):
     def asks(self) -> str:
         """What this relation asks of the rule's tier, in words."""
         match self:
-            case Relation.REALISES | Relation.EXTENDS:
+            case Relation.REALIZES | Relation.EXTENDS:
                 return "the tier it is held against"
             case Relation.TIGHTENS:
                 return "a tier that binds more code than the one it is held against"
@@ -314,7 +314,7 @@ class Relation(Enum):
 
 #: The relations a delta's rule may stand in to its anchor's: a delta
 #: says nothing of a concept its anchor does not, so it departs from a
-#: rule or defers to it (normalize-the-standards, decision 10).
+#: rule or defers to it.
 DEPARTING = (Relation.OVERRIDES, Relation.TIGHTENS, Relation.EXTENDS)
 
 
@@ -334,11 +334,11 @@ def breaches(
 
     `held` is the tier of what the rule is held against — the concept's,
     or the anchor rule's — and `tier` is the rule's own, None for a row
-    that names no rule. The law: `realises` and `extends` keep the tier,
+    that names no rule. The law: `realizes` and `extends` keep the tier,
     `tightens` raises it (`Tier.binding`), `overrides` may set any, and
     `decided` and `absent` name no rule and so no tier; and every
-    relation but `realises` gives its reason. One function, which the
-    abstract standard's realisations and a delta's departures are both
+    relation but `realizes` gives its reason. One function, which the
+    abstract standard's realizations and a delta's departures are both
     held to, so the two maps cannot come to read one relation two ways.
     A tier that is not known, of a rule that is not there, breaks
     nothing here: what names no rule is another finding.
@@ -349,7 +349,7 @@ def breaches(
             kept = tier.binding == held.binding
             raised = tier.binding > held.binding
             lawful = {
-                Relation.REALISES: kept,
+                Relation.REALIZES: kept,
                 Relation.EXTENDS: kept,
                 Relation.TIGHTENS: raised,
                 Relation.OVERRIDES: True,
@@ -358,7 +358,7 @@ def breaches(
                 found.append(Breach.TIER)
     elif tier is not None:
         found.append(Breach.TIER)
-    if relation is not Relation.REALISES and not reason.strip():
+    if relation is not Relation.REALIZES and not reason.strip():
         found.append(Breach.REASON)
     return tuple(found)
 
@@ -494,9 +494,9 @@ class Version:
 
     An edition is a version too: a year, one number, `2024`. A language
     whose changes land in editions as well as releases keys a migration
-    row by either, and one parser reads both (normalize-the-standards,
-    decision 9). It orders among editions; it is never found among
-    other words, and it is never a published release.
+    row by either, and one parser reads both. It orders among editions;
+    it is never found among other words, and it is never a published
+    release.
     """
 
     release: tuple[int, ...]

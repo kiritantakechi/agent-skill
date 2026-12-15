@@ -264,7 +264,7 @@ When fixed-step motion looks choppy, render an interpolated position in `Update`
 `Time<Fixed>::overstep_fraction`. Raising the fixed rate is a last resort.
 
 **Why:** raising the rate multiplies the cost of the entire simulation to fix a presentation
-problem, and it does not actually remove the artefact — it makes it smaller and moves it to a higher
+problem, and it does not actually remove the artifact — it makes it smaller and moves it to a higher
 frame rate. Interpolation costs one lerp per rendered entity and is exact.
 
 **Check:** has the fixed timestep been raised above 64 Hz? If so, what measurement said the
@@ -436,7 +436,7 @@ A system is named for the step it performs — `apply_damage`, `spawn_waves` —
 thing. A system doing three things is three systems.
 
 **Why:** the system is the unit of scheduling, so work fused into one system cannot be ordered,
-gated or parallelised separately. It is also the unit a profiler reports, so a fused system is a
+gated or parallelized separately. It is also the unit a profiler reports, so a fused system is a
 single opaque bar where three would have told you which part is slow.
 
 **Check:** write the system's name as a sentence. If it needs an "and", split it.
@@ -454,7 +454,7 @@ as a compile error at best and a silently dropped edge at worst.
 
 **Check:** count the `.before(` and `.after(` calls. Past a handful, they are describing phases that
 have not been named. Each argument should be a `SystemSet` variant; a path to a `fn` is a dependency
-on a neighbour's internals.
+on a neighbor's internals.
 
 ```rust
 // verified
@@ -609,7 +609,7 @@ and `after_weak()` keep an order only between systems that actually conflict.
 
 0.20 made the engine's own set chains weak: `PostUpdate`'s `UiSystems`, and the system sets of the
 `Render`, `RenderGraph`, `Core2d`, `Core3d` and `ExtractSchedule` schedules. A game system that
-joins one of those sets and depends on a neighbour through a channel, an atomic, interior mutability
+joins one of those sets and depends on a neighbor through a channel, an atomic, interior mutability
 or `NonSend` states that ordering itself, with `.before(…)` or `.after(…)` on the set it depends on.
 
 **Why:** `chain` is ordering without names, so nothing outside the plugin can slot between `b` and
@@ -618,7 +618,7 @@ rested on state it cannot see is gone, and the race that follows compiles and lo
 
 **Check:** does anything outside this plugin need to run between two chained systems? If so, the
 chain needs to become sets. For each system placed in `UiSystems` or a render set, look for state it
-shares with a neighbour outside the ECS; an order that state needs must be written down.
+shares with a neighbor outside the ECS; an order that state needs must be written down.
 
 ### BV-SCHED-15 [M] Add each system to each schedule exactly once
 
@@ -699,7 +699,7 @@ pub struct GamePlugin;
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         // `in_state` is false while no `State<GameState>` exists, so the game
-        // initialises its state before anything is gated on it.
+        // initializes its state before anything is gated on it.
         app.init_state::<GameState>().add_plugins(AiPlugin);
     }
 }
@@ -711,7 +711,7 @@ impl Plugin for GamePlugin {
 `resource_exists_and_equals`, `resource_added`, `resource_changed`, `resource_removed`,
 `any_with_component`, `any_component_removed`, `any_match_filter`, `on_message`, `run_once`,
 `in_state`, `condition_changed` and `condition_changed_to`, and `not` / `and` / `or` to combine
-them. Neighbours differ: `resource_changed` panics if the resource is absent, and
+them. Neighbors differ: `resource_changed` panics if the resource is absent, and
 `resource_exists_and_changed` does not. A system that reads the messages it is gated on takes
 `PopulatedMessageReader<M>` instead of `on_message::<M>`: it skips the system when the queue is
 empty, with the one cursor the system reads through.
@@ -768,7 +768,7 @@ An ambiguity means two systems touch the same data with no order between them, s
 order that is deterministic but arbitrary. Order them, or split the data. A test's app is held to
 the same rule: if the test needs A before B, it configures that order the way the game does.
 `ScheduleBuildSettings::shuffle_seed`, which needs the `debug` feature from Bevy's `dev` collection,
-randomises the order of ambiguous systems to expose a result that depends on it.
+randomizes the order of ambiguous systems to expose a result that depends on it.
 
 **Why:** no line of code chose that order, so nothing keeps it when the schedule changes: a
 two-system test passes in the arbitrary order, then flakes after an unrelated system is added.
@@ -1009,7 +1009,7 @@ mod tests {
             "diagnostics and menus keep running"
         );
 
-        // Resuming is the same one call; the speed control is its neighbour.
+        // Resuming is the same one call; the speed control is its neighbor.
         app.world_mut()
             .resource_mut::<NextState<GameState>>()
             .set(GameState::Playing);

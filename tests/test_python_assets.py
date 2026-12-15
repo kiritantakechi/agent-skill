@@ -148,10 +148,9 @@ def test_a_standards_examples_are_linted_as_it_ships(
 ) -> None:
     """The shipped `ruff.toml`, less the allowlist, and nothing else.
 
-    normalize-the-standards, decision 12: a narrower selection than the
-    one shipped lets an example teach what the reader's build rejects.
-    A standard that ships no `ruff.toml` is linted with the selection
-    its snippet declares.
+    A narrower selection than the one shipped lets an example teach what
+    the reader's build rejects. A standard that ships no `ruff.toml` is
+    linted with the selection its snippet declares.
     """
     python = next(s for s in skills if s.name == "python-style")
     snippet = python.profile.toolchain

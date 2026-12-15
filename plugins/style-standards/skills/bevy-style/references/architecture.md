@@ -181,7 +181,7 @@ Data enters the domain through one function that reads the ECS and builds domain
 through one function that writes domain results back into components. Neither direction gets a
 second implementation elsewhere.
 
-**Why:** two translation sites drift, and the drift is silent — one converts a `Transform` to metres
+**Why:** two translation sites drift, and the drift is silent — one converts a `Transform` to meters
 and the other forgets, so the simulation is correct and the picture is wrong. One crossing point
 also gives the conversion a name and therefore a place to be tested.
 
@@ -194,29 +194,29 @@ use bevy::ecs::system::RunSystemOnce;
 use bevy::math::Vec2;
 use bevy::prelude::*;
 
-/// The simulation works in metres and seconds and knows nothing else. In a
+/// The simulation works in meters and seconds and knows nothing else. In a
 /// workspace this type lives in a crate whose manifest names `glam` and does
 /// not name `bevy` (BV-ARCH-05).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Body {
-    pub metres: Vec2,
-    pub metres_per_second: Vec2,
+    pub meters: Vec2,
+    pub meters_per_second: Vec2,
 }
 
 impl Body {
     #[must_use]
     pub fn fall(self, seconds: f32) -> Self {
-        let metres_per_second = self.metres_per_second - Vec2::Y * 9.81 * seconds;
+        let meters_per_second = self.meters_per_second - Vec2::Y * 9.81 * seconds;
         Self {
-            metres: self.metres + metres_per_second * seconds,
-            metres_per_second,
+            meters: self.meters + meters_per_second * seconds,
+            meters_per_second,
         }
     }
 }
 
 /// The view works in pixels. The scale is named twice — once per direction —
 /// and both times in this file.
-const PIXELS_PER_METRE: f32 = 64.0;
+const PIXELS_PER_METER: f32 = 64.0;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Reflect)]
 #[reflect(Component)]
@@ -228,8 +228,8 @@ fn read_bodies(movers: Query<(Entity, &Transform, &Velocity)>) -> Vec<(Entity, B
         .iter()
         .map(|(entity, transform, velocity)| {
             let body = Body {
-                metres: transform.translation.truncate() / PIXELS_PER_METRE,
-                metres_per_second: velocity.0 / PIXELS_PER_METRE,
+                meters: transform.translation.truncate() / PIXELS_PER_METER,
+                meters_per_second: velocity.0 / PIXELS_PER_METER,
             };
             (entity, body)
         })
@@ -245,9 +245,9 @@ fn write_bodies(
         let Ok((mut transform, mut velocity)) = movers.get_mut(entity) else {
             continue;
         };
-        let pixels = body.metres * PIXELS_PER_METRE;
+        let pixels = body.meters * PIXELS_PER_METER;
         transform.translation = pixels.extend(transform.translation.z);
-        velocity.set_if_neq(Velocity(body.metres_per_second * PIXELS_PER_METRE));
+        velocity.set_if_neq(Velocity(body.meters_per_second * PIXELS_PER_METER));
     }
 }
 
@@ -279,12 +279,12 @@ mod tests {
     #[test]
     fn the_rule_of_the_game_needs_no_world() {
         let start = Body {
-            metres: Vec2::ZERO,
-            metres_per_second: Vec2::ZERO,
+            meters: Vec2::ZERO,
+            meters_per_second: Vec2::ZERO,
         };
         let after = start.fall(1.0);
-        assert_eq!(after.metres_per_second, Vec2::new(0.0, -9.81));
-        assert_eq!(after.metres, Vec2::new(0.0, -9.81));
+        assert_eq!(after.meters_per_second, Vec2::new(0.0, -9.81));
+        assert_eq!(after.meters, Vec2::new(0.0, -9.81));
     }
 
     #[test]
@@ -303,20 +303,20 @@ mod tests {
             Some(&(
                 entity,
                 Body {
-                    metres: Vec2::new(2.0, 1.0),
-                    metres_per_second: Vec2::new(0.0, 0.5),
+                    meters: Vec2::new(2.0, 1.0),
+                    meters_per_second: Vec2::new(0.0, 0.5),
                 }
             ))
         );
 
-        // Move it by one metre and one metre per second, in the domain's
+        // Move it by one meter and one meter per second, in the domain's
         // units, and send it back out.
         let moved: Vec<_> = crossed
             .iter()
             .map(|&(entity, body)| {
                 let nudged = Body {
-                    metres: body.metres + Vec2::X,
-                    metres_per_second: body.metres_per_second + Vec2::Y,
+                    meters: body.meters + Vec2::X,
+                    meters_per_second: body.meters_per_second + Vec2::Y,
                 };
                 (entity, nudged)
             })
@@ -331,7 +331,7 @@ mod tests {
         // side only would not survive.
         assert_eq!(world.run_system_once(read_bodies).ok(), Some(moved));
 
-        // And in pixels one metre is sixty-four, with the `z` the domain
+        // And in pixels one meter is sixty-four, with the `z` the domain
         // never saw still where it was.
         let entity_ref = world.entity(entity);
         let translation = entity_ref.get::<Transform>().map(|t| t.translation);
@@ -358,8 +358,8 @@ mod tests {
         app.update();
 
         let rest = Body {
-            metres: Vec2::ZERO,
-            metres_per_second: Vec2::ZERO,
+            meters: Vec2::ZERO,
+            meters_per_second: Vec2::ZERO,
         };
         let expected = rest.fall(step.as_secs_f32());
         let world = app.world();
@@ -369,11 +369,11 @@ mod tests {
             .map(|t| t.translation);
         assert_eq!(
             translation,
-            Some((expected.metres * PIXELS_PER_METRE).extend(0.0))
+            Some((expected.meters * PIXELS_PER_METER).extend(0.0))
         );
         assert_eq!(
             world.entity(entity).get::<Velocity>(),
-            Some(&Velocity(expected.metres_per_second * PIXELS_PER_METRE))
+            Some(&Velocity(expected.meters_per_second * PIXELS_PER_METER))
         );
     }
 }
@@ -644,7 +644,7 @@ reflected type registers itself through its derive; a generic instantiation, the
 registered beside its definition too (BV-ECS-12).
 
 **Why:** registration is where a reader learns what a feature is made of, and a plugin that
-registers a neighbour's things cannot be added without it. A central list lets a type be added and
+registers a neighbor's things cannot be added without it. A central list lets a type be added and
 not registered: the resource then fails at first access, naming the type but not the plugin.
 
 **Check:** read each `build` and list the types it names; every one should be defined in that
@@ -813,7 +813,7 @@ thing without the machinery, and a plugin type whose `build` adds the tuple give
 
 **Why:** `PluginGroup` exists to give `DefaultPlugins` its `build().disable::<T>()` surface. A group
 nobody disables members of pays for a builder, a `PluginGroupBuilder` and a second concept, and
-returns a tuple's behaviour.
+returns a tuple's behavior.
 
 **Check:** has anyone called `.disable::<_>()` on this group, or asked to? If not, a tuple is the
 same feature.
@@ -844,7 +844,7 @@ exception is the two error policies, which are the application's to choose and n
 `DefaultPlugins` (BV-ERR-10).
 
 **Why:** `main` is the one file every reader opens first, and a `main` that adds forty systems tells
-them nothing about how the game is organised. A headless test, a benchmark and a second binary all
+them nothing about how the game is organized. A headless test, a benchmark and a second binary all
 want the plugins without the window, and they can depend on a library but never on a binary.
 
 **Check:** count the statements in `main` that are not `add_plugins`, `App::new`, `run`, or one of

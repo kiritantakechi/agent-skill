@@ -19,7 +19,7 @@ unit exposes is the API chapter's; how a type is spelled and checked is the type
   - AS-DATA-08 [M] Never let equality and hashing disagree
 - **Numbers**
   - AS-DATA-09 [M] Give an integer that is stored or sent a width of its own, never the platform's
-  - AS-DATA-10 [M!] Choose the overflow behaviour of arithmetic on untrusted values
+  - AS-DATA-10 [M!] Choose the overflow behavior of arithmetic on untrusted values
 
 ---
 
@@ -36,9 +36,9 @@ change.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DATA-03 | realises | [M] | |
-| rust-style | RS-DATA-01 | realises | [M] | |
-| zig-style | ZS-DATA-24 | realises | [M] | |
+| python-style | PS-DATA-03 | realizes | [M] | |
+| rust-style | RS-DATA-01 | realizes | [M] | |
+| zig-style | ZS-DATA-24 | realizes | [M] | |
 
 ### AS-DATA-02 [M] Give a value with a unit, a domain or a validity condition a type of its own
 
@@ -49,8 +49,8 @@ production, and the constraint is checked once, at the boundary, and not by ever
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DATA-15 | realises | [M] | |
-| rust-style | RS-DATA-02 | realises | [M] | |
+| python-style | PS-DATA-15 | realizes | [M] | |
+| rust-style | RS-DATA-02 | realizes | [M] | |
 | zig-style | ZS-DATA-04 | overrides | [S] | Zig has no operator overloading and no cheap distinct integer, so a wrapper type loses the arithmetic its value would keep elsewhere; the role and unit travel in the name, and a handle gets a type of its own only where it is stored |
 
 ### AS-DATA-03 [S] Prefer a record with named fields to a tuple whose elements could be swapped
@@ -62,9 +62,9 @@ record, where a new element changes the shape at every site that unpacks it.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DATA-05 | realises | [S] | |
-| rust-style | RS-DATA-03 | realises | [S] | |
-| zig-style | ZS-DATA-29 | realises | [S] | |
+| python-style | PS-DATA-05 | realizes | [S] | |
+| rust-style | RS-DATA-03 | realizes | [S] | |
+| zig-style | ZS-DATA-29 | realizes | [S] | |
 
 ### AS-DATA-04 [S] Refer to a long-lived element by a handle into its container, not by a pointer
 
@@ -77,23 +77,23 @@ its own.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | | absent | | Python holds a reference that the garbage collector keeps alive, so no growth of a container invalidates one and no handle is needed to survive it |
-| rust-style | RS-DATA-04 | realises | [S] | |
-| zig-style | ZS-DATA-21 | realises | [S] | |
+| rust-style | RS-DATA-04 | realizes | [S] | |
+| zig-style | ZS-DATA-21 | realizes | [S] | |
 
 ## Validity
 
 ### AS-DATA-05 [M] Make an invalid state unrepresentable before checking against it
 
-The earliest defence against a bad value is a type that cannot hold it; the next is a construction
+The earliest defense against a bad value is a type that cannot hold it; the next is a construction
 that refuses it; a check at the point of use comes last. Each later step costs more, is repeated at
 every site, and can be forgotten at any of them, while a state the type excludes is a branch never
 written and a test never needed.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DATA-14 | realises | [M] | |
-| rust-style | RS-DATA-05 | realises | [M] | |
-| zig-style | ZS-DATA-30 | realises | [M] | |
+| python-style | PS-DATA-14 | realizes | [M] | |
+| rust-style | RS-DATA-05 | realizes | [M] | |
+| zig-style | ZS-DATA-30 | realizes | [M] | |
 
 ### AS-DATA-06 [M] Refuse an invalid value where it is built; never correct it
 
@@ -104,22 +104,22 @@ refusal names the place that made it.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DATA-13 | realises | [M] | |
-| rust-style | RS-DATA-06 | realises | [M] | |
-| zig-style | ZS-DATA-31 | realises | [M] | |
+| python-style | PS-DATA-13 | realizes | [M] | |
+| rust-style | RS-DATA-06 | realizes | [M] | |
+| zig-style | ZS-DATA-31 | realizes | [M] | |
 
 ### AS-DATA-07 [M] Hand out a view of state, never the container or a mutable handle on it
 
 What a unit returns of its own state is something the caller can read and cannot use to change that
 state: a copy, or a read-only view, and never the container the unit keeps or a handle that can
-write to it. A writable handle is a licence to break every invariant the unit maintains, which no
+write to it. A writable handle is a license to break every invariant the unit maintains, which no
 documentation prevents, and a view lets the representation change without touching a caller.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DATA-10 | realises | [M] | |
-| rust-style | RS-DATA-07 | realises | [M] | |
-| zig-style | ZS-DATA-32 | realises | [M] | |
+| python-style | PS-DATA-10 | realizes | [M] | |
+| rust-style | RS-DATA-07 | realizes | [M] | |
+| zig-style | ZS-DATA-32 | realizes | [M] | |
 
 ## Equality
 
@@ -131,9 +131,9 @@ misses, silently and only for some keys.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DATA-16 | realises | [M] | |
-| rust-style | RS-DATA-08 | realises | [M] | |
-| zig-style | ZS-DATA-33 | realises | [M] | |
+| python-style | PS-DATA-16 | realizes | [M] | |
+| rust-style | RS-DATA-08 | realizes | [M] | |
+| zig-style | ZS-DATA-33 | realizes | [M] | |
 
 ## Numbers
 
@@ -146,21 +146,21 @@ is for lengths and indices held in memory.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | | absent | | A Python integer has no width: it grows to hold its value, and the width of a stored number is chosen by the serialisation, not by a type |
+| python-style | | absent | | A Python integer has no width: it grows to hold its value, and the width of a stored number is chosen by the serialization, not by a type |
 | rust-style | RS-DATA-09 | extends | [M] | It also requires a checked conversion wherever a narrowing would silently lose bits |
-| zig-style | ZS-DATA-02 | realises | [M] | |
+| zig-style | ZS-DATA-02 | realizes | [M] | |
 
-### AS-DATA-10 [M!] Choose the overflow behaviour of arithmetic on untrusted values
+### AS-DATA-10 [M!] Choose the overflow behavior of arithmetic on untrusted values
 
 Arithmetic on a value that comes from outside the program, or on a size computed from one, does not
-take the behaviour the build happens to give. It is checked and fails as an error the caller
-handles, saturates, or wraps, each chosen on purpose, because an unchosen overflow differs between
-builds and ends as a silent wrong answer that becomes a bounds error a few lines later. Where the
-bound is proven inside the program, it is asserted instead. Scripts and code that trusts its input
-relax this.
+take the behavior the build happens to give. It is checked and fails as an error the caller handles,
+saturates, or wraps, each chosen on purpose, because an unchosen overflow differs between builds and
+ends as a silent wrong answer that becomes a bounds error a few lines later. Where the bound is
+proven inside the program, it is asserted instead. Scripts and code that trusts its input relax
+this.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | | absent | | A Python integer never overflows, so arithmetic on an untrusted value has no behaviour to choose |
-| rust-style | RS-DATA-10 | realises | [M!] | |
-| zig-style | ZS-DATA-10 | realises | [M!] | |
+| python-style | | absent | | A Python integer never overflows, so arithmetic on an untrusted value has no behavior to choose |
+| rust-style | RS-DATA-10 | realizes | [M!] | |
+| zig-style | ZS-DATA-10 | realizes | [M!] | |

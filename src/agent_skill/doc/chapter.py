@@ -155,7 +155,7 @@ class Rule:
 
 
 def _ends_part(block: Block) -> bool:
-    """Return whether `block` ends the labelled part before it."""
+    """Return whether `block` ends the labeled part before it."""
     if isinstance(block, Paragraph):
         return bool(LABEL.match(block.text))
     return isinstance(block, (Fence, Heading))
@@ -189,7 +189,7 @@ ORDER = (
 )
 
 #: The element each label of the shape opens.
-_LABELLED = {RELAXED: Element.RELAXED, WHY: Element.WHY, CHECK: Element.CHECK}
+_LABELED = {RELAXED: Element.RELAXED, WHY: Element.WHY, CHECK: Element.CHECK}
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,7 +212,7 @@ def _opens(block: Block) -> Element | None:
         case Heading():
             return Element.STRAY
         case Paragraph() if m := LABEL.match(block.text):
-            return _LABELLED.get(m.group(0), Element.STRAY)
+            return _LABELED.get(m.group(0), Element.STRAY)
         case _:
             return None
 
@@ -365,7 +365,7 @@ def _contents_item(item: Item) -> Group | Entry:
             children = tuple(_contents_item(i) for i in nested.items)
             return Group(label.text, children, item.line)
         case _:
-            msg = f"line {item.line}: a contents item is an entry or a labelled list"
+            msg = f"line {item.line}: a contents item is an entry or a labeled list"
             raise ValueError(msg)
 
 
@@ -666,22 +666,22 @@ def core_rule(item: Item) -> Rule | None:
 
 
 #: The statuses a migration row may give an old spelling, by what the
-#: target does with it (normalize-the-standards, decision 9): `gone`,
-#: it rejects it — a compile, import or attribute error; `changed`, it
-#: accepts it and it means something else; `alias` and `deprecated`, it
-#: accepts it and it means what it meant, the replacement there to
-#: rewrite it to, or the spelling scheduled for removal.
+#: target does with it: `gone`, it rejects it — a compile, import or
+#: attribute error; `changed`, it accepts it and it means something
+#: else; `alias` and `deprecated`, it accepts it and it means what it
+#: meant, the replacement there to rewrite it to, or the spelling
+#: scheduled for removal.
 STATUSES = ("gone", "alias", "changed", "deprecated")
 
 #: The statuses whose old spelling the reader's command finds: those
 #: whose spelling is to be rewritten wherever it stands.
 SOUGHT = ("gone", "alias")
 
-#: The status each subsection of section 2 projects, in decision 5's
-#: order: what compiles and behaves differently, and what no longer
-#: compiles. What the target gained is no old spelling, so the third
-#: projects none; `alias` and `deprecated` still compile and mean what
-#: they did, so no subsection holds them.
+#: The status each subsection of section 2 projects, in its order: what
+#: compiles and behaves differently, and what no longer compiles. What
+#: the target gained is no old spelling, so the third projects none;
+#: `alias` and `deprecated` still compile and mean what they did, so no
+#: subsection holds them.
 PROJECTED = ("changed", "gone")
 
 #: What stands for code a spelling leaves out: `extern "C" { … }`. A
@@ -782,7 +782,7 @@ class Departure:
         """The relation the row states, or None when it states none.
 
         One of `ids.DEPARTING` in a table that reads right; the type is
-        the one the abstract standard's realisations are read as.
+        the one the abstract standard's realizations are read as.
         """
         return Relation.try_parse(self.relation)
 

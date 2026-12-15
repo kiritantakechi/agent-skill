@@ -63,7 +63,7 @@ assert load_config("a.toml") == {"path": "a.toml"}
 
 `"""..."""`, even for a one-line docstring, even when it contains no quotes.
 
-**Why:** PEP 257 says so, and uniformity means a docstring is recognisable by shape. The rule is
+**Why:** PEP 257 says so, and uniformity means a docstring is recognizable by shape. The rule is
 also what makes it safe to add a second line later without changing the delimiter.
 
 **Check:** `ruff format` writes every docstring with triple double quotes whatever its `quote-style`
@@ -92,7 +92,7 @@ describing the body.
 verified by `ty` on every run; the docstring is verified by nobody. Documentation tooling reads the
 annotation, so repeating it also renders twice.
 
-**Check:** `rg -n '^[ \t]+\w+ \([A-Za-z]' src/` inside docstrings — a parenthesised type is the
+**Check:** `rg -n '^[ \t]+\w+ \([A-Za-z]' src/` inside docstrings — a parenthesized type is the
 finding.
 
 ### PS-DOC-05 [M] Document what is raised, and only what the caller can act on

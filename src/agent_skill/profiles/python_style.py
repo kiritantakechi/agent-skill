@@ -222,7 +222,7 @@ PROFILE = Profile(
                 "code is correct, and the pattern cannot see which tree it is in",
             ),
             "PS-DOC-04": NotDecisive(
-                "a parenthesised type is the",
+                "a parenthesized type is the",
                 "the pattern finds any indented name followed by a parenthesis, which "
                 "matches ordinary prose as readily as a docstring type",
             ),
@@ -237,9 +237,9 @@ PROFILE = Profile(
                 "point decides, and `main` ends the process by design",
             ),
             "PS-OUT-17": NotDecisive(
-                "outside the one function that decides colour",
+                "outside the one function that decides color",
                 "the pattern finds every escape sequence; whether it sits behind the "
-                "one function that decides colour is what the rule asks",
+                "one function that decides color is what the rule asks",
             ),
             "PS-CONC-10": NotDecisive(
                 "inside anything threaded",
@@ -312,7 +312,7 @@ PROFILE = Profile(
         "async": "asyncio",
     },
     # The eval suite's cases: two BAD examples to review, two spellings
-    # the target rejects (one-abstract-standard, decision 8).
+    # the target rejects.
     evals=Evals(
         review=listed("PS-OUT-15", "PS-ERR-21"),
         migrate=("__cached__", "types.CodeType.co_lnotab"),

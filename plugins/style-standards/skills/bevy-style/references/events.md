@@ -366,7 +366,7 @@ component is the lifecycle event's parameter, not `On`'s, and an observer of dyn
 (`.with_component(id)`) is `On<Add<()>>` (BV-EVENT-13).
 
 **Why:** the observer runs at the moment the component is inserted, so nothing else ever sees the
-entity half-initialised. A polling system runs at some later point in the frame, and everything
+entity half-initialized. A polling system runs at some later point in the frame, and everything
 scheduled in between sees the gap.
 
 **Check:** for each `Added<T>` filter, ask whether the work must happen as the component arrives. A
@@ -482,7 +482,7 @@ fn record_death(died: On<Died>, mut fallen: MessageWriter<Fallen>) {
 }
 
 /// The unbounded half — work proportional to the number of allies — is a
-/// system: scheduled, parallelisable, and skipped on a step with nothing to
+/// system: scheduled, parallelizable, and skipped on a step with nothing to
 /// mourn, which is what `PopulatedMessageReader` asks for.
 fn spread_grief(
     mut fallen: PopulatedMessageReader<Fallen>,

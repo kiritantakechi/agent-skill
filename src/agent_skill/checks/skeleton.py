@@ -137,10 +137,11 @@ def _history(skill: Skill) -> tuple[RenameTable, ...]:
 def _home(skill: Skill) -> Iterator[Finding]:
     """Check each rename table is in `renames.md`, named once, unlinked.
 
-    The rename history was most of a migration chapter, loaded on every
-    lookup of an old spelling. It lives apart now: the migration chapter
-    names it once, for a reader holding an old ID, and `SKILL.md` never,
-    so nothing on the reading path loads it.
+    The rename history is most of what a migration chapter would hold,
+    and would load on every lookup of an old spelling. So it lives
+    apart: the migration chapter names it once, for a reader holding an
+    old ID, and `SKILL.md` never, so nothing on the reading path loads
+    it.
     """
     for c in skill.chapters:
         if c.path != skill.renames_md and c.typed.renames:
@@ -176,9 +177,9 @@ def _home(skill: Skill) -> Iterator[Finding]:
 def _rows(skill: Skill) -> set[tuple[str, str]]:
     """Return the lint rows a rename may lead to: its own, its anchor's.
 
-    A lint a delta sets as its anchor does is the anchor's row, one
-    lint and one owner (normalize-the-standards, decision 8), so a delta
-    rule demoted to it before is found there, as a reader finds it.
+    A lint a delta sets as its anchor does is the anchor's row, one lint
+    and one owner, so a delta rule demoted to it before is found there,
+    as a reader finds it.
     """
     rows = {(row.tool, row.lint) for c in skill.chapters for row in c.typed.tools}
     if anchor := skill.profile.anchor:
@@ -426,7 +427,7 @@ def _items(section: Section | None) -> list[str]:
 
 
 # ------------------------------------------------------------------
-# the normal form (normalize-the-standards, decisions 1, 5, 7, 9 and 13)
+# the normal form
 
 
 def _normal_form(skill: Skill) -> Iterator[Finding]:
@@ -450,7 +451,7 @@ SCOPE = "Scope:"
 
 
 def _template(skill: Skill) -> Iterator[Finding]:
-    """Check each chapter opens with its concept and scope (decision 1).
+    """Check each chapter opens with its concept and scope.
 
     A title, with no family code: the code is the file's, through the
     vocabulary. Then a `Scope:` paragraph; then the contents and the
@@ -474,7 +475,7 @@ def _template(skill: Skill) -> Iterator[Finding]:
         if not (typed.scope and is_scope(typed.scope[0])):
             yield fail(
                 f"`{chapter.name}` does not open with a `{SCOPE}` paragraph saying "
-                "what it owns and which chapters neighbour it",
+                "what it owns and which chapters neighbor it",
                 chapter.where(),
                 NO_SCOPE,
             )
@@ -510,11 +511,11 @@ def _named(skill: Skill) -> Iterator[Finding]:
     """Check a chapter is named only in section 6 and a `Scope:` line.
 
     Section 6 maps each family to its file, which is the one place a
-    reader needs the path; a scope says which chapters neighbour this
-    one. Anywhere else a citation is a bare rule ID (decision 3), and a
-    chapter named in passing is a second map. A path a rule ID follows
-    is a citation's, which `anatomy` reports and `fmt` drops, so it is
-    not reported twice.
+    reader needs the path; a scope says which chapters neighbor this
+    one. Anywhere else a citation is a bare rule ID, and a chapter named
+    in passing is a second map. A path a rule ID follows is a
+    citation's, which `anatomy` reports and `fmt` drops, so it is not
+    reported twice.
     """
     for path, doc in skill.docs.items():
         for block in _naming(doc, skill_md=path == skill.skill_md):
@@ -561,7 +562,7 @@ def target(skill: Skill) -> str:
 
 
 def reality_titles(skill: Skill) -> tuple[str, str, str]:
-    """Return section 2's three subsections, in order (decision 5)."""
+    """Return section 2's three subsections, in order."""
     changed, gone = skill.profile.reality
     return (f"2.1 {changed}", f"2.2 {gone}", f"2.3 What {target(skill)} gained")
 
@@ -570,13 +571,13 @@ def _reality(skill: Skill) -> Iterator[Finding]:
     """Check section 2 is three subsections and indexes the chapters.
 
     What compiles and behaves differently, what no longer compiles, what
-    the target gained, in that order (decision 5). Sections 2.1 and 2.2
-    are the migration table's `changed` and `gone` rows the target made,
-    rendered from it (decision 9), so they hold nothing a person writes;
-    each item of 2.3 names the rule that owns it, so section 2 holds
-    nothing of its own — every item of the section outside the two
-    projections, under whichever subsection or none, so a section still
-    to be laid out is read too.
+    the target gained, in that order. Sections 2.1 and 2.2 are the
+    migration table's `changed` and `gone` rows the target made,
+    rendered from it, so they hold nothing a person writes; each item of
+    2.3 names the rule that owns it, so section 2 holds nothing of its
+    own — every item of the section outside the two projections, under
+    whichever subsection or none, so a section still to be laid out is
+    read too.
     """
     title = shared.skill_sections(skill)[2]
     section = next((s for s in skill.typed.sections if s.title == title), None)
@@ -684,12 +685,11 @@ def subsections(
 def _owned(skill: Skill, blocks: Sequence[Block]) -> Iterator[Finding]:
     """Check each subsection item names one of this standard's rules.
 
-    An item is a paragraph, a list item or a table row, and its owner
-    is any rule of this standard it cites. A row of a migration table
-    is owned by the rule in its Rule column (decision 9), so an item
-    naming that rule names the row's owner. Anything else — an example,
-    a quote — is content a chapter owns, and is reported as an item
-    naming none.
+    An item is a paragraph, a list item or a table row, and its owner is
+    any rule of this standard it cites. A row of a migration table is
+    owned by the rule in its Rule column, so an item naming that rule
+    names the row's owner. Anything else — an example, a quote — is
+    content a chapter owns, and is reported as an item naming none.
     """
     for block in blocks:
         if not isinstance(block, (Paragraph, ListBlock, Table)):
@@ -755,7 +755,7 @@ def chapters_mapped(skill: Skill) -> tuple[Mapped, ...]:
 
 
 def _core(skill: Skill) -> Iterator[Finding]:
-    """Check section 4 is a projection of the chapters (decision 7).
+    """Check section 4 is a projection of the chapters.
 
     It lists chapter rules by ID, grouped by chapter in section 6's
     order, each line's tier and title its chapter rule's, so the two
@@ -845,10 +845,10 @@ def _migration(skill: Skill) -> Iterator[Finding]:
 
     One table, `| Old | <target> | Status | Since | Rule |`, keyed
     uniquely by its old spelling, each row giving one of four statuses,
-    the release from which it holds and the rule that owns it; and
-    after it the command a reader runs, which `fmt` generates from the
-    `gone` and `alias` rows (decision 9). Any other table mapping old
-    spellings is a second map, and fails with it.
+    the release from which it holds and the rule that owns it; and after
+    it the command a reader runs, which `fmt` generates from the `gone`
+    and `alias` rows. Any other table mapping old spellings is a second
+    map, and fails with it.
     """
     chapter = migration_chapter(skill)
     if chapter is None:

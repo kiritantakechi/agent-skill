@@ -110,7 +110,7 @@ mod scan {
 
 mod report {
     //! Renders results for a human. Knows nothing about how they were found.
-    // … the formats, the summary and the colours: some 300 lines
+    // … the formats, the summary and the colors: some 300 lines
 }
 ```
 
@@ -564,7 +564,7 @@ impl Config {
         self.threads.unwrap_or(NonZeroUsize::MIN)
     }
 
-    /// Returns whether output is coloured.
+    /// Returns whether output is colored.
     #[must_use]
     pub fn wants_color(&self) -> bool {
         self.color

@@ -128,11 +128,12 @@ def test_a_renaming_then_its_inverse_restores_every_byte(
 def test_renaming_errors_and_testing_then_back_restores_every_byte(
     repo: Path, name: str
 ) -> None:
-    """The chapters the shared how-to-use passage used to cite by hand.
+    """The chapters the shared how-to-use passage cites, by its map.
 
-    Its template named `-ERR-03` and `-TEST-05`, so `shared.rewrite` put
-    them back after the renaming, and the inverse refused them as
-    captures. The examples are the skill's own now, read from its map.
+    A template naming `-ERR-03` and `-TEST-05` would be put back by
+    `shared.rewrite` after the renaming, and the inverse would refuse
+    them as captures. The examples are the skill's own, read from its
+    map.
     """
     stems = {c.path.stem for c in skill(repo, name).chapters}
     free = [s for s in vocabulary.CHAPTERS if s not in stems]
@@ -300,7 +301,7 @@ def test_a_rule_the_abstract_standard_names_is_renumbered_in_its_row(
     rows = named(repo)
     entry = repo / ABSTRACT / "naming.md"
     table = "\n".join(
-        f"| {name} | {rid} | realises | [M] | |" for name, rid in rows.items()
+        f"| {name} | {rid} | realizes | [M] | |" for name, rid in rows.items()
     )
     entry.write_text(
         entry.read_text()
@@ -316,8 +317,8 @@ def test_a_rule_the_abstract_standard_names_is_renumbered_in_its_row(
 
     now = revision.renamed[python]
     assert now == earlier
-    assert f"| python-style | {now} | realises |" in entry.read_text()
-    assert f"| rust-style | {rows['rust-style']} | realises |" in entry.read_text()
+    assert f"| python-style | {now} | realizes |" in entry.read_text()
+    assert f"| rust-style | {rows['rust-style']} | realizes |" in entry.read_text()
 
 
 def test_a_swap_is_one_permutation_and_its_own_inverse(repo: Path) -> None:

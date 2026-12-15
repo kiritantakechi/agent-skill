@@ -1,10 +1,10 @@
 r"""A pattern carrying syntax from a grammar it will not be read in.
 
 `\\|` is alternation in a basic regular expression and a literal pipe to
-every modern engine. A Check that moved from `grep` to `rg` without that
-translation is still a valid pattern: it compiles, it runs, it exits 1,
-and it matches nothing. In a report that is indistinguishable from a
-check that ran and found the code clean.
+every modern engine. A Check written for `grep` and run by `rg` without
+that translation is still a valid pattern: it compiles, it runs, it
+exits 1, and it matches nothing. In a report that is indistinguishable
+from a check that ran and found the code clean.
 
 This is decided from the pattern's text — no corpus, no execution. It
 has to be, because the patterns most at risk are the decisive ones, and
@@ -18,13 +18,12 @@ a literal parenthesis or brace and are used that way here; forbidding
 them would report correct patterns. A genuine literal pipe is written
 `[|]`.
 
-A raw newline was the same defect from the other direction: a command
-wrapped across a line of the markdown ran here, under `--multiline`, and
-exited 2 for a reader running it as printed. Two Checks shipped that
-way. It is no longer this check's to find. The document model reads a
-code span as one word, so the Check is read with the command on one
-line, and a file holding a wrapped span is not canonical: `layout`
-reports it, and `fmt` joins it.
+A raw newline is the same defect from the other direction: a command
+wrapped across a line of the markdown runs here, under `--multiline`,
+and exits 2 for a reader running it as printed. It is not this check's
+to find. The document model reads a code span as one word, so the Check
+is read with the command on one line, and a file holding a wrapped span
+is not canonical: `layout` reports it, and `fmt` joins it.
 """
 
 import re

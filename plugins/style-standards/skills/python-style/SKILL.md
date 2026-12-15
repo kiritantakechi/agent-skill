@@ -13,17 +13,17 @@ description: >-
 A single standard formed from three sources: the **normative Python specifications** (PEP 8, PEP
 257, PEP 20, and the Python Typing Spec, cited from the living specs rather than from the PEPs,
 which now redirect to them), the **empirical conventions of the CPython 3.15 standard library**, and
-**Ruff's rule catalogue** as the house standard. Where they disagree, this standard picks a side and
+**Ruff's rule catalog** as the house standard. Where they disagree, this standard picks a side and
 says why.
 
 **Target: CPython 3.15, free-threaded.** Nothing below 3.15 is supported and no compatibility shim
 is described. Section 2 is the highest-value part of this skill: some of what 3.14 and 3.15 changed
-produces silently different behaviour rather than an error, so nothing catches it for you.
+produces silently different behavior rather than an error, so nothing catches it for you.
 
 ## How to use this standard
 
 1. **Read section 2** before emitting Python code. It is the Python 3.15 reality check, and some of
-   its entries change behaviour without producing an error, so nothing else will catch them.
+   its entries change behavior without producing an error, so nothing else will catch them.
 2. **Apply section 4.** Those core rules bind on their own and reach nearly every file.
 3. **Load one chapter** from the reference map in section 6 — the one that matches the task. Each
    opens with a table of contents listing every rule it owns, so you can jump straight to the rule.
@@ -167,7 +167,7 @@ remains after that being *regular*: operations that come in pairs, siblings that
 the same order, one mechanism per concept, and no branch that exists for a single input.
 
 The two fail differently. Two ways to do one thing makes a codebase larger than it needs to be.
-Asymmetry makes it unlearnable — the reader cannot generalise from one function to the next, so
+Asymmetry makes it unlearnable — the reader cannot generalize from one function to the next, so
 every call site must be read individually. A codebase accretes asymmetry one reasonable-looking
 patch at a time, which is why it needs a standing question rather than occasional cleanup.
 
@@ -221,7 +221,7 @@ name it costs.
   - PS-CONC-01 [M] Probe the build with `sys.abi_info` and the runtime with `sys._is_gil_enabled`
   - PS-CONC-02 [M] Never treat a compound assignment as one step
   - PS-CONC-03 [M] Never treat check-then-act as one step
-  - PS-CONC-13 [M] Serialise a shared iterator with `threading.serialize_iterator`
+  - PS-CONC-13 [M] Serialize a shared iterator with `threading.serialize_iterator`
   - PS-CONC-16 [M] Put a lock around a memo whose miss has an effect
   - PS-CONC-24 [M] Start every task inside a `TaskGroup`
   - PS-CONC-25 [M] Never swallow `CancelledError`
@@ -278,14 +278,14 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/errors.md` | `PS-ERR` (21) | Designing an exception hierarchy, raising and catching, `except*`, `finally` after PEP 765, and the control-flow shapes that keep a function readable |
 | `references/concurrency.md` | `PS-CONC` (30) | What the GIL guaranteed and no longer does, sharing objects between threads, iterators and generators, caches and context, hold times, starting and owning tasks, cancellation and timeouts, and not blocking the loop |
 | `references/async.md` | `PS-ASYNC` (8) | What only `asyncio` has: the policy API, ending a `TaskGroup` early, the thread boundary of a loop, and async resources and iterators |
-| `references/output.md` | `PS-OUT` (24) | Encoding and UTF-8 mode, interpolation and template strings, logging discipline, stdout against stderr, what a library may not do, colour, how a failure is reported and the exit status, and how a type renders |
+| `references/output.md` | `PS-OUT` (24) | Encoding and UTF-8 mode, interpolation and template strings, logging discipline, stdout against stderr, what a library may not do, color, how a failure is reported and the exit status, and how a type renders |
 | `references/performance.md` | `PS-PERF` (20) | Measuring with the 3.15 profiling package, complexity before constants, allocation, and what the free-threaded build costs |
 | `references/api.md` | `PS-API` (19) | Declaring the public surface, re-export and `py.typed`, signature and default discipline, the pairs and siblings a surface keeps alike, and evolving without breaking |
 | `references/modules.md` | `PS-MOD` (14) | What a module boundary costs, module and package names, layout under `src/`, what a module does when imported, `lazy import`, the import graph, and the order of a module and a class |
 | `references/documentation.md` | `PS-DOC` (14) | Docstring shape and content, choosing a convention and what that choice disables, doctests, the comments that explain the code, and the documents outside it |
-| `references/testing.md` | `PS-TEST` (27) | pytest 9 configuration and its discovery trap, what a test should assert, parametrisation and subtests, fixtures, and testing concurrency |
+| `references/testing.md` | `PS-TEST` (27) | pytest 9 configuration and its discovery trap, what a test should assert, parametrization and subtests, fixtures, and testing concurrency |
 | `references/build.md` | `PS-BUILD` (23) | Metadata against the living specs, dependency groups and pinning, locking, Trusted Publishing, and what the free-threaded build demands of a dependency tree |
-| `references/migration.md` | `PS-MIG` (9) | Every name and call shape 3.14 and 3.15 removed, every one 3.15 deprecates with a removal release set, the aliases 3.15 keeps and the changes of behaviour the rules depend on, each with its status and owning rule; the command the table generates; what to write now for 3.16; and pytest's own ladder |
+| `references/migration.md` | `PS-MIG` (9) | Every name and call shape 3.14 and 3.15 removed, every one 3.15 deprecates with a removal release set, the aliases 3.15 keeps and the changes of behavior the rules depend on, each with its status and owning rule; the command the table generates; what to write now for 3.16; and pytest's own ladder |
 | `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, the mechanical pass, and the output format |
 
 ## 7. Bundled assets

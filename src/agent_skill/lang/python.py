@@ -7,7 +7,7 @@ and the one `# verified` should mean: this text runs as written.
 Two tools are needed rather than one, and for a reason worth stating.
 Running a block exercises only the lines it reaches, and Python reaches
 none of an unexercised branch: a block whose error is inside
-`if never():` runs clean. A type checker analyses every declaration
+`if never():` runs clean. A type checker analyzes every declaration
 whether or not it executes. Execution covers what runs; `ty` covers what
 does not. Neither alone is enough.
 
@@ -52,7 +52,7 @@ TY_RULES_UNREAD = declare("citations", "ty_rules_unread", Level.UNRUN)
 RUFF_ROW_DISABLED = declare("citations", "ruff_row_disabled", Level.FAIL)
 TY_ROW_UNKNOWN = declare("citations", "ty_row_unknown", Level.FAIL)
 TY_ROW_LEVEL = declare("citations", "ty_row_level", Level.FAIL)
-CATALOGUE_UNREAD = declare("citations", "catalogue_unread", Level.UNRUN)
+CATALOG_UNREAD = declare("citations", "catalog_unread", Level.UNRUN)
 UNKNOWN_CODE = declare("citations", "unknown_code", Level.FAIL)
 WITHDRAWN_CODE = declare("citations", "withdrawn_code", Level.FAIL)
 DISABLED_CODE = declare("citations", "disabled_code", Level.FAIL)
@@ -140,10 +140,11 @@ def _inert(node: ast.stmt) -> bool:
 #: block running, and no assertion.
 LANGUAGE = Language(
     "python",
-    "#",
-    "\"'",
-    ".py",
-    inside_tests,
+    comment="#",
+    quotes="\"'",
+    docstrings=True,
+    suffix=".py",
+    tests=inside_tests,
     statements=statements,
     kept=(
         *("def ", "async def ", "class ", "import ", "from ", "@"),
@@ -172,17 +173,16 @@ class PythonSnippet:
     This is deliberately *not* read from `assets/ruff.toml`. An asset
     that is also the configuration in force cannot be checked against
     anything — the comparison would have the asset on both sides.
-    `checks/lints.py` already works this way for Rust: the crate
-    declares its table, the asset ships one, and the check compares
-    them.
+    `checks/lints.py` works this way for Rust: the crate declares its
+    table, the asset ships one, and the check compares them.
 
-    `ruff` is the exception, decision 12 of normalize-the-standards:
-    the examples are linted with the `ruff.toml` the standard ships,
-    less `allowlist`, since a narrower selection would let an example
-    teach what the reader's build rejects. A fenced example has no
-    module docstring and no `__init__.py`, so the allowlist names the
-    rules about a project's shape, each with its reason. `select` and
-    `ignore` are the selection for a standard that ships no `ruff.toml`.
+    `ruff` is the exception: the examples are linted with the
+    `ruff.toml` the standard ships, less `allowlist`, since a narrower
+    selection would let an example teach what the reader's build
+    rejects. A fenced example has no module docstring and no
+    `__init__.py`, so the allowlist names the rules about a project's
+    shape, each with its reason. `select` and `ignore` are the selection
+    for a standard that ships no `ruff.toml`.
     """
 
     #: the build every example runs on
@@ -202,10 +202,9 @@ class PythonSnippet:
         "B008",  # a call in a default is the point of some examples
         "RUF001",  # the prose uses en-dashes deliberately
     )
-    #: What a standard's examples are excused from of the
-    #: configuration it ships, each with its reason: rules about the
-    #: shape of a project, which a fenced snippet cannot have
-    #: (normalize-the-standards, decision 12). Everything else the
+    #: What a standard's examples are excused from of the configuration
+    #: it ships, each with its reason: rules about the shape of a
+    #: project, which a fenced snippet cannot have. Everything else the
     #: shipped `ruff.toml` enables, the examples are linted with.
     allowlist: Mapping[str, str] = field(
         default_factory=lambda: MappingProxyType(
@@ -413,9 +412,9 @@ class Python:
         if not PYTHON.exists():
             absent.append(f"the pinned interpreter is not built — {rebuild}")
         elif (running := _running()) != (pinned := _pinned()):
-            # The venv outlives a pin move. Without this, moving the pin
-            # left the examples verified on the old build while the
-            # harness reported the new.
+            # The venv outlives a pin move: without this, the examples
+            # would be verified on the old build while the harness
+            # reported the new.
             absent.append(
                 f"the venv runs Python {running} and the pin is {pinned} — {rebuild}"
             )
@@ -536,7 +535,7 @@ class Python:
             for name in sorted(set(shipped) - set(known)):
                 yield fail(
                     f"names `{name}`, which the pinned ty does not "
-                    "recognise — the setting silently does nothing",
+                    "recognize — the setting silently does nothing",
                     skill.at(TY_TOML),
                     TY_UNKNOWN_SETTING,
                 )
@@ -619,19 +618,19 @@ RUFF_TOML = "assets/ruff.toml"
 TY_TOML = "assets/ty.toml"
 
 
-def _codes_in(text: str, catalogue: Mapping[str, str]) -> set[str]:
+def _codes_in(text: str, catalog: Mapping[str, str]) -> set[str]:
     """Return every token in `text` spelled as a code of a ruff family.
 
-    A family is the letters a catalogued code starts with, read from
-    ruff's own catalogue rather than written down here. The list that
-    used to be written here named linters by their prefix — `C4`, `T20`
-    — while a token is classified by stripping its digits, which turns
-    `C408` into `C` and `T201` into `T`: four families could never be
-    produced, and every citation of one was dropped as prose. Asked by
-    family rather than by code, a code ruff never had is still read as
-    a citation, and reported as one.
+    A family is the letters a cataloged code starts with, read from
+    ruff's own catalog rather than written down here. A token is
+    classified by stripping its digits, which turns `C408` into `C` and
+    `T201` into `T`, so a list naming linters by their prefix — `C4`,
+    `T20` — would leave those families unproduced and drop every
+    citation of one as prose. Asked by family rather than by code, a
+    code ruff never had is still read as a citation, and reported as
+    one.
     """
-    families = {code.rstrip(digits) for code in catalogue}
+    families = {code.rstrip(digits) for code in catalog}
     return {code for code in CODE.findall(text) if code.rstrip(digits) in families}
 
 
@@ -690,7 +689,7 @@ def _ty_levels(ty_toml: Path) -> dict[str, str] | None:
 
 
 @cache
-def _catalogue() -> dict[str, str] | None:
+def _catalog() -> dict[str, str] | None:
     """Return every code the pinned ruff has ever had, with its status.
 
     None if ruff would not say. A status is `Stable`, `Preview` or
@@ -727,7 +726,7 @@ def python_rows(
             level = ty_levels.get(row.lint)
             if level is None:
                 yield fail(
-                    f"`{row.lint}` is not a rule the pinned ty recognises",
+                    f"`{row.lint}` is not a rule the pinned ty recognizes",
                     where,
                     TY_ROW_UNKNOWN,
                 )
@@ -758,31 +757,30 @@ def _rows_and_codes(skill: Skill, ruff_toml: Path, ty_toml: Path) -> Iterator[Fi
         ty_levels = {}
     yield from python_rows(rows_of(skill), enabled, ty_levels)
 
-    catalogue = _catalogue()
-    if catalogue is None:
+    catalog = _catalog()
+    if catalog is None:
         yield unrun(
             "`ruff` did not list its rules, so no cited code was told from prose",
             skill.at(),
-            CATALOGUE_UNREAD,
+            CATALOG_UNREAD,
         )
         return
     # A rule's own body is where it cites its checks; the `**Check:**`
     # section is part of it. Core rules in SKILL.md point at the chapter
     # that owns them, so they carry no citation of their own.
     cited = {
-        rule.id: _codes_in(text_of(rule.body), catalogue)
-        for rule in skill.chapter_rules
+        rule.id: _codes_in(text_of(rule.body), catalog) for rule in skill.chapter_rules
     }
     for rule_id, codes in sorted(cited.items()):
         for code in sorted(codes):
-            if code not in catalogue:
+            if code not in catalog:
                 yield fail(
                     f"{rule_id} cites `{code}`, which is not a rule the pinned ruff "
                     "has; the rule reads as enforced by a check that does not exist",
                     skill.at(),
                     UNKNOWN_CODE,
                 )
-            elif "Removed" in catalogue[code]:
+            elif "Removed" in catalog[code]:
                 yield fail(
                     f"{rule_id} cites `{code}`, which ruff has withdrawn — "
                     "selecting it is a hard failure, so the rule can never be "

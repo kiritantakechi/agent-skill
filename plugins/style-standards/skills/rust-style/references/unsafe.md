@@ -1,7 +1,7 @@
-# Unsafe: Soundness, Undefined Behaviour, Layout, and FFI
+# Unsafe: Soundness, Undefined Behavior, Layout, and FFI
 
 Scope: code that takes the compiler's proofs on itself — the `// SAFETY:` discipline, the undefined
-behaviour list, layout and `repr`, `PhantomData` and variance, `unsafe trait`, C interop and
+behavior list, layout and `repr`, `PhantomData` and variance, `unsafe trait`, C interop and
 unwinding across it, and Miri and the sanitizers. Choosing a concurrency model is the concurrency
 chapter's; a `Drop` that must not fail is the ownership chapter's.
 
@@ -26,8 +26,8 @@ default has been consciously overridden.
   - RS-UNSAFE-09 [S] Prefer an audited crate to hand-rolled `unsafe`
   - RS-UNSAFE-10 [M!] Write the safe version first, keep it, and test the two against each other
 
-- **Undefined behaviour and invariants**
-  - RS-UNSAFE-11 [M] Check every `unsafe` block against the list of undefined behaviour
+- **Undefined behavior and invariants**
+  - RS-UNSAFE-11 [M] Check every `unsafe` block against the list of undefined behavior
   - RS-UNSAFE-12 [M] Never create two live `&mut T` to one place
   - RS-UNSAFE-13 [M] Never read uninitialized memory
   - RS-UNSAFE-14 [M] Give any layout-sensitive type an explicit `repr`, and assert its layout
@@ -228,7 +228,7 @@ UB. If yes, the function must be `unsafe` or must validate.
 // verified
 use std::ops::RangeBounds;
 
-// The bound is enforced inside, so no caller can reach undefined behaviour.
+// The bound is enforced inside, so no caller can reach undefined behavior.
 /// A view of borrowed bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Window<'data> {
@@ -298,9 +298,9 @@ code the disagreement it catches is memory corruption, not a wrong answer.
 **Check:** is there a test that runs both implementations on the same input and compares? If the
 safe version was deleted after the fast one worked, the oracle is gone.
 
-## Undefined behaviour and invariants
+## Undefined behavior and invariants
 
-### RS-UNSAFE-11 [M] Check every `unsafe` block against the list of undefined behaviour
+### RS-UNSAFE-11 [M] Check every `unsafe` block against the list of undefined behavior
 
 The list: (1) dereferencing a dangling or misaligned pointer; (2) aliasing a `&mut` with anything;
 (3) writing through a `&T`, or memory reached from one, outside an `UnsafeCell`; (4) producing an
@@ -315,7 +315,7 @@ other subpatterns may read it even when the rest does not match: test the tag fi
 field inside the matched arm. Accessing an `UnsafeCell`'s contents without going through `get` is
 not on the list; std guarantees it.
 
-**Why:** UB is not "might crash" — it is a licence for the optimizer to assume the case cannot
+**Why:** UB is not "might crash" — it is a license for the optimizer to assume the case cannot
 happen and delete the code around it. Reasoning about what the machine "would" do is the mistake;
 the list is short enough to check mechanically.
 
@@ -330,7 +330,7 @@ or `&raw const place`, never by casting a reference, which creates the `&mut` th
 avoid.
 
 **Why:** LLVM is told `&mut` is `noalias`, and it reorders loads and stores on that promise. The UB
-is in the *creation*, so "I only read through it" is not a defence — the miscompilation happens
+is in the *creation*, so "I only read through it" is not a defense — the miscompilation happens
 regardless.
 
 **Check:** is `&mut *` taken of a raw pointer, are `from_raw`/`as_mut` called twice on one address,
@@ -695,7 +695,7 @@ fn c_length(text: &CStr) -> usize {
 ### RS-UNSAFE-24 [M] Never unwind across an `extern "C"` boundary
 
 A Rust panic escaping an `extern "C"` function aborts the process, and a foreign exception unwinding
-into Rust through `extern "C"` is undefined behaviour. Wrap every exported entry point in
+into Rust through `extern "C"` is undefined behavior. Wrap every exported entry point in
 `catch_unwind` and convert a panic into an error code; where unwinding across the boundary is
 intended, declare `extern "C-unwind"`.
 
@@ -868,7 +868,7 @@ wrapper, and it lets a consumer who needs the raw API skip your abstraction with
 
 `cargo +nightly miri test` runs in CI on every push; where the Miri run outgrows CI's time, it runs
 on a schedule and before every release, and never having run it is the finding. It catches UB that
-produces correct behaviour on your machine today and a crash on a user's machine next year. Keep
+produces correct behavior on your machine today and a crash on a user's machine next year. Keep
 secrets out of the Miri job's environment, and out of any job that writes a `target/` cache a pull
 request can read. A hand-rolled concurrent structure also runs under `loom` or ThreadSanitizer
 (RS-CONC-39).

@@ -4,7 +4,7 @@ Scope: every spelling a game writes that Bevy 0.15 through 0.20 removed, renamed
 deprecated, keyed by the old spelling, with the rule that owns it. What changed under existing code
 with no spelling to key it is its owning rule's to state. Why a spelling is wrong is its owning
 rule's to say; this chapter is the table and the command it generates. The engine's rendering
-internals, render graph, pipeline specialisation and reflection internals changed as much and are
+internals, render graph, pipeline specialization and reflection internals changed as much and are
 not in it: no rule of this standard reaches them, and the upstream migration guides are their
 reference.
 
@@ -67,7 +67,7 @@ string can see, and the compiler rejects it.
 | `resolve_font_source` | `font.font.resolve_font_family(fonts)` | gone | 0.20 | BV-VIEW-04 |
 | `FontSource::SansSerif` | `FontSource::sans_serif()`, or `FontSource::Generic` with a `GenericFontFamily`; every generic family variant likewise | gone | 0.20 | BV-VIEW-04 |
 | `Style` | `Node` | gone | 0.15 | BV-VIEW-01 |
-| `UiImage` | `ImageNode`, which carries its own colour | gone | 0.15 | BV-VIEW-01 |
+| `UiImage` | `ImageNode`, which carries its own color | gone | 0.15 | BV-VIEW-01 |
 | `UiImageSize` | `ImageNodeSize` | gone | 0.15 | BV-VIEW-01 |
 | `ComputedNode::stack_index` | `ComputedStackIndex` | gone | 0.19 | BV-VIEW-03 |
 | `ComputedNodeTarget` | `ComputedUiTargetCamera` | gone | 0.17 | BV-VIEW-03 |

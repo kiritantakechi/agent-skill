@@ -48,7 +48,7 @@ count: int = "three"
 IMPERATIVE = frozenset(
     {
         "Add",
-        "Analyse",
+        "Analyze",
         "Apply",
         "Build",
         "Carry",

@@ -1,11 +1,10 @@
 """A migration row marked `gone` is looked up in the pinned release.
 
-normalize-the-standards, decision 9: a `gone` row sends a reader to
-rewrite every place its old spelling stands, so a row naming an API the
-release still provides is a defect the table cannot see in itself. Each
-toolchain looks the spelling up its own way — an import on the pinned
-interpreter, a search of the pinned crates' source, a compile — and the
-driver runs the step it gives.
+A `gone` row sends a reader to rewrite every place its old spelling
+stands, so a row naming an API the release still provides is a defect
+the table cannot see in itself. Each toolchain looks the spelling up its
+own way — an import on the pinned interpreter, a search of the pinned
+crates' source, a compile — and the driver runs the step it gives.
 """
 
 from dataclasses import replace
@@ -56,7 +55,7 @@ def test_python_imports_the_name_on_the_pinned_interpreter(
     skills: list[Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrised expectation
+    live: bool | None,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     python = next(s for s in skills if s.name == "python-style")
     assert provides(PYTHON_TOOLCHAIN.probe(python, spelling, tmp_path)) is live
@@ -89,7 +88,7 @@ def test_rust_searches_the_pinned_crates_source(
     skills: list[Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrised expectation
+    live: bool | None,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     bevy = next(s for s in skills if s.name == "bevy-style")
     step = RUST.probe(bevy, spelling, tmp_path)
@@ -116,7 +115,7 @@ def test_rust_looks_up_the_language_in_the_pinned_toolchain(
     skills: list[Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrised expectation
+    live: bool | None,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     rust = next(s for s in skills if s.name == "rust-style")
     step = RUST.probe(rust, spelling, tmp_path)
@@ -145,7 +144,7 @@ def test_rust_compiles_a_row_the_edition_made_under_both_editions(
     skills: list[Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrised expectation
+    live: bool | None,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     rust = next(s for s in skills if s.name == "rust-style")
     step = RUST.probe(rust, spelling, tmp_path, Version.parse("2024"))
@@ -225,7 +224,7 @@ def test_zig_compiles_a_reference_to_the_name(
     skills: list[Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrised expectation
+    live: bool | None,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     zig = next(s for s in skills if s.name == "zig-style")
     assert provides(ZIG.probe(zig, spelling, tmp_path / "probes")) is live

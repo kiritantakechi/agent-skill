@@ -1,7 +1,7 @@
 """The normal form every standard is held to, and printed in.
 
 The properties are tried on the demo standard their controls break
-(`checks.demo`), and the normaliser's laws on every shipped file, in
+(`checks.demo`), and the normalizer's laws on every shipped file, in
 memory: `fmt` is a map that loses no example and that a second run
 leaves alone.
 """
@@ -152,7 +152,7 @@ def test_a_stray_block_moves_with_what_it_follows() -> None:
 )
 def test_a_statement_that_opens_with_its_title_restates_it(
     statement: str,
-    restated: bool,  # noqa: FBT001 — a parametrised expectation
+    restated: bool,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     title = "Never use features for mutually exclusive choices"
     assert restates(rule(f"{statement}\n\n**Why:** w.", title)) is restated

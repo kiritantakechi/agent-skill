@@ -21,7 +21,7 @@ reviewer who maintains `regex`, `ignore`, or `tokio` would merge this without co
 ## How to use this standard
 
 1. **Read section 2** before emitting Rust code. It is the Rust 1.100 reality check, and some of its
-   entries change behaviour without producing an error, so nothing else will catch them.
+   entries change behavior without producing an error, so nothing else will catch them.
 2. **Apply section 4.** Those core rules bind on their own and reach nearly every file.
 3. **Load one chapter** from the reference map in section 6 — the one that matches the task. Each
    opens with a table of contents listing every rule it owns, so you can jump straight to the rule.
@@ -193,7 +193,7 @@ not worth the name it costs.
 - **Documentation: Rustdoc, Sections, Examples, and the README**
   - RS-DOC-06 [M] Give every non-trivial public item an example that runs as a test
   - RS-DOC-10 [M] Give every panicking function a `# Panics` section
-- **Unsafe: Soundness, Undefined Behaviour, Layout, and FFI**
+- **Unsafe: Soundness, Undefined Behavior, Layout, and FFI**
   - RS-UNSAFE-01 [M] Forbid `unsafe` unless it is the crate's point, and justify each use
   - RS-UNSAFE-02 [M] Confine `unsafe` to the smallest module behind a safe API
   - RS-UNSAFE-03 [M] Give every `unsafe` block a `// SAFETY:` comment that says why it holds *here*
@@ -258,7 +258,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/cli.md` | `RS-CLI` (28) | The `LowArgs`→`HiArgs` two-stage model, the flag table, `BrokenPipe`, presentation that adapts to a terminal, progress, signals, config precedence |
 | `references/data.md` | `RS-DATA` (10) | Enums and sum types, records over tuples, indices over references, unrepresentable and rejected values, views over containers, equality and hashing, integer widths and explicit overflow |
 | `references/types.md` | `RS-TYPE` (4) | The capability named as a trait before the type that provides it, a closed set kept an enum, a trait's contract written down, and how far a parameter is generic |
-| `references/output.md` | `RS-OUT` (12) | Results to stdout and diagnostics to stderr, one record per write, the flush before exit, colour, logging from a binary and from a library, printing a failure and the exit status, `Debug` and `Display` |
+| `references/output.md` | `RS-OUT` (12) | Results to stdout and diagnostics to stderr, one record per write, the flush before exit, color, logging from a binary and from a library, printing a failure and the exit status, `Debug` and `Display` |
 | `references/migration.md` | `RS-MIG` (5) | Every old spelling the 2024 edition and the releases through 1.100 left behind, with its status and owning rule; the command the table generates; when each API arrived; and what changed silently by release |
 | `references/macros.md` | `RS-MACRO` (22) | When not to write a macro, `macro_rules!` hygiene and fragment specifiers, proc-macro crate split, spans and diagnostics, `trybuild` |
 | `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, mechanical greps, output format, and the order in which to refactor an existing codebase |

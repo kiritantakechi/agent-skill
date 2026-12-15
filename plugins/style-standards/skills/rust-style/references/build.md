@@ -223,7 +223,7 @@ thiserror = "2"
 
 ### RS-BUILD-08 [S] Rely on target auto-discovery rather than hand-listing targets
 
-Set `[package] autobins`/`autotests` behaviour by convention rather than by hand-listing targets;
+Set `[package] autobins`/`autotests` behavior by convention rather than by hand-listing targets;
 explicit `[[bin]]` sections are for binaries whose name differs from the file, or with distinct
 `required-features`.
 
@@ -273,7 +273,7 @@ release schedule. The old advice against it predates that clarification.
 ### RS-BUILD-11 [M] Keep features additive only
 
 Features are additive only. Enabling a feature must never remove an item, change a signature, or
-alter behaviour, because Cargo unifies features across the whole dependency graph and your user did
+alter behavior, because Cargo unifies features across the whole dependency graph and your user did
 not ask for it.
 
 **Why:** feature unification means any crate in the graph can turn on your feature for everyone. If
@@ -283,7 +283,7 @@ in — and the failure appears at a distance from its cause.
 **Check:** for each feature, does disabling it remove items only? Any `#[cfg(not(feature = …))]`
 providing an alternative implementation is a subtractive feature, unless it is the safe twin of a
 faster version that a differential test proves equal (RS-UNSAFE-10): two implementations of one
-behaviour are not a change in it.
+behavior are not a change in it.
 
 ### RS-BUILD-12 [S] Default to `default = []`
 
@@ -513,7 +513,7 @@ are `group_imports = "StdExternalCrate"` and `imports_granularity = "Crate"`. Bo
 so a crate that sets them formats with `cargo +nightly fmt` locally and checks with
 `cargo +nightly fmt --check` in CI; a crate on stable rustfmt alone sets neither.
 
-**Why:** formatting arguments consume review attention that should go to behaviour, and only a
+**Why:** formatting arguments consume review attention that should go to behavior, and only a
 mechanical check ends them. Each override reintroduces the argument in a smaller form, so it needs a
 concrete benefit — import grouping is one, because it reduces diff noise.
 
@@ -634,7 +634,7 @@ the file.
 
 **Why:** without it, contributors use whatever toolchain they have, so lint and format results
 differ from CI and the first PR is a round trip about warnings nobody can reproduce. `"stable"` pins
-nothing: it moves every six weeks. `rustup` honours the file automatically.
+nothing: it moves every six weeks. `rustup` honors the file automatically.
 
 **Check:** does the file exist, name an exact release, and list the components CI uses?
 
@@ -705,7 +705,7 @@ Cargo turns incremental compilation off when `CI` is set, so CI needs no `CARGO_
 usually a good trade, `codegen-units = 1` buys a few percent for much slower builds, and
 `panic = "abort"` is an application decision (RS-ERR-26).
 
-**Why:** each of these trades build time or behaviour for runtime, and the sizes of both sides are
+**Why:** each of these trades build time or behavior for runtime, and the sizes of both sides are
 project-specific. `panic = "abort"` in particular changes semantics — `catch_unwind` stops working —
 so it is never a library's call.
 

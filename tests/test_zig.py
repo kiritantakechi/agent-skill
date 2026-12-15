@@ -1,4 +1,4 @@
-"""The zig toolchain analyses every declaration a verified block has."""
+"""The zig toolchain analyzes every declaration a verified block has."""
 
 lazy from pathlib import Path
 
@@ -86,7 +86,7 @@ def test_a_block_with_no_declarations_gets_no_wrapper() -> None:
 
 @pytest.mark.toolchain
 @pytest.mark.skipif(not have("zig"), reason="needs zig")
-def test_a_private_function_is_analysed(tmp_path: Path) -> None:
+def test_a_private_function_is_analyzed(tmp_path: Path) -> None:
     skill = tmp_path / "skills" / "demo-style"
     (skill / "references").mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: demo-style\n---\n\n# Demo\n")

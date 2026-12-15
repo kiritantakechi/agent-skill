@@ -138,8 +138,8 @@ def install(skill: Skill, target: Target) -> Installed:
     """Point `<target>/<name>` at the working copy.
 
     A symlink rather than a copy, so there is no installed second copy
-    to drift from the source. Antigravity held a copy taken a week
-    earlier that differed in every file — which is the failure this
+    to drift from the source. A copy taken once differs from the source
+    a week later in every file it touched, which is the failure this
     whole apparatus exists to prevent.
 
     An existing real directory is moved aside rather than deleted, and

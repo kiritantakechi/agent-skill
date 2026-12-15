@@ -1,7 +1,7 @@
 """Negative controls, run.
 
-"Every check carries a negative control" was a claim in a README,
-verified by hand when each check was written and never again — which is
+"Every check carries a negative control" is a claim, and verified by
+hand when each check is written it holds only until the next change —
 the same shape as the defects the checks exist to catch. A check that
 cannot fail looks exactly like a check that passes.
 
@@ -41,9 +41,10 @@ from agent_skill.checks import (
     pins,
     plugin,
     prose,
-    selfapply,
+    self_application,
     sensitivity,
     skeleton,
+    spelling,
     toolchain,
 )
 from agent_skill.ids import Branch, Location
@@ -380,10 +381,10 @@ def _unaccounted_anchor_rule(tree: Path) -> Edited:
     """Inject an anchor's defect into the delta's examples, unsaid.
 
     `crossref` reaches its verdict by four branches over the same input,
-    and this control used to edit `SKILL.md` — which trips the citation
-    branch too. It reported two failures and passed on the citation one
-    alone for as long as the anchor sweep was unreachable, which is how
-    the sweep stayed dead.
+    and an edit to `SKILL.md` trips the citation branch too: such a
+    control reports two failures and passes on the citation one alone,
+    so an unreachable anchor sweep would go unseen. The examples are
+    edited instead.
 
     The rule is chosen for a property that could stop holding, so the
     property is asserted rather than assumed. `RS-OWN-33` works because
@@ -413,11 +414,10 @@ _DEPARTURES = f"| {RS} rule | Relation | {BV} rule | Tier | Reason |\n"
 def _no_departures(tree: Path) -> Edited:
     """Turn the delta's departures table into a paragraph of its rows.
 
-    The anchor used to be read off the table's rows, so deleting the
-    table took the anchor with it: the sweep of the anchor's patterns
-    had nothing to run, and what was left was a note. The rows stay as
-    prose so the rules they name stay named: deleted outright, the
-    anchor's patterns for those rules run and hit as well.
+    The anchor is the profile's, not the table's: deleting the table
+    must leave the sweep of the anchor's patterns something to run. The
+    rows stay as prose so the rules they name stay named: deleted
+    outright, the anchor's patterns for those rules run and hit as well.
     """
     rel = f"{BV}/SKILL.md"
     text = (tree / rel).read_text()
@@ -468,10 +468,9 @@ def _row(tree: Path, rel: str, row: str) -> Edited:
 def _disabled_c4_citation(tree: Path) -> Edited:
     """Make a rule cite `C408`, and the asset turn `C408` off.
 
-    The family is the point. A token was classified by stripping its
-    digits and looking the letters up in a hand-written list, which
-    named the family `C4` — so `C408` became `C`, matched nothing, and
-    was dropped as prose. No row names `C408`, so only the cited-code
+    The family is the point: `C408` stripped of its digits is `C`, which
+    a list naming the family `C4` would not hold, so the citation would
+    be dropped as prose. No row names `C408`, so only the cited-code
     branch can report it.
     """
     return (
@@ -560,7 +559,6 @@ def dangling_skill_md(tree: Path) -> Edited:
 MISFILED = "\n### PS-ASYNC-99 [M] Misfiled\n\nX.\n\n**Why:** y.\n\n**Check:** z.\n"
 
 TESTING = f"{PY}/references/testing.md"
-ASYNC = f"{PY}/references/async.md"
 CONCURRENCY = f"{PY}/references/concurrency.md"
 UNSAFE = f"{RS}/references/unsafe.md"
 DATA = f"{ZS}/references/data.md"
@@ -729,7 +727,7 @@ def _on_demo(
     also: Mapping[Branch, str] | None = None,
     profiles: Mapping[str, Profile] | None = None,
 ) -> Control:
-    """Return a control: the demo standards, normalised, and `edits`.
+    """Return a control: the demo standards, normalized, and `edits`.
 
     The demo keeps every property, so one edit breaks one: `edits`
     makes a defect in a copy of it, and `profiles` reads a standard of
@@ -787,7 +785,7 @@ def _abstract(rel: str, old: str, new: str, count: int = 1) -> Callable[[Path], 
 
 
 #: The demo's row of its second entry, which several controls edit.
-_ROW = f"| {demo.PROFILE.name} | DS-ERR-02 | realises | [M] | |\n"
+_ROW = f"| {demo.PROFILE.name} | DS-ERR-02 | realizes | [M] | |\n"
 
 #: The demo's decided row, of its third entry.
 _DECIDED = (
@@ -840,13 +838,13 @@ CONCEPTS: list[Control] = [
         _abstract(
             "errors.md",
             _ROW,
-            f"{_ROW}| {demo.DELTA.name} | DL-ERR-02 | realises | [M] | |\n",
+            f"{_ROW}| {demo.DELTA.name} | DL-ERR-02 | realizes | [M] | |\n",
         ),
     ),
     _on_concepts(
         concepts.UNKNOWN_STANDARD,
         _abstract(
-            "errors.md", _ROW, f"{_ROW}| ghost-style | GS-ERR-02 | realises | [M] | |\n"
+            "errors.md", _ROW, f"{_ROW}| ghost-style | GS-ERR-02 | realizes | [M] | |\n"
         ),
     ),
     _on_concepts(
@@ -865,7 +863,7 @@ CONCEPTS: list[Control] = [
         _abstract("errors.md", _ROW, _ROW.replace("DS-ERR-02", "DS-ERR-09")),
     ),
     # The entry made `[S]`, heading and contents alike: its rule is
-    # `[M]`, and a row that keeps the tier says `realises`.
+    # `[M]`, and a row that keeps the tier says `realizes`.
     _on_concepts(
         concepts.RELATION,
         _abstract("errors.md", "AS-ERR-02 [M]", "AS-ERR-02 [S]", 2),
@@ -883,7 +881,7 @@ CONCEPTS: list[Control] = [
             "| decided | | |",
         ),
     ),
-    # A rule of the migration chapter, also `[M]`, realising an errors
+    # A rule of the migration chapter, also `[M]`, realizing an errors
     # entry.
     _on_concepts(
         concepts.WRONG_CHAPTER,
@@ -897,9 +895,9 @@ CONCEPTS: list[Control] = [
         lambda t: remove(root_of(t), f"{ABSTRACT}/migration.md"),
     ),
     # Migration a declared domain chapter of both, and the demo's rule
-    # of it realising an errors entry.
+    # of it realizing an errors entry.
     _on_concepts(
-        concepts.DOMAIN_REALISES,
+        concepts.DOMAIN_REALIZES,
         lambda t: (
             *remove(root_of(t), f"{ABSTRACT}/migration.md"),
             *_abstract("errors.md", _ROW, _ROW.replace("DS-ERR-02", "DS-MIG-01"))(t),
@@ -1284,7 +1282,7 @@ NORMAL_FORM: list[Control] = [
     ),
     _on_delta(
         # A departure that says not why: the law the abstract standard's
-        # realisations are held to as well.
+        # realizations are held to as well.
         crossref.DEPARTURE_REASON,
         SKILL_MD,
         "| [M!] → [M] | every delta program is a library, so no caller is ever "
@@ -1466,7 +1464,7 @@ CONTROLS: list[Control] = [
     Control(
         shared.DIFFERS,
         lambda t: edit(
-            t, f"{PY}/SKILL.md", "Apply it literally.", "Apply it with judgement."
+            t, f"{PY}/SKILL.md", "Apply it literally.", "Apply it with judgment."
         ),
     ),
     Control(
@@ -1558,7 +1556,7 @@ CONTROLS: list[Control] = [
     ),
     Control(python.DISABLED_CODE, _disabled_c4_citation),
     Control(
-        # The code the standard once cited and ruff never had.
+        # A code the standard cites and ruff has never had.
         python.UNKNOWN_CODE,
         lambda t: edit(
             t,
@@ -1595,7 +1593,7 @@ CONTROLS: list[Control] = [
             t,
             f"{RS}/references/build.md",
             "| clippy | `unwarp_used` | deny | an unwrap — listed because it is "
-            "misspelt |",
+            "misspelled |",
         ),
     ),
     Control(
@@ -1635,8 +1633,8 @@ CONTROLS: list[Control] = [
         ),
     ),
     Control(
-        # Only a requirement already spelled `==` was compared, so a
-        # floor handed the reader any build at all and passed.
+        # A floor is compared as an `==` is: left alone, it would
+        # hand the reader any build at all and pass.
         python.PROJECT_INEXACT,
         lambda t: edit(
             t,
@@ -1864,9 +1862,8 @@ CONTROLS: list[Control] = [
         also={plugin.ANTIGRAVITY_DRIFT: _SHARED},
     ),
     Control(
-        # Only a missing manifest used to be reported. One that was
-        # there and did not parse returned before anything read it, with
-        # no finding, and the check passed.
+        # A manifest that is there and does not parse is unread, as a
+        # missing one is: it fails, rather than passing with no finding.
         plugin.UNREAD,
         lambda t: edit(
             root_of(t),
@@ -1956,10 +1953,9 @@ CONTROLS: list[Control] = [
     ),
     Control(
         # A pattern beside proven ones that no fixture of its rule
-        # matches. Proving a rule by `any` of its patterns read this as
-        # covered: that is how three of four patterns of the migration
-        # rule that once held them were counted as proven by a fixture
-        # none of them touched. Narrowing one of them instead leaves its
+        # matches. Proving a rule by `any` of its patterns would read
+        # this as covered, and count a fixture as proving patterns it
+        # never touches. Narrowing one of them instead leaves its
         # fixture unmatched too, which is the branch below.
         sensitivity.PATTERN_UNCOVERED,
         lambda t: edit(
@@ -1986,8 +1982,8 @@ CONTROLS: list[Control] = [
         ),
     ),
     Control(
-        # The gap that was skipped without a word: a pattern shipped,
-        # nothing proved it fires, and nothing said so.
+        # The gap nothing would say: a pattern shipped, and nothing
+        # proves it fires.
         sensitivity.UNACCOUNTED,
         lambda t: append(
             t,
@@ -2019,13 +2015,13 @@ CONTROLS: list[Control] = [
     ),
     # A rule its own pattern would catch.
     Control(
-        selfapply.DECIDES,
+        self_application.DECIDES,
         lambda t: edit(t, f"{RS}/references/unsafe.md", HEADER, PUB_FIELD),
     ),
     Control(
-        # A Check ending in `| rg -v` was skipped whole, so a pattern in
-        # it that `rg` rejects was never run to be rejected.
-        selfapply.FILTERED_NO_ANSWER,
+        # A Check ending in `| rg -v` still runs its patterns, so one
+        # that `rg` rejects is rejected.
+        self_application.FILTERED_NO_ANSWER,
         lambda t: edit(
             t,
             f"{RS}/references/api.md",
@@ -2035,7 +2031,7 @@ CONTROLS: list[Control] = [
     ),
     # An exemption quoting words the rule no longer says.
     Control(
-        selfapply.STALE_EXEMPTION,
+        self_application.STALE_EXEMPTION,
         lambda t: edit(
             t, f"{ZS}/references/build.md", "has this block", "carries the guard"
         ),
@@ -2481,8 +2477,7 @@ CONTROLS: list[Control] = [
         lambda t: drop_line(root_of(t), CLAUDE_MANIFEST, '  "displayName": '),
         also={plugin.ANTIGRAVITY_DRIFT: _SHARED},
     ),
-    # The defect the plugin first shipped with: an icon that no `icon`
-    # field names.
+    # An icon that no `icon` field names.
     Control(
         plugin.CLAUDE_ICON,
         lambda t: drop_line(root_of(t), CLAUDE_MANIFEST, '  "icon": '),
@@ -2559,13 +2554,23 @@ CONTROLS: list[Control] = [
         prose.LEGEND_COUNT,
         lambda t: append(t, DATA, f"\nEach block {prose.LEGEND}.\n"),
     ),
+    # spelling
+    Control(
+        spelling.BRITISH_DOCUMENT,
+        lambda t: append(t, DATA, "\nA field keeps the colour it was given.\n"),
+    ),
+    Control(
+        spelling.BRITISH_ASSET,
+        lambda t: append(t, f"{RS}/assets/ci.yml", "# a job's behaviour\n"),
+    ),
     # self-application
     Control(
-        selfapply.EMPTY, lambda t: retype(t, PY, python_style.PROFILE.languages[0])
+        self_application.EMPTY,
+        lambda t: retype(t, PY, python_style.PROFILE.languages[0]),
     ),
-    Control(selfapply.ORPHAN_EXEMPTION, _orphan_exemption),
+    Control(self_application.ORPHAN_EXEMPTION, _orphan_exemption),
     Control(
-        selfapply.NO_ANSWER,
+        self_application.NO_ANSWER,
         lambda t: edit(
             t,
             f"{PY}/references/concurrency.md",
@@ -2574,7 +2579,7 @@ CONTROLS: list[Control] = [
         ),
     ),
     # The repository's workflow moves a step it shares with the asset.
-    Control(selfapply.DRIFTED_STEP, _uv_elsewhere),
+    Control(self_application.DRIFTED_STEP, _uv_elsewhere),
     # sensitivity
     Control(
         sensitivity.ORPHAN_FIXTURE,
@@ -2832,8 +2837,8 @@ EXEMPT: dict[Branch, str] = {
 
 #: What `controls` covers, as the README's row must state it: the rule,
 #: not a count, so the row stays true when a check or an exemption is
-#: added. "Every other check" was false the moment one was exempted, and
-#: "15 of 18" would be false the next time one is registered.
+#: added. "Every other check" is false once one is exempted, and "15 of
+#: 18" the next time one is registered.
 SCOPE = "every branch that can fail a run, except those exempted"
 
 

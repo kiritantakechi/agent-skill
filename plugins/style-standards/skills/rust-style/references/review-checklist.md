@@ -116,7 +116,7 @@ Rules for the review itself:
 - **Do not pad with style findings.** Batch them at the end under one row, or offer to apply them
   directly.
 - **Separate "this is wrong" from "I would have done it differently".** Only the first is a finding;
-  the second is a discussion item, clearly labelled.
+  the second is a discussion item, clearly labeled.
 - **Say what you did not check.** A review that silently skipped the `unsafe` module is worse than
   one that says it did.
 
@@ -132,9 +132,9 @@ revertible:
    are usually non-breaking and mechanical.
 4. Convert loops to pipelines only where it shortens the code — this is the step most likely to
    introduce bugs, so it goes after the safety net of tests is in place, and never in the same
-   commit as a behaviour change.
+   commit as a behavior change.
 5. Add documentation and `#[must_use]`, then turn `missing_docs` to `deny`.
 6. Escalate the lint levels to `deny` and add the CI jobs.
 
-State up front which of these steps you are doing, and do not mix a behavioural change into any of
+State up front which of these steps you are doing, and do not mix a behavioral change into any of
 them.

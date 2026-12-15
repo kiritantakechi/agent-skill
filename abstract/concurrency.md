@@ -13,7 +13,7 @@ performance chapter's; where a task's output goes is the output chapter's.
   - AS-CONC-02 [M] Give every task an owner that waits for it
 - **Cancellation and time**
   - AS-CONC-03 [M] Never swallow a cancellation
-  - AS-CONC-04 [M] Leave no state half-updated at a point where a task can be cancelled
+  - AS-CONC-04 [M] Leave no state half-updated at a point where a task can be canceled
   - AS-CONC-05 [M] Protect only the step that must finish from cancellation, and bound it
   - AS-CONC-06 [M] Give every wait on an outside party a timeout
 - **Not blocking the scheduler**
@@ -26,7 +26,7 @@ performance chapter's; where a task's output goes is the output chapter's.
   - AS-CONC-12 [M] Bound every queue that a producer can outrun
   - AS-CONC-13 [M] Hold a lock for the shortest span, and never across a call that waits
 - **Building and replacing what others share**
-  - AS-CONC-14 [M] Build a lazily created shared value once, under synchronisation
+  - AS-CONC-14 [M] Build a lazily created shared value once, under synchronization
   - AS-CONC-15 [M] Replace a file others read by renaming a finished temporary over it
 
 ---
@@ -43,9 +43,9 @@ fighting it.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-23 | realises | [M] | |
-| rust-style | RS-CONC-07 | realises | [M] | |
-| zig-style | ZS-CONC-01 | realises | [M] | |
+| python-style | PS-CONC-23 | realizes | [M] | |
+| rust-style | RS-CONC-07 | realizes | [M] | |
+| zig-style | ZS-CONC-01 | realizes | [M] | |
 
 ### AS-CONC-02 [M] Give every task an owner that waits for it
 
@@ -56,9 +56,9 @@ mid-operation when the program ends.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-24 | realises | [M] | |
-| rust-style | RS-CONC-44 | realises | [M] | |
-| zig-style | ZS-CONC-19 | realises | [M] | |
+| python-style | PS-CONC-24 | realizes | [M] | |
+| rust-style | RS-CONC-44 | realizes | [M] | |
+| zig-style | ZS-CONC-19 | realizes | [M] | |
 
 ## Cancellation and time
 
@@ -70,11 +70,11 @@ hang and a timeout never takes effect.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-25 | realises | [M] | |
-| rust-style | | absent | | A future is cancelled by being dropped, and a drop is not a signal the future can catch and carry on from, so there is nothing to swallow; the cleanup it owes is AS-CONC-04's |
-| zig-style | ZS-CONC-22 | realises | [M] | |
+| python-style | PS-CONC-25 | realizes | [M] | |
+| rust-style | | absent | | A future is canceled by being dropped, and a drop is not a signal the future can catch and carry on from, so there is nothing to swallow; the cleanup it owes is AS-CONC-04's |
+| zig-style | ZS-CONC-22 | realizes | [M] | |
 
-### AS-CONC-04 [M] Leave no state half-updated at a point where a task can be cancelled
+### AS-CONC-04 [M] Leave no state half-updated at a point where a task can be canceled
 
 Every point where a task waits is a point where it may be stopped and never resume. A change made in
 two steps around such a point is arranged so that the stop leaves the state valid: the waiting comes
@@ -83,9 +83,9 @@ sees what was left, and no error reports it.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-26 | realises | [M] | |
-| rust-style | RS-CONC-32 | realises | [M] | |
-| zig-style | ZS-CONC-25 | realises | [M] | |
+| python-style | PS-CONC-26 | realizes | [M] | |
+| rust-style | RS-CONC-32 | realizes | [M] | |
+| zig-style | ZS-CONC-25 | realizes | [M] | |
 
 ### AS-CONC-05 [M] Protect only the step that must finish from cancellation, and bound it
 
@@ -96,9 +96,9 @@ mechanism that shutdown and timeouts rest on.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-27 | realises | [M] | |
+| python-style | PS-CONC-27 | realizes | [M] | |
 | rust-style | | absent | | A drop runs no further wait, so a cleanup has no cancellation point to protect; the work that must finish moves to a task that outlives the future or to a synchronous drop, which AS-CONC-02 and AS-CONC-04 already state |
-| zig-style | ZS-CONC-24 | realises | [M] | |
+| zig-style | ZS-CONC-24 | realizes | [M] | |
 
 ### AS-CONC-06 [M] Give every wait on an outside party a timeout
 
@@ -108,9 +108,9 @@ holds its task, and everything the task holds, for as long as the other side sta
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-28 | realises | [M] | |
-| rust-style | RS-CONC-34 | realises | [M] | |
-| zig-style | ZS-CONC-31 | realises | [M] | |
+| python-style | PS-CONC-28 | realizes | [M] | |
+| rust-style | RS-CONC-34 | realizes | [M] | |
+| zig-style | ZS-CONC-31 | realizes | [M] | |
 
 ## Not blocking the scheduler
 
@@ -123,9 +123,9 @@ the form that waits cooperatively.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-29 | realises | [M] | |
-| rust-style | RS-CONC-29 | realises | [M] | |
-| zig-style | ZS-CONC-26 | realises | [M] | |
+| python-style | PS-CONC-29 | realizes | [M] | |
+| rust-style | RS-CONC-29 | realizes | [M] | |
+| zig-style | ZS-CONC-26 | realizes | [M] | |
 
 ### AS-CONC-08 [M] Do not mark a function asynchronous unless it waits
 
@@ -134,9 +134,9 @@ to be asynchronous as well, up to the entry point, and buys nothing in return.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-30 | realises | [M] | |
+| python-style | PS-CONC-30 | realizes | [M] | |
 | rust-style | `unused_async` | decided | | Clippy warns on an `async fn` that never awaits, so the standard states no rule of its own |
-| zig-style | | absent | | Zig has no function colour: a task is started with `io.async` on an ordinary function, and a function that does not wait takes no `Io` parameter |
+| zig-style | | absent | | Zig has no function color: a task is started with `io.async` on an ordinary function, and a function that does not wait takes no `Io` parameter |
 
 ## Sharing state
 
@@ -148,9 +148,9 @@ value that cannot change has no race, and a lock around it is paid for by every 
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-09 | realises | [M] | |
-| rust-style | RS-CONC-05 | realises | [M] | |
-| zig-style | ZS-CONC-32 | realises | [M] | |
+| python-style | PS-CONC-09 | realizes | [M] | |
+| rust-style | RS-CONC-05 | realizes | [M] | |
+| zig-style | ZS-CONC-32 | realizes | [M] | |
 
 ### AS-CONC-10 [S] Give each worker its own data, and combine the results once
 
@@ -160,9 +160,9 @@ each other, and the work scales with them; the merge is a single step.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-04 | realises | [S] | |
-| rust-style | RS-CONC-06 | realises | [S] | |
-| zig-style | ZS-CONC-34 | realises | [S] | |
+| python-style | PS-CONC-04 | realizes | [S] | |
+| rust-style | RS-CONC-06 | realizes | [S] | |
+| zig-style | ZS-CONC-34 | realizes | [S] | |
 
 ### AS-CONC-11 [M] Hand work between tasks through a queue, not a structure behind a lock
 
@@ -173,9 +173,9 @@ lock gives up all three and leaves a graph of who may touch what.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-10 | realises | [M] | |
-| rust-style | RS-CONC-04 | realises | [M] | |
-| zig-style | ZS-CONC-33 | realises | [M] | |
+| python-style | PS-CONC-10 | realizes | [M] | |
+| rust-style | RS-CONC-04 | realizes | [M] | |
+| zig-style | ZS-CONC-33 | realizes | [M] | |
 
 ### AS-CONC-12 [M] Bound every queue that a producer can outrun
 
@@ -185,9 +185,9 @@ unbounded queue turns a burst into memory, and the process fails hours later, fa
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-11 | realises | [M] | |
-| rust-style | RS-CONC-09 | realises | [M] | |
-| zig-style | ZS-CONC-40 | realises | [M] | |
+| python-style | PS-CONC-11 | realizes | [M] | |
+| rust-style | RS-CONC-09 | realizes | [M] | |
+| zig-style | ZS-CONC-40 | realizes | [M] | |
 
 ### AS-CONC-13 [M] Hold a lock for the shortest span, and never across a call that waits
 
@@ -198,24 +198,24 @@ slowest peer takes, and is the shape of every deadlock.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-21 | realises | [M] | |
-| rust-style | RS-CONC-20 | realises | [M] | |
-| zig-style | ZS-CONC-35 | realises | [M] | |
+| python-style | PS-CONC-21 | realizes | [M] | |
+| rust-style | RS-CONC-20 | realizes | [M] | |
+| zig-style | ZS-CONC-35 | realizes | [M] | |
 
 ## Building and replacing what others share
 
-### AS-CONC-14 [M] Build a lazily created shared value once, under synchronisation
+### AS-CONC-14 [M] Build a lazily created shared value once, under synchronization
 
 A value that the first task to need it builds is built exactly once. Whether it is built yet is
-asked under the same synchronisation that guards the build, or by a construct made for the purpose,
+asked under the same synchronization that guards the build, or by a construct made for the purpose,
 and a cache or memo decorator that is not single-flight does not provide it. Two tasks that both see
 the value missing both build it, and the second result replaces the first or leaks.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-16 | realises | [M] | |
-| rust-style | RS-CONC-27 | realises | [M] | |
-| zig-style | ZS-CONC-36 | realises | [M] | |
+| python-style | PS-CONC-16 | realizes | [M] | |
+| rust-style | RS-CONC-27 | realizes | [M] | |
+| zig-style | ZS-CONC-36 | realizes | [M] | |
 
 ### AS-CONC-15 [M] Replace a file others read by renaming a finished temporary over it
 
@@ -227,6 +227,6 @@ every run may be written in place.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-CONC-22 | realises | [M] | |
-| rust-style | RS-CONC-46 | realises | [M] | |
-| zig-style | ZS-CONC-16 | realises | [M] | |
+| python-style | PS-CONC-22 | realizes | [M] | |
+| rust-style | RS-CONC-46 | realizes | [M] | |
+| zig-style | ZS-CONC-16 | realizes | [M] | |

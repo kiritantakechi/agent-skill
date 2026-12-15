@@ -146,8 +146,8 @@ def test_a_manifest_that_reads_as_nothing_fails(
 ) -> None:
     """A file that is there and holds no object is a finding.
 
-    Only a missing one used to be: the rest returned before anything
-    read them, and the check passed having compared nothing.
+    Not only a missing one: a file that returned before anything read it
+    would let the check pass having compared nothing.
     """
     (repo / where).write_text(text)
     [found] = failed(repo)

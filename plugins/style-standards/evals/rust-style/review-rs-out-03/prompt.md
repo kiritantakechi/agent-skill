@@ -12,7 +12,7 @@ Review this Rust code against the project's standards; report each problem with 
 
 ```rust
 /// What a search found.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Summary {
     matched: usize,
 }

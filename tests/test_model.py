@@ -1,6 +1,6 @@
 """The predicates every check shares.
 
-Each of these was once implemented twice and fixed once.
+A predicate two checks spell apart is implemented twice and fixed once.
 """
 
 lazy from pathlib import Path

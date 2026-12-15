@@ -75,9 +75,9 @@ def _emit(result: Result, *, verbose: bool, limit: int = 25) -> None:
 def _unknown(flag: str, asked: list[str] | None, known: list[str]) -> str:
     """Return the complaint about each name in `asked` not in `known`.
 
-    "" when every name is known. A name that matches nothing used to
+    "" when every name is known. A name that matches nothing would
     select nothing, and nothing selected passes: `--only no-such-check`
-    printed ALL CHECKS PASSED.
+    would print ALL CHECKS PASSED.
     """
     missing = sorted(set(asked or ()) - set(known))
     if not missing:
@@ -231,9 +231,8 @@ def _repo_for(command: str, args: argparse.Namespace) -> Path | None:
 
     None, having said why, when `--skills` is not a repository's skills
     directory or holds no such skill. A rewrite reaches the repository's
-    `src/`, `tests/` and README as well as its skills, so it needs the
-    root `--skills` sits in; it used to rewrite this checkout whatever
-    `--skills` said.
+    `src/`, `tests/` and README as well as its skills, so it works in
+    the root `--skills` sits in, not in this checkout.
     """
     skills = args.skills.resolve()
     if not in_repository(skills):
@@ -282,9 +281,9 @@ def cmd_revise(args: argparse.Namespace) -> int:
     """Print what the revision does, and do it unless `--dry-run`.
 
     `renumber` is this with no plan, and `demote` this with one: a plan
-    now closes its own gaps, so neither leaves the other a step to do.
-    Exit 1, having written nothing, when the revision cannot be done,
-    and 2 when there is no such skill or the plan file is not a plan.
+    closes its own gaps, so neither leaves the other a step to do. Exit
+    1, having written nothing, when the revision cannot be done, and 2
+    when there is no such skill or the plan file is not a plan.
     """
     command = str(args.command)
     repo = _repo_for(command, args)

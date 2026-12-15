@@ -1,5 +1,5 @@
 1. **Read section 2** before emitting {language} code. It is the {language} {target} reality check,
-   and some of its entries change behaviour without producing an error, so nothing else will catch
+   and some of its entries change behavior without producing an error, so nothing else will catch
    them.
 2. **Apply section 4.** Those core rules bind on their own and reach nearly every file.
 3. **Load one chapter** from the reference map in section 6 — the one that matches the task. Each

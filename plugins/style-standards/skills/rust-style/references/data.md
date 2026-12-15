@@ -22,7 +22,7 @@ is the traits chapter's.
   - RS-DATA-08 [M] Keep `PartialEq`, `Eq`, `Hash`, and `Ord` consistent
 - **Numbers**
   - RS-DATA-09 [M] Choose integer widths deliberately and convert with `try_from`
-  - RS-DATA-10 [M!] Make overflow behaviour explicit on untrusted arithmetic and computed sizes
+  - RS-DATA-10 [M!] Make overflow behavior explicit on untrusted arithmetic and computed sizes
 
 ---
 
@@ -154,7 +154,8 @@ struct Node {
 }
 
 /// The tree already holds a node for every [`NodeId`].
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+// No `Hash`: `TryFromIntError` has none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("the tree is full: every node id is taken")]
 pub struct Error(#[from] TryFromIntError);
 
@@ -241,7 +242,7 @@ transition keeps the type consistent between calls.
 
 **Why:** an accessor returning `&Vec<u8>` publishes `Vec` as a public field would, so a switch to a
 ring buffer still breaks every caller; `&[u8]` names what the caller may do. A raw `&mut` is a
-licence to break every invariant, which targeted mutators (`insert`, `remove`) can maintain.
+license to break every invariant, which targeted mutators (`insert`, `remove`) can maintain.
 
 **Check:** `rg -n 'fn \w+\(&self\) -> &(Vec<|String\b|PathBuf\b)' -g '*.rs'` finds an accessor
 returning the container; each hit is the finding — the slice, `&str` and `&Path` say the same thing
@@ -340,18 +341,18 @@ fn header_len(len: usize) -> Result<u32, std::num::TryFromIntError> {
 }
 ```
 
-### RS-DATA-10 [M!] Make overflow behaviour explicit on untrusted arithmetic and computed sizes
+### RS-DATA-10 [M!] Make overflow behavior explicit on untrusted arithmetic and computed sizes
 
 Integer overflow panics in debug and wraps in release, by default. On untrusted values and on sizes
-computed from the input — lengths, offsets, parsed numbers — choose the behaviour: `checked_*`,
+computed from the input — lengths, offsets, parsed numbers — choose the behavior: `checked_*`,
 `saturating_*`, `wrapping_*`, or `strict_*`, which panics in both profiles where overflow is a bug
 rather than an input. A value with a proven internal bound, such as a counter over a fixed array,
 asserts that bound instead.
 
-*Relaxed form:* the default behaviour, with a `debug_assert!` of each bound the arithmetic assumes.
+*Relaxed form:* the default behavior, with a `debug_assert!` of each bound the arithmetic assumes.
 
 **Why:** that is a correctness fork: debug and release are two different programs on the same input.
-On attacker-influenced values the release behaviour is a silent wrong answer that frequently becomes
+On attacker-influenced values the release behavior is a silent wrong answer that frequently becomes
 a bounds bug two lines later.
 
 **Check:** for each arithmetic on lengths, offsets, and parsed numbers, can either operand originate
@@ -360,7 +361,7 @@ deliberately, not whichever compiles.
 
 ```rust
 // verified
-// On untrusted sizes the behaviour must not depend on the build profile.
+// On untrusted sizes the behavior must not depend on the build profile.
 /// Returns the sum of `parts`, or `None` where it overflows `usize`.
 #[must_use]
 fn total_len(parts: &[usize]) -> Option<usize> {

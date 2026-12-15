@@ -19,7 +19,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-PERF-06 [M] Never build a sequence by repeated concatenation
   - PS-PERF-07 [M] Use a set or dict for membership, never a list
   - PS-PERF-08 [M] Batch I/O rather than looping over single operations
-  - PS-PERF-09 [M] Stream a large sequence rather than materialising it
+  - PS-PERF-09 [M] Stream a large sequence rather than materializing it
   - PS-PERF-10 [M] Read and write bytes when the data is bytes
   - PS-PERF-11 [M] Hoist the invariant out of the loop
   - PS-PERF-12 [S] Map a file into memory only to read a large one at random
@@ -34,7 +34,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-PERF-18 [M] Set a memory limit from the free-threaded build's own measurement
   - PS-PERF-19 [M!] Give shared read-mostly data to threads, not to processes
 - **Discipline**
-  - PS-PERF-20 [M] Never optimise without leaving the measurement behind
+  - PS-PERF-20 [M] Never optimize without leaving the measurement behind
 - Decided by tools
 
 ---
@@ -76,7 +76,7 @@ An `O(n²)` loop rewritten in C is still `O(n²)`.
 
 **Why:** constant-factor work is bounded by a small multiple; complexity is unbounded in `n`. A
 quadratic scan that is fine for the hundred rows in the test becomes the outage at ten thousand, and
-no amount of local optimisation moves that.
+no amount of local optimization moves that.
 
 **Check:** every nested loop over the same collection, and every `in` against a list inside a loop.
 A review matter: the ruff rule for excessive nesting is preview, and the shipped configuration runs
@@ -150,20 +150,20 @@ One query returning a thousand rows, not a thousand queries. One `writelines`, n
 `write`s.
 
 **Why:** each operation pays a fixed cost — a round trip, a syscall, a lock — that dwarfs the work.
-Batching amortises it, usually by two orders of magnitude rather than a few percent. It is a design
+Batching amortizes it, usually by two orders of magnitude rather than a few percent. It is a design
 property rather than a local one, which is why it must be decided early.
 
 **Check:** every I/O call inside a `for`. Each is a candidate for batching, and most are.
 
-### PS-PERF-09 [M] Stream a large sequence rather than materialising it
+### PS-PERF-09 [M] Stream a large sequence rather than materializing it
 
 Yield, or return an iterator. Do not build the whole list when the caller consumes it once. The same
 holds through a pool: `pool.map(fn, items, buffersize=n)` keeps at most `n` calls in flight, where a
 plain `map` submits every item before the first result comes back.
 
-**Why:** materialising costs memory proportional to the input and delays the first result until the
+**Why:** materializing costs memory proportional to the input and delays the first result until the
 last one is ready. For anything large or unbounded that is the difference between working and not.
-The caller can always call `list()` if they want it all; you cannot un-materialise.
+The caller can always call `list()` if they want it all; you cannot un-materialize.
 
 **Check:** every function returning a list built by appending in a loop, whose caller iterates it
 once. Ruff `C4` catches the comprehension-around-a-generator cases.
@@ -285,7 +285,7 @@ class Particles:
         self.x.append(x)
         self.alive.append(alive)
 
-    def centre_x(self) -> float | None:
+    def center_x(self) -> float | None:
         """Return the mean of `x`, or `None` for no particles."""
         if not self.x:
             return None
@@ -300,7 +300,7 @@ class Particles:
 particles = Particles()
 particles.add(1.0, alive=True)
 particles.add(3.0, alive=False)
-assert particles.centre_x() == 2.0
+assert particles.center_x() == 2.0
 ```
 
 ## How to measure
@@ -379,18 +379,18 @@ measure both rather than assuming.
 data, one interpreter's memory instead of N. Workers that hammer the *same mutable* objects can be
 slower as threads, because per-object locking and cross-thread refcounts cost more than isolation.
 
-**Check:** for each parallel workload, name what the workers share. Large and read-mostly favours
-threads; small and copied favours processes; large and mutable needs a redesign.
+**Check:** for each parallel workload, name what the workers share. Large and read-mostly favors
+threads; small and copied favors processes; large and mutable needs a redesign.
 
 ## Discipline
 
-### PS-PERF-20 [M] Never optimise without leaving the measurement behind
+### PS-PERF-20 [M] Never optimize without leaving the measurement behind
 
 A benchmark that re-runs the workload, kept beside the code, and a comment naming the workload and
 that benchmark. Not a date: PS-DOC-12 keeps provenance out of comments, and a benchmark answers the
 question a date only places in time.
 
-**Why:** an optimisation is a readability cost paid for a speed benefit, and the next reader can see
+**Why:** an optimization is a readability cost paid for a speed benefit, and the next reader can see
 only the cost. Without a way to re-measure they cannot tell whether the trade still holds — and it
 often does not, because the interpreter got faster or the workload changed.
 

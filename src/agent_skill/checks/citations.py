@@ -101,7 +101,7 @@ def citations(skill: Skill) -> Iterator[Finding]:
 
 
 def _excused(skill: Skill) -> Iterator[Finding]:
-    """Require a reason for each lint the examples skip (decision 12).
+    """Require a reason for each lint the examples skip.
 
     A standard's examples are linted with the configuration it ships,
     less an allowlist of rules about a project's shape, which a fenced
@@ -121,7 +121,7 @@ def _excused(skill: Skill) -> Iterator[Finding]:
 
 
 # ------------------------------------------------------------------
-# the lint bijection (normalize-the-standards, decision 8)
+# the lint bijection
 
 #: What a row for a lint the configuration does not set one by one says
 #: before the reason it is listed at all.
@@ -253,8 +253,8 @@ def only_lint(rule: Rule) -> bool:
     """Return whether the rule's Check is a lint and nothing more.
 
     Its words, its label and code spans aside, are tools' names, codes
-    and the words that join them: `**Check:** ruff `UP040`.` Such a
-    rule is that lint's row (decision 8).
+    and the words that join them: `**Check:** ruff `UP040`.` Such a rule
+    is that lint's row.
     """
     tools = {tool for tc in toolchains() for tool in tc.rows}
     said = text_of(rule.check).removeprefix(CHECK)

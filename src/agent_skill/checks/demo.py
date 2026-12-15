@@ -277,7 +277,7 @@ def _write(
 
 
 # ------------------------------------------------------------------
-# a delta on the demo, for the controls of the delta map (decision 10)
+# a delta on the demo, for the controls of the delta map
 
 #: A delta on the demo: Delta 1.2, which departs from one demo rule and
 #: defers to it for the rest. Its examples are `text`, the language the
@@ -368,10 +368,10 @@ PROFILES = {PROFILE.name: PROFILE, DELTA.name: DELTA}
 
 
 # ------------------------------------------------------------------
-# the abstract standard the demo realises (one-abstract-standard)
+# the abstract standard the demo realizes
 
 #: The demo's abstract errors chapter: three entries, the demo's two
-#: rules and its one lint row each realising one, in the template.
+#: rules and its one lint row each realizing one, in the template.
 _ABSTRACT_ERRORS = f"""# Errors
 
 Scope: what a unit does when it meets a failure, and how its caller learns of it.
@@ -393,7 +393,7 @@ A caller decides what a failure means to it, so the unit that meets one reports 
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| {PROFILE.name} | DS-ERR-01 | realises | [M!] | |
+| {PROFILE.name} | DS-ERR-01 | realizes | [M!] | |
 
 ### AS-ERR-02 [M] Leave stopping the program to the program
 
@@ -401,7 +401,7 @@ A library returns every failure it meets, and the program decides whether to sto
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| {PROFILE.name} | DS-ERR-02 | realises | [M] | |
+| {PROFILE.name} | DS-ERR-02 | realizes | [M] | |
 
 ### AS-ERR-03 [M] Never divide by a value proven to be zero
 

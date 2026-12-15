@@ -253,7 +253,7 @@ regression the day a `Rc` or a `dyn Trait` field sneaks in.
 // verified
 // A public error type is `Send + Sync + 'static` so callers can box and move it.
 /// The configuration is invalid.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 #[error("configuration is invalid")]
 pub struct Error;
 
@@ -317,7 +317,7 @@ the integers, and RS-NAME-30 names it after the type.
 also need N² conversions, each a place `source()` can be dropped.
 
 **Check:** for each variant, name a caller who would branch on it and what they would do. A variant
-nobody branches on either merges into a neighbour or becomes a field on one. Count the `From` impls
+nobody branches on either merges into a neighbor or becomes a field on one. Count the `From` impls
 between your own error types: more than a couple is the signal.
 
 ### RS-ERR-11 [S] Derive the boilerplate with `thiserror`
@@ -358,7 +358,7 @@ wanted to model lands in it, and the taxonomy stops growing.
 **Check:** does `Box<dyn Error` or `anyhow::` appear in a type a downstream crate can name?
 `cargo public-api` lists what is reachable when you are unsure. Does a variant carry a `String` that
 is a message rather than data (a key, a name, a token)? If a failure genuinely has no structure,
-that is a signal it has not been analysed yet.
+that is a signal it has not been analyzed yet.
 
 ```rust
 // verified

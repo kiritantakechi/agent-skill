@@ -1,8 +1,7 @@
-"""The counts `normalize-the-standards` moved, and what they read.
+"""The counts `agent-skill measure` prints, and what they read.
 
-The baseline in its tasks is this table, printed by `agent-skill
-measure`, and so is 7.2's after. A count a check of the normal form
-decides is that check's, so a check and its count cannot disagree.
+A count a check of the normal form decides is that check's, so a check
+and its count cannot disagree.
 """
 
 lazy from pathlib import Path
@@ -67,10 +66,10 @@ def test_a_compiler_ships_no_configuration(skills: list[Skill]) -> None:
 
 #: The rows the abstract standard adds, as `measure` labels them.
 ABSTRACT_ROWS = (
-    *(f"realisations `{r}`" for r in Relation),
+    *(f"realizations `{r}`" for r in Relation),
     "look-alike pairs no entry holds",
     "domain chapters",
-    "rules in abstract chapters realising nothing",
+    "rules in abstract chapters realizing nothing",
 )
 
 
@@ -85,20 +84,20 @@ def test_the_abstract_rows_are_measured_for_every_standard(skills: list[Skill]) 
         assert counts[skill.name]["domain chapters"] == str(len(skill.profile.domain))
 
 
-def test_a_delta_realises_through_its_anchor_and_departs_by_its_table(
+def test_a_delta_realizes_through_its_anchor_and_departs_by_its_table(
     tmp_path: Path,
 ) -> None:
-    """The demo realises its three entries; its delta tightens one."""
+    """The demo realizes its three entries; its delta tightens one."""
     skills = list(repository(tmp_path))
     counts = concepts_measured(skills)
     demo_counts, delta = counts[demo.PROFILE.name], counts[demo.DELTA.name]
     assert (
-        demo_counts["realisations `realises`"],
-        demo_counts["realisations `decided`"],
+        demo_counts["realizations `realizes`"],
+        demo_counts["realizations `decided`"],
     ) == ("2", "1")
-    assert delta["realisations `tightens`"] == "1"
-    assert delta["realisations `realises`"] == "1"
-    assert delta["realisations `decided`"] == "1"
-    assert demo_counts["rules in abstract chapters realising nothing"] == "1"
+    assert delta["realizations `tightens`"] == "1"
+    assert delta["realizations `realizes`"] == "1"
+    assert delta["realizations `decided`"] == "1"
+    assert demo_counts["rules in abstract chapters realizing nothing"] == "1"
     printed = entries(skills).split("\n")
     assert printed[2:] == ["| errors | 3 |", "| migration | 0 |", "| all | 3 |"]

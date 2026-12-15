@@ -72,7 +72,7 @@ def inside_tests(body: str) -> set[int]:
 #: place on the path the tests do *not* reach, and deleting one and
 #: staying green is what it is for, not a gap. Nor a store of
 #: `undefined`, the poison write zig-style ends every `deinit` with:
-#: reading `undefined` is illegal behaviour, so the store changes only
+#: reading `undefined` is illegal behavior, so the store changes only
 #: what an illegal read would see, and no test can kill its deletion.
 LANGUAGE = Language(
     "zig",
@@ -100,7 +100,7 @@ def needs_c_object(source: str) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class ZigBuild:
-    """How a skill's zig examples are built: the compiler, and why that.
+    """How a skill's zig examples are built: the compiler they run on.
 
     The pin follows this machine's `zig` rather than upstream's newest
     release, so `pins` compares it with `zig version` only: the skill
@@ -108,9 +108,6 @@ class ZigBuild:
     """
 
     compiler: Pin
-    #: Why the pin follows the local compiler, rather than upstream's
-    #: newest release.
-    follows_local: str
 
     @property
     def pin(self) -> Pin:
@@ -121,12 +118,7 @@ class ZigBuild:
 #: A name a probe can look up: a declaration reached from `std`.
 STD_PATH = re.compile(r"std(?:\.[A-Za-z_]\w*)+")
 
-ZIG_STYLE = ZigBuild(
-    Pin.parse("zig==0.17.1"),
-    follows_local=(
-        "follows this machine's `zig`, and is bumped with the skill, never ahead of it"
-    ),
-)
+ZIG_STYLE = ZigBuild(Pin.parse("zig==0.17.1"))
 
 #: What a block names that only libc supplies. macOS links libc into
 #: everything and Linux into nothing, so a block calling `std.c`
@@ -154,14 +146,14 @@ _DECL = re.compile(
 def force_analysis(body: str) -> str:
     """Return a file-scope `comptime` block naming each declaration.
 
-    `zig build-obj` analyses such a block, so forcing analysis costs a
+    `zig build-obj` analyzes such a block, so forcing analysis costs a
     tenth of a second per block instead of a link and a launch. Without
-    it Zig never analyses the body of a function nobody calls, and a
+    it Zig never analyzes the body of a function nobody calls, and a
     block with a type error in it reports success.
 
     Each declaration is named rather than listed through `@typeInfo`:
     the type-info decl list holds only `pub` declarations, so a private
-    function stayed unanalysed, and it is laid out differently in each
+    function stayed unanalyzed, and it is laid out differently in each
     release. Naming keeps every declaration's visibility as written.
     """
     names = _DECL.findall(body)
@@ -235,7 +227,7 @@ class Zig:
         return restored
 
     def steps(self, ex: Extraction) -> Iterator[Step]:
-        """Analyse each block, then run the tests it ships."""
+        """Analyze each block, then run the tests it ships."""
         for unit in ex.units:
             # semantic analysis of every declaration, without linking or
             # running
@@ -360,7 +352,7 @@ class Zig:
         """Compile a reference to the name: it builds while it is there.
 
         `std.mem.copy` becomes `_ = std.mem.copy;` in a `comptime`
-        block, analysed and not linked, with its cache under `out`
+        block, analyzed and not linked, with its cache under `out`
         (`throwaway`). Only a path from `std` is looked up: a builtin, a
         keyword or a call is not a declaration.
         """

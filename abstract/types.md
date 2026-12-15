@@ -30,24 +30,24 @@ the seam exists. A type with one implementation and no double stays concrete.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-TYPE-21 | realises | [M] | |
-| rust-style | RS-TYPE-01 | realises | [M] | |
-| zig-style | ZS-TYPE-01 | realises | [M] | |
+| python-style | PS-TYPE-21 | realizes | [M] | |
+| rust-style | RS-TYPE-01 | realizes | [M] | |
+| zig-style | ZS-TYPE-01 | realizes | [M] | |
 
 ### AS-TYPE-02 [M] Model a closed set of implementations as a sum type, not an interface
 
 When every implementation is known and lives in the same tree, the set is one type that lists its
 members and a function that handles each, not an interface with dynamic dispatch. An interface is
 open: the compiler can never prove every implementation handled, the value cannot carry the derived
-behaviour of a plain record, and a new implementation is silent wherever the set is consumed. The
-sum type pays nothing for an extensibility a closed set does not want. An interface stays for the
-set that someone else extends.
+behavior of a plain record, and a new implementation is silent wherever the set is consumed. The sum
+type pays nothing for an extensibility a closed set does not want. An interface stays for the set
+that someone else extends.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-TYPE-22 | realises | [M] | |
-| rust-style | RS-TYPE-02 | realises | [M] | |
-| zig-style | ZS-TYPE-02 | realises | [M] | |
+| python-style | PS-TYPE-22 | realizes | [M] | |
+| rust-style | RS-TYPE-02 | realizes | [M] | |
+| zig-style | ZS-TYPE-02 | realizes | [M] | |
 
 ### AS-TYPE-03 [M] Handle a closed set exhaustively and add no catch-all arm
 
@@ -58,9 +58,9 @@ arm that covers them is written so that a named member left out is still an erro
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-TYPE-14 | realises | [M] | |
+| python-style | PS-TYPE-14 | realizes | [M] | |
 | rust-style | `wildcard_enum_match_arm` | decided | | Clippy warns on a `_` arm over an enum of this crate, so the standard states no rule of its own |
-| zig-style | ZS-TYPE-03 | realises | [M] | |
+| zig-style | ZS-TYPE-03 | realizes | [M] | |
 
 ## Generics
 
@@ -74,8 +74,8 @@ shape at all, the requirement is stated for the one who passes the argument as w
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-TYPE-23 | realises | [M] | |
-| rust-style | RS-TYPE-03 | realises | [M] | |
+| python-style | PS-TYPE-23 | realizes | [M] | |
+| rust-style | RS-TYPE-03 | realizes | [M] | |
 | zig-style | ZS-TYPE-04 | extends | [M] | The parameter carries no signature contract at all, so the rule also requires a compile-time check that names the requirement and the offending type |
 
 ### AS-TYPE-05 [S] Make a parameter generic only where callers use the flexibility
@@ -87,6 +87,6 @@ concrete type is the signature, checked at the call site and shown in the docume
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-TYPE-24 | realises | [S] | |
-| rust-style | RS-TYPE-04 | realises | [S] | |
-| zig-style | ZS-TYPE-05 | realises | [S] | |
+| python-style | PS-TYPE-24 | realizes | [S] | |
+| rust-style | RS-TYPE-04 | realizes | [S] | |
+| zig-style | ZS-TYPE-05 | realizes | [S] | |

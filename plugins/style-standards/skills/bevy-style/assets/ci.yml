@@ -71,7 +71,7 @@ jobs:
           esac
 
   shipped-features:
-    # Building only the default feature set proves nothing about the artefact.
+    # Building only the default feature set proves nothing about the artifact.
     # This list is the one in the release manifest. See BV-BUILD-13.
     runs-on: ubuntu-latest
     steps:

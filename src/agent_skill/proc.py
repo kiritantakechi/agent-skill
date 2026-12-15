@@ -81,10 +81,9 @@ def run(
 def _kill_tree(proc: subprocess.Popen[str]) -> None:
     """Kill the process group: `Popen.kill` kills only the leader.
 
-    Timing out a `cargo` left nine to twelve `rustc` children alive —
-    measured, and still climbing two seconds later — every one of them
-    writing into the build directory the next invocation was about to
-    use, with cargo's lock already gone. A build directory in an
+    Timing out a `cargo` leaves its `rustc` children alive, every one of
+    them writing into the build directory the next invocation is about
+    to use, with cargo's lock already gone. A build directory in an
     undefined state is how a mutation run reports something impossible.
     """
     try:

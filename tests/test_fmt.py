@@ -44,8 +44,8 @@ def test_rebasing_points_a_block_into_its_module_and_back() -> None:
 def test_a_block_is_put_back_by_its_line(tmp_path: Path) -> None:
     """Two blocks with one body: the one asked for is the one rewritten.
 
-    Found by its text, a block written twice in a chapter could not be
-    told from its twin and was skipped.
+    Found by its text, a block written twice in a chapter cannot be told
+    from its twin, so it is found by its line.
     """
     demo = build(tmp_path)
     chapter = demo.root / "references" / "errors.md"
@@ -118,7 +118,7 @@ def test_a_drifted_shared_passage_is_reported_and_rewritten(tmp_path: Path) -> N
     """
     demo = build(tmp_path)
     assert list(shared.compare(demo)) == []
-    drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgement.")
+    drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgment.")
     assert any(
         "differs from the shared template" in f.message for f in shared.compare(drifted)
     )
@@ -158,7 +158,7 @@ def test_fmt_leaves_every_file_canonical_and_then_changes_nothing(
 ) -> None:
     """`fmt` is a projection: what it writes, it would write again."""
     demo = build(tmp_path)
-    drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgement.")
+    drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgment.")
     drifted = edit(drifted, "SKILL.md", "Subtract.", "Subtract.\n\n\n" + "word " * 30)
     assert format_skill(drifted)
     texts = {p: p.read_text() for p in drifted.markdown}

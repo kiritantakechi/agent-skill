@@ -13,12 +13,12 @@ goal.
 
 - **Organization**
   - RS-TEST-01 [M] Keep all three layers: unit, integration, and doc tests
-  - RS-TEST-02 [M] Test behaviour, not implementation
+  - RS-TEST-02 [M] Test behavior, not implementation
   - RS-TEST-03 [M] Assert one concept per test
   - RS-TEST-04 [M] Put unit tests in `#[cfg(test)] mod tests` at the bottom of the file
   - RS-TEST-05 [M] Put integration tests in `tests/`, one crate per file
   - RS-TEST-06 [M] Share integration helpers through `#[path]`, not a `mod.rs`
-  - RS-TEST-07 [M] Name tests as sentences about behaviour
+  - RS-TEST-07 [M] Name tests as sentences about behavior
   - RS-TEST-08 [S] Group related tests in nested `mod` blocks
   - RS-TEST-09 [S] Keep fixtures small; generate large corpora from a seed
 
@@ -72,22 +72,22 @@ stopped being true. Dropping a layer removes a whole class of detection, not jus
 **Check:** does the crate have `#[cfg(test)]` modules, a `tests/` directory, and examples in its doc
 comments? A missing layer is a finding.
 
-### RS-TEST-02 [M] Test behaviour, not implementation
+### RS-TEST-02 [M] Test behavior, not implementation
 
-A test that breaks when you rename a private helper, without any change in observable behaviour, is
-a tax on refactoring rather than a safety net.
+A test that breaks when you rename a private helper, without any change in observable behavior, is a
+tax on refactoring rather than a safety net.
 
 **Why:** the purpose of a suite is to let you change the inside safely. Tests coupled to the inside
 invert that — they make refactoring expensive, which is exactly when you most want tests. They also
-pass while the behaviour is wrong, because they assert on structure.
+pass while the behavior is wrong, because they assert on structure.
 
-**Check:** rename a private function and reorganize a module. Any test that fails without a
-behaviour change is coupled to the implementation.
+**Check:** rename a private function and reorganize a module. Any test that fails without a behavior
+change is coupled to the implementation.
 
 ```rust
 // verified
 /// A username, stored in the one form every comparison expects.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Username(String);
 
 impl Username {
@@ -110,7 +110,7 @@ fn normalize(input: &str) -> String {
 mod tests {
     use super::Username;
 
-    // The test reaches the behaviour through the public type, so renaming the private helper
+    // The test reaches the behavior through the public type, so renaming the private helper
     // cannot break it.
     #[test]
     fn trims_and_lowercases() {
@@ -122,7 +122,7 @@ mod tests {
 ### RS-TEST-03 [M] Assert one concept per test
 
 One assertion concept per test. A test named `rejects_empty_pattern` should fail for exactly one
-reason; a test that exercises seven behaviours tells you only that something is wrong.
+reason; a test that exercises seven behaviors tells you only that something is wrong.
 
 **Why:** the value of a failing test is the diagnosis it hands you. A test with seven assertions
 stops at the first, hides the other six, and names none of them — so you learn less than the test
@@ -211,13 +211,13 @@ reaches into it without the `mod.rs` filename this standard rejects (clippy `mod
 **Check:** `ls tests/*.rs` — every file listed must contain at least one `#[test]`. Helper-only
 files belong in a subdirectory reached by `#[path]`.
 
-### RS-TEST-07 [M] Name tests as sentences about behaviour
+### RS-TEST-07 [M] Name tests as sentences about behavior
 
 `returns_none_for_empty_input`, `preserves_order_of_equal_keys`, `errors_when_depth_exceeds_limit`.
 Do not prefix with `test_` (clippy `redundant_test_prefix`), and do not number them.
 
 **Why:** the name is what you read in the failure output, often months later and without context. A
-name that states the expected behaviour turns a failure line into a diagnosis; `test_parse_2` turns
+name that states the expected behavior turns a failure line into a diagnosis; `test_parse_2` turns
 it into an investigation.
 
 **Check:** read the test names alone. They should form a readable specification of the module. A
@@ -225,7 +225,7 @@ it into an investigation.
 
 ```rust
 // verified
-// Each name is a sentence about behaviour, readable in the failure output.
+// Each name is a sentence about behavior, readable in the failure output.
 /// Returns the first word of `line`, or `None` for a blank line.
 #[must_use]
 fn first_word(line: &str) -> Option<&str> {
@@ -586,7 +586,7 @@ coverage per test without giving up diagnosis.
 ### RS-TEST-20 [M] Give every bug fix a regression test that failed before it
 
 Every bug fix gets a regression test that fails before the fix and passes after, named for the
-behaviour, with the issue number in a comment. This is the highest-value test you will ever write.
+behavior, with the issue number in a comment. This is the highest-value test you will ever write.
 
 **Why:** a bug that occurred once is evidence that this area is easy to get wrong, so it is where
 recurrence is most likely. Writing the test first also proves you have actually reproduced the bug
@@ -859,7 +859,7 @@ commonest case tests the standard library, the compiler or a dependency — that
 length — and can never fail for a reason you can act on.
 
 **Why:** every test costs runtime and attention forever. Tests that assert nothing, duplicate
-another, or cover deleted behaviour spend that budget without paying it back, and they dilute the
+another, or cover deleted behavior spend that budget without paying it back, and they dilute the
 signal from the ones that matter.
 
 **Check:** for each test, name the line of *your* code that would have to be wrong for it to fail.

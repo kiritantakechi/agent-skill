@@ -24,7 +24,7 @@ use case from `docs.rs` alone, without reading the source.
   - RS-DOC-08 [M] Use the standard section order
   - RS-DOC-09 [M] Give every `Result`-returning function an `# Errors` section
   - RS-DOC-10 [M] Give every panicking function a `# Panics` section
-  - RS-DOC-11 [M] Put trait contracts on the trait, impl behaviour on the impl
+  - RS-DOC-11 [M] Put trait contracts on the trait, impl behavior on the impl
   - RS-DOC-12 [M] Document what a type guarantees, not only what it stores
   - RS-DOC-13 [S] Document surprising lifetime and borrowing implications
   - RS-DOC-14 [S] Comment private items where the *why* is non-obvious
@@ -86,7 +86,7 @@ turning it on adds and what it costs. A missing sentence is a violation (RS-BUIL
 
 ### RS-DOC-03 [S] Document a crate-wide fact once and link to it
 
-State each fact once, where it belongs — thread-safety guarantees, allocation behaviour, Unicode
+State each fact once, where it belongs — thread-safety guarantees, allocation behavior, Unicode
 handling and platform differences in the crate root, the error taxonomy on the error type — and link
 to it with an intra-doc link from every item it constrains, each `# Errors` section included.
 
@@ -102,15 +102,17 @@ it.
 // verified
 // One error type per crate boundary, documented once and linked to from each `# Errors`.
 /// Why a search failed. More reasons may come in a minor version.
+// `Debug` alone: a reason a minor version adds may hold an `io::Error`, which is not `Clone`,
+// `PartialEq` or `Hash`, and taking a derive back is a breaking change.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
     /// The pattern could not be compiled.
     #[error("invalid pattern at byte {offset}")]
     Pattern { offset: usize },
-    /// The search was cancelled before completion.
-    #[error("cancelled")]
-    Cancelled,
+    /// The search was canceled before completion.
+    #[error("canceled")]
+    Canceled,
 }
 ```
 
@@ -243,7 +245,7 @@ different order is a finding.
 use std::{num::ParseIntError, str::FromStr, time::Duration};
 
 /// How long to wait for a reply.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Timeout(Duration);
 
 impl FromStr for Timeout {
@@ -379,9 +381,9 @@ impl Samples {
 }
 ```
 
-### RS-DOC-11 [M] Put trait contracts on the trait, impl behaviour on the impl
+### RS-DOC-11 [M] Put trait contracts on the trait, impl behavior on the impl
 
-Document trait contracts on the trait, and implementation-specific behaviour on the impl. An
+Document trait contracts on the trait, and implementation-specific behavior on the impl. An
 implementor reads the trait; a caller of a concrete type reads the impl.
 
 **Why:** the two audiences are different and read different pages. A contract written only on the
@@ -598,7 +600,7 @@ trust it. Update comments in the same edit as the code they describe.
 Correctness of comments is not a tidiness concern; it is the same category as correctness of code.
 
 **Check:** in review, read every comment adjacent to a changed line and confirm it is still true. A
-diff that changes behaviour without touching a nearby comment deserves a second look.
+diff that changes behavior without touching a nearby comment deserves a second look.
 
 ### RS-DOC-21 [S] Prefer active voice and present tense
 
@@ -625,7 +627,7 @@ backticks. Read the rendered docs for the literals and the plain words it cannot
 ```rust
 // verified
 /// One `key=value` line of a configuration file, borrowed from it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Setting<'a> {
     key: &'a str,
     value: &'a str,
@@ -698,7 +700,7 @@ implementation's ("refactor line-terminator handling"). "See git log" is not a c
 
 **Why:** the changelog is read by people deciding whether to upgrade, in the two minutes they spend
 on it. A git log records implementation steps, and an entry describing an internal refactor answers
-a question nobody asked while hiding the behaviour change that actually affects them.
+a question nobody asked while hiding the behavior change that actually affects them.
 
 **Check:** can a user determine from the changelog alone whether an upgrade affects them? For each
 entry, ask "what does this change for someone using the crate?" If the answer is "nothing", it does
@@ -719,7 +721,7 @@ tells you when it breaks. An intra-doc link is verified by the same command that
 ```rust
 // verified
 /// A compiled pattern.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Pattern {
     len: usize,
 }
@@ -748,7 +750,7 @@ impl Pattern {
 }
 
 /// The pattern could not be compiled.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 #[error("pattern was empty")]
 pub struct Error;
 ```
@@ -761,7 +763,7 @@ makes prose unreadable.
 **Why:** links are visually loud. When every noun is a link the reader loses the ability to skim,
 and the useful links stop standing out.
 
-**Check:** read a rendered paragraph. If more than a few words are coloured, cut the repeats.
+**Check:** read a rendered paragraph. If more than a few words are colored, cut the repeats.
 
 ### RS-DOC-29 [S] Add `#[doc(alias)]` for names users will search for
 
@@ -778,7 +780,7 @@ want an alias.
 ```rust
 // verified
 /// A run of UTF-8 text.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Text {
     value: String,
 }

@@ -70,7 +70,7 @@ def test_an_entry_is_a_rule_whose_body_is_a_statement_and_a_table(
     assert (row.standard, row.rid, row.related, row.tier, row.reason) == (
         demo.PROFILE.name,
         RuleId.parse("DS-ERR-01"),
-        Relation.REALISES,
+        Relation.REALIZES,
         "[M!]",
         "",
     )
@@ -84,7 +84,7 @@ def test_a_decided_row_names_its_lint_and_no_rule(abstract: Abstract) -> None:
     assert row.tier == ""
 
 
-#: An empty realisation table, as an entry's body would hold it.
+#: An empty realization table, as an entry's body would hold it.
 TABLE = f"| {' | '.join(HEADER)} |\n|---|---|---|---|---|\n"
 
 
@@ -99,7 +99,7 @@ TABLE = f"| {' | '.join(HEADER)} |\n|---|---|---|---|---|\n"
         (f"Said.\n\n{TABLE}\n{TABLE}", False),
     ],
 )
-def test_an_entry_is_a_statement_then_one_realisation_table(
+def test_an_entry_is_a_statement_then_one_realization_table(
     body: str,
     shaped: bool,  # noqa: FBT001 — a column of the table above
 ) -> None:
@@ -162,7 +162,7 @@ def test_formatting_renders_each_tier_cell_from_its_rule(
     assert abstract.root is not None
     path = abstract.root / "errors.md"
     text = path.read_text()
-    row = f"| {demo.PROFILE.name} | DS-ERR-02 | realises | [M] | |"
+    row = f"| {demo.PROFILE.name} | DS-ERR-02 | realizes | [M] | |"
     decided = "| `division-by-zero` | decided | | the checker"
     path.write_text(
         text.replace(row, row.replace("[M]", "[S]")).replace(

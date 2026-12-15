@@ -34,7 +34,7 @@ lazy from agent_skill.model import Block, Skill
 # The branches of `citations` Rust's lint rows report through.
 TOOL_ABSENT = declare("citations", "rust_tool_absent", Level.UNRUN)
 NO_CARGO_TOML = declare("citations", "no_cargo_toml", Level.FAIL)
-CATALOGUE_UNREAD = declare("citations", "rust_catalogue_unread", Level.UNRUN)
+CATALOG_UNREAD = declare("citations", "rust_catalog_unread", Level.UNRUN)
 UNKNOWN_LINT = declare("citations", "rust_unknown_lint", Level.FAIL)
 LINT_LEVEL = declare("citations", "rust_level", Level.FAIL)
 
@@ -278,9 +278,8 @@ DOCUMENTS = "a block documents the items its rule is about, not every item"
 #: entries a fragment cannot satisfy: `missing_docs` (blocks document
 #: items selectively) and `unsafe_code = "forbid"` (the unsafe-ffi
 #: chapter exists). Everything else is enforced verbatim, and
-#: checks/lints.py compares the two so they cannot drift —
-#: `undocumented_unsafe_blocks` was once dropped here with nothing
-#: saying so, which left `undocumented_unsafe_blocks` unverified.
+#: checks/lints.py compares the two so they cannot drift: an entry
+#: dropped here with nothing saying so would leave its lint unverified.
 RUST_STYLE = RustCrate(
     name="rust-style-verify",
     dependencies=('thiserror = "2"', 'log = "0.4"'),
@@ -362,7 +361,7 @@ BEVY = Library(
 #:   * `elided_lifetimes_in_paths` fires on **every** system parameter —
 #:     fourteen hits in one five-system plugin. Writing
 #:     `Query<'_, '_, …>` and `Res<'_, T>` does satisfy it and does stay
-#:     a valid system, so this is a noise judgement, not an
+#:     a valid system, so this is a noise judgment, not an
 #:     impossibility (BV-BUILD-12).
 #:   * `needless_pass_by_value` fires on every `Res<T>`, and its
 #:     suggestion does not compile: `&Res<'_, T>` is not a `SystemParam`
@@ -588,17 +587,17 @@ class Rust:
                 NO_CARGO_TOML,
             )
             return
-        catalogue = rust_catalogue()
-        if catalogue is None:
+        catalog = rust_catalog()
+        if catalog is None:
             yield unrun(
                 "`clippy-driver` or `rustdoc` did not list its lints",
                 skill.at(),
-                CATALOGUE_UNREAD,
+                CATALOG_UNREAD,
             )
             return
 
         shipped = table(manifest.read_text(), "workspace.")
-        yield from rust_rows(rows, shipped, catalogue)
+        yield from rust_rows(rows, shipped, catalog)
 
     def pins(self, skill: Skill) -> Iterator[Finding]:
         """Check the `rust-version`, and any pin of the library."""
@@ -952,8 +951,7 @@ def unrebase(text: str, crate: RustCrate, stem: str, mod: str) -> str:
     """Undo `rebase`: return the block's paths as the skill spells them.
 
     Writing the rebased form back would store the harness's own path in
-    the skill — the leak the old apparatus had, arriving by the other
-    door — so `restore` inverts it, in the reverse order.
+    the skill, so `restore` inverts it, in the reverse order.
     """
     for spelled, rebased in reversed(_rebasings(crate, stem, mod)):
         text = text.replace(rebased, spelled)
@@ -967,13 +965,13 @@ INJECTED = "#![allow(dead_code, unused_imports)]"
 def rust_rows(
     rows: Iterable[Row],
     shipped: dict[str, str],
-    catalogue: dict[str, tuple[str, set[str]]],
+    catalog: dict[str, tuple[str, set[str]]],
 ) -> Iterator[Finding]:
     """Yield each Rust row not enforced as the row states.
 
     The shipped `[workspace.lints]` is what enforces them. `shipped` is
     the asset's table as `lints.table` reads it (`clippy.unwrap_used` ->
-    `"deny"`). `catalogue` maps every lint the pinned toolchain knows,
+    `"deny"`). `catalog` maps every lint the pinned toolchain knows,
     spelled as a `[lints]` key under its tool's section, to its default
     level and its groups. A lint's level is its own entry, else the
     entry of a group it belongs to, else its default — the order Cargo
@@ -984,14 +982,14 @@ def rust_rows(
         if section is None:
             continue
         key = f"{section}.{row.lint}"
-        if key not in catalogue:
+        if key not in catalog:
             yield fail(
                 f"`{row.lint}` is not a {row.tool} lint the pinned toolchain knows",
                 where,
                 UNKNOWN_LINT,
             )
             continue
-        default, groups = catalogue[key]
+        default, groups = catalog[key]
         level = _level(shipped.get(key, "")) or next(
             (
                 _level(shipped[f"{section}.{g}"])
@@ -1012,7 +1010,7 @@ def _level(value: str) -> str:
     return group(re.search(r'"(allow|warn|deny|forbid)"', value))
 
 
-def rust_catalogue() -> dict[str, tuple[str, set[str]]] | None:
+def rust_catalog() -> dict[str, tuple[str, set[str]]] | None:
     """Return every lint the Rust toolchain knows, as a `[lints]` key.
 
     As `clippy-driver` and `rustdoc` list them; None when either cannot.

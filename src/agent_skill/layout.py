@@ -21,7 +21,7 @@ PLUGIN = Path("plugins") / "style-standards"
 #: Every skill, one directory each.
 SKILLS = PLUGIN / "skills"
 
-#: The plugin's behavioural eval suite, as `claude plugin eval` reads it
+#: The plugin's behavioral eval suite, as `claude plugin eval` reads it
 #: and `agent-skill evals` writes it: a directory per standard, a case
 #: per directory under it. Inside the plugin, where the command looks.
 EVALS = PLUGIN / "evals"

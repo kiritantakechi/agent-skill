@@ -148,7 +148,7 @@ rather than through a mutable flag.
 ### RS-FUNC-05 [S] Keep `for` for the three things it is actually better at
 
 Side effects over a sequence (writing to a sink, spawning tasks); bodies that need `?` across
-several error types; and bodies with labelled control flow (`continue 'outer`).
+several error types; and bodies with labeled control flow (`continue 'outer`).
 
 **Why:** `for` supports `?`, `break`, `continue`, and labels; `for_each` supports none of them.
 Converting an effectful loop to `for_each` costs error propagation and gains nothing, which is the
@@ -594,7 +594,7 @@ impl Default for Retries {
 ```rust
 // verified — BAD
 /// A budget of attempts, spent one at a time.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Retries {
     left: u32,
 }
@@ -761,6 +761,7 @@ use std::{
 pub struct Port(NonZeroU16);
 
 /// The text is not a port: empty, out of range, or zero.
+// No `Copy` or `Hash`: `ParseIntError` has neither.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("not a port number")]
 pub struct PortError(#[from] ParseIntError);
@@ -831,7 +832,7 @@ fn width_or_default(value: Option<u32>) -> u32 {
 
 **Why:** readability is the objective; functional style is the usual means, not the end. A chain
 that requires the reader to track three type transformations is worse than the `match` it replaced,
-and "but it is more functional" is not a defence. This rule outranks every `[S]` in this chapter.
+and "but it is more functional" is not a defense. This rule outranks every `[S]` in this chapter.
 
 **Check:** read the expression aloud. If you cannot say what it produces without re-reading, split
 it (RS-FUNC-19) or write the `match`.

@@ -1,6 +1,6 @@
 """`origin` maps a global line back to where it came from.
 
-Two offset subtractions around a `bisect`, exercised until now only
+Two offset subtractions around a `bisect`, otherwise exercised only
 end-to-end. An off-by-one here does not fail anything: it reports a real
 hit at the wrong line, in the wrong rule, and reads exactly like a
 correct report.
@@ -50,7 +50,7 @@ def test_a_global_line_resolves_to_its_unit(
 
 
 def test_every_line_round_trips() -> None:
-    """No line resolves into a neighbour, as an off-by-one would."""
+    """No line resolves into a neighbor, as an off-by-one would."""
     built = corpus_of(3, 2, 4)
     seen = [built.origin(n)[0] for n in range(1, 10)]
     assert len(set(seen)) == 9, "two global lines resolved to the same origin"

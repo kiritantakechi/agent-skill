@@ -28,10 +28,10 @@ free-threaded build. Where a rule depends on the build, the block probes it rath
   - PS-CONC-11 [M] Bound every `queue.Queue` that a producer can outrun with `maxsize`
   - PS-CONC-12 [S] Keep a shared object's lock inside the object that owns it
 - **Iterators and generators**
-  - PS-CONC-13 [M] Serialise a shared iterator with `threading.serialize_iterator`
+  - PS-CONC-13 [M] Serialize a shared iterator with `threading.serialize_iterator`
   - PS-CONC-14 [M] Give each consumer a full stream with `threading.concurrent_tee`
   - PS-CONC-15 [S] Publish a thread-safe iterator factory with `threading.synchronized_iterator`
-- **Caches, memoisation, and context**
+- **Caches, memoization, and context**
   - PS-CONC-16 [M] Put a lock around a memo whose miss has an effect
   - PS-CONC-17 [M] Create every `ContextVar` at module scope
   - PS-CONC-18 [M] Never rely on a thread inheriting context; the default differs by build
@@ -49,7 +49,7 @@ free-threaded build. Where a rule depends on the build, the block probes it rath
   - PS-CONC-26 [M] Leave no state half-updated across an `await`
   - PS-CONC-27 [M] Shield only what must not be interrupted, and bound it
   - PS-CONC-28 [M] Give every wait a timeout, with `asyncio.timeout`
-- **Blocking and colour**
+- **Blocking and color**
   - PS-CONC-29 [M] Never run blocking work on the event loop; move it with `asyncio.to_thread`
   - PS-CONC-30 [M] Do not mark a function `async` unless it awaits
 
@@ -244,7 +244,7 @@ operations under free threading. There `L.append(x)`, `D[x] = y` and `D1.update(
 `L.sort()` is not, and no operation that makes more than one access is. The library FAQ still lists
 `L.sort()` and still explains its list by saying each bytecode instruction is atomic.
 
-**Why:** bytecode atomicity was the GIL, and readers generalise from a reason: `d[k] += 1` follows
+**Why:** bytecode atomicity was the GIL, and readers generalize from a reason: `d[k] += 1` follows
 from it and was never safe. The guarantees page states each operation instead of a reason, and says
 outright that read-modify-write and check-then-act are not atomic.
 
@@ -260,7 +260,7 @@ covers one operation (PS-CONC-05), and the gap between two is PS-CONC-03's.
 
 **Why:** the invariant decides which operations the lock must span, and a reader can check that only
 when it is written down. A lock whose invariant has no name drifts too narrow, reopening the gap, or
-too wide, serialising work it never needed to.
+too wide, serializing work it never needed to.
 
 **Check:** every `Lock()`, `RLock()` and `Condition()`. One with no `# guards:` comment naming its
 invariant is the finding; a lock whose invariant cannot be named is unnecessary or too narrow.
@@ -484,7 +484,7 @@ the same lock. Put the lock on the class whose invariant it protects, and route 
 a method that takes it. Holding a frozen value (PS-DATA-01) and replacing it whole under the lock
 keeps every read whole too.
 
-**Why:** one process-wide lock guarding everything serialises unrelated work, which on the
+**Why:** one process-wide lock guarding everything serializes unrelated work, which on the
 free-threaded build is the difference between scaling and not, and it makes lock-ordering deadlocks
 possible between operations that never needed to interact.
 
@@ -536,7 +536,7 @@ assert tracker.position() == Position(3, 0)
 
 ## Iterators and generators
 
-### PS-CONC-13 [M] Serialise a shared iterator with `threading.serialize_iterator`
+### PS-CONC-13 [M] Serialize a shared iterator with `threading.serialize_iterator`
 
 Two threads calling `next()` on one iterator is the defect. `serialize_iterator` hands each item to
 exactly one caller, and it neither copies nor buffers. It is a class, not a function: wrap once, and
@@ -684,13 +684,13 @@ for thread in threads:
 assert sorted(i for part in got.values() for i in part) == list(range(30))
 ```
 
-## Caches, memoisation, and context
+## Caches, memoization, and context
 
 ### PS-CONC-16 [M] Put a lock around a memo whose miss has an effect
 
 Not around the cache read — around the miss. Neither `functools.lru_cache` nor
 `functools.cached_property` is single-flight: the first holds no lock across the call and the second
-takes none, so threads reaching a cold key each run the body. Memoise an effect only where "once" is
+takes none, so threads reaching a cold key each run the body. Memoize an effect only where "once" is
 what every caller wants, such as opening a connection: a cached charge or write happens once while
 each caller believes it happened for them. `functools.cache` also needs every argument to be
 hashable. A pure function, or an expensive miss with no effect, needs no lock: its plain decorator,
@@ -978,7 +978,7 @@ assert asyncio.run(main(), loop_factory=asyncio.EventLoop) == "done"
 
 `async with asyncio.TaskGroup() as tg: tg.create_task(...)`.
 
-**Why:** nothing escapes the block: if one task raises, the rest are cancelled and the group
+**Why:** nothing escapes the block: if one task raises, the rest are canceled and the group
 re-raises as an `ExceptionGroup`, which `except*` catches (PS-ERR-11); if it exits normally, every
 task has finished. A loose task has neither, so its failure surfaces, if at all, at shutdown.
 
@@ -1023,12 +1023,12 @@ re-raise, a handler that takes `CancelledError` too; one for `Exception` does no
 ### PS-CONC-26 [M] Leave no state half-updated across an `await`
 
 Every `await` is a cancellation point: between the line before it and the line after it, the task
-may be cancelled and never resume. Make the pair atomic with a context manager, or arrange that the
+may be canceled and never resume. Make the pair atomic with a context manager, or arrange that the
 half-state is valid.
 
-**Why:** this is the async analogue of PS-CONC-02: state you mutate in two steps around an `await`
-can be left half-updated forever, and a resource acquired before an `await` and released after it
-can leak.
+**Why:** this is the async analog of PS-CONC-02: state you mutate in two steps around an `await` can
+be left half-updated forever, and a resource acquired before an `await` and released after it can
+leak.
 
 **Check:** every `await` inside a `try`, a lock, or between two writes to the same object.
 
@@ -1076,7 +1076,7 @@ async def main() -> str:
 assert asyncio.run(main()) == "bounded"
 ```
 
-## Blocking and colour
+## Blocking and color
 
 ### PS-CONC-29 [M] Never run blocking work on the event loop; move it with `asyncio.to_thread`
 
@@ -1088,7 +1088,7 @@ comprehension belongs in `to_thread` too, and a stretch short enough not to matt
 
 **Why:** the loop is one thread and cannot preempt, so a blocking call stops every task, not only
 the one that made it: a 200 ms disk read adds 200 ms to every concurrent request. A long stretch
-with no `await` calls nothing blocking, so no linter recognises it.
+with no `await` calls nothing blocking, so no linter recognizes it.
 
 **Check:** ruff's `ASYNC` family covers the common calls by name — `ASYNC230` for a blocking `open`,
 `ASYNC240` for a blocking `pathlib` method, `ASYNC210` and `ASYNC212` for blocking HTTP, `ASYNC220`

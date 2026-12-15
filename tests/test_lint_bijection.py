@@ -1,10 +1,10 @@
 """Every lint the configuration sets one by one has exactly one row.
 
-normalize-the-standards, decision 8: the rows are how a reader learns
-what the build forbids, so a configured lint with no row is a rule
-nobody can read, and one with two is a concept with two homes. A row
-for a lint the configuration does not set one by one says why it is
-listed, and a rule whose Check is only a lint is that lint's row.
+The rows are how a reader learns what the build forbids, so a configured
+lint with no row is a rule nobody can read, and one with two is a
+concept with two homes. A row for a lint the configuration does not set
+one by one says why it is listed, and a rule whose Check is only a lint
+is that lint's row.
 """
 
 import pytest
@@ -47,7 +47,7 @@ def test_a_delta_owes_rows_only_where_it_departs(skills: list[Skill]) -> None:
 )
 def test_a_row_says_why_it_is_listed_after_what_it_forbids(
     forbids: str,
-    reasoned: bool,  # noqa: FBT001 — a parametrised expectation
+    reasoned: bool,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     assert _reasoned(LintRow("clippy", "needless_return", "warn", forbids)) is reasoned
 
@@ -64,7 +64,7 @@ def test_a_row_says_why_it_is_listed_after_what_it_forbids(
 )
 def test_a_check_that_is_only_a_lint_is_that_lints_row(
     check: str,
-    only: bool,  # noqa: FBT001 — a parametrised expectation
+    only: bool,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     body = Doc.parse(f"Says it.\n\n**Why:** w.\n\n{check}").blocks
     assert only_lint(Rule(RuleId("PS", "TYPE", 1), Tier.M, "Use it", body)) is only

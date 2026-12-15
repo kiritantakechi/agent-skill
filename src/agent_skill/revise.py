@@ -604,10 +604,10 @@ class _Standard:
 def _reprojected(std: _Standard, writes: Mapping[Path, str]) -> str | None:
     """Return `SKILL.md`, section 4 rendered from the chapters as is.
 
-    As `fmt` renders it (normalize-the-standards, decision 7): the rules
-    section 4 lists, grouped by chapter in section 6's order, each line
-    its rule's. None when section 4 is no list to render, which
-    `skeleton` reports, or renders as it stands.
+    As `fmt` renders it: the rules section 4 lists, grouped by chapter
+    in section 6's order, each line its rule's. None when section 4 is
+    no list to render, which `skeleton` reports, or renders as it
+    stands.
     """
     path = std.skill.skill_md
     md = layer.SkillMd.read(Doc.parse(writes.get(path) or path.read_text()))
@@ -768,9 +768,9 @@ def _core_edited(
 
     A core rule merged into the chapter rule it abbreviated becomes that
     rule's line, `ID [T] title`, as section 4 lists a chapter rule once
-    it states none of its own (normalize-the-standards, decision 7); a
-    removed one goes. Written with the rule's ID before the revision,
-    which the rewrite then respells with every other citation.
+    it states none of its own; a removed one goes. Written with the
+    rule's ID before the revision, which the rewrite then respells with
+    every other citation.
     """
     lines: dict[RuleId, Item | None] = {}
     for rid, becomes in core.items():
@@ -882,7 +882,7 @@ def _with_rows(
 #: until its author has written what it owns.
 UNSCOPED = (
     "TODO: write this chapter's `Scope:` paragraph — what it owns, and which chapters "
-    "neighbour it — in place of this one."
+    "neighbor it — in place of this one."
 )
 
 #: What a chapter a move creates says it covers in section 6, until its
@@ -975,7 +975,7 @@ def _inserted(
         if at is None:
             last = len(sections) - (bool(sections) and sections[-1].title == DECIDED)
             sections.insert(last, layer.Section(after, (), (rule,)))
-            items = _labelled(items, layer.Group(f"**{after}**", (entry,)))
+            items = _labeled(items, layer.Group(f"**{after}**", (entry,)))
         else:
             s = sections[at]
             first = s.rules[0].id if s.rules else None
@@ -1015,7 +1015,7 @@ def _after(
     return tuple(out), found
 
 
-def _labelled(
+def _labeled(
     items: tuple[layer.Group | layer.Entry, ...], group: layer.Group
 ) -> tuple[layer.Group | layer.Entry, ...]:
     """List `items`, a new section's `group` before the tools'."""
@@ -1332,7 +1332,7 @@ _TEXT = {".md", ".toml", ".yml", ".yaml", ".zig", ".zon", ".py", ".rs", ""}
 def corpus(repo: Path) -> list[Path]:
     """Return every file a citation can live in.
 
-    The abstract standard is one: each realisation row names a rule.
+    The abstract standard is one: each realization row names a rule.
     The archived OpenSpec changes are history, and keep the IDs they
     were written with.
     """

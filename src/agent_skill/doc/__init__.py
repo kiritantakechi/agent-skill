@@ -7,7 +7,7 @@ items and table rows spelled one way. Printing inverts parsing on every
 tree the parser can produce, so `str(Doc.parse(·))` is a projection
 onto that form, and formatting a file is applying it.
 
-Fences are recognised before anything else, at every level, so no line
+Fences are recognized before anything else, at every level, so no line
 inside an example is ever read as a heading, a table row or a list item.
 
 The subset is the one the standards use: ATX headings, paragraphs,

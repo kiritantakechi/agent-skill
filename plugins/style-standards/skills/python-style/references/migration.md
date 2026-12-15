@@ -3,9 +3,9 @@
 Scope: every name 3.14 or 3.15 removed, from Python or from its C API (a struct member aside), and
 every call shape either rejects that the release before accepted; every Python name, call shape and
 command-line form 3.15 deprecates with a release set for its removal; each name 3.15 keeps only as
-an alias of its replacement; and each change of behaviour a rule of this standard depends on. Each
-is keyed by the old spelling, with the release since which it is and the rule that owns it; then how
-to read a row, and what to write now so that 3.16 does not break it. Why a spelling is wrong is its
+an alias of its replacement; and each change of behavior a rule of this standard depends on. Each is
+keyed by the old spelling, with the release since which it is and the rule that owns it; then how to
+read a row, and what to write now so that 3.16 does not break it. Why a spelling is wrong is its
 owning rule's to say; this chapter is the table and the command it generates.
 
 Every rule ID a revision of this standard changed, and what it became, is in
@@ -267,7 +267,7 @@ an older release reads the rows since that one.
 
 A *discouraged* name has no row, even one that resolves to its replacement as an alias does: its
 documentation promises to keep it. `re.match` is the canonical one: on 3.15 the same function as
-`re.prefixmatch`, soft-deprecated in its favour, and the documentation says outright, *"We do not
+`re.prefixmatch`, soft-deprecated in its favor, and the documentation says outright, *"We do not
 plan to remove the older `match()` name, as it has been used in code for over 30 years."* The same
 holds for `struct`'s `'F'` and `'D'` codes and for the `PyGILState` C APIs: all soft-deprecated, all
 staying.
@@ -285,7 +285,7 @@ First, before anything else in the review: the command after the table, over the
 only the files the diff touches, then the Check of each rule that owns a `changed` row or a shape.
 
 **Why:** a superseded spelling means the author's model of the language is out of date, which makes
-every other judgement in the diff suspect; and a removed name raises only where it is reached, so a
+every other judgment in the diff suspect; and a removed name raises only where it is reached, so a
 module no test imports keeps one. One command, generated from the table, finds both.
 
 **Check:** the review's order. One that ran the command after reading the diff, over the diff alone,
@@ -346,7 +346,9 @@ and `rg -n 'execute(many)?\(.*[^:]:[a-z_]' src/` — read each hit: a format wit
 `%y`, a node missing a field or given one it lacks, a functional form with no fields or with
 keywords, `relative_to` given two paths, a copy of an `itertools` iterator, a class with `__trunc__`
 and no `__int__` that `int()` is called on, `NotImplemented` tested for truth rather than with `is`,
-or a named placeholder bound to a sequence, is the finding.
+or a named placeholder bound to a sequence, is the finding. A format with `%e` and no year is found
+by the same `strptime` search: it still parses, with a `DeprecationWarning`, and is PS-MIG-07's row
+until 3.17 rejects it.
 
 ## Deprecated
 
@@ -374,7 +376,7 @@ for most — and a replacement that already works on 3.15: write the replacement
 adds can still be reverted before its first beta, so nothing written for 3.15 relies on one.
 
 **Why:** each replacement already runs on 3.15, and a removal raises where it is reached, as a
-`gone` row's does. Anything that requires a 3.16 *addition* is a bet on unreleased behaviour, and
+`gone` row's does. Anything that requires a 3.16 *addition* is a bet on unreleased behavior, and
 this standard's examples must run on the interpreter they target.
 
 **Check:** run the suite with `-W error::DeprecationWarning`: a warning a row names is the finding,
@@ -392,7 +394,7 @@ pytest runs the same tiered process the interpreter does:
 | **Rejected since 9.2** | `parametrize`'s `indirect`, `ids` and `scope` given positionally, now a `TypeError`; `-c` naming a path that is missing, is a directory, or has a format pytest cannot load, now a usage error |
 | **Deprecated in 9.1 or 9.2, removal in 10** | A fixture of class, module, package or session scope defined as an instance method; `request.getfixturevalue()` during teardown; a generator or iterator as `parametrize` argvalues; `config.inicfg`; `--pastebin`; `pytest.console_main()`; a hook configured by markers; a value other than a string for a string option in `[tool.pytest.ini_options]` |
 | **Removal in 10 or 11, scheduled in 9.2** | `@pytest.yield_fixture`, deprecated since 6.2: `@pytest.fixture` with a `yield` |
-| **Changed, not removed** | `pytest a/ a/b` now means `pytest a` — restore the old behaviour with `--keep-duplicates`; CI mode now needs `$CI` or `$BUILD_NUMBER` defined **and non-empty**; a plugin that fails at startup exits `4` when it cannot be found and `3` when it raises, where both exited `1` |
+| **Changed, not removed** | `pytest a/ a/b` now means `pytest a` — restore the old behavior with `--keep-duplicates`; CI mode now needs `$CI` or `$BUILD_NUMBER` defined **and non-empty**; a plugin that fails at startup exits `4` when it cannot be found and `3` when it raises, where both exited `1` |
 
 **Why:** the same discipline as PS-MIG-01 applies to tools, and pytest's ladder is the one this
 standard's own configuration sits on. The CI-detection change is the quiet one: a shell that exports

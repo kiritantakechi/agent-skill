@@ -1,13 +1,12 @@
 """How far each standard is from the normal form, counted.
 
-`normalize-the-standards` moved these counts a standard at a time: its
-task 1.1 recorded them before any standard was normalised, and 7.2
-after all four were. `one-abstract-standard` adds the counts against
-the abstract standard, recorded before its sweep (task 2.8) and after.
-What a check of the normal form decides is counted by running that
-check over the standard, so a count is what the check reports, not a
-second reading of the property; the rest are read from the chapter
-layer and the shipped configuration, each as its function says.
+Each count is read against the standards as they stand, so a sweep
+toward the normal form or the abstract standard can be recorded before
+it starts and after it ends. What a check of the normal form decides is
+counted by running that check over the standard, so a count is what the
+check reports, not a second reading of the property; the rest are read
+from the chapter layer and the shipped configuration, each as its
+function says.
 """
 
 import re
@@ -17,7 +16,7 @@ lazy from collections.abc import Iterable, Iterator, Sequence
 from agent_skill import shared, vocabulary
 from agent_skill.abstract import abstract_of
 from agent_skill.checks import anatomy, citations, prose, skeleton
-from agent_skill.checks.concepts import look_alikes, realised
+from agent_skill.checks.concepts import look_alikes, realized
 from agent_skill.checks.frontmatter import described
 from agent_skill.doc import Heading, Table, entry, text_of, walk
 from agent_skill.doc.chapter import Element, citing
@@ -27,7 +26,7 @@ from agent_skill.model import Tree
 lazy from agent_skill.ids import Branch
 lazy from agent_skill.model import Skill
 
-#: What each branch of the normal form counts, in the order of task 1.1.
+#: What each branch of the normal form counts, in the order printed.
 _BRANCHES: tuple[tuple[str, Branch], ...] = (
     ("chapter titles carrying a family code", skeleton.TITLE_CODE),
     ("chapters with no `Scope:` paragraph", skeleton.NO_SCOPE),
@@ -113,16 +112,15 @@ def measured(skill: Skill) -> dict[str, str]:
 def concepts_measured(skills: Sequence[Skill]) -> dict[str, dict[str, str]]:
     """Return the abstract standard's counts per standard, by kind.
 
-    Read against every standard at once (one-abstract-standard, decision
-    12): realisations by relation, a delta's derived through its anchor;
-    pairs that look alike and that no entry holds, each counted in both
-    standards it joins; the domain chapters a standard ships; and the
-    rules of its abstract chapters that realise nothing, which an
-    abstract chapter may hold.
+    Read against every standard at once: realizations by relation, a
+    delta's derived through its anchor; pairs that look alike and that
+    no entry holds, each counted in both standards it joins; the domain
+    chapters a standard ships; and the rules of its abstract chapters
+    that realize nothing, which an abstract chapter may hold.
     """
     tree = Tree.of(skills)
     abstract = abstract_of(tree)
-    found = realised(abstract, tree)
+    found = realized(abstract, tree)
     alike = Counter(
         name for a, _, b, _ in look_alikes(abstract, tree) for name in (a.name, b.name)
     )
@@ -139,10 +137,10 @@ def concepts_measured(skills: Sequence[Skill]) -> dict[str, dict[str, str]]:
             if r.id not in named
         ]
         out[skill.name] = {
-            **{f"realisations `{r}`": str(by[r]) for r in Relation},
+            **{f"realizations `{r}`": str(by[r]) for r in Relation},
             "look-alike pairs no entry holds": str(alike[skill.name]),
             "domain chapters": str(len(shipped & set(skill.profile.domain))),
-            "rules in abstract chapters realising nothing": str(len(idle)),
+            "rules in abstract chapters realizing nothing": str(len(idle)),
         }
     return out
 
@@ -241,7 +239,7 @@ def _lints(skill: Skill) -> str:
 def _only_lints(skill: Skill) -> int:
     """Count the rules whose Check is a lint and nothing more.
 
-    `citations.only_lint`: such a rule is that lint's row (decision 8).
+    `citations.only_lint`: such a rule is that lint's row.
     """
     return sum(1 for rule in skill.chapter_rules if citations.only_lint(rule))
 
