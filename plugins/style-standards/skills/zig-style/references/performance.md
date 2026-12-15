@@ -36,7 +36,7 @@ require a measurement before you are allowed to invoke them.
   - ZS-PERF-11 [S] Give the CPU one long lane; do not make it change lanes per item
   - ZS-PERF-12 [S] Use `std.MultiArrayList` when hot loops read a subset of the fields
   - ZS-PERF-13 [M] Be explicit; never depend on an optimization the compiler is not obliged to make
-  - ZS-PERF-14 [S] Hand a hot loop a profile names its data as slices and integers, not as a receiver
+  - ZS-PERF-14 [S] Give a profiled hot loop its data as slices and integers, not as a receiver
   - ZS-PERF-15 [S] Non-generic core, generic wrapper of `inline fn` shims
   - ZS-PERF-16 [M] Pick the container for the access pattern
 - **Part 2 — The discipline of locality**
@@ -523,7 +523,7 @@ const Grid = struct {
 };
 ```
 
-### ZS-PERF-14 [S] Hand a hot loop a profile names its data as slices and integers, not as a receiver
+### ZS-PERF-14 [S] Give a profiled hot loop its data as slices and integers, not as a receiver
 
 Extract the kernel into a stand-alone function whose parameters are the exact slices and scalars it
 reads. The wrapper method stays, and does the field access once. Without a profile, hoist the field
@@ -809,8 +809,9 @@ const Header = struct { length: u32, offset: u32 };
 
 fn readPayload(buffer: []const u8, header: Header) ![]const u8 {
     const start = header.offset;
-    const end = std.math.add(u32, header.offset, header.length) catch
+    const end = std.math.add(u32, header.offset, header.length) catch {
         return error.HeaderOutOfRange;
+    };
     if (end > buffer.len) return error.HeaderOutOfRange;
     return buffer[start..end];
 }
@@ -866,7 +867,7 @@ evidence of anything. Know what each mode costs before you invoke one in an argu
 `x86_64-linux`, `debug` also uses the self-hosted x86_64 backend, which trades machine-code quality
 for compile speed. The mode table is ZS-ASSERT-02, and the argument for shipping `safe` ZS-ASSERT-04
 — read them before choosing `fast` for a shipped artifact, because in `fast` every
-`std.debug.assert` becomes a licence for the optimizer rather than a check (ZS-ASSERT-02).
+`std.debug.assert` becomes a license for the optimizer rather than a check (ZS-ASSERT-02).
 
 **Why:** `debug` applies no optimization at all, and the gap between `debug` and `fast` on a tight
 loop is routinely 10–50x. That swamps every effect this chapter discusses, so a "2x speedup" from a
@@ -1175,7 +1176,7 @@ pub fn main(init: std.process.Init) !void {
     const per_iteration: Io.Duration =
         .fromNanoseconds(@divFloor(elapsed.toNanoseconds(), iterations));
     try out.print("sum: {f} total, {f} per iteration\n", .{ elapsed, per_iteration });
-    try out.flush(); // ZS-OUT-18: buffered output prints nothing without this.
+    try out_writer.flush(); // ZS-OUT-18: buffered output prints nothing without this.
 }
 ```
 
@@ -1185,7 +1186,7 @@ pub fn main(init: std.process.Init) !void {
 
 Half of this chapter is about correctness and legibility and costs nothing to follow. The other half
 trades readability for speed and may only be invoked with a measurement, in the shipped optimize
-mode, recorded where a reviewer can see it. Do not use this chapter as licence to micro-optimize.
+mode, recorded where a reviewer can see it. Do not use this chapter as license to micro-optimize.
 Safety outranks performance in this standard's ordering (SKILL.md §3): where a performance rule here
 conflicts with an assertion, a bound, or a safety check, the safety rule wins and the performance
 rule needs a measurement to overturn it — not the reverse. The measurement is of the whole operation

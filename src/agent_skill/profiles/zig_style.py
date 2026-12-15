@@ -153,6 +153,10 @@ PROFILE = Profile(
             ),
             "ZS-CONC-12": ("        _ = splat;",),
             "ZS-DATA-06": ("const pages = (size_bytes + page_size - 1) / page_size;",),
+            "ZS-DATA-23": (
+                "const zeros = [_]u8{0} ** 16;",
+                'const rule = "=" ** 80;',
+            ),
             "ZS-DATA-12": ("const config = Config{ .port = 8080, .verbose = false };",),
             "ZS-OUT-19": (
                 '    return parseInner(gpa, text) catch @panic("bad input");',

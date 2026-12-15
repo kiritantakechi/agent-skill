@@ -63,6 +63,7 @@ versioning policy lets a minor release change its rules and report new type erro
 `error-on-warning` defaults to true — so a `warn` level still blocks and only `ignore` does not.
 
 ```sh
+# fragment — the whole check, under the shipped assets/ty.toml
 uv run ty check
 ```
 
@@ -150,7 +151,7 @@ if TYPE_CHECKING:
 
 
 def price(amount: Decimal) -> None:
-    """Legal under PEP 649: the annotation is never evaluated here."""
+    """Take an amount whose annotation PEP 649 never evaluates here."""
 
 
 try:
@@ -198,6 +199,7 @@ name that can be — and was — reused across unrelated declarations, silently 
 
 ```python
 # verified — GOOD
+from typing import override
 lazy from collections.abc import Sequence
 
 
@@ -211,6 +213,11 @@ class Box[T]:
     def get(self) -> T:
         """Return the item."""
         return self.item
+
+    @override
+    def __repr__(self) -> str:
+        """Spell the box as a call that builds it."""
+        return f"Box({self.item!r})"
 
 
 def first[T](items: Sequence[T], fallback: T) -> T:
@@ -457,6 +464,7 @@ no concrete method, a protocol written the coupling way.
 ```python
 # verified — GOOD
 from typing import Protocol, override
+lazy from collections.abc import Iterable
 
 
 class Sink(Protocol):
@@ -483,7 +491,7 @@ class Collector:
         return f"Collector(lines={self.lines!r})"
 
 
-def emit(sink: Sink, lines: list[str]) -> None:
+def emit(sink: Sink, lines: Iterable[str]) -> None:
     for line in lines:
         sink.write(line)
 
@@ -513,14 +521,14 @@ from dataclasses import dataclass
 from typing import assert_never
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Circle:
     """A circle of radius `r`."""
 
     r: float
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Rect:
     """A rectangle of `w` by `h`."""
 

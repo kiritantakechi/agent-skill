@@ -13,7 +13,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
 - Old spellings
 - **Reading the table**
   - ZS-MIG-01 [M] Write 0.17 spellings; check an unfamiliar std symbol against the local std
-  - ZS-MIG-02 [M] Run the command after the table over code no build analyses
+  - ZS-MIG-02 [M] Run the command after the table over code no build analyzes
   - ZS-MIG-03 [M!] Fail the build on a spelling the table marks `alias`
   - ZS-MIG-04 [M] Review every toolchain bump as a migration of its own
 - Decided by tools
@@ -24,7 +24,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
 
 A row's status says what Zig 0.17 does with its old spelling: `gone` — it rejects it, as a
 declaration std does not have, a builtin, field or flag the compiler does not know, or a shape it
-does not accept, so the build fails wherever the compiler analyses it; `changed` — it accepts it,
+does not accept, so the build fails wherever the compiler analyzes it; `changed` — it accepts it,
 and it means something else, so its owning rule's Check finds it; `alias` — it accepts it, it means
 what it did, and std marks it deprecated, so the command after the table finds it; `deprecated` — it
 accepts it and it means what it did, but only the release notes deprecate it, or no fixed string
@@ -52,7 +52,7 @@ deprecated it, for a `changed` row the one that changed it. Section 2.1 lists th
 | `@cImport` | `b.addTranslateC(…)` in `build.zig` and its `.createModule()`, imported as a module | gone | 0.17 | ZS-INTEROP-15 |
 | `@intFromEnum` | `@backingInt`, which also takes a tagged union or a packed type with an explicit backing integer; `zig fmt` rewrites it | alias | 0.17 | ZS-DATA-09 |
 | `@enumFromInt` | `@fromBackingInt`, whose operand already has the backing type, so `@intCast` a wider one first; `zig fmt` rewrites it, wrapping the operand in an `@intCast` that a value of the backing type does not need | alias | 0.17 | ZS-DATA-09 |
-| `**` | `@splat(v)` with a result type: `const a: [n]T = @splat(v);` | gone | 0.17 | ZS-DATA-23 |
+| `[_]T{…} ** n` | `@splat(v)` with a result type: `const a: [n]T = @splat(v);` | gone | 0.17 | ZS-DATA-23 |
 | `void{}` | `{}` | gone | 0.17 | ZS-MIG-01 |
 | `errdefer \|err\|` | the body in an inner function, and at the call `inner() catch \|err\| { …; return err; }` | gone | 0.17 | ZS-ERR-14 |
 | `i0` | `u0` | gone | 0.17 | ZS-MIG-01 |
@@ -328,7 +328,6 @@ rg -n -F -w \
   -e '@cImport' \
   -e '@intFromEnum' \
   -e '@enumFromInt' \
-  -e '**' \
   -e 'void{}' \
   -e 'errdefer |err|' \
   -e 'i0' \
@@ -587,23 +586,24 @@ misremembered, not merely misspelled.
 
 ```sh
 # GOOD — the only reliable check. Run it, don't recall it.
-grep -rn "pub fn takeDelimiter" "$(zig env | grep std_dir)"/Io/Reader.zig
+std_dir=$(zig env | sed -n 's/^ *\.std_dir = "\(.*\)",$/\1/p')
+grep -n "pub fn takeDelimiter" "$std_dir/Io/Reader.zig"
 ```
 
-### ZS-MIG-02 [M] Run the command after the table over code no build analyses
+### ZS-MIG-02 [M] Run the command after the table over code no build analyzes
 
-A `gone` spelling survives a passing build wherever the compiler never analysed it: a function
+A `gone` spelling survives a passing build wherever the compiler never analyzed it: a function
 nothing references, a file the module root does not import, or a `builtin.target.os.tag` branch for
 a target the build does not compile. Run the command after the table over the whole tree, not only
 over what the build touched. A `gone` method the table keys by its type's path,
 `std.Build.LazyPath.getPath`, is called there on a value, `lazy_path.getPath(b)`, which names no
 type a fixed string can see: read that code for those rows.
 
-**Why:** Zig analyses lazily, so `zig build` reports a removed name only in code it reaches; the
+**Why:** Zig analyzes lazily, so `zig build` reports a removed name only in code it reaches; the
 rest waits for the first caller, often on another platform and long after the migration.
 
 **Check:** a hit of the command on a `gone` row in a tree whose build passes is code no build
-analysed; rewrite it to the row's 0.17 column, or delete it if nothing calls it.
+analyzed; rewrite it to the row's 0.17 column, or delete it if nothing calls it.
 
 ### ZS-MIG-03 [M!] Fail the build on a spelling the table marks `alias`
 
@@ -619,9 +619,11 @@ file you are already editing is fixed in that diff.
 upgrade deletes them all at once and the diff is too large to review. A gate turns that big-bang
 migration into a per-change cost.
 
-**Check:** the CI workflow runs the command after the table and fails on a hit — its exit status
-checked, not swallowed by `|| true`. Run it once by hand when adding it: a hit means the gate is
-being added to a tree that already fails it, and those hits are the first commit.
+**Check:** the CI workflow runs the command after the table and fails on a hit. `rg` exits 0 on a
+hit, 1 on none, and 2 on an error, so the step runs `rg … && exit 1; test $? -eq 1`: a `! rg …`
+fails nothing under `bash -e` unless it is the last command, and turns an error into a pass. Run it
+once by hand when adding it: a hit means the gate is being added to a tree that already fails it,
+and those hits are the first commit.
 
 ### ZS-MIG-04 [M] Review every toolchain bump as a migration of its own
 

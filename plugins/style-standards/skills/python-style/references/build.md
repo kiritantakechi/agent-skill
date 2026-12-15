@@ -315,7 +315,10 @@ off — PS-BUILD-22's command. The wheel tag cannot tell you this.
 
 ### PS-BUILD-22 [M] Assert in CI that the GIL is actually off
 
-Two assertions, because a GIL build fails the second for a different reason:
+Two assertions, the build and then the runtime, because a GIL build fails the second for a different
+reason. The second makes every `lazy import` eager before it imports the package: a lazy import
+loads nothing until first use (PS-MOD-08), so a dependency imported lazily would never run the code
+that re-enables the GIL.
 
 **Why:** the re-enable is silent apart from a `RuntimeWarning` that CI logs swallow, so without this
 assertion a dependency upgrade can quietly turn a free-threaded deployment into a GIL one and
@@ -324,8 +327,14 @@ everything still passes — just slower, and with the parallelism you were relyi
 **Check:** the CI workflow. No such assertion is the finding.
 
 ```sh
-python -c "import sys; assert sys.abi_info.free_threaded"              # the CI image
-python -c "import sys, acmewidget; assert not sys._is_gil_enabled()"  # the dependency tree
+# fragment — the CI image, then the dependency tree with every import loaded
+python -c "import sys; assert sys.abi_info.free_threaded"
+python - <<'EOF'
+import sys
+sys.set_lazy_imports_filter(lambda *_: False)
+import acmewidget
+assert not sys._is_gil_enabled()
+EOF
 ```
 
 ### PS-BUILD-23 [M] Never silence the re-enable warning with `PYTHON_GIL=0`

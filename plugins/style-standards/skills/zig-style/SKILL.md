@@ -83,14 +83,14 @@ proceed with the stricter reading.
 | `zig fetch` | without `--save`, a command that fills only the global cache: `zig fetch --save` and `zig build` fill `zig-pkg/` | ZS-BUILD-12 |
 
 A `changed` row of an earlier release is in the migration table, `ZS-MIG` in section 6, with its
-Since; its owning rule's Check finds it.
+Since. Its owning rule's Check finds it.
 
 ### 2.2 No longer compiles
 
 | Old | Zig 0.17 | Rule |
 |---|---|---|
 | `@cImport` | `b.addTranslateC(…)` in `build.zig` and its `.createModule()`, imported as a module | ZS-INTEROP-15 |
-| `**` | `@splat(v)` with a result type: `const a: [n]T = @splat(v);` | ZS-DATA-23 |
+| `[_]T{…} ** n` | `@splat(v)` with a result type: `const a: [n]T = @splat(v);` | ZS-DATA-23 |
 | `void{}` | `{}` | ZS-MIG-01 |
 | `errdefer \|err\|` | the body in an inner function, and at the call `inner() catch \|err\| { …; return err; }` | ZS-ERR-14 |
 | `i0` | `u0` | ZS-MIG-01 |
@@ -139,10 +139,10 @@ Since; its owning rule's Check finds it.
 | `std.gpu` | `std.spirv` | ZS-MIG-01 |
 | `dupeZ` | `allocator.dupeSentinel(u8, s, 0)` | ZS-INTEROP-10 |
 
-A `gone` row of an earlier release is in the migration table, `ZS-MIG` in section 6, with its Since;
-the `rg` command after that table finds every `gone` and `alias` spelling the code writes out but a
-shape, whatever its release, and the type checker every `gone` member the code reaches through a
-value.
+A `gone` row of an earlier release is in the migration table, `ZS-MIG` in section 6, with its Since.
+The `rg` command after that table finds each `gone` and `alias` spelling the code writes out,
+whatever its release, except a shape; the type checker finds each `gone` member the code reaches
+through a value.
 
 ### 2.3 What Zig 0.17 gained
 
@@ -207,7 +207,7 @@ see is not worth the name it costs.
 - **Naming, Files, Formatting**
   - ZS-NAME-01 [M] Apply the official casing rules exactly
   - ZS-NAME-02 [M] Capitalize acronyms as ordinary English words
-  - ZS-NAME-04 [M] Spell names out; abbreviate only as scope tightens
+  - ZS-NAME-04 [M] Spell names out unless the scope is a few lines or a convention fixes the name
   - ZS-NAME-07 [M] Put units and qualifiers last, sorted by descending significance
   - ZS-NAME-13 [M] Name the receiver after its type; keep `self` for anonymous generic containers
   - ZS-NAME-14 [M] Name a file `TitleCase.zig` if and only if it has top-level fields
@@ -284,10 +284,11 @@ protocol — severity model, mechanical pass, output format — in `references/r
    negative space checked? Any assert with a side effect, or relied on in a `fast` build? Any loop,
    queue, or buffer whose maximum is not established?
 6. **Public API.** Units last and descending, receivers named after their type rather than `self`,
-   no abbreviations? Unpaired operations, siblings disagreeing on parameter order, error-set members
-   with uneven detail, two mechanisms for one concept, a branch that exists for one input
-   (ZS-API-03, ZS-API-08 … ZS-API-10, ZS-NAME-20, ZS-MOD-12 … ZS-MOD-14)?
-7. **Concurrency.** Every `Io.async` awaited or cancelled, every `Group` and `Select` closed, and
+   no abbreviations (ZS-NAME-07, ZS-NAME-13, ZS-NAME-04)? A parameter that selects a mode, unpaired
+   operations, siblings disagreeing on parameter order, error-set members with uneven detail, two
+   mechanisms for one concept, a branch that exists for one input (ZS-API-03, ZS-API-08 … ZS-API-10,
+   ZS-NAME-20, ZS-MOD-12 … ZS-MOD-14)?
+7. **Concurrency.** Every `Io.async` awaited or canceled, every `Group` and `Select` closed, and
    nothing held across a suspension point?
 8. **Function bodies.** `zig fmt` clean, ≤100 columns, functions that fit on a screen, control flow
    in the parent? Does every non-obvious decision have a comment explaining the reasoning?
@@ -309,7 +310,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/errors.md` | `ZS-ERR` (29) | Error sets, `try`/`catch`/`errdefer`, the error-vs-assert-vs-panic decision table, labeled switch, `@branchHint` |
 | `references/memory.md` | `ZS-MEM` (21) | Allocator taxonomy, the allocator vtable, ownership rules, arena patterns, the static-allocation tiering |
 | `references/concurrency.md` | `ZS-CONC` (46) | `std.Io` in full: `Reader`, `Writer` mechanics, custom streams, `Io.Dir`/`Io.File`, `async`/`concurrent`/`Group`/`Select`, cancellation, timeouts |
-| `references/output.md` | `ZS-OUT` (25) | `{}` vs `{f}`, the specifier set, custom `format` methods, `std.fmt`, program output vs logging vs `std.debug.print`, the stderr lock, flushing, colour, what a library may not do, the exit status |
+| `references/output.md` | `ZS-OUT` (25) | `{}` vs `{f}`, the specifier set, custom `format` methods, `std.fmt`, program output vs logging vs `std.debug.print`, the stderr lock, flushing, color, what a library may not do, the exit status |
 | `references/performance.md` | `ZS-PERF` (28) | Design-phase performance, back-of-envelope sketches, batching, `@prefetch`/`@Vector`, and the locality discipline (smallest scope, no aliasing, POCPOU, pure leaves) |
 | `references/interop.md` | `ZS-INTEROP` (21) | `export`/`extern`/`callconv(.c)`, `[*c]` pointers, C strings and integers, callbacks with `userdata`, plus freestanding/WASM/single-threaded targets |
 | `references/assertions.md` | `ZS-ASSERT` (25) | Assertion philosophy and density, pair assertions, comptime assertions, the optimize modes and which one ships, `_max` constants |

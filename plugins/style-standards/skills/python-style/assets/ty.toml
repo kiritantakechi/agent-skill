@@ -44,8 +44,9 @@ possibly-unresolved-reference = "warn"
 redundant-condition-strict = "warn"
 truthiness-test-of-none-union = "warn"
 
-# Left off: `missing-direct-dependency` is preview and does nothing unless ty runs
-# under uv with `TY_UV` set, so enabling it here would claim a check that never runs.
+# Left off: `missing-direct-dependency` is preview, and runs only with
+# `project-manager.project = "uv"` and a synchronized uv environment besides; a
+# preview rule may change in any ty release, which an exact pin cannot see coming.
 
 [analysis]
 strict-equality-semantics = true

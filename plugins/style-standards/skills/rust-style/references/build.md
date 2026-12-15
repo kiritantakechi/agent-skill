@@ -119,8 +119,10 @@ one.
 
 ### RS-BUILD-03 [M] Fill in the full publish metadata
 
-`description`, `license` (or `license-file`), `repository`, `documentation`, `homepage`, `keywords`,
-`categories` and `readme`, every one. A missing field degrades the crates.io and docs.rs pages and
+`description`, `license` (or `license-file`), `repository`, `keywords`, `categories` and `readme`,
+every one. `documentation` is for docs hosted somewhere other than docs.rs, which crates.io links on
+its own, and `homepage` for a site of the crate's own: Cargo's manual says never to repeat
+`repository` or `documentation` in it. A missing field degrades the crates.io and docs.rs pages and
 is a five-minute fix.
 
 **Why:** these fields drive search, categorization, and the links users need to evaluate the crate.
@@ -138,8 +140,7 @@ edition = "2024"
 description = "Cross-platform glob matching with a focus on throughput."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/OWNER/REPO"
-documentation = "https://docs.rs/globset"
-homepage = "https://github.com/OWNER/REPO"
+# No `documentation` (docs.rs is linked anyway) and no `homepage` (no site beyond the repository).
 keywords = ["glob", "pattern", "match"]
 categories = ["text-processing"]
 readme = "README.md"
@@ -280,7 +281,9 @@ the feature subtracts, an unrelated dependency's choice silently breaks a consum
 in — and the failure appears at a distance from its cause.
 
 **Check:** for each feature, does disabling it remove items only? Any `#[cfg(not(feature = …))]`
-providing an alternative implementation is a subtractive feature.
+providing an alternative implementation is a subtractive feature, unless it is the safe twin of a
+faster version that a differential test proves equal (RS-UNSAFE-10): two implementations of one
+behaviour are not a change in it.
 
 ### RS-BUILD-12 [S] Default to `default = []`
 
@@ -577,7 +580,8 @@ permitted dependencies, so neither the MSRV nor the lower bounds are exercised o
 Trust it over intuition about what is breaking. It catches removed impls, narrowed bounds, changed
 variant shapes, and newly private items that human review misses (RS-API-47).
 
-*Relaxed form:* rely on the consumers' own builds, run before each release, to find a break.
+*Relaxed form:* before each release, build the known dependents against the candidate to find a
+break.
 
 **Why:** semver breakage in Rust is subtle — adding a trait impl, tightening a bound, or making an
 enum non-exhaustive can all break dependents in ways that are invisible in a diff. The tool checks
@@ -710,10 +714,11 @@ so it is never a library's call.
 ```toml
 # fragment — Cargo.toml
 [profile.release]
-lto = "thin"                    # usually a good trade
-debug = "line-tables-only"      # keep profiles usable; strip separately
+# Each line waits for the measurement that justifies it.
+# lto = "thin"                  # usually a good trade, once a benchmark says so
 # codegen-units = 1             # a few percent, much slower builds
 # panic = "abort"               # an application decision, never a library's
+# debug = "line-tables-only"    # when release builds are profiled; strip separately (RS-BUILD-41)
 ```
 
 ### RS-BUILD-41 [S] Keep debug info in profiling builds and strip separately

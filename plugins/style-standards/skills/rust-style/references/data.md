@@ -1,4 +1,4 @@
-# Data
+# Data: States, Validity, Equality, and Numbers
 
 Scope: how a value is shaped: the type that carries a fact, what an instance may be, what its
 equality means, and the width and arithmetic of a number. A finite set of states is an enum, a type
@@ -47,7 +47,7 @@ legally occur; that pair is an enum.
 ```rust
 // verified
 // The set is closed, so `match` proves every phase is handled.
-/// The phase a connection is in.
+/// The phase a connection is in. Closed: a new phase is a new protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Phase {
     Handshake,
@@ -143,27 +143,27 @@ use std::num::TryFromIntError;
 pub struct NodeId(u32);
 
 /// A tree whose nodes point to their parents.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Tree {
     nodes: Vec<Node>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Node {
     parent: Option<NodeId>,
 }
 
-/// The tree already holds as many nodes as a [`NodeId`] can name.
+/// The tree already holds a node for every [`NodeId`].
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("a tree holds at most {} nodes", u32::MAX)]
-pub struct TreeFullError(#[from] TryFromIntError);
+#[error("the tree is full: every node id is taken")]
+pub struct Error(#[from] TryFromIntError);
 
 impl Tree {
     /// Adds a node under `parent`, or a root where it is `None`, and returns its id.
     ///
     /// # Errors
-    /// Returns [`TreeFullError`] once the tree holds `u32::MAX` nodes.
-    pub fn push(&mut self, parent: Option<NodeId>) -> Result<NodeId, TreeFullError> {
+    /// Returns [`Error`] once the tree holds 2³² nodes, one for every [`NodeId`].
+    pub fn push(&mut self, parent: Option<NodeId>) -> Result<NodeId, Error> {
         let id = NodeId(u32::try_from(self.nodes.len())?);
         self.nodes.push(Node { parent });
         Ok(id)
@@ -189,25 +189,28 @@ rejection costs one check per value, and a runtime check costs one per use at ev
 tier leaves defensive branches nobody can prove unreachable, so none is ever deleted.
 
 **Check:** for each validation in the body of a function, ask which tier it belongs to and whether
-an earlier tier was available. A check that could have been a `NonZeroUsize` is a defect
-(RS-API-24).
+an earlier tier was available. A runtime check for zero that a `NonZeroUsize` parameter would have
+made unnecessary is the finding here; RS-API-24 makes the same point about the signature.
 
 ```rust
 // verified
 use std::num::NonZeroU16;
 
-/// Tier one: zero is not representable, so no check is written anywhere.
-#[derive(Debug, Clone, Copy)]
+// Tier one: zero is not representable, so no check is written anywhere.
+/// How many items go into one chunk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Chunking {
     size: NonZeroU16,
 }
 
 impl Chunking {
+    /// Returns a chunking of `size` items per chunk.
     #[must_use]
     pub fn new(size: NonZeroU16) -> Self {
         Self { size }
     }
 
+    /// Returns how many chunks `total` items fill, the last one possibly short.
     #[must_use]
     pub fn chunks_for(self, total: usize) -> usize {
         total.div_ceil(usize::from(self.size.get()))
@@ -265,23 +268,43 @@ the laws (RS-TEST-21).
 ```rust
 // verified
 use std::cmp::Ordering;
+use std::hash::{Hash, Hasher};
 
-/// `Ord` agrees with `PartialEq`: equal values compare `Equal`, and both use the same fields.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Priority {
-    weight: u32,
-    tiebreak: u32,
-}
+// All four impls read the same folded bytes. A derived `Hash` beside this `PartialEq` would put
+// `Host` and `host` in different buckets of one map, and a derived `Ord` would sort them apart.
+/// A header name. Names compare, hash and order ignoring ASCII case, so `Host` is `host`.
+#[derive(Debug, Clone)]
+pub struct HeaderName(String);
 
-impl Ord for Priority {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.weight
-            .cmp(&other.weight)
-            .then(self.tiebreak.cmp(&other.tiebreak))
+impl HeaderName {
+    fn folded(&self) -> impl Iterator<Item = u8> {
+        self.0.bytes().map(|byte| byte.to_ascii_lowercase())
     }
 }
 
-impl PartialOrd for Priority {
+impl PartialEq for HeaderName {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.eq_ignore_ascii_case(&other.0)
+    }
+}
+
+impl Eq for HeaderName {}
+
+impl Hash for HeaderName {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.folded().for_each(|byte| state.write_u8(byte));
+        // The terminator `str` hashes too, so `("ab", "c")` and `("a", "bc")` stay apart.
+        state.write_u8(0xff);
+    }
+}
+
+impl Ord for HeaderName {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.folded().cmp(other.folded())
+    }
+}
+
+impl PartialOrd for HeaderName {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
@@ -307,7 +330,8 @@ flag the casts that can lose data.
 
 ```rust
 // verified
-/// `try_from` on any narrowing conversion; `as` would truncate silently.
+// `try_from` on any narrowing conversion; `as` would truncate silently.
+/// Returns `len` as the header's 32-bit length field.
 ///
 /// # Errors
 /// Returns the conversion error when `len` exceeds `u32::MAX`.
@@ -336,7 +360,8 @@ deliberately, not whichever compiles.
 
 ```rust
 // verified
-/// On untrusted sizes the behaviour must not depend on the build profile.
+// On untrusted sizes the behaviour must not depend on the build profile.
+/// Returns the sum of `parts`, or `None` where it overflows `usize`.
 #[must_use]
 fn total_len(parts: &[usize]) -> Option<usize> {
     parts

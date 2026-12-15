@@ -232,7 +232,7 @@ std almost never writes `anyerror`; its one notable public use is
 
 **Why:** `anyerror` is the set of every error in the program, so no caller can ever write an
 exhaustive `switch`, and `@typeInfo(anyerror).error_set` is `null` rather than a member list. It
-also defeats error-set–based optimisation.
+also defeats error-set–based optimization.
 
 **Check:** `rg -n 'pub (fn|const) .*anyerror' -g '*.zig'` finds a public signature or type alias
 naming `anyerror`; each hit is the finding. A public struct field typed `anyerror` is one too, read
@@ -254,8 +254,8 @@ the return type. Also a vtable implementation returning a wide error set every a
 
 ```zig
 // verified — GOOD
-fn cannotFail(x: u8) error{}!u8 {
-    return x +| 1;
+fn cannotFail(value: u8) error{}!u8 {
+    return value +| 1;
 }
 ```
 
@@ -276,7 +276,7 @@ fn cannotFail(x: u8) error{}!u8 {
 
 **Why:** `try` is the only form that preserves the error return trace *and* forces the decision
 upward to code that has the context to make it. Each `catch` is a place where information about the
-failure stops travelling.
+failure stops traveling.
 
 **Check:** in a diff, `try` should outnumber `catch`, and every `catch` should be one of the forms
 in the table. The comment a `catch unreachable` or a `catch {}` owes is judged by ZS-ERR-08 and
@@ -401,7 +401,7 @@ owns: read it before copying this shape onto a path that continues.
 
 **Why:** Yuan et al. (OSDI '14, *Simple Testing Can Prevent Most Critical Failures*) found that 92%
 of catastrophic failures in distributed data-intensive systems came from mishandled non-fatal errors
-the software had already signalled: detected, then thrown away.
+the software had already signaled: detected, then thrown away.
 
 **Check:** `catch {}`, `catch {};`, and `_ = … catch` with no comment on the same or the preceding
 line saying why the failure is genuinely not information. A `catch` that logs and continues is a
@@ -524,13 +524,13 @@ inside a scope the `errdefer` outlives. The correct shape declares it inside the
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
-fn takeAll(gpa: Allocator, n: usize) Allocator.Error![][]u8 {
+fn takeAll(gpa: Allocator, count: usize) Allocator.Error![][]u8 {
     var owned: std.ArrayList([]u8) = .empty;
     errdefer {
         for (owned.items) |item| gpa.free(item);
         owned.deinit(gpa);
     }
-    for (0..n) |i| {
+    for (0..count) |i| {
         const item = try gpa.alloc(u8, 1);
         errdefer gpa.free(item); // Ownership moves to `owned` on the next line.
         item[0] = @intCast(i);
@@ -602,17 +602,17 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const log = std.log.scoped(.doc);
 
-fn openWithLog(gpa: Allocator, n: usize) Allocator.Error![]u8 {
-    return openInner(gpa, n) catch |err| {
+fn openWithLog(gpa: Allocator, size: usize) Allocator.Error![]u8 {
+    return openInner(gpa, size) catch |err| {
         log.warn("rollback after {t}", .{err});
         return err;
     };
 }
 
-fn openInner(gpa: Allocator, n: usize) Allocator.Error![]u8 {
-    const buffer = try gpa.alloc(u8, n);
+fn openInner(gpa: Allocator, size: usize) Allocator.Error![]u8 {
+    const buffer = try gpa.alloc(u8, size);
     errdefer gpa.free(buffer);
-    if (n > 8) return error.OutOfMemory;
+    if (size > 8) return error.OutOfMemory;
     return buffer;
 }
 ```
@@ -707,14 +707,16 @@ Assertions follow the same rule: ZS-ASSERT-09.
 truth table in their head, and a debugger stopped on the branch cannot tell you *which* conjunct was
 false. One predicate per `if` makes both mechanical.
 
-**Check:** an `if` header or a `return` expression containing two or more ` and `/` or ` operators
-over independent predicates. A single `and` joining the two halves of one range check
-(`a <= x and x < b`) is not a hit.
+**Check:** an `if` header or a `return` expression containing one or more ` and `/` or ` operators
+over independent predicates. Not a hit: the two halves of one range check (`a <= x and x < b`,
+`c < '0' or c > '9'`); a left side that guards the right
+(`!@hasField(T, "link") or @FieldType(T, "link") != Link`); two spellings of one value (`--verbose`
+or `-v`).
 
 ```zig
 // fragment — BAD
-fn acceptCompound(f: Frame) bool {
-    return f.len > 0 and f.len <= 4096 and f.crc_ok and f.kind == 1;
+fn acceptCompound(frame: Frame) bool {
+    return frame.len > 0 and frame.len <= 4096 and frame.crc_ok and frame.kind == 1;
 }
 ```
 
@@ -722,11 +724,11 @@ fn acceptCompound(f: Frame) bool {
 // verified — GOOD
 const Frame = struct { len: u32, crc_ok: bool, kind: u8 };
 
-fn acceptNested(f: Frame) bool {
-    if (f.len == 0) return false;
-    if (f.len > 4096) return false;
-    if (!f.crc_ok) return false;
-    if (f.kind != 1) return false;
+fn acceptNested(frame: Frame) bool {
+    if (frame.len == 0) return false;
+    if (frame.len > 4096) return false;
+    if (!frame.crc_ok) return false;
+    if (frame.kind != 1) return false;
     return true;
 }
 ```
@@ -754,8 +756,8 @@ and the nested `else { if { } }` form both present is the consistency finding.
 // verified — GOOD: a switch replaces the chain and is checked for exhaustiveness
 const State = enum { idle, running, stopped };
 
-fn label(s: State) []const u8 {
-    return switch (s) {
+fn label(state: State) []const u8 {
+    return switch (state) {
         .idle => "idle",
         .running => "running",
         .stopped => "stopped",
@@ -833,8 +835,11 @@ Implications in assertions take the same one-line form: ZS-ASSERT-10.
 **Why:** a braceless multi-line body means adding a second statement silently changes control flow,
 and `zig fmt` will not save you — it preserves the braceless form.
 
-**Check:** an `if`/`while`/`for` header line ending in `)` with neither `{` on that line nor the
-whole statement on that line — the body has wrapped onto the next line without braces.
+**Check:** an `if`, `while`, `for`, `else`, `catch`, or `orelse` whose body is not a `{` block and
+does not end on the header's line. Either the line stops at the header — in `)`, `else`, `catch`,
+`catch |err|`, or `orelse` — and the body follows on the next, or the body starts on the header's
+line and runs on, as a call whose arguments wrap. A body that is a `switch`, an `if`, or a labeled
+block whose `{` opens on the header's line is a block.
 
 ```zig
 // verified — GOOD
@@ -896,7 +901,8 @@ const assert = std.debug.assert;
 
 fn depthSum(comptime depth: u8, values: []const u32) u32 {
     comptime assert(depth <= 4);
-    if (depth == 0 or values.len == 0) return 0;
+    if (depth == 0) return 0;
+    if (values.len == 0) return 0;
     return values[0] + depthSum(depth - 1, values[1..]);
 }
 ```
@@ -909,7 +915,7 @@ Keep branching in the parent function; give leaf helpers primitive arguments and
 comment, not a build failure.
 
 **Why:** it concentrates the decisions in one readable place, and it makes the leaf a straight-line
-function that the compiler can vectorise and a reader can check without tracing callers. It is also
+function that the compiler can vectorize and a reader can check without tracing callers. It is also
 the mechanism that keeps parents under the 70-line limit (ZS-NAME-17) without scattering the logic.
 
 **Check:** a private helper called from exactly one site whose first statement is an `if` on a
@@ -1182,9 +1188,9 @@ private, and for a trace type that is not the one an error return trace uses.
 
 ```zig
 // fragment — GOOD
-fn captureHere(addr_buf: []usize) std.debug.StackTrace {
+fn captureHere(addresses: []usize) std.debug.StackTrace {
     // `first_address` drops this frame, so the trace starts at our caller.
-    return std.debug.captureCurrentStackTrace(.{ .first_address = @returnAddress() }, addr_buf);
+    return std.debug.captureCurrentStackTrace(.{ .first_address = @returnAddress() }, addresses);
 }
 ```
 

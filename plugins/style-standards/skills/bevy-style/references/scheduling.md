@@ -315,17 +315,17 @@ use bevy::prelude::*;
 #[derive(Resource, Debug, Default, Reflect)]
 #[reflect(Resource)]
 pub struct Intent {
-    pub jump: bool,
+    pub jump_requested: bool,
 }
 
 /// Frame rate, before the fixed loop: a press on any frame survives to the next step.
 fn sample(keys: Res<ButtonInput<KeyCode>>, mut intent: ResMut<Intent>) {
-    intent.jump |= keys.just_pressed(KeyCode::Space);
+    intent.jump_requested |= keys.just_pressed(KeyCode::Space);
 }
 
 /// Fixed rate: consumes the accumulation, so one press is one jump.
 fn jump(mut intent: ResMut<Intent>, mut jumps: ResMut<Jumps>) {
-    if core::mem::take(&mut intent.jump) {
+    if core::mem::take(&mut intent.jump_requested) {
         jumps.0 += 1;
     }
 }
@@ -364,7 +364,7 @@ mod tests {
 
         app.world_mut().run_schedule(RunFixedMainLoop);
         assert!(
-            app.world().resource::<Intent>().jump,
+            app.world().resource::<Intent>().jump_requested,
             "sampled at frame rate"
         );
 
@@ -407,7 +407,7 @@ struct Health(pub f32);
 
 #[derive(Resource, Debug, Default, Reflect)]
 #[reflect(Resource)]
-struct Score(u32);
+struct Score(pub u32);
 
 /// The four parameters combat systems always take, named once.
 #[derive(SystemParam)]
@@ -660,7 +660,7 @@ enum GameState {
 
 #[derive(Resource, Debug, Default, Reflect)]
 #[reflect(Resource)]
-struct Alarm(bool);
+struct Alarm(pub bool);
 
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component)]
@@ -668,7 +668,7 @@ struct Enemy;
 
 #[derive(EntityEvent, Debug, Clone, Copy)]
 struct Spotted {
-    entity: Entity,
+    pub entity: Entity,
 }
 
 fn tick_ai() {}
@@ -690,6 +690,17 @@ impl Plugin for AiPlugin {
             )
             // An observer is gated the same way, at its registration.
             .add_observer(shout.run_if(in_state(GameState::Playing)));
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct GamePlugin;
+
+impl Plugin for GamePlugin {
+    fn build(&self, app: &mut App) {
+        // `in_state` is false while no `State<GameState>` exists, so the game
+        // initialises its state before anything is gated on it.
+        app.init_state::<GameState>().add_plugins(AiPlugin);
     }
 }
 ```

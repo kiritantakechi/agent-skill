@@ -158,6 +158,11 @@ class RustCrate:
     lints: dict[str, dict[str, str]]
     #: shipped entries the extracted crate legitimately cannot carry
     unverifiable: frozenset[str] = frozenset()
+    #: Each lint of `unverifiable` an example visibly breaks, with the
+    #: reason, for the reader: `SKILL.md` names them beside the marker
+    #: legend. The `allow_attributes` pair is the extractor's own
+    #: attribute's, not an example's, so it is not one.
+    excused: Mapping[str, str] = field(default_factory=dict)
     dependencies: tuple[str, ...] = ()
     #: `clippy.toml` beside the manifest; `checks/lints.py` compares it
     #: with the one the skill ships, the same way it compares the lint
@@ -266,6 +271,9 @@ class RustCrate:
         )
 
 
+#: Why an example is excused from `missing_docs`.
+DOCUMENTS = "a block documents the items its rule is about, not every item"
+
 #: The table `rust-style` ships (`assets/Cargo.toml`) minus the two
 #: entries a fragment cannot satisfy: `missing_docs` (blocks document
 #: items selectively) and `unsafe_code = "forbid"` (the unsafe-ffi
@@ -295,6 +303,12 @@ RUST_STYLE = RustCrate(
             "clippy.allow_attributes_without_reason",
         }
     ),
+    excused=MappingProxyType(
+        {
+            "missing_docs": DOCUMENTS,
+            "unsafe_code": "the `unsafe` chapter's examples are the code it is about",
+        }
+    ),
     lints={
         "rust": {
             "missing_debug_implementations": '"deny"',
@@ -315,10 +329,7 @@ RUST_STYLE = RustCrate(
             "undocumented_unsafe_blocks": '"deny"',
             "multiple_unsafe_ops_per_block": '"deny"',
             "mem_forget": '"deny"',
-            "cast_possible_truncation": '"warn"',
-            "cast_precision_loss": '"warn"',
-            "cast_sign_loss": '"warn"',
-            "float_cmp": '"warn"',
+            "exit": '"deny"',
             "redundant_test_prefix": '"warn"',
             "mod_module_files": '"warn"',
             "wildcard_enum_match_arm": '"warn"',
@@ -376,6 +387,7 @@ BEVY_STYLE = RustCrate(
             "clippy.allow_attributes_without_reason",
         }
     ),
+    excused=MappingProxyType({"missing_docs": DOCUMENTS}),
     lints={
         "rust": {
             "unsafe_code": '"forbid"',
@@ -397,10 +409,7 @@ BEVY_STYLE = RustCrate(
             "undocumented_unsafe_blocks": '"deny"',
             "multiple_unsafe_ops_per_block": '"deny"',
             "mem_forget": '"deny"',
-            "cast_possible_truncation": '"warn"',
-            "cast_precision_loss": '"warn"',
-            "cast_sign_loss": '"warn"',
-            "float_cmp": '"warn"',
+            "exit": '"deny"',
             "redundant_test_prefix": '"warn"',
             "mod_module_files": '"warn"',
             "wildcard_enum_match_arm": '"warn"',
@@ -651,9 +660,9 @@ class Rust:
         cmd = ("rg", "-n", "-m1", "--no-heading", "-t", "rust", "-e", _defines(last))
         return Step("probe", (*cmd, *map(str, sources)), out, 120)
 
-    def excused(self, skill: Skill) -> Mapping[str, str]:  # noqa: ARG002 — no example is excused
-        """Return nothing: each example builds under what ships."""
-        return dict[str, str]()
+    def excused(self, skill: Skill) -> Mapping[str, str]:
+        """Return each lint `skill`'s examples break, and why."""
+        return _crate(skill).excused
 
     def configured(self, skill: Skill) -> dict[tuple[str, str], str]:
         """Return each lint the shipped workspace lints set, and level.

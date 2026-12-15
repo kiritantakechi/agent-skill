@@ -404,15 +404,18 @@ value the compiler suggested after a fork or a rename and say so in the commit m
 ### ZS-BUILD-11 [M] `.paths` lists exactly what ships, because it defines the package hash
 
 Only files and directories listed in `.paths` are hashed, and only those remain on disk when a
-consumer fetches your package. `.paths` is mandatory.
+consumer fetches your package. `.paths` is mandatory. A consumer's build resolves only the paths
+behind the modules and artifacts it takes from you, so a path that only your own test, tool, or
+benchmark steps read stays out of `.paths`, as `tests/` and `tools/` do in the shipped `build.zig`.
 
-**Why:** a file you forgot to list is *absent* for consumers, so a `b.path(...)` outside `.paths`
-works locally and fails for everyone else. Listing `tests/`, `benchmarks/`, or `assets/` changes the
-hash and forces every consumer to re-fetch, for bytes they never compile.
+**Why:** a file you forgot to list is *absent* for consumers, so an exported module built from a
+path outside `.paths` works locally and fails for everyone else. Listing `tests/` or `assets/`
+changes the hash and forces every consumer to re-fetch, for bytes they never compile.
 
-**Check:** every path `build.zig` names with `b.path(...)`, plus every `@import`ed `.zon` or data
-file, falls under some entry in `.paths`; and `tests`, `benchmarks`, `examples`, and `assets` appear
-under none of them.
+**Check:** every path behind a module `b.addModule` exports or an artifact `b.installArtifact`
+installs — its `b.path(...)` and every `@import`ed `.zon` or data file — falls under some entry in
+`.paths`; a path only a test, tool, or benchmark step reads is exempt. `tests`, `benchmarks`,
+`examples`, and `assets` appear under no entry.
 
 ```zon
 // fragment — GOOD: build.zig.zon — compilation inputs plus the license, nothing else
@@ -440,7 +443,7 @@ or a full SHA; a branch name makes the fetch non-reproducible until the hash pin
 **Why:** there is no way to derive the hash by inspection, and the hash — not the URL — is the
 source of truth; the manifest comments call the URL "one of many possible mirrors".
 
-**Check:** a `build.zig.zon` diff in which a `.hash` line changed while its neighbouring `.url`
+**Check:** a `build.zig.zon` diff in which a `.hash` line changed while its neighboring `.url`
 changed too, with the hash not matching the `<name>-<semver>-<digest>` shape `zig fetch --save`
 emits — that is a hand-carried hash. Also a `.url` whose `#` ref is a bare branch name.
 
@@ -454,7 +457,7 @@ from a `build` that returns `!void`.
 `b.dependency` handles a lazy package itself: when it is missing, configure exits, the package is
 fetched, and `build.zig` runs again — once per missing package. `dependencyLazy` returns
 `error.LazyDependencyNeeded` instead, so one fetch covers every package the run marked.
-`b.lazyDependency` (`?*Dependency`) is deprecated in favour of it.
+`b.lazyDependency` (`?*Dependency`) is deprecated in favor of it.
 
 **Why:** a lazy package is downloaded only when a configure run asks for it, so users who never
 enable the feature never fetch it.
@@ -553,7 +556,7 @@ On 0.17.1 with `root.zig` (1 test) + `parser.zig` (2 tests), reached only via
 `std.testing.refAllDecls(@This())` also collects them, but it is a compile smoke test that names no
 file (ZS-TEST-29), so it hides which files you meant to cover. Prefer the explicit imports.
 
-**Why:** Zig analyses container-level declarations lazily, so a re-export in `root.zig` that nothing
+**Why:** Zig analyzes container-level declarations lazily, so a re-export in `root.zig` that nothing
 uses never resolves its `@import`, and that file's tests do not exist. The failure is silent and
 *inverted*: the suite goes green while coverage goes down.
 
@@ -577,7 +580,7 @@ comptime {
 The *placement* half of the centralized-limits rule: one file named `constants.zig`, directly under
 `src/`, re-exported from `root.zig` as `pub const constants = @import("constants.zig");`, listed in
 `.paths` (ZS-BUILD-11), and referenced from the root's `comptime` import block (ZS-BUILD-16) so its
-`comptime` cross-checks are always analysed. What goes *in* the file is ZS-ASSERT-20, and its limits
+`comptime` cross-checks are always analyzed. What goes *in* the file is ZS-ASSERT-20, and its limits
 are named per ZS-NAME-07.
 
 *Relaxed form:* the file still sits at `src/constants.zig`, re-exported and in `.paths`; naming it
@@ -596,7 +599,7 @@ ZS-ASSERT-20's check.
 pub const constants = @import("constants.zig");
 
 comptime {
-    _ = @import("constants.zig"); // so its comptime cross-checks are analysed
+    _ = @import("constants.zig"); // so its comptime cross-checks are analyzed
 }
 ```
 
@@ -699,9 +702,9 @@ lib_mod.addOptions("build_options", options);
 const std = @import("std");
 const build_options = @import("build_options");
 
-pub fn trace(comptime fmt: []const u8, args: anytype) void {
+pub fn trace(comptime format: []const u8, args: anytype) void {
     if (!build_options.trace) return; // comptime-folded away when disabled
-    std.log.debug(fmt, args);
+    std.log.debug(format, args);
 }
 ```
 
@@ -1007,11 +1010,13 @@ const std = @import("std");
 const zig_version_required: std.SemanticVersion = .{ .major = 0, .minor = 17, .patch = 1 };
 
 comptime {
-    const v = builtin.zig_version;
-    if (v.order(zig_version_required) != .eq) @compileError(std.fmt.comptimePrint(
-        "unsupported zig version: expected {f}, found {f}",
-        .{ zig_version_required, v },
-    ));
+    const found = builtin.zig_version;
+    if (found.order(zig_version_required) != .eq) {
+        @compileError(std.fmt.comptimePrint(
+            "unsupported zig version: expected {f}, found {f}",
+            .{ zig_version_required, found },
+        ));
+    }
 }
 ```
 
@@ -1135,8 +1140,10 @@ fn parseArgs(argv: []const [:0]const u8, diagnostics: *Diagnostics) error{Usage}
             if (value.len == 0) return refuse(diagnostics, arg, "requires a path");
             cli.output = value;
         } else if (std.mem.cutPrefix(u8, arg, "--limit=")) |value| {
-            cli.limit = std.fmt.parseInt(u32, value, 10) catch
-                return refuse(diagnostics, arg, "is not a u32");
+            cli.limit = std.fmt.parseInt(u32, value, 10) catch |err| switch (err) {
+                error.InvalidCharacter => return refuse(diagnostics, arg, "is not a number"),
+                error.Overflow => return refuse(diagnostics, arg, "does not fit in a u32"),
+            };
         } else if (std.mem.startsWith(u8, arg, "-")) {
             return refuse(diagnostics, arg, "is not a flag");
         } else {
@@ -1172,8 +1179,18 @@ test "the first operand ends flag parsing" {
 
 test "a usage error names the argument and why" {
     var diagnostics: Diagnostics = .{};
-    const refused: []const [:0]const u8 = &.{ "--output=", "--limit=x", "--frobnicate" };
-    const reasons: []const []const u8 = &.{ "requires a path", "is not a u32", "is not a flag" };
+    const refused: []const [:0]const u8 = &.{
+        "--output=",
+        "--limit=x",
+        "--limit=4294967296",
+        "--frobnicate",
+    };
+    const reasons: []const []const u8 = &.{
+        "requires a path",
+        "is not a number",
+        "does not fit in a u32",
+        "is not a flag",
+    };
     for (refused, reasons) |arg, reason| {
         try std.testing.expectError(error.Usage, parseArgs(&.{ "myproj", arg }, &diagnostics));
         try std.testing.expectEqualStrings(arg, diagnostics.arg);

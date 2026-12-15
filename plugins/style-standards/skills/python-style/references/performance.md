@@ -122,7 +122,10 @@ which no ruff rule sees; a string built in one is the finding. Ruff `RUF017` fin
 
 ```python
 # verified — GOOD
-def render(rows: list[str]) -> str:
+lazy from collections.abc import Iterable
+
+
+def render(rows: Iterable[str]) -> str:
     # One allocation for the result, not one per row.
     return "\n".join(rows)
 
@@ -182,7 +185,7 @@ The compiled regex, the attribute lookup, the config read, the `len()` of a thin
 change.
 
 **Why:** Python resolves names at runtime and never hoists for you, so `self.config.timeout` inside
-a loop is three dictionary lookups per iteration. Hoisting is free to read and sometimes a large
+a loop is two attribute lookups on every iteration. Hoisting is free to read and sometimes a large
 win, so it is not left to a profile.
 
 **Check:** every loop body containing an attribute chain, a `re.compile`, or a call whose arguments
@@ -232,7 +235,10 @@ one.
 
 ```python
 # verified — GOOD
-def records(stream: list[bytes], size: int) -> list[bytes]:
+lazy from collections.abc import Iterable
+
+
+def records(stream: Iterable[bytes], size: int) -> list[bytes]:
     """Split `stream` into records, through one buffer and no copies."""
     out: list[bytes] = []
     buf = bytearray()

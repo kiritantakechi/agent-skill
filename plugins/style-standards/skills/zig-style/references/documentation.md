@@ -324,7 +324,7 @@ code. Correctness of comments belongs to the same category as correctness of cod
 nothing fails when they drift.
 
 **Check:** in review, read every comment adjacent to a changed line and confirm it is still true. A
-diff that changes behaviour without touching a nearby comment deserves a second look.
+diff that changes behavior without touching a nearby comment deserves a second look.
 
 ## Documents beside the code
 

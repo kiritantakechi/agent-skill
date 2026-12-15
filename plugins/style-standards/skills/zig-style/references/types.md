@@ -103,8 +103,8 @@ const std = @import("std");
 
 const State = enum { idle, running, stopped };
 
-fn label(s: State) []const u8 {
-    return switch (s) {
+fn label(state: State) []const u8 {
+    return switch (state) {
         .idle => "idle",
         .running => "running",
         // error: switch must handle all possibilities
@@ -121,8 +121,8 @@ test {
 // verified — GOOD
 const Opcode = enum(u8) { get = 1, put = 2, _ };
 
-fn opcodeName(op: Opcode) []const u8 {
-    return switch (op) {
+fn opcodeName(opcode: Opcode) []const u8 {
+    return switch (opcode) {
         .get => "get",
         .put => "put",
         _ => "unknown",

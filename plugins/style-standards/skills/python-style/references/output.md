@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as scratch:
 
 ### PS-OUT-02 [M] Never assume UTF-8 mode moved only `open`
 
-UTF-8 mode is on by default in 3.15, and it changes six things at once. Beyond `open`, it sets
+UTF-8 mode is on by default in 3.15, and it changes four things at once. Beyond `open`, it sets
 `sys.getfilesystemencoding()` to `utf-8`, so argv, environment variables and filenames decode
 differently on a non-UTF-8 locale; makes `locale.getpreferredencoding()` return a constant, so any
 branch on it takes a different path; and gives `sys.stdin`/`sys.stdout` the **`surrogateescape`**
@@ -205,8 +205,9 @@ fetch("https://example.invalid")
 
 `logger = logging.getLogger(__name__)` at module scope. Not the root logger, and not a hand-written
 string. Getting a logger is all a library does: no `basicConfig`, no handlers, no level setting, no
-`dictConfig`. Adding a `NullHandler` is the one permitted exception, and only to silence the
-no-handler warning.
+`dictConfig`. A `NullHandler` on the package's top-level logger is the one permitted exception, and
+only to keep its warnings off stderr where an application configures no logging, which
+`logging.lastResort` prints them to otherwise.
 
 **Why:** `__name__` makes the logging hierarchy mirror the package hierarchy, so an operator can
 raise the level for one subpackage, and the root logger cannot be configured per component.
@@ -305,8 +306,8 @@ entry point, inside the code that can report a failure, rather than leaving the 
 interpreter's shutdown.
 
 **Why:** a flush that fails at shutdown, on a full disk or a closed pipe, is only reported as
-`Exception ignored on flushing sys.stdout`, and the process exits `120`. Flushed in `main`, it is an
-`OSError` the entry point can report and turn into the status it chose.
+`Exception ignored while flushing sys.stdout`, and the process exits `120`. Flushed in `main`, it is
+an `OSError` the entry point can report and turn into the status it chose.
 
 **Check:** does the entry point flush `sys.stdout` after its last write? Run it with `> /dev/full`:
 the status should be the one the program chose for a failure, not `120`.
@@ -314,9 +315,10 @@ the status should be the one the program chose for a failure, not `120`.
 ```python
 # verified — GOOD
 import sys
+lazy from collections.abc import Iterable
 
 
-def main(lines: list[str]) -> int:
+def main(lines: Iterable[str]) -> int:
     for line in lines:
         sys.stdout.write(f"{line}\n")
     # Failing here, the write is an OSError we can handle.
@@ -360,7 +362,7 @@ class Stream(Protocol):
     """What the decision asks of an output stream."""
 
     def isatty(self) -> bool:
-        """Whether the stream is a terminal."""
+        """Report whether the stream is a terminal."""
         ...
 
 
@@ -385,7 +387,7 @@ class Pipe:
     """A stream that is not a terminal."""
 
     def isatty(self) -> bool:
-        """Whether the stream is a terminal."""
+        """Report whether the stream is a terminal."""
         return False
 
     @override
@@ -455,6 +457,11 @@ class Span:
         return f"Span({self.seconds})"
 
     @override
+    def __str__(self) -> str:
+        """Render the short form, as the empty spec does."""
+        return format(self)
+
+    @override
     def __format__(self, spec: str) -> str:
         """Render short by default and long when asked."""
         minutes, seconds = divmod(self.seconds, 60)
@@ -466,7 +473,7 @@ class Span:
         raise ValueError(message)
 
 
-assert f"{Span(125)}" == "2m05s"
+assert f"{Span(125)}" == str(Span(125)) == "2m05s"
 assert f"{Span(125):long}" == "2 minutes 5 seconds"
 ```
 
@@ -569,6 +576,7 @@ does it name each cause? Does an unexpected exception still show its traceback?
 ```python
 # verified — GOOD: an expected failure is one line on stderr
 import sys
+lazy from collections.abc import Sequence
 
 
 class AppError(Exception):
@@ -594,7 +602,7 @@ def message(error: BaseException) -> str:
     return ": ".join(parts)
 
 
-def main(argv: list[str]) -> int:
+def main(argv: Sequence[str]) -> int:
     try:
         port(argv[0])
     except AppError as error:

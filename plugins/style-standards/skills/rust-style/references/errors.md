@@ -91,21 +91,22 @@ produce it, it is a `Result`.
 
 ```rust
 // verified
-/// An operating condition is a `Result`; a programmer error would be a `debug_assert`.
+// An operating condition is a `Result`; a programmer error would be a `debug_assert`.
+/// Returns the first comma-separated field of `line`.
 ///
 /// # Errors
-/// Returns [`Empty`] when the input has no fields.
-fn first_field(line: &str) -> Result<&str, Empty> {
+/// Returns [`Error`] when that field is empty, as it is in `""` and in `",x"`.
+fn first_field(line: &str) -> Result<&str, Error> {
     line.split(',')
         .next()
         .filter(|field| !field.is_empty())
-        .ok_or(Empty)
+        .ok_or(Error)
 }
 
-/// The line contained no fields.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("line was empty")]
-pub struct Empty;
+/// The line's first field was empty.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
+#[error("the first field is empty")]
+pub struct Error;
 ```
 
 ### RS-ERR-02 [M] Never discard a `Result` silently
@@ -156,7 +157,8 @@ rg -n '\.unwrap\(\)|\.expect\(|panic!|todo!|unimplemented!' \
 
 ```rust
 // verified
-/// The error is handled here because this layer is the one that can act on it.
+// The error is handled here because this layer is the one that can act on it.
+/// Parses a terminal width from `raw`, or gives 80 columns when it is not a number.
 #[must_use]
 fn width_or_default(raw: &str) -> u32 {
     raw.parse().unwrap_or(80)
@@ -192,15 +194,17 @@ field is not enough. Then name the type from a test outside the crate.
 // verified
 use std::io;
 
-/// `#[source]` builds the chain; the reporter walks it rather than re-printing it.
+// `#[source]` builds the chain; the reporter walks it rather than re-printing it.
+/// The index could not be opened.
 #[derive(Debug, thiserror::Error)]
 #[error("could not open the index")]
-pub struct OpenFailed {
+pub struct Error {
     #[source]
     source: io::Error,
 }
 
-impl OpenFailed {
+impl Error {
+    /// Wraps the I/O failure that kept the index closed.
     #[must_use]
     pub fn new(source: io::Error) -> Self {
         Self { source }
@@ -247,7 +251,8 @@ regression the day a `Rc` or a `dyn Trait` field sneaks in.
 
 ```rust
 // verified
-/// A public error type is `Send + Sync + 'static` so callers can box and move it.
+// A public error type is `Send + Sync + 'static` so callers can box and move it.
+/// The configuration is invalid.
 #[derive(Debug, thiserror::Error)]
 #[error("configuration is invalid")]
 pub struct Error;
@@ -303,6 +308,10 @@ variants beats fifteen types that need `From` impls between them. Split only whe
 genuinely independent — the way `grep-matcher` and `grep-searcher` are separate crates, not separate
 modules.
 
+The one other error a library publishes is a type's own conversion error, the `Err` of its `FromStr`
+or the `Error` of its `TryFrom`. It belongs to that type's contract, as `ParseIntError` belongs to
+the integers, and RS-NAME-30 names it after the type.
+
 **Why:** the variant set is the caller's vocabulary for recovery: too few and "file missing"
 (retryable) is not "file corrupt" (not); too many and the enum is a log of your call graph. N types
 also need N² conversions, each a place `source()` can be dropped.
@@ -349,16 +358,19 @@ wanted to model lands in it, and the taxonomy stops growing.
 **Check:** does `Box<dyn Error` or `anyhow::` appear in a type a downstream crate can name?
 `cargo public-api` lists what is reachable when you are unsure. Does a variant carry a `String` that
 is a message rather than data (a key, a name, a token)? If a failure genuinely has no structure,
-that is a signal it has not been analyzed yet.
+that is a signal it has not been analysed yet.
 
 ```rust
 // verified
-/// The error set is explicit, so a caller can match it exhaustively.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+// The error set is explicit, so a caller can match each failure it handles.
+/// Why the input could not be parsed. More reasons may come in a minor version.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 #[non_exhaustive]
-pub enum ParseError {
+pub enum Error {
+    /// The input ended in the middle of a value.
     #[error("unexpected end of input")]
     UnexpectedEnd,
+    /// The byte at `offset` cannot start or continue a value.
     #[error("unexpected byte at offset {offset}")]
     UnexpectedByte { offset: usize },
 }
@@ -391,43 +403,49 @@ the struct. A one-variant `pub enum` gains nothing over a struct and locks the s
 // verified
 use std::num::{NonZeroU32, ParseIntError};
 
-/// What a caller can branch on; a new kind is a minor version.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Why a setting was rejected: what a caller can branch on. A new kind is a minor version.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum SettingErrorKind {
+pub enum ErrorKind {
+    /// The value is not a decimal number.
     NotANumber,
+    /// The value is zero, which no setting accepts.
     Zero,
 }
 
-/// The layout is private, so a field can be added without a breaking change.
+// The layout is private, so a field can be added without a breaking change.
+/// A setting's value was rejected.
 #[derive(Debug, thiserror::Error)]
 #[error("invalid value for setting {name}")]
-pub struct SettingError {
-    kind: SettingErrorKind,
+pub struct Error {
+    kind: ErrorKind,
     name: String,
     #[source]
     source: Option<ParseIntError>,
 }
 
-impl SettingError {
+impl Error {
+    /// Says why the value was rejected.
     #[must_use]
-    pub fn kind(&self) -> SettingErrorKind {
+    pub fn kind(&self) -> ErrorKind {
         self.kind
     }
 }
 
+/// Parses the value `raw` given for the setting `name`.
+///
 /// # Errors
-/// Returns a [`SettingError`] whose kind says why `raw` was rejected.
-fn parse_setting(name: &str, raw: &str) -> Result<NonZeroU32, SettingError> {
-    let fail = |kind, source| SettingError {
+/// Returns an [`Error`] whose kind says why `raw` was rejected.
+fn parse_setting(name: &str, raw: &str) -> Result<NonZeroU32, Error> {
+    let fail = |kind, source| Error {
         kind,
         name: name.to_owned(),
         source,
     };
     let value: u32 = raw
         .parse()
-        .map_err(|e| fail(SettingErrorKind::NotANumber, Some(e)))?;
-    NonZeroU32::new(value).ok_or_else(|| fail(SettingErrorKind::Zero, None))
+        .map_err(|e| fail(ErrorKind::NotANumber, Some(e)))?;
+    NonZeroU32::new(value).ok_or_else(|| fail(ErrorKind::Zero, None))
 }
 ```
 
@@ -490,8 +508,8 @@ two links say substantially the same thing?
 ### RS-ERR-20 [M] Do not let `?` widen an error the caller needs to distinguish
 
 **Why:** `?` composes conversions silently, which is its virtue and its hazard: an inner function
-returning a precise `ParseError` can be widened to a catch-all variant by a single `?` in a wrapper,
-and the caller's ability to branch disappears without a compile error anywhere.
+returning a precise `ParseIntError` can be widened to a catch-all variant by a single `?` in a
+wrapper, and the caller's ability to branch disappears without a compile error anywhere.
 
 **Check:** for each public function, does its error type distinguish everything its documentation
 promises to distinguish? Test it by matching the variant, not by reading the code (RS-TEST-13).
@@ -512,24 +530,25 @@ fine. The converse — a closure around a constant — is clippy's `unnecessary_
 
 ```rust
 // verified
-/// `ok_or_else` builds the error only on the failing path.
+// `ok_or_else` builds the error only on the failing path.
+/// Returns the value of the entry named `key`.
 ///
 /// # Errors
-/// Returns [`NotFound`] when no entry matches.
-fn lookup(entries: &[(String, u32)], key: &str) -> Result<u32, NotFound> {
+/// Returns [`Error`] when no entry matches.
+fn lookup(entries: &[(String, u32)], key: &str) -> Result<u32, Error> {
     entries
         .iter()
         .find(|(name, _)| name == key)
         .map(|&(_, value)| value)
-        .ok_or_else(|| NotFound {
+        .ok_or_else(|| Error {
             key: key.to_owned(),
         })
 }
 
 /// No entry matched the requested key.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
 #[error("no entry named {key}")]
-pub struct NotFound {
+pub struct Error {
     key: String,
 }
 ```
@@ -558,13 +577,16 @@ is that reason obvious from the name? `HashMap::get` passes; `parse_config` does
 
 ```rust
 // verified
-/// `Option` for ordinary absence; `Result` is reserved for something going wrong.
-#[derive(Debug, Default)]
+// `Option` for ordinary absence; `Result` is reserved for something going wrong.
+/// The headers of a message, matched by name without regard to ASCII case.
+// No `PartialEq`: a derived one would compare names case-sensitively, unlike `get`.
+#[derive(Debug, Clone, Default)]
 pub struct Headers {
     entries: Vec<(String, String)>,
 }
 
 impl Headers {
+    /// Returns the value of the header named `name`, if there is one.
     #[must_use]
     pub fn get(&self, name: &str) -> Option<&str> {
         self.entries
@@ -601,7 +623,8 @@ hot path.
 
 ```rust
 // verified
-/// A `debug_assert` states an internal invariant without costing anything in release.
+// A `debug_assert` states an internal invariant without costing anything in release.
+/// Returns the midpoint of `low..high`, where a binary search splits it.
 #[must_use]
 fn split_point(low: u32, high: u32) -> u32 {
     debug_assert!(low < high, "a search step needs a non-empty range");
@@ -649,9 +672,11 @@ non-zero when something failed?
 
 ```rust
 // verified
+// src/main.rs: only the binary prints (RS-OUT-03).
 use std::process::ExitCode;
 
-/// Every input is attempted; the failures are reported and the exit code records them.
+// Every input is attempted; the failures are reported and the exit code records them.
+/// Reports each failed input on stderr and returns failure if there was any.
 fn run_all(inputs: &[Result<u32, String>]) -> ExitCode {
     let mut failed = false;
     for input in inputs {
@@ -811,8 +836,8 @@ impl later learns to fail; `let Ok` stops compiling instead.
 // verified — GOOD
 use std::str::FromStr;
 
-/// A label is any text, so reading one cannot fail.
-#[derive(Debug, PartialEq, Eq)]
+/// A label: any text, so reading one cannot fail.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Label(String);
 
 impl FromStr for Label {
@@ -823,7 +848,8 @@ impl FromStr for Label {
     }
 }
 
-/// The pattern is irrefutable while the error type is `!`, so there is no panic to audit.
+// The pattern is irrefutable while the error type is `!`, so there is no panic to audit.
+/// Reads `text` as a label.
 #[must_use]
 fn label(text: &str) -> Label {
     let Ok(label) = text.parse::<Label>();

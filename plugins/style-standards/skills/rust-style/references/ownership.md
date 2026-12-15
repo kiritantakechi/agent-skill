@@ -81,7 +81,8 @@ stronger one than you need imposes a clone on everyone who has something else in
 // verified
 use std::path::Path;
 
-/// Take the borrowed form: every owner can call this, no caller is forced to allocate.
+// Take the borrowed form: every owner can call this, no caller is forced to allocate.
+/// Returns the extension of the file at `path`, if it has one that is UTF-8.
 #[must_use]
 fn extension_of(path: &Path) -> Option<&str> {
     path.extension().and_then(std::ffi::OsStr::to_str)
@@ -103,17 +104,20 @@ is a signature that should have taken ownership. The other direction is clippy's
 
 ```rust
 // verified
-/// Taking ownership only where the value is genuinely stored.
-#[derive(Debug, Default)]
+// Taking ownership only where the value is genuinely stored.
+/// The names a run has registered.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Registry {
     names: Vec<String>,
 }
 
 impl Registry {
-    pub fn insert(&mut self, name: String) {
-        self.names.push(name);
+    /// Registers `name`, moving it in when the caller owns it.
+    pub fn insert(&mut self, name: impl Into<String>) {
+        self.names.push(name.into());
     }
 
+    /// Returns whether `name` is registered.
     #[must_use]
     pub fn contains(&self, name: &str) -> bool {
         self.names.iter().any(|held| held == name)
@@ -188,7 +192,8 @@ in Rust (RS-UNSAFE-01).
 
 ```rust
 // verified
-/// One `&mut` at a time: `split_at_mut` proves the halves are disjoint.
+// One `&mut` at a time: `split_at_mut` proves the halves are disjoint.
+/// Reverses each half of `values` in place, the middle element going with the second half.
 fn reverse_halves(values: &mut [u32]) {
     let mid = values.len() / 2;
     let (left, right) = values.split_at_mut(mid);
@@ -215,7 +220,7 @@ This is worth doing as an exercise on any codebase you inherit; the hit rate is 
 // verified
 // `std::mem::take` moves the items out and leaves an empty `Vec`, with no clone.
 /// Items waiting to be sent together.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Batch {
     pending: Vec<String>,
 }
@@ -239,7 +244,8 @@ that clones are bad — it is that unexamined ones accumulate invisibly.
 
 ```rust
 // verified
-/// Borrow to inspect; the caller keeps ownership and no clone happens.
+// Borrow to inspect; the caller keeps ownership and no clone happens.
+/// Returns the total length of `lines`, in bytes.
 #[must_use]
 fn total_len(lines: &[String]) -> usize {
     lines.iter().map(String::len).sum()
@@ -256,9 +262,11 @@ the map.
 
 ### RS-OWN-11 [S] Prefer `to_owned` to `to_string` for `&str`
 
+Write `to_owned`, and keep to one spelling across the crate.
+
 **Why:** `to_owned` says "the same bytes, owned"; `to_string` says "render for display", though for
-a `str` both compile to `String::from`, which is equally clear. Be consistent within a crate rather
-than mixing all three.
+a `str` both compile to `String::from`. A crate that mixes the three makes a reader ask whether they
+differ.
 
 **Check:** `clippy::str_to_string` flags it if you want it mechanical.
 
@@ -277,7 +285,8 @@ locally, delete the conversion.
 
 ```rust
 // verified
-/// Comparing and searching work on `&str`; no owned copy is needed.
+// Comparing and searching work on `&str`; no owned copy is needed.
+/// Returns whether `haystack` starts with `prefix`.
 #[must_use]
 fn has_prefix(haystack: &str, prefix: &str) -> bool {
     haystack.starts_with(prefix)
@@ -299,9 +308,10 @@ allocates on the path where nothing changed, which is usually the overwhelming m
 // verified
 use std::borrow::Cow;
 
-/// Allocates only when there is something to strip.
+// Allocates only when there is something to strip.
+/// Returns `input` without its escape characters, borrowed when it has none.
 #[must_use]
-fn strip_ansi(input: &str) -> Cow<'_, str> {
+fn strip_escapes(input: &str) -> Cow<'_, str> {
     if input.contains('\x1b') {
         Cow::Owned(input.replace('\x1b', ""))
     } else {
@@ -312,8 +322,10 @@ fn strip_ansi(input: &str) -> Cow<'_, str> {
 
 ### RS-OWN-14 [S] Do not use `Cow` in a field to postpone an ownership decision
 
+Decide who owns the data: the field borrows it, or the field owns it.
+
 **Why:** a `Cow` field is a lifetime parameter on your type (RS-OWN-04) plus an enum discriminant
-checked on every access, bought in exchange for not deciding who owns the data. Decide.
+checked on every access, bought in exchange for not deciding who owns the data.
 
 **Check:** for each `Cow` field, is the borrowed variant ever actually constructed? Frequently it is
 not, and the field should be `String`.
@@ -332,14 +344,16 @@ push into data you consider done.
 
 ```rust
 // verified
-/// Finished data: one word smaller per value, and no spare capacity.
-#[derive(Debug)]
+// Finished data: one word smaller per value, and no spare capacity.
+/// A package's manifest, complete and no longer growing.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Manifest {
     name: Box<str>,
     entries: Box<[u32]>,
 }
 
 impl Manifest {
+    /// Returns the manifest of the package `name`, with `entries`.
     #[must_use]
     pub fn new(name: String, entries: Vec<u32>) -> Self {
         Self {
@@ -395,9 +409,11 @@ characters.
 
 ### RS-OWN-20 [M] Do not build self-referential structs
 
+Use indices into a shared arena, an `id`-keyed map, or a crate built for the problem (`ouroboros`,
+`yoke`), and say in the docs which.
+
 **Why:** they are not expressible safely, and every hand-rolled attempt with raw pointers is unsound
-under move — which the compiler will not stop you from doing. Use indices into a shared arena, an
-`id`-keyed map, or a crate built for the problem (`ouroboros`, `yoke`), and say in the docs which.
+under move — which the compiler will not stop you from doing.
 
 **Check:** does any struct hold a pointer or reference into another of its own fields?
 
@@ -464,9 +480,11 @@ does not tell you when you do not.
 
 ### RS-OWN-27 [M] Break reference cycles with `Weak`
 
+Make the back edge a `Weak`, and document which direction is strong.
+
 **Why:** `Rc`/`Arc` cycles never drop — the memory and everything it owns leaks for the life of the
 process. Parent pointers, observer registries, and back-references in doubly-linked structures are
-the usual sites. Document which direction is strong.
+the usual sites.
 
 **Check:** for each `Rc`/`Arc` field, can the graph contain a cycle through it? A tree with parent
 pointers always can.
@@ -602,27 +620,32 @@ fn append_all(log: &mut Vec<String>, entries: &[&str]) -> Result<(), usize> {
 
 ### RS-OWN-36 [M] Install process-wide resources once, at the top of `main`
 
-Signal handlers, terminal raw mode, the global logger, panic hooks.
+Signal handlers, terminal raw mode, the global logger, panic hooks. A library takes the handle it
+needs, passed downward.
 
 **Why:** installing from a library constructor makes the crate unusable inside another program — two
-callers fight over one handler, and the second silently wins. Pass handles downward instead.
+callers fight over one handler, and the second silently wins.
 
 **Check:** is `set_hook`, `signal`, `set_logger`, or a terminal-mode call made outside `main`?
 
 ```rust
 // verified
-/// The library takes a handle; installing process-wide state is the binary's job.
+// The library takes a handle; installing process-wide state is the binary's job.
+/// Writes reports to a sink it was handed.
 #[derive(Debug)]
 pub struct Reporter<W> {
     sink: W,
 }
 
 impl<W: std::io::Write> Reporter<W> {
+    /// Returns a reporter that writes to `sink`.
     #[must_use]
     pub fn new(sink: W) -> Self {
         Self { sink }
     }
 
+    /// Writes `message` as one line.
+    ///
     /// # Errors
     /// Propagates any write error from the sink.
     pub fn report(&mut self, message: &str) -> std::io::Result<()> {

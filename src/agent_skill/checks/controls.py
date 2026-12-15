@@ -2684,6 +2684,12 @@ CONTROLS: list[Control] = [
         ),
     ),
     Control(
+        rust_style.FREE_ITEM,
+        lambda t: edit(
+            t, UNSAFE, HEADER, HEADER + "\npub fn header_len() -> usize {\n    4\n}\n"
+        ),
+    ),
+    Control(
         rust_style.TUPLE_FIELD,
         lambda t: edit(t, UNSAFE, HEADER, HEADER + "\npub struct Meters(pub u32);\n"),
     ),

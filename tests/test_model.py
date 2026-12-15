@@ -14,7 +14,7 @@ from agent_skill.lang import language
 from agent_skill.lang.zig import inside_tests, needs_c_object
 from agent_skill.model import Marker, Skill
 from agent_skill.profiles import Profile
-from agent_skill.profiles.rust_style import REPR_C
+from agent_skill.profiles.rust_style import ASSIGNS_SELF, REPR_C
 
 
 @pytest.mark.parametrize(
@@ -103,6 +103,26 @@ def test_repr_c_is_per_item_not_per_block() -> None:
     ]
     assert near(REPR_C, lines, 2)
     assert not near(REPR_C, lines, 5)
+
+
+def test_a_setter_is_read_to_its_own_closing_brace() -> None:
+    """What the next method assigns is not this one's."""
+    setter = [
+        "    pub fn port(mut self, port: u16) -> Self {",
+        "        self.port = port;",
+        "        self",
+        "    }",
+    ]
+    builder = [
+        "    pub fn named(self) -> Self {",
+        "        Self::default()",
+        "    }",
+        "    pub fn rename(&mut self, name: String) {",
+        "        self.name = name;",
+        "    }",
+    ]
+    assert near(ASSIGNS_SELF, setter, 0)
+    assert not near(ASSIGNS_SELF, builder, 0)
 
 
 def test_extern_struct_is_not_an_undefined_symbol() -> None:

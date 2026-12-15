@@ -3,7 +3,7 @@
 # Referenced by BV-BUILD-02, BV-BUILD-04, BV-BUILD-07 and RS-BUILD-22.
 
 [workspace]
-resolver = "3"                       # implied by edition 2024; explicit is fine
+resolver = "3"                       # required: a virtual workspace has no edition to imply it
 members = ["crates/*"]
 
 [workspace.package]
@@ -68,17 +68,12 @@ dbg_macro = "deny"                   # RS-OUT-06
 undocumented_unsafe_blocks = "deny"  # inert under `forbid`, live the moment that drops to "deny"
 multiple_unsafe_ops_per_block = "deny"  # likewise: one unsafe operation, one SAFETY comment
 mem_forget = "deny"
+exit = "deny"                        # only `main` ends the process; sees free functions (RS-OUT-03)
 
 # Prefer `#[expect(…, reason = "…")]` to `#[allow]`, and make every remaining
 # allow say why: a suppression that stops being needed becomes a warning.
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
-
-# Correctness-adjacent warnings worth keeping loud.
-cast_possible_truncation = "warn"
-cast_precision_loss = "warn"
-cast_sign_loss = "warn"
-float_cmp = "warn"
 
 # Restriction lints that decide a rule of this standard on their own.
 redundant_test_prefix = "warn"       # a `test_` prefix on a function `#[test]` already marks
@@ -86,8 +81,9 @@ mod_module_files = "warn"            # `foo.rs` beside `foo/`, never `foo/mod.rs
 wildcard_enum_match_arm = "warn"     # no `_` arm over an enum, so a new variant breaks the match
 
 # `nursery` stays off, and this lint of it is allowed by name as well: it asks
-# for plain `pub` on a `pub(crate)` or `pub(super)` item of a private module,
-# the reverse of what `unreachable_pub` asks (RS-API-02).
+# for plain `pub` on a `pub(crate)` item of a private module, and on a
+# `pub(super)` one directly under the root, the reverse of what
+# `unreachable_pub` asks (RS-API-02).
 redundant_pub_crate = "allow"
 
 # RELAXED (BV-BUILD-12). Fires on every `Res<T>` parameter a system does not
@@ -104,21 +100,19 @@ needless_pass_by_value = "allow"
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"      # a link that stopped resolving fails `cargo doc`
 
-[profile.dev]
-# The game's own crates stay unoptimised, so the edit-compile-run loop is fast.
-opt-level = 1
-
 [profile.dev.package."*"]
 # An unoptimised Bevy is unusably slow, and dependencies are compiled once.
+# The game's own crates stay at the dev default, so the edit-compile-run loop
+# is fast.
 opt-level = 3                        # BV-BUILD-07
 
 [profile.release]
 # Release must trap wherever debug traps, for any game with replays, rollback,
 # lockstep networking or golden vectors. See BV-BUILD-09.
 overflow-checks = true
-lto = "thin"
+# lto = "thin"                       # usually a good trade, once a benchmark says so
 # codegen-units = 1                  # a few percent, and much slower builds of a
                                      # dependency tree that is already the slow
                                      # part. Turn it on against a number, the way
                                      # BV-BUILD-03 asks of every other hand-pick.
-debug = "line-tables-only"           # keep profiles usable; strip separately
+# debug = "line-tables-only"         # when release builds are profiled; strip separately

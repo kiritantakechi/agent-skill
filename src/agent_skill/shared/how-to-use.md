@@ -26,3 +26,4 @@ as a unit, usually because it uses names the chapter declares around it. `{comme
 <tool>: …` — the rejection is the point, and the marker names the tool that rejects it: {tools}. A
 trailing `— GOOD` or `— BAD` names which side of the rule the block illustrates. A block in another
 language carries its marker in that language's comment syntax.
+{excused}

@@ -3,8 +3,8 @@
 Scope: turning values into bytes (`{f}` and the custom `format` method, the complete 0.17 specifier
 set, width/fill/alignment/precision, the `std.fmt` API, `parseInt`/`parseFloat`), and where those
 bytes are allowed to go (buffered `*Io.Writer` for program output, `std.log` for diagnostics,
-`std.process.fatal` for a fatal CLI condition), the stderr lock, flushing, colour, what a library
-may not do, the exit status, and logging (`std.log`, its levels and scopes, and a custom `logFn`).
+`std.process.fatal` for a fatal CLI condition), the stderr lock, flushing, color, what a library may
+not do, the exit status, and logging (`std.log`, its levels and scopes, and a custom `logFn`).
 Stream mechanics — obtaining `Io`, `Io.Writer` internals, buffering, and authoring a custom writer —
 are the concurrency chapter's (ZS-CONC-04, ZS-CONC-05); classifying a failure is the errors
 chapter's (ZS-ERR-01, ZS-ERR-16). **Source-code** formatting — `zig fmt`, the trailing comma, 100
@@ -105,7 +105,7 @@ so validate at construction instead.
 Two sibling hooks exist for numeric types: `{d}`/`{x}`/`{X}`/`{b}`/`{o}`/`{e}` on a struct dispatch
 to `formatNumber(value, w, std.fmt.Number)`, and `{B}`/`{Bi}` dispatch to
 `formatByteSize(value, w, mode)`. Implement `formatNumber` only when your type genuinely *is* a
-number and should honour base, width, and precision.
+number and should honor base, width, and precision.
 
 **Why:** `std.Io.Writer.printValue` dispatches `{f}` as literally `value.format(w)`. Dropping the
 format string is what makes the method non-generic: it can no longer branch on the caller's
@@ -415,7 +415,7 @@ proceeds with a violated invariant (see ZS-ASSERT-02).
 **Check:** `rg -n -F '{:' -g '*.zig'` finds a placeholder whose specifier is empty but which carries
 a `:`; each hit is the finding, as is `{[`…`]:` with no specifier letter after the argument. A width
 on `{x}`/`{X}`/`{b64}` over a slice is read by its argument's type. These build cleanly, so review
-is the only line of defence.
+is the only line of defense.
 
 ```zig
 // fragment — GOOD
@@ -482,9 +482,9 @@ test "printing to the heap or a buffer gives the same text, and Options pads" {
     try std.testing.expectEqual(0, z[z.len]);
 
     // std.fmt.Options is the options struct; there is no FormatOptions.
-    const opts: std.fmt.Options = .{ .width = 5, .fill = '0', .alignment = .right };
+    const options: std.fmt.Options = .{ .width = 5, .fill = '0', .alignment = .right };
     var w: Writer = .fixed(&buffer);
-    try w.printInt(@as(u32, 42), 10, .lower, opts);
+    try w.printInt(@as(u32, 42), 10, .lower, options);
     try std.testing.expectEqualStrings("00042", w.buffered());
 }
 ```
@@ -614,7 +614,7 @@ hand — the ZS-OUT-12 and ZS-OUT-13 discipline again. A `std.testing.Smith` fuz
 pair is the natural next step (ZS-TEST-25).
 
 **Why:** this is ZS-ASSERT-15 — check a property on both code paths — applied to serialization, and
-the cheapest defence against the ZS-OUT-01 failure mode: a `{}` that should have been `{f}` changes
+the cheapest defense against the ZS-OUT-01 failure mode: a `{}` that should have been `{f}` changes
 the output, and the round-trip test notices.
 
 **Check:** a type declaring both `format` and a `parse`/`decode`/`fromBytes` function, with no test
@@ -636,8 +636,9 @@ const RecordId = struct {
     pub const ParseError = error{InvalidFormat} || std.fmt.ParseIntError;
 
     pub fn parse(text: []const u8) ParseError!RecordId {
-        const epoch, const index = std.mem.cutScalar(u8, text, ':') orelse
+        const epoch, const index = std.mem.cutScalar(u8, text, ':') orelse {
             return error.InvalidFormat;
+        };
         return .{
             .epoch = try std.fmt.parseInt(u32, epoch, 10),
             .index = try std.fmt.parseInt(u32, index, 10),
@@ -756,7 +757,7 @@ var buffer: [stdout_buffer_max]u8 = undefined;
 var fw = Io.File.stdout().writerStreaming(io, &buffer);
 const stdout = &fw.interface;
 try stdout.print("visible\n", .{});
-try stdout.flush(); // last statement of the writer's lifetime
+try fw.flush(); // last statement of the writer's lifetime
 ```
 
 ### ZS-OUT-19 [M] A library never ends the process and never prints
@@ -794,13 +795,12 @@ pub fn parse(gpa: Allocator, text: []const u8) Ast {
 const std = @import("std");
 
 pub fn main(init: std.process.Init) !void {
-    const args = init.minimal.args.toSlice(init.arena.allocator()) catch
-        std.process.fatal("out of memory reading argv", .{});
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
     if (args.len < 2) std.process.fatal("usage: {s} <count>", .{args[0]});
 
     const count = std.fmt.parseInt(u32, args[1], 10) catch |err| switch (err) {
         error.InvalidCharacter => std.process.fatal("'{s}' is not a number", .{args[1]}),
-        error.Overflow => std.process.fatal("'{s}' does not fit in u32", .{args[1]}),
+        error.Overflow => std.process.fatal("'{s}' does not fit in a u32", .{args[1]}),
     };
     _ = count;
 }
@@ -854,7 +854,7 @@ Three mechanisms, one decision:
 | A bug, or a failure whose *origin* is the diagnostic | `return err` from `main` | `error: Name` plus the error return trace, which exists only in `debug` and `safe` (ZS-ERR-16): a `fast` build prints the bare `error: Name` |
 
 `std.process.fatal(comptime format: []const u8, format_arguments: anytype) noreturn` is
-`std.log.err(format, format_arguments); exit(1);`, so it honours the application's `logFn` and the
+`std.log.err(format, format_arguments); exit(1);`, so it honors the application's `logFn` and the
 same stderr lock, unlike a hand-rolled `stderr.print` + `exit`. TigerBeetle's `fatal`, with a
 leading `reason` enum, is a project-local helper. The example's `fatal` prints
 `error: 'abc' is not a number` and exits 1 with stdout empty; its `return error.UnluckyCount` prints
@@ -879,7 +879,7 @@ pub fn main(init: std.process.Init) !void {
 
     const count = std.fmt.parseInt(u32, args[1], 10) catch |err| switch (err) {
         error.InvalidCharacter => std.process.fatal("'{s}' is not a number", .{args[1]}),
-        error.Overflow => std.process.fatal("'{s}' does not fit in u32", .{args[1]}),
+        error.Overflow => std.process.fatal("'{s}' does not fit in a u32", .{args[1]}),
     };
     if (count == 13) return error.UnluckyCount; // a bug: let the trace speak
 }
@@ -918,8 +918,11 @@ pub fn main(init: std.process.Init) !u8 {
         std.log.err("usage: {s} <count>", .{args[0]});
         return @backingInt(Status.usage);
     }
-    const count = std.fmt.parseInt(u32, args[1], 10) catch {
-        std.log.err("'{s}' is not a number", .{args[1]});
+    const count = std.fmt.parseInt(u32, args[1], 10) catch |err| {
+        switch (err) {
+            error.InvalidCharacter => std.log.err("'{s}' is not a number", .{args[1]}),
+            error.Overflow => std.log.err("'{s}' does not fit in a u32", .{args[1]}),
+        }
         return @backingInt(Status.usage);
     };
     if (count == 0) return @backingInt(Status.no_match);

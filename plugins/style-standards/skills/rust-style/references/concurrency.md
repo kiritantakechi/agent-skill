@@ -93,7 +93,8 @@ the justification does not exist.
 
 ```rust
 // verified
-/// Sequential and fast enough: no threads, no shared state, no intermittent failures.
+// Sequential and fast enough: no threads, no shared state, no intermittent failures.
+/// Returns the sum of `values`.
 #[must_use]
 fn total(values: &[u64]) -> u64 {
     values.iter().sum()
@@ -138,21 +139,27 @@ and the correctness argument has to consider all of them.
 
 ```rust
 // verified
-use std::{sync::mpsc, thread};
+use std::{num::NonZeroUsize, sync::mpsc, thread};
 
-/// One owner per value: the channel moves work, no lock is involved.
+// One owner per value: the channel moves each partial sum, and no lock is involved.
+/// Returns the sum of `values`, added across `workers` threads, saturating at `u32::MAX`.
 #[must_use]
-fn total(chunks: Vec<Vec<u32>>) -> u32 {
+fn total(values: &[u32], workers: NonZeroUsize) -> u32 {
     let (tx, rx) = mpsc::channel();
+    let chunk = values.len().div_ceil(workers.get()).max(1);
     thread::scope(|scope| {
-        for chunk in chunks {
+        for slice in values.chunks(chunk) {
             let tx = tx.clone();
             scope.spawn(move || {
-                let _ignored = tx.send(chunk.iter().sum::<u32>());
+                let sum = slice
+                    .iter()
+                    .fold(0_u32, |sum, &value| sum.saturating_add(value));
+                // `rx` lives until every worker has been joined, so the send cannot fail.
+                let _ignored = tx.send(sum);
             });
         }
         drop(tx);
-        rx.iter().sum()
+        rx.iter().fold(0, u32::saturating_add)
     })
 }
 ```
@@ -276,7 +283,8 @@ memory runs out, at which point the process dies with no useful diagnostic.
 // verified
 use std::sync::mpsc::{self, SyncSender};
 
-/// A bounded channel turns overload into backpressure instead of memory exhaustion.
+// A bounded channel turns overload into backpressure instead of memory exhaustion.
+/// Returns a queue that holds at most `capacity` values before a send waits.
 #[must_use]
 fn bounded_queue(capacity: usize) -> (SyncSender<u32>, mpsc::Receiver<u32>) {
     mpsc::sync_channel(capacity)
@@ -299,17 +307,20 @@ missing answer for one worker is a hang.
 // verified
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Shutdown is designed in: the flag exists before the worker does.
+// Shutdown is designed in: the flag exists before the worker does.
+/// A request to stop, shared between the thread that asks and the workers that check.
 #[derive(Debug, Default)]
 pub struct Shutdown {
     requested: AtomicBool,
 }
 
 impl Shutdown {
+    /// Asks every worker to stop.
     pub fn request(&self) {
         self.requested.store(true, Ordering::Release);
     }
 
+    /// Returns whether a stop has been asked for.
     #[must_use]
     pub fn is_requested(&self) -> bool {
         self.requested.load(Ordering::Acquire)
@@ -380,19 +391,19 @@ use std::{any::Any, thread};
 /// Runs `work` on a thread of its own and returns what it returns.
 ///
 /// # Errors
-/// Returns [`Panicked`] if the worker panicked.
-fn run<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panicked> {
-    thread::scope(|scope| scope.spawn(work).join().map_err(Panicked::from))
+/// Returns [`Error`] if the worker panicked.
+fn run<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Error> {
+    thread::scope(|scope| scope.spawn(work).join().map_err(Error::from))
 }
 
 /// The worker thread panicked.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
 #[error("worker panicked: {message}")]
-pub struct Panicked {
+pub struct Error {
     message: String,
 }
 
-impl From<Box<dyn Any + Send>> for Panicked {
+impl From<Box<dyn Any + Send>> for Error {
     fn from(payload: Box<dyn Any + Send>) -> Self {
         let message = payload
             .downcast_ref::<&str>()
@@ -419,16 +430,24 @@ Making the clone explicit puts the intent in the source.
 
 ```rust
 // verified
-use std::{sync::Arc, thread};
+use std::{num::NonZeroUsize, sync::Arc, thread};
 
 // Clone before the closure, so what each thread owns is visible above it.
-/// Spawns two threads, each returning the length of one of `names`.
+/// Spawns `workers` threads, each returning the total length of its share of `names`.
 #[must_use]
-fn spawn_lengths(names: &Arc<[String]>) -> Vec<thread::JoinHandle<usize>> {
-    (0..2)
-        .map(|i| {
+fn spawn_lengths(names: &Arc<[String]>, workers: NonZeroUsize) -> Vec<thread::JoinHandle<usize>> {
+    (0..workers.get())
+        .map(|worker| {
             let names = Arc::clone(names);
-            thread::spawn(move || names.get(i).map_or(0, String::len))
+            let step = workers.get();
+            thread::spawn(move || {
+                names
+                    .iter()
+                    .skip(worker)
+                    .step_by(step)
+                    .map(String::len)
+                    .sum()
+            })
         })
         .collect()
 }
@@ -522,11 +541,13 @@ original is the one usually forgotten.
 // verified
 use std::sync::mpsc;
 
-/// Dropping the original sender is what lets the receiver loop terminate.
+// Dropping the original sender is what lets the receiver loop terminate.
+/// Returns `values`, passed through a channel in order.
 #[must_use]
 fn drain(values: Vec<u32>) -> Vec<u32> {
     let (tx, rx) = mpsc::channel();
     for value in values {
+        // `rx` is alive until the end of the function, so the send cannot fail.
         let _ignored = tx.send(value);
     }
     drop(tx);
@@ -655,11 +676,11 @@ documented one.
 
 ### RS-CONC-24 [M] Decide deliberately what a poisoned `Mutex` means for your crate
 
-`Mutex::lock` returns a `Result` because of poisoning. In a binary, `.expect("lock poisoned")` is
-defensible; in a library, propagate it; recover with
-`lock().unwrap_or_else(PoisonError::into_inner)` where a comment says why the data is still valid;
-or use a non-poisoning mutex (`parking_lot`) and say so. `if let Ok(guard) = m.lock()` decides
-nothing: on poison it skips the work in silence.
+`Mutex::lock` returns a `Result` because of poisoning. In a binary,
+`.expect("no thread panics while holding this lock")` is defensible; in a library, propagate it;
+recover with `lock().unwrap_or_else(PoisonError::into_inner)` where a comment says why the data is
+still valid; or use a non-poisoning mutex (`parking_lot`) and say so. `if let Ok(guard) = m.lock()`
+decides nothing: on poison it skips the work in silence.
 
 **Why:** poisoning means a thread panicked while holding the lock, so the protected invariant may be
 broken. A library that unwraps decides on the application's behalf that the process should die.
@@ -687,17 +708,20 @@ anything other than an independent counter needs an argument.
 // verified
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// An independent statistic: `Relaxed` is sufficient and is stated deliberately.
+// An independent statistic: `Relaxed` is sufficient and is stated deliberately.
+/// Counts kept while a search runs.
 #[derive(Debug, Default)]
 pub struct Metrics {
     scanned: AtomicU64,
 }
 
 impl Metrics {
+    /// Adds `count` to the files scanned.
     pub fn record(&self, count: u64) {
         self.scanned.fetch_add(count, Ordering::Relaxed);
     }
 
+    /// Returns how many files have been scanned.
     #[must_use]
     pub fn scanned(&self) -> u64 {
         self.scanned.load(Ordering::Relaxed)
@@ -733,15 +757,16 @@ is a `const`, and clippy's `non_std_lazy_statics` finds `lazy_static!` and `once
 
 ```rust
 // verified
-use std::{num::NonZero, sync::LazyLock, thread::available_parallelism};
+use std::{num::NonZeroUsize, sync::LazyLock, thread::available_parallelism};
 
-/// Computed once, on first use, with no lock on the read path afterwards.
+// Computed once, on first use, with no lock on the read path afterwards.
+/// One worker for each thread the machine can run at once, or one when it cannot say.
 static AVAILABLE: LazyLock<Workers> =
-    LazyLock::new(|| Workers(available_parallelism().map_or(1, NonZero::get)));
+    LazyLock::new(|| Workers(available_parallelism().unwrap_or(NonZeroUsize::MIN)));
 
-/// How many workers a search runs.
+/// How many workers a search runs: at least one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Workers(usize);
+pub struct Workers(NonZeroUsize);
 
 impl Workers {
     /// Returns one worker for each thread the machine can run at once.
@@ -750,8 +775,9 @@ impl Workers {
         *AVAILABLE
     }
 
+    /// Returns the number of workers.
     #[must_use]
-    pub fn get(self) -> usize {
+    pub fn get(self) -> NonZeroUsize {
         self.0
     }
 }
@@ -775,7 +801,8 @@ The `unused_must_use` warning catches most.
 // verified
 use std::future::ready;
 
-/// Futures are inert: `pending` is constructed and does nothing until it is awaited.
+// Futures are inert: `pending` is constructed and does nothing until it is awaited.
+/// Returns twice `value`.
 async fn doubled(value: u32) -> u32 {
     let pending = ready(value * 2);
     pending.await
@@ -823,9 +850,8 @@ a design decision and needs documenting.
 
 ```rust
 // verified
-use std::future::Future;
-
-/// The `Send` bound is stated, so the future can be spawned on a multi-threaded runtime.
+// The `Send` bound is stated, so the future can be spawned on a multi-threaded runtime.
+/// A store records are fetched from.
 pub trait Fetch {
     /// Fetches one record by key.
     fn fetch(&self, key: u32) -> impl Future<Output = Option<String>> + Send;
@@ -1027,25 +1053,31 @@ finding, and so is a `spawn(` whose handle is dropped without a comment.
 
 ```rust
 // verified
-use std::thread::{self, JoinHandle};
+use std::{
+    any::Any,
+    thread::{self, JoinHandle},
+};
 
-/// The handles are kept and joined; nothing is detached without a decision.
+// The handles are kept and joined; nothing is detached without a decision, and no panic is lost.
+/// Threads started for background work, joined together.
 #[derive(Debug, Default)]
 pub struct Workers {
     handles: Vec<JoinHandle<()>>,
 }
 
 impl Workers {
+    /// Starts `work` on a thread of its own.
     pub fn spawn(&mut self, work: impl FnOnce() + Send + 'static) {
         self.handles.push(thread::spawn(work));
     }
 
-    /// Returns how many workers finished without panicking.
-    pub fn join_all(&mut self) -> usize {
+    /// Waits for every worker, and returns the payload of each one that panicked.
+    #[must_use = "a panic's payload is the only trace of it"]
+    pub fn join_all(&mut self) -> Vec<Box<dyn Any + Send>> {
         self.handles
             .drain(..)
-            .filter_map(|handle| handle.join().ok())
-            .count()
+            .filter_map(|handle| handle.join().err())
+            .collect()
     }
 }
 ```

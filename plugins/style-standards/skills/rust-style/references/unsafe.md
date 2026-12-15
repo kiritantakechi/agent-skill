@@ -79,7 +79,8 @@ find the benchmark; if there is none, delete the block and rerun the tests.
 
 ```rust
 // verified
-/// The safe form is fast enough and has no proof obligation at all.
+// The safe form is fast enough and has no proof obligation at all.
+/// Returns the sum of `values`, widened so it cannot overflow.
 #[must_use]
 fn sum(values: &[u32]) -> u64 {
     values.iter().map(|&value| u64::from(value)).sum()
@@ -153,7 +154,7 @@ missing; only reading catches one that says nothing.
 ```rust
 // verified
 /// Readings taken in order.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Samples {
     values: Vec<u32>,
 }
@@ -199,7 +200,8 @@ without clearing its warnings has this outstanding.
 
 ```rust
 // verified
-/// In edition 2024 the body of an `unsafe fn` is not implicitly unsafe.
+// In edition 2024 the body of an `unsafe fn` is not implicitly unsafe.
+/// Reads the `u32` at `ptr`.
 ///
 /// # Safety
 /// `ptr` must be non-null, aligned, and valid for one initialized `u32`.
@@ -224,22 +226,27 @@ UB. If yes, the function must be `unsafe` or must validate.
 
 ```rust
 // verified
-/// The bound is enforced inside, so no caller can reach undefined behaviour.
-#[derive(Debug)]
+use std::ops::RangeBounds;
+
+// The bound is enforced inside, so no caller can reach undefined behaviour.
+/// A view of borrowed bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Window<'data> {
     data: &'data [u8],
 }
 
 impl<'data> Window<'data> {
+    /// Returns a view of `data`.
     #[must_use]
     pub fn new(data: &'data [u8]) -> Self {
         Self { data }
     }
 
-    /// Safe for every input: an out-of-range request yields `None`.
+    /// Returns the bytes in `range`, or `None` when it reaches past the end. Safe for every input.
     #[must_use]
-    pub fn slice(&self, start: usize, len: usize) -> Option<&'data [u8]> {
-        self.data.get(start..start.checked_add(len)?)
+    pub fn slice(&self, range: impl RangeBounds<usize>) -> Option<&'data [u8]> {
+        self.data
+            .get((range.start_bound().cloned(), range.end_bound().cloned()))
     }
 }
 ```
@@ -269,7 +276,8 @@ maintained crate does it, the burden is on you to say why yours is different.
 
 ```rust
 // verified
-/// An audited crate would do this; `str::find` already does, so no `unsafe` is written.
+// An audited crate would do this; `str::find` already does, so no `unsafe` is written.
+/// Returns the byte index of the first `needle` in `haystack`.
 #[must_use]
 fn first_index(haystack: &str, needle: char) -> Option<usize> {
     haystack.find(needle)
@@ -331,7 +339,8 @@ or is a reference cast `as *mut`/`as *const`? Each needs an argument that only o
 
 ```rust
 // verified
-/// One `&mut` at a time: the split proves the two halves cannot alias.
+// One `&mut` at a time: the split proves the two halves cannot alias.
+/// Adds one to every value, saturating at `u32::MAX`.
 fn bump_both(values: &mut [u32]) {
     let mid = values.len() / 2;
     let (head, tail) = values.split_at_mut(mid);
@@ -388,8 +397,9 @@ the `size_of`, `align_of`, and `offset_of!` assertions.
 // verified
 use std::mem::offset_of;
 
-/// Layout-sensitive, so the representation is explicit and asserted.
-#[derive(Debug, Clone, Copy)]
+// Layout-sensitive, so the representation is explicit and asserted.
+/// The fixed header at the start of a file in this format.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(C)]
 pub struct Header {
     pub magic: u32,
@@ -417,7 +427,8 @@ default-`repr` Rust type, it is a violation.
 
 ```rust
 // verified
-/// `from_le_bytes` instead of `transmute`: no layout assumption, no `unsafe`.
+// `from_le_bytes` instead of `transmute`: no layout assumption, no `unsafe`.
+/// Returns the first four bytes of `bytes` as a little-endian `u32`, or `None` when it is shorter.
 #[must_use]
 fn read_u32(bytes: &[u8]) -> Option<u32> {
     bytes.first_chunk().copied().map(u32::from_le_bytes)
@@ -491,7 +502,8 @@ whenever `T` is.
 // verified
 use std::marker::PhantomData;
 
-/// `PhantomData<*mut T>` opts the handle out of `Send`/`Sync` deliberately.
+// `PhantomData<*mut T>` opts the handle out of `Send`/`Sync` deliberately.
+/// A handle to a `T` that must stay on the thread that made it.
 #[derive(Debug)]
 pub struct ThreadBound<T> {
     raw: usize,
@@ -499,6 +511,7 @@ pub struct ThreadBound<T> {
 }
 
 impl<T> ThreadBound<T> {
+    /// Returns the handle numbered `raw`.
     #[must_use]
     pub fn new(raw: usize) -> Self {
         Self {
@@ -540,7 +553,8 @@ cause UB, the trait must be `unsafe`.
 
 ```rust
 // verified
-/// The invariant is relied on by unsafe code, so the trait is `unsafe`.
+// The invariant is relied on by unsafe code, so the trait is `unsafe`.
+/// A value that encodes to a fixed number of bytes.
 ///
 /// # Safety
 /// `LEN` must equal the number of bytes `encode` writes into the buffer.
@@ -569,9 +583,10 @@ noise: delete it.
 
 ```rust
 // verified
-/// Stands in for an FFI handle: an owned raw pointer, for which the compiler withholds `Send`.
-/// Real code takes it from a C library that documents the handle as movable between threads;
-/// a plain `Box<u64>` is already `Send` and needs none of this.
+// Stands in for an FFI handle: an owned raw pointer, for which the compiler withholds `Send`.
+// Real code takes it from a C library that documents the handle as movable between threads;
+// a plain `Box<u64>` is already `Send` and needs none of this.
+/// One `u64` on the heap, owned by this handle alone.
 #[derive(Debug)]
 pub struct Slot {
     raw: *mut u64,
@@ -583,6 +598,7 @@ pub struct Slot {
 unsafe impl Send for Slot {}
 
 impl Slot {
+    /// Returns a slot holding `value`.
     #[must_use]
     pub fn new(value: u64) -> Self {
         Self {
@@ -590,6 +606,7 @@ impl Slot {
         }
     }
 
+    /// Returns the value the slot holds.
     #[must_use]
     pub fn get(&self) -> u64 {
         // SAFETY: `raw` came from `Box::into_raw` in `new` and is freed only in `drop`.
@@ -623,10 +640,10 @@ the answer is not "the first `k` elements are dropped exactly once", add the gua
 
 Generate bindings with `bindgen` rather than hand-transcribing headers, and re-generate them in CI
 or check them in with the exact bindgen version recorded. A declaration you do write is an
-`unsafe extern "C" { … }` block, and a function no input can make unsound is marked `pub safe fn` in
-it, so its callers need no `unsafe`. Bindings keep the C names they mirror: the module that holds
-them carries the casing lints' `#[expect(…, reason = "the names mirror the C header")]`, and no
-other module does.
+`unsafe extern "C" { … }` block in the bindings module, and a function no input can make unsound is
+marked `safe fn` in it, so its callers need no `unsafe`. Bindings keep the C names they mirror: the
+module that holds them carries the casing lints'
+`#[expect(…, reason = "the names mirror the C header")]`, and no other module does.
 
 **Why:** hand-transcription silently encodes the layout of one platform's headers, and drifts the
 moment the C library changes a field. The failure is a struct-layout mismatch, which corrupts memory
@@ -638,21 +655,40 @@ block mirroring a non-trivial C struct is a finding, and so is an `allow` or `ex
 
 ```rust
 // verified
-use std::ffi::{c_char, c_int};
+use std::ffi::{CStr, c_int};
 
-// `unsafe extern`: the block is the claim that these signatures match the C ones.
-unsafe extern "C" {
-    /// Takes nothing and cannot fail, so it is declared `safe`.
-    pub safe fn getpid() -> c_int;
+// The bindings module: every hand-written declaration lives here, and the rest of the crate calls
+// the wrappers below.
+mod ffi {
+    use std::ffi::{c_char, c_int};
 
-    /// Reads until a NUL, so a call stays `unsafe` and states its pointer contract.
-    pub fn strlen(text: *const c_char) -> usize;
+    // `unsafe extern`: the block is the claim that these signatures match the C ones.
+    unsafe extern "C" {
+        // Takes nothing and cannot fail, so it is declared `safe`.
+        /// Returns the id of the calling process.
+        pub(crate) safe fn getpid() -> c_int;
+
+        // Reads until a NUL, so a call stays `unsafe` and states its pointer contract.
+        /// Returns how many bytes come before the first NUL at `text`.
+        ///
+        /// # Safety
+        /// `text` must point to a NUL-terminated string that stays valid for the call.
+        pub(crate) fn strlen(text: *const c_char) -> usize;
+    }
 }
 
-/// A safe item from an `unsafe extern` block is called like any function.
+// A safe item from an `unsafe extern` block is called like any function.
+/// Returns the id of the calling process.
 #[must_use]
 fn process_id() -> c_int {
-    getpid()
+    ffi::getpid()
+}
+
+/// Returns the length of `text` in bytes, as C's `strlen` measures it.
+#[must_use]
+fn c_length(text: &CStr) -> usize {
+    // SAFETY: a `CStr` is NUL-terminated, and the borrow keeps it valid for the call.
+    unsafe { ffi::strlen(text.as_ptr()) }
 }
 ```
 
@@ -681,7 +717,8 @@ use std::{ffi::c_int, panic::catch_unwind};
 
 const ERR_PANIC: c_int = -1;
 
-/// A panic escaping `extern "C"` aborts the host process, so the boundary catches it.
+// A panic escaping `extern "C"` aborts the host process, so the boundary catches it.
+/// Returns twice `len`, saturating, or `ERR_PANIC` if the computation panicked.
 #[unsafe(no_mangle)]
 pub extern "C" fn mylib_length(len: c_int) -> c_int {
     catch_unwind(|| len.saturating_mul(2)).unwrap_or(ERR_PANIC)
@@ -711,7 +748,7 @@ use std::{
 
 /// The result for a null pointer: no length could be measured.
 const ERR_NULL: isize = -1;
-/// The result for a call that panicked (RS-UNSAFE-24).
+/// The result for a call that panicked.
 const ERR_PANIC: isize = -2;
 
 // A C caller is untrusted input: the pointer is checked before it is used, and each failure has a
@@ -796,8 +833,12 @@ numbers came from the C side rather than from Rust. A `-> c_void` is rustc's `c_
 
 ```rust
 // verified
-/// The FFI struct's layout is asserted against the C definition at compile time.
-#[derive(Debug, Clone, Copy)]
+use std::mem::offset_of;
+
+// The layout is asserted against the C definition at compile time, field offsets included: size
+// and alignment alone would not notice `x` and `y` swapped.
+/// A point in the plane, laid out as the C library's `struct point`.
+#[derive(Debug, Clone, Copy, PartialEq)]
 #[repr(C)]
 pub struct Point {
     pub x: f64,
@@ -806,6 +847,8 @@ pub struct Point {
 
 const _: () = assert!(size_of::<Point>() == 16);
 const _: () = assert!(align_of::<Point>() == 8);
+const _: () = assert!(offset_of!(Point, x) == 0);
+const _: () = assert!(offset_of!(Point, y) == 8);
 ```
 
 ### RS-UNSAFE-29 [S] Keep the `-sys` crate thin

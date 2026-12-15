@@ -278,7 +278,7 @@ fn pagesFor(size_bytes: usize) usize {
     return @divCeil(size_bytes, page_size_bytes);
 }
 
-test "divExact states the invariant" {
+test "divExact of a whole number of sectors gives the sector count" {
     const total_bytes: u64 = 8192;
     const sector_count = @divExact(total_bytes, 512); // Panics if not a whole number of sectors.
     try std.testing.expectEqual(16, sector_count);
@@ -953,6 +953,8 @@ expression. TigerStyle's "put a limit on everything" is easiest to obey when the
 
 **Check:** an `ArrayList` field whose every append is guarded by a comptime constant, and a `deinit`
 whose only job is to free a container with a constant maximum. Both are `[N]T` written the long way.
+`rg -n '[\w)\]}"] \*\* ' src/` finds an array or string literal repeated with `**`, which 0.17
+removed for `@splat`; it skips a `**T` pointer type, which has no space after the `**`.
 
 ```zig
 // verified — GOOD
@@ -986,7 +988,7 @@ for some values of it — that is a tagged union written without the compiler's 
 
 ```zig
 // fragment — BAD
-const Op = struct {
+const Instruction = struct {
     kind: enum { nop, push, jump },
     value: u32, // Meaningful for `.push` and `.jump` only.
     conditional: bool, // Meaningful for `.jump` only.
@@ -995,14 +997,14 @@ const Op = struct {
 
 ```zig
 // verified — GOOD
-const Op = union(enum) {
+const Instruction = union(enum) {
     nop,
     push: u32,
     jump: struct { target: u32, conditional: bool },
 };
 
-fn opcodeWidth(op: Op) usize {
-    return switch (op) {
+fn encodedWidth(instruction: Instruction) usize {
+    return switch (instruction) {
         .nop => 1,
         .push => 5,
         .jump => 6,
@@ -1036,8 +1038,8 @@ const Syscall = enum(u16) {
     _,
 };
 
-fn isIo(s: Syscall) bool {
-    return switch (s) {
+fn isIo(syscall: Syscall) bool {
+    return switch (syscall) {
         .read, .write => true,
         .open => false,
         _ => false, // Unknown wire value. Adding a named tag still breaks the build here.
@@ -1077,7 +1079,7 @@ Three specific reductions, in descending order of payoff:
 - A `bool` that every caller immediately switches on, alongside other state, is usually an enum or a
   tagged union (ZS-DATA-24) — that is climbing *sideways*, not up, and it costs nothing.
 
-This is not a licence to hide failures. If the caller must distinguish outcomes, the dimension is
+This is not a license to hide failures. If the caller must distinguish outcomes, the dimension is
 real and removing it is worse than paying for it: swallowing an error into a `bool` or a sentinel is
 the bug ZS-DATA-27 exists to prevent. The rule is about removing dimensions that carry *no*
 information.
@@ -1330,7 +1332,7 @@ test "an invalid port is refused, not corrected" {
 `fn bytes(log: *const Log) []const u8`, not a `[]u8` over the buffer or a pointer to the list that
 holds it. The operation the caller came for is a method, not a field to reach through.
 
-**Why:** a mutable slice of internal storage is a licence to break every invariant the type holds,
+**Why:** a mutable slice of internal storage is a license to break every invariant the type holds,
 here that `len` agrees with the bytes written, and no doc comment prevents it. A const view names
 what the caller may do and lets the storage change without touching a caller.
 

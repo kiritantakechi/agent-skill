@@ -163,9 +163,10 @@ shell alias or a `.cargo/config.toml` that is not committed.
 
 ### BV-BUILD-09 [M] Keep `overflow-checks` on in release where release must match debug
 
-`[profile.release] overflow-checks = true` for any game with replays, rollback, lockstep networking
-or golden test vectors. The trap is a panic, so it needs BV-ERR-05's shipped handler, which resumes
-a panic: a handler that only logs catches the trap and runs the next frame.
+Departs from RS-BUILD-40. `[profile.release] overflow-checks = true` for any game with replays,
+rollback, lockstep networking or golden test vectors, with no measurement asked for. The trap is a
+panic, so it needs BV-ERR-05's shipped handler, which resumes a panic: a handler that only logs
+catches the trap and runs the next frame.
 
 **Why:** integer overflow panics in debug and wraps in release, so the two builds compute different
 numbers — a replay recorded in development desynchronises on a player's machine, invisibly to every
@@ -239,7 +240,7 @@ stay on.
 plausible entry at a time: `redundant_clone`, `float_cmp` and `expect_used` are each allowed for
 Bevy somewhere, and none of them has anything to do with it.
 
-**Check:** the `allow` entries of the lint table are these two, each with its comment; for any
+**Check:** the `allow` entries beyond rust-style's own are these two, each with its comment; for any
 other, name the Bevy API that forces it — if the answer is the game's own code, it is a defect.
 
 ## CI
@@ -247,8 +248,8 @@ other, name the Bevy API that forces it — if the answer is the game's own code
 ### BV-BUILD-13 [M] Build the feature set you ship
 
 If the release build uses `default-features = false` and a list, CI builds that list. Building only
-the default feature set proves nothing about the artefact. This is the configuration of
-`rust-style`'s RS-BUILD-17 matrix that a game cannot leave out.
+the default feature set proves nothing about the artefact. It is one more configuration beside
+`rust-style`'s RS-BUILD-17 matrix, which the shipped workflow runs as well.
 
 **Why:** a feature-gated compile error is invisible until somebody builds that configuration, and
 the configuration nobody builds locally is the shipped one. Feature-conditional code also rots

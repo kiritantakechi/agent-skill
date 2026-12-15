@@ -327,9 +327,9 @@ def test_fmt_renders_each_row_of_the_target_under_its_status(built: Skill) -> No
     assert "old_mode" not in gone
     assert "old_call" not in changed
     assert "old_name" not in changed + gone
-    assert " ".join(changed.split()).endswith("its owning rule's Check finds it.")
+    assert " ".join(changed.split()).endswith("Its owning rule's Check finds it.")
     assert " ".join(gone.split()).endswith(
-        "the type checker every `gone` member the code reaches through a value."
+        "the type checker finds each `gone` member the code reaches through a value."
     )
     format_skill(fixed)
     again = Skill(built.root, built.profile)
@@ -361,7 +361,13 @@ def test_a_cell_holding_a_pipe_is_rendered_as_one_cell(built: Skill) -> None:
 def test_a_row_that_still_means_what_it_did_is_in_no_subsection(
     built: Skill, status: str
 ) -> None:
-    """An `alias` or `deprecated` row of 1.2 is the table's alone."""
+    """An `alias` or `deprecated` row of 1.2 is the table's alone.
+
+    The demo's one alias turned `deprecated` leaves the command
+    stale, and the sentence under section 2.2 too: with no alias row
+    left, the command finds `gone` spellings only, and that sentence
+    says what the command finds.
+    """
     edited = edit(
         built,
         MIGRATION,
@@ -370,7 +376,7 @@ def test_a_row_that_still_means_what_it_did_is_in_no_subsection(
     )
     sought = status == "alias"
     assert fired(edited, "skeleton") == (
-        [] if sought else ["skeleton.migration_command"]
+        [] if sought else ["skeleton.gone_drift", "skeleton.migration_command"]
     )
     format_skill(edited)
     fixed = Skill(built.root, built.profile)

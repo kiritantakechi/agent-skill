@@ -88,14 +88,15 @@ impl Config {
     }
 }
 
-/// The run failed for a reason worth reporting.
-#[derive(Debug, Clone, Copy, thiserror::Error)]
+/// The run failed for a reason worth reporting. Closed: a run has this one way to fail.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 pub enum Failure {
+    /// The command line named no file to read.
     #[error("no input files")]
     NoInput,
 }
 
-/// Parse, run, report, exit — and nothing else.
+// Parse, run, report, exit — and nothing else.
 fn main() -> ExitCode {
     let config = Config {
         inputs: std::env::args_os().skip(1).collect(),
@@ -128,49 +129,72 @@ type does both, the interactions are being decided in the parser.
 // verified
 use std::path::PathBuf;
 
-/// A two-variant enum, so the call site reads `set_quiet(Quiet::Yes)` (RS-API-21).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+// A two-variant enum, so the call site reads `set_quiet(Quiet::Yes)` (RS-API-21).
+/// Whether `--quiet` was given. Closed: it was or it was not.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum Quiet {
+    /// `--quiet`.
     Yes,
+    /// No `--quiet`.
     #[default]
     No,
 }
 
-/// Mechanical: one field per flag, no interpretation, no policy.
-#[derive(Debug, Default)]
+/// What `--color` asked for. Closed: the flag takes these three words.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ColorChoice {
+    /// `--color=always`.
+    Always,
+    /// `--color=auto`, or no `--color` at all.
+    #[default]
+    Auto,
+    /// `--color=never`.
+    Never,
+}
+
+// Mechanical: one field per flag, no interpretation, no policy.
+/// The flags as the command line spelled them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct LowArgs {
-    color: Option<String>,
+    color: ColorChoice,
     paths: Vec<PathBuf>,
     quiet: Quiet,
 }
 
 impl LowArgs {
-    pub fn set_color(&mut self, value: String) {
-        self.color = Some(value);
+    /// Records `--color`; the last one given wins.
+    pub fn set_color(&mut self, color: ColorChoice) {
+        self.color = color;
     }
 
+    /// Records a path operand.
     pub fn push_path(&mut self, path: PathBuf) {
         self.paths.push(path);
     }
 
+    /// Records whether `--quiet` was given.
     pub fn set_quiet(&mut self, quiet: Quiet) {
         self.quiet = quiet;
     }
 }
 
-/// Resolved: every interaction between flags has already been decided.
-#[derive(Debug)]
+// Resolved: every interaction between flags has already been decided. What `Auto` means for
+// one stream is decided where that stream is written, from its environment (RS-OUT-05).
+/// The configuration a run follows.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HiArgs {
-    color: bool,
+    color: ColorChoice,
     paths: Vec<PathBuf>,
 }
 
 impl HiArgs {
+    /// Returns the colour policy: `Never` under `--quiet`, otherwise what `--color` asked for.
     #[must_use]
-    pub fn wants_color(&self) -> bool {
+    pub fn color(&self) -> ColorChoice {
         self.color
     }
 
+    /// Returns the paths to search.
     #[must_use]
     pub fn paths(&self) -> &[PathBuf] {
         &self.paths
@@ -179,7 +203,10 @@ impl HiArgs {
 
 impl From<LowArgs> for HiArgs {
     fn from(low: LowArgs) -> Self {
-        let color = matches!(low.color.as_deref(), Some("always")) && low.quiet == Quiet::No;
+        let color = match low.quiet {
+            Quiet::Yes => ColorChoice::Never,
+            Quiet::No => low.color,
+        };
         Self {
             color,
             paths: low.paths,
@@ -202,20 +229,25 @@ is a hidden input.
 
 ```rust
 // verified
-/// Constructed once, then read-only: nothing downstream re-reads the environment.
-#[derive(Debug, Clone)]
+use std::num::NonZeroUsize;
+
+// Constructed once, then read-only: nothing downstream re-reads the environment.
+/// The settings a run follows.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Config {
-    threads: usize,
+    threads: NonZeroUsize,
 }
 
 impl Config {
+    /// Returns the settings for a run on `threads` workers.
     #[must_use]
-    pub fn new(threads: usize) -> Self {
+    pub fn new(threads: NonZeroUsize) -> Self {
         Self { threads }
     }
 
+    /// Returns how many workers the run uses.
     #[must_use]
-    pub fn threads(&self) -> usize {
+    pub fn threads(&self) -> NonZeroUsize {
         self.threads
     }
 }
@@ -238,7 +270,7 @@ does `--help` state the order?
 // verified
 /// One setting as each source gave it. A source is set by name, so no two can be swapped, and the
 /// order is decided in one place: defaults, then file, then environment, then flags.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Layered<T> {
     file: Option<T>,
     env: Option<T>,
@@ -246,21 +278,24 @@ pub struct Layered<T> {
 }
 
 impl<T> Layered<T> {
+    /// Returns these layers with the value the config file gave.
     #[must_use]
-    pub fn file(self, value: Option<T>) -> Self {
+    pub fn with_file(self, value: Option<T>) -> Self {
         Self {
             file: value,
             ..self
         }
     }
 
+    /// Returns these layers with the value the environment gave.
     #[must_use]
-    pub fn env(self, value: Option<T>) -> Self {
+    pub fn with_env(self, value: Option<T>) -> Self {
         Self { env: value, ..self }
     }
 
+    /// Returns these layers with the value the command line gave.
     #[must_use]
-    pub fn flag(self, value: Option<T>) -> Self {
+    pub fn with_flag(self, value: Option<T>) -> Self {
         Self {
             flag: value,
             ..self
@@ -282,11 +317,11 @@ mod tests {
     fn each_source_beats_the_one_before() {
         let threads = Layered::default();
         assert_eq!(threads.resolve(1), 1);
-        let threads = threads.file(Some(2));
+        let threads = threads.with_file(Some(2));
         assert_eq!(threads.resolve(1), 2);
-        let threads = threads.env(Some(4));
+        let threads = threads.with_env(Some(4));
         assert_eq!(threads.resolve(1), 4);
-        assert_eq!(threads.flag(Some(8)).resolve(1), 8);
+        assert_eq!(threads.with_flag(Some(8)).resolve(1), 8);
     }
 }
 ```
@@ -392,7 +427,7 @@ pub struct Targets {
     paths: Vec<PathBuf>,
 }
 
-/// Paths arrive as `OsString`, so a non-UTF-8 filename is not rejected at the door.
+// Paths arrive as `OsString`, so a non-UTF-8 filename is not rejected at the door.
 impl FromIterator<OsString> for Targets {
     fn from_iter<I: IntoIterator<Item = OsString>>(raw: I) -> Self {
         Self {
@@ -419,10 +454,12 @@ it lands as a two-variant enum, never as a `bool` parameter (RS-API-21).
 ```rust
 // verified
 // `--color` and `--no-color` both exist, so the command line can always win over the config file.
-/// Whether output is colored.
+/// Whether output is coloured. Closed: it is or it is not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Color {
+    /// `--color`.
     On,
+    /// `--no-color`.
     Off,
 }
 
@@ -440,7 +477,7 @@ impl Flags {
         self
     }
 
-    /// Returns the color the command line asked for, or `from_config` where it asked for none.
+    /// Returns the colour the command line asked for, or `from_config` where it asked for none.
     #[must_use]
     pub fn resolve_color(self, from_config: Color) -> Color {
         self.color.unwrap_or(from_config)
@@ -463,8 +500,9 @@ tool". One combined output fails both, and examples are the part users actually 
 // verified
 use std::fmt;
 
-/// The short and long help are different documents, not the same one truncated.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+// `-h` fits on a screen; `--help` goes on to what a newcomer copies, the examples.
+/// Which help to print. Closed: the brief one and the complete one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Help {
     /// What `-h` prints.
     Brief,
@@ -531,24 +569,27 @@ pointer, and the exit code should be RS-OUT-09's usage code.
 
 ```rust
 // verified
+// src/main.rs: a usage error and its exit code are the binary's (RS-OUT-09).
 use std::process::ExitCode;
 
 /// A flag the command line does not define: one line naming it, and a pointer to the rest.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("unrecognised flag `{flag}`; run with --help for the list")]
-pub struct UnknownFlag {
+#[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
+#[error("unrecognized flag `{flag}`; run with --help for the list")]
+struct UnknownFlag {
     flag: String,
 }
 
 impl UnknownFlag {
+    /// Returns the error for the flag spelled `flag`.
     #[must_use]
-    pub fn new(flag: impl Into<String>) -> Self {
+    fn new(flag: impl Into<String>) -> Self {
         Self { flag: flag.into() }
     }
 }
 
-/// Usage errors get exit code 2, distinct from an operation that ran and failed. `main` prints
-/// the error and returns this.
+// Usage errors get exit code 2, distinct from an operation that ran and failed. `main` prints
+// the error and returns this.
+/// Exits with 2, the code for a usage error.
 impl From<UnknownFlag> for ExitCode {
     fn from(_: UnknownFlag) -> Self {
         Self::from(2)
@@ -585,19 +626,28 @@ opposed to styling, is a violation.
 
 ```rust
 // verified
-/// The presentation adapts; the data does not.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use std::io::{self, Write};
+
+// The presentation adapts; the data does not: both styles write every field of every row.
+/// How rows are laid out. More layouts may come in a minor version.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Style {
+    /// Tab-separated, for a pipe: stable and easy to cut.
     Plain,
-    Colored,
+    /// Names padded to `width` columns, for a terminal.
+    Aligned { width: usize },
 }
 
 impl Style {
-    #[must_use]
-    pub fn render(self, row: &str) -> String {
+    /// Writes one row, the `count` of matches in the file `name`.
+    ///
+    /// # Errors
+    /// Propagates any error from writing to `out`.
+    pub fn write_row(self, mut out: impl Write, name: &str, count: u64) -> io::Result<()> {
         match self {
-            Self::Plain => row.to_owned(),
-            Self::Colored => format!("\x1b[1m{row}\x1b[0m"),
+            Self::Plain => writeln!(out, "{name}\t{count}"),
+            Self::Aligned { width } => writeln!(out, "{name:<width$} {count}"),
         }
     }
 }
@@ -647,8 +697,9 @@ pub struct Diagnostics<W> {
     is_terminal: bool,
 }
 
+// Progress and status belong on stderr, so that is the stream this builds on.
 impl Diagnostics<io::Stderr> {
-    /// Progress and status belong on stderr, so that is what this builds.
+    /// Returns diagnostics written to standard error.
     #[must_use]
     pub fn stderr() -> Self {
         Self::new(io::stderr())
@@ -656,7 +707,7 @@ impl Diagnostics<io::Stderr> {
 }
 
 impl<W: Write> Diagnostics<W> {
-    /// Asks the stream once, at construction.
+    /// Returns diagnostics written to `sink`, asking it once whether it is a terminal.
     #[must_use]
     pub fn new(sink: W) -> Self
     where
@@ -666,7 +717,7 @@ impl<W: Write> Diagnostics<W> {
         Self { sink, is_terminal }
     }
 
-    /// A sink to treat as a terminal, for a stream already known to be one.
+    /// Returns diagnostics that treat `sink` as a terminal, for a stream already known to be one.
     #[must_use]
     pub fn terminal(sink: W) -> Self {
         Self {
@@ -675,7 +726,7 @@ impl<W: Write> Diagnostics<W> {
         }
     }
 
-    /// A sink to treat as redirected: a pipe, a file, a CI log.
+    /// Returns diagnostics that treat `sink` as redirected: a pipe, a file, a CI log.
     #[must_use]
     pub fn redirected(sink: W) -> Self {
         Self {
@@ -702,7 +753,7 @@ impl<W: Write> Diagnostics<W> {
     }
 }
 
-/// Everything else a CLI sends to the same stream goes through here, in order.
+// Everything else a CLI sends to the same stream goes through here, in order.
 impl<W: Write> Write for Diagnostics<W> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         self.sink.write(buf)
@@ -751,30 +802,47 @@ it before reading any documentation, and a tool that hangs or errors instead is 
 
 ```rust
 // verified
-use std::path::{Path, PathBuf};
+use std::{ffi::OsString, path::PathBuf};
 
-/// No file arguments means stdin, and `-` means stdin explicitly.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One place a run reads input from. Closed: a file, or standard input.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Source {
+    /// Standard input, for `-` or for no operand at all.
     Stdin,
+    /// The file at this path.
     File(PathBuf),
 }
 
-impl Source {
-    #[must_use]
-    pub fn list(args: &[PathBuf]) -> Vec<Self> {
-        if args.is_empty() {
-            return vec![Self::Stdin];
-        }
-        args.iter()
-            .map(|path| {
-                if path == Path::new("-") {
-                    Self::Stdin
+/// The inputs of a run, in the order the command line gave them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Sources {
+    sources: Vec<Source>,
+}
+
+impl Sources {
+    /// Returns the inputs, in order.
+    pub fn iter(&self) -> impl Iterator<Item = &Source> {
+        self.sources.iter()
+    }
+}
+
+// Built the way `Targets` is (RS-CLI-11): no operand means stdin, and `-` means stdin explicitly.
+impl FromIterator<OsString> for Sources {
+    fn from_iter<I: IntoIterator<Item = OsString>>(operands: I) -> Self {
+        let mut sources: Vec<Source> = operands
+            .into_iter()
+            .map(|operand| {
+                if operand == "-" {
+                    Source::Stdin
                 } else {
-                    Self::File(path.clone())
+                    Source::File(PathBuf::from(operand))
                 }
             })
-            .collect()
+            .collect();
+        if sources.is_empty() {
+            sources.push(Source::Stdin);
+        }
+        Self { sources }
     }
 }
 ```
@@ -793,13 +861,14 @@ a terminal still holds, since it is what makes the tool safe in a pipeline.
 dry run is one extra invocation. Prompting without a terminal is worse than either: the tool blocks
 forever in a pipeline, or consumes a line of piped data as the answer.
 
-**Check:** run the destructive path with stdin closed. It must fail, not hang and not proceed.
+**Check:** run the destructive path with stdin closed. With no flag it must only report what it
+would do, and with `-i` it must refuse rather than hang or proceed; only `--force` proceeds.
 
 ```rust
 // verified
 // Destructive work is opt-in: with no flag the run is a dry run, terminal or not, since a dry run
 // asks nothing. Only `-i` asks, so only `-i` needs a terminal, and refuses without one.
-/// What a destructive command was told to do.
+/// What a destructive command was told to do. Closed: `--force`, `-i`, or neither.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum Mode {
     /// `--force`: do it.
@@ -811,19 +880,26 @@ pub enum Mode {
     DryRun,
 }
 
-/// Whether standard input is a terminal.
+/// Whether standard input is a terminal. Closed: it is or it is not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Terminal {
+    /// Standard input is a terminal, so a question can be answered.
     Attached,
+    /// Standard input is a pipe, a file or closed.
     Detached,
 }
 
-/// What a destructive command does, given its mode and its terminal.
+/// What a destructive command does, given its mode and its terminal. Closed: one per outcome of
+/// [`Decision::new`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Decision {
+    /// Remove without asking.
     Proceed,
+    /// Ask before each removal.
     Prompt,
+    /// Report what would be removed, and remove nothing.
     DryRun,
+    /// Refuse: `-i` needs a terminal to ask on.
     RefuseNotATerminal,
 }
 

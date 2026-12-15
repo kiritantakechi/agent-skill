@@ -84,7 +84,8 @@ change is speculative.
 
 ```rust
 // verified
-/// The fast path exists because a profile pointed here, and it says so.
+// The fast path exists because a profile pointed here, and it says so.
+/// Returns the index of the first `needle` in `haystack`.
 #[must_use]
 fn first_byte(haystack: &[u8], needle: u8) -> Option<usize> {
     // Profiled: this loop was 60% of the scan, so it stays byte-oriented.
@@ -108,7 +109,8 @@ same collection is the usual finding.
 // verified
 use std::collections::HashSet;
 
-/// A `HashSet` turns an accidental O(n²) membership loop into O(n).
+// A `HashSet` turns an accidental O(n²) membership loop into O(n).
+/// Returns each value that repeats an earlier one, once per repeat.
 #[must_use]
 fn duplicates(values: &[u32]) -> Vec<u32> {
     let mut seen = HashSet::new();
@@ -207,7 +209,8 @@ somewhere else? If so, `with_capacity` plus `extend` avoids the growth.
 
 ```rust
 // verified
-/// `flat_map` hides the length, but the total is one cheap pass away.
+// `flat_map` hides the length, but the total is one cheap pass away.
+/// Returns the bytes of `words`, joined with nothing between them.
 #[must_use]
 fn concat(words: &[&str]) -> Vec<u8> {
     let mut out = Vec::with_capacity(words.iter().map(|word| word.len()).sum());
@@ -238,7 +241,8 @@ bodies on a path a profile names.
 // verified
 use std::io::{self, BufRead};
 
-/// One buffer for the whole run: `clear` keeps the capacity.
+// One buffer for the whole run: `clear` keeps the capacity.
+/// Counts the lines of `source` that contain `needle`.
 ///
 /// # Errors
 /// Propagates any read error from the underlying stream.
@@ -289,7 +293,7 @@ the per-node allocation is unnecessary.
 // verified
 // An arena: one allocation for the whole tree, and index newtypes instead of pointers.
 /// The values of a tree, in one allocation.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Arena {
     nodes: Vec<u32>,
 }
@@ -333,12 +337,13 @@ wants to be a `Vec`.
 // verified
 use std::collections::BTreeMap;
 
-/// `BTreeMap` where ordered iteration is the dominant operation.
+// `BTreeMap` where ordered iteration is the dominant operation; keys borrow, so no word is copied.
+/// Returns how often each word occurs, in word order.
 #[must_use]
-fn sorted_counts(words: &[&str]) -> BTreeMap<String, usize> {
+fn sorted_counts<'a>(words: &[&'a str]) -> BTreeMap<&'a str, usize> {
     let mut counts = BTreeMap::new();
-    for word in words {
-        *counts.entry((*word).to_owned()).or_insert(0) += 1;
+    for &word in words {
+        *counts.entry(word).or_insert(0) += 1;
     }
     counts
 }
@@ -371,8 +376,9 @@ read contiguously?
 
 ```rust
 // verified
-/// Struct-of-arrays: iterating one field touches only the cache lines it needs.
-#[derive(Debug, Default)]
+// Struct-of-arrays: iterating one field touches only the cache lines it needs.
+/// A set of particles, held as one column per field.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Particles {
     x: Vec<f32>,
     y: Vec<f32>,
@@ -380,7 +386,7 @@ pub struct Particles {
 }
 
 impl Particles {
-    /// Returns `None` for an empty set rather than dividing by zero.
+    /// Returns the mean x position, or `None` for an empty set.
     #[must_use]
     pub fn centre_x(&self) -> Option<f64> {
         let count = u32::try_from(self.x.len()).ok()?;
@@ -403,8 +409,9 @@ smaller value everywhere is almost always right.
 
 ```rust
 // verified
-/// Notes are rare, so they live behind a pointer and every token stays 24 bytes.
-#[derive(Debug)]
+// Notes are rare, so they live behind a pointer and every token stays 24 bytes.
+/// A token of the source, with the notes a few tokens carry.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Token {
     kind: u32,
     start: u32,
@@ -412,7 +419,8 @@ pub struct Token {
     notes: Option<Box<Notes>>,
 }
 
-#[derive(Debug)]
+/// What a token's notes say, and the text they quote.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Notes {
     lines: Vec<String>,
     source: String,
@@ -435,11 +443,15 @@ growth fails the build. clippy's `large_enum_variant` and `result_large_err` cat
 
 ```rust
 // verified
-/// The enum's size is pinned by a test, so growth fails the build.
-#[derive(Debug, Clone, Copy)]
+// The enum's size is pinned by a test, so growth fails the build.
+/// A token of the source. Closed: the grammar has these three kinds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Token {
+    /// The end of the input.
     Eof,
+    /// A number literal.
     Number(u32),
+    /// A punctuation mark.
     Punct(char),
 }
 
@@ -465,7 +477,8 @@ literal width.
 
 ```rust
 // verified
-/// `as_chunks` yields `&[[u32; 2]]`, so the pair is proven by the type and needs no fallback arm.
+// `as_chunks` yields `&[[u32; 2]]`, so the pair is proven by the type and needs no fallback arm.
+/// Returns the sum of `values`, leaving out an unpaired last one.
 #[must_use]
 fn sum_pairs(values: &[u32]) -> u64 {
     let (pairs, _remainder) = values.as_chunks::<2>();
@@ -491,7 +504,8 @@ cheap?
 
 ```rust
 // verified
-/// `sort_unstable_by_key` is faster and allocation-free where stability is not required.
+// `sort_unstable_by_key` is faster and allocation-free where stability is not required.
+/// Sorts `items` shortest first, in no set order among equal lengths.
 fn sort_by_len(items: &mut [String]) {
     items.sort_unstable_by_key(String::len);
 }
@@ -510,7 +524,8 @@ usually faster and smaller.
 
 ```rust
 // verified
-/// Built once, queried many: a sorted slice beats a tree for locality.
+// Built once, queried many: a sorted slice beats a tree for locality.
+/// Returns whether `needle` is in `sorted`, a slice sorted ascending.
 #[must_use]
 fn contains(sorted: &[u32], needle: u32) -> bool {
     sorted.binary_search(&needle).is_ok()
@@ -542,7 +557,8 @@ path.
 // verified
 use std::io::{self, BufWriter, Write};
 
-/// The lock is taken once and the writer is buffered, not re-locked per line.
+// The lock is taken once and the writer is buffered, not re-locked per line.
+/// Prints each of `lines` on a line of its own.
 ///
 /// # Errors
 /// Propagates the first write or flush error.
@@ -582,7 +598,8 @@ processable (RS-CLI-11).
 
 ```rust
 // verified
-/// Bytes throughout; UTF-8 is validated only where text is actually required.
+// Bytes throughout; UTF-8 is validated only where text is actually required.
+/// Returns the bytes of `line` before its first tab.
 #[must_use]
 fn first_field(line: &[u8]) -> &[u8] {
     line.split(|&byte| byte == b'\t').next().unwrap_or(line)
@@ -604,7 +621,8 @@ caller immediately `.iter()` or `.into_iter()` it, or index only the first eleme
 
 ```rust
 // verified
-/// Nothing is computed until the caller asks, and only as much as it asks for.
+// Nothing is computed until the caller asks, and only as much as it asks for.
+/// Returns the lines that are not empty, in order.
 fn non_empty(lines: &[String]) -> impl Iterator<Item = &str> {
     lines
         .iter()
@@ -645,7 +663,8 @@ parameter?
 // verified
 use std::path::Path;
 
-/// The generic wrapper is one line; the body is monomorphized once.
+// The generic wrapper is one line; the body is monomorphized once.
+/// Returns the text of the file at `path`.
 ///
 /// # Errors
 /// Propagates any read error.
@@ -684,9 +703,11 @@ per iteration is one of the largest avoidable costs in practice.
 
 ```rust
 // verified
-/// Known at compile time, so it is a `const`: nothing is built per iteration, or at all.
+// Known at compile time, so it is a `const`: nothing is built per iteration, or at all.
+/// The characters that end a field.
 const SEPARATORS: [char; 3] = [',', ';', '\t'];
 
+/// Returns how many fields `lines` hold between them.
 #[must_use]
 fn field_count(lines: &[String]) -> usize {
     lines
@@ -741,7 +762,8 @@ measurement, and sub-nanosecond times for real work mean it was optimized away.
 // verified
 use std::hint::black_box;
 
-/// `black_box` stops the optimizer deleting the work being measured.
+// `black_box` stops the optimizer deleting the work being measured.
+/// Returns the wrapping sum of the bytes of `input`.
 #[must_use]
 fn bench_once(input: &[u8]) -> u32 {
     let input = black_box(input);
@@ -829,7 +851,7 @@ A tool settles these on its own; the shipped configuration enables each at the l
 |---|---|---|---|
 | clippy | `map_entry` | warn | `contains_key` then `insert` — one lookup with `entry()` — listed because a second lookup of the same key is waste the type system cannot see |
 | clippy | `needless_range_loop` | warn | a range loop that only indexes — iterate, and the bounds checks go — listed because an iterator in place of indices is RS-FUNC-17's |
-| clippy | `inline_always` | warn | `#[inline(always)]` — `#[expect]` it, citing the benchmark that justifies it — listed because it enforces RS-PERF-23, `#[inline]` only with a benchmark |
-| clippy | `cast_possible_truncation` | warn | an `as` cast that can drop high bits |
-| clippy | `cast_sign_loss` | warn | an `as` cast from signed to unsigned |
-| clippy | `cast_precision_loss` | warn | an `as` cast to a float that cannot hold every value |
+| clippy | `inline_always` | warn | `#[inline(always)]` — `#[expect]` it, citing the benchmark that justifies it — listed because RS-PERF-23 confines even plain `#[inline]` to small cross-crate functions, and `always` overrides the compiler's judgement past that |
+| clippy | `cast_possible_truncation` | warn | an `as` cast that can drop high bits — listed because RS-DATA-09 narrows with `try_from` |
+| clippy | `cast_sign_loss` | warn | an `as` cast from signed to unsigned — listed because RS-DATA-09 spells a sign change `cast_unsigned()` |
+| clippy | `cast_precision_loss` | warn | an `as` cast to a float that cannot hold every value — listed because RS-DATA-09 gives every lossy conversion an explicit spelling |

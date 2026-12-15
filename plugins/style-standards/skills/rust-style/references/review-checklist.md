@@ -10,7 +10,7 @@ the author what must change before merge.
 
 | Severity | Meaning | Examples |
 |---|---|---|
-| **Unsound** | Corrupts memory or data, or crashes the runtime, from code that looks safe | Missing `// SAFETY:` proof that is actually wrong, manual `Send`/`Sync`, transmute between unspecified layouts |
+| **Unsound** | Corrupts memory or data, or crashes the runtime, from code that looks safe | A `// SAFETY:` proof that is missing or wrong, a manual `Send`/`Sync`, a transmute between unspecified layouts |
 | **Stale** | A spelling the target superseded — fails to build, or worse, builds and means something else | `lazy_static` where `LazyLock` fits, `fetch_update`, `#[async_trait]` without `dyn`, a pre-2024 `unsafe fn` body with no inner `unsafe` |
 | **Incorrect** | Produces wrong results or crashes on reachable input | `unwrap` on user input, silent `as` truncation, off-by-one, swallowed error |
 | **Contract** | Breaks or under-specifies the public surface | Undocumented panic, missing `# Errors`, leaked dependency type, breaking change shipped as a patch |
@@ -74,12 +74,15 @@ a lossy `as` cast and a `&Vec` parameter. Fast greps for what no shipped lint de
 # fragment — each hit is a place to read, not a finding
 rg -n 'Arc<Mutex<|Rc<RefCell<'
 rg -n '\.clone\(\)' -c                   # a count, then look at the outliers
-rg -n 'println!|eprintln!' src/          # in library code
+rg -n 'process::exit|\be?print(ln)?!' -g '*.rs'   # RS-OUT-03: in library code
 rg -n -A3 'lock\(\)' src/ | rg -v 'lock\(\)' | rg '\.await'   # an await after a lock: guard alive?
 rg -n '\.fetch_update\(|std::[iu](8|16|32|64|128|size)::(MAX|MIN)\b' src/   # RS-MIG-04
 rg -n '^\s*pub mod [a-z]' src/           # RS-API-04: a second path to its items
+rg -n 'pub (use \w+( as \w+)?;|extern crate)' src/lib.rs   # RS-API-04: a whole crate as a module
+rg -n 'pub use' -g '*.rs' src/ | rg -v '^src/lib\.rs'   # RS-API-04: only toward the root
 rg -n '^pub ((const |async |unsafe )*fn|static|const [A-Z])' src/   # RS-API-11
-rg -n 'const fn \w+\(\)' src/            # RS-FUNC-24: unless it builds `Self`
+rg -n -U '^pub use [^;]*(::|[{,]\s*)[a-z_]\w*(\s+as\s+\w+)?\s*[,};]' src/lib.rs   # RS-API-11
+rg -n 'const fn \w+\(\)' src/            # RS-FUNC-24: unless it builds `Self`, or is a fn value
 ```
 
 ## Output format

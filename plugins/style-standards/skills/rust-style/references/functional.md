@@ -284,7 +284,8 @@ items.iter().try_for_each(write)?;
 
 ```rust
 // verified
-/// `collect` into `Result` short-circuits on the first failure.
+// `collect` into `Result` short-circuits on the first failure.
+/// Parses each of `values` as a number.
 ///
 /// # Errors
 /// Returns the first parse error encountered.
@@ -303,7 +304,8 @@ state does not belong to the pipeline and the whole thing wants to be a loop or 
 
 ```rust
 // verified
-/// `scan` carries state through a pipeline without a mutable binding outside it.
+// `scan` carries state through a pipeline without a mutable binding outside it.
+/// Returns the running totals of `values`, saturating at `u32::MAX`.
 #[must_use]
 fn running_total(values: &[u32]) -> Vec<u32> {
     values
@@ -330,7 +332,8 @@ a `for`) without losing the rest, which is otherwise the reason people reach for
 
 ```rust
 // verified
-/// `next_if_map` consumes a digit only when the next item is one.
+// `next_if_map` consumes a digit only when the next item is one.
+/// Returns the number the leading digits of `text` spell, saturating at `u32::MAX`.
 #[must_use]
 fn leading_digits(text: &str) -> u32 {
     let mut chars = text.chars().peekable();
@@ -384,13 +387,15 @@ index into a `windows` item? Each is arithmetic an adapter encodes.
 
 ```rust
 // verified
-/// `zip` pairs two sequences without indexing either.
+// `zip` pairs two sequences without indexing either.
+/// Returns the dot product of `left` and `right`, over the length of the shorter.
 #[must_use]
 fn dot(left: &[i64], right: &[i64]) -> i64 {
     left.iter().zip(right).map(|(a, b)| a * b).sum()
 }
 
-/// `array_windows` hands each pair over as an array, so nothing is indexed.
+// `array_windows` hands each pair over as an array, so nothing is indexed.
+/// Returns the difference between each value and the one before it.
 #[must_use]
 fn deltas(values: &[i64]) -> Vec<i64> {
     values.array_windows().map(|&[a, b]| b - a).collect()
@@ -419,15 +424,23 @@ name should exist in the code.
 
 ```rust
 // verified
-/// A named intermediate is clearer than a fourth chained adapter.
+// Seven calls in one chain would ask the reader to track a type they cannot see, so the value at
+// the midpoint gets a name: `messages`, the text of each error line.
+/// Returns the distinct error codes `lines` report, in sorted order.
 #[must_use]
-fn report(lines: &[String]) -> String {
-    let interesting: Vec<&str> = lines
+fn error_codes(lines: &[String]) -> Vec<&str> {
+    let messages = lines
         .iter()
         .map(String::as_str)
-        .filter(|line| line.starts_with("ERROR"))
+        .map(str::trim)
+        .filter_map(|line| line.strip_prefix("ERROR "));
+    let mut codes: Vec<&str> = messages
+        .filter_map(|message| message.split_whitespace().next())
+        .filter(|code| code.starts_with('E'))
         .collect();
-    interesting.join("\n")
+    codes.sort_unstable();
+    codes.dedup();
+    codes
 }
 ```
 
@@ -469,7 +482,8 @@ updated? That is shadowing.
 // verified
 use std::num::ParseIntError;
 
-/// Shadowing narrows the value one step at a time and leaves no stale binding behind.
+// Shadowing narrows the value one step at a time and leaves no stale binding behind.
+/// Parses `input`, surrounding whitespace ignored, as a port number.
 ///
 /// # Errors
 /// Returns [`ParseIntError`] when the trimmed input is not a number.
@@ -509,10 +523,14 @@ impl Bytes {
     /// The buffer a reader starts with, computed at compile time, with no runtime cost at all.
     pub const BUFFER: Self = Self::from_kib(64);
 
-    /// A `const fn`, so a size given in kibibytes is as constant as one given in bytes.
+    // A `const fn`, so a size given in kibibytes is as constant as one given in bytes.
+    /// Returns `count` kibibytes as a size.
+    ///
+    /// # Panics
+    /// Panics if the size in bytes does not fit in a `u64`; in a `const`, that is a compile error.
     #[must_use]
     pub const fn from_kib(count: u64) -> Self {
-        Self(count * 1024)
+        Self(count.strict_mul(1024))
     }
 }
 ```
@@ -532,8 +550,8 @@ value meant to exist once is a `static`: one with interior mutability, which the
 (`large_const_arrays`, past 16 KiB). Any other `static` is a `const`.
 
 **Why:** the call promises work or a fresh value and gives neither, while a `const` also serves
-where no call can, in a pattern, and needs no braces as a const generic argument. Dropping `const`
-from a function later breaks its callers as surely as turning a `const` into a call does.
+where no call can, in a pattern. Dropping `const` from a function later breaks its callers as surely
+as turning a `const` into a call does.
 
 **Check:** `rg -n 'const fn \w+\(\)' src/` — each hit that returns anything but `Self`, and that no
 caller names as a function, is the finding.
@@ -541,7 +559,7 @@ caller names as a function, is the finding.
 ```rust
 // verified — GOOD
 /// A budget of attempts, spent one at a time.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Retries {
     left: u32,
 }
@@ -550,7 +568,8 @@ impl Retries {
     /// How many attempts a budget holds unless a caller says otherwise.
     pub const ATTEMPTS: u32 = 3;
 
-    /// A full budget. It builds `Self`, so it stays a function.
+    // It builds `Self`, so it stays a function.
+    /// Returns a full budget.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -558,7 +577,7 @@ impl Retries {
         }
     }
 
-    /// The budget after one more attempt, or `None` once it is spent.
+    /// Returns the budget after one more attempt, or `None` once it is spent.
     #[must_use]
     pub fn spend(self) -> Option<Self> {
         self.left.checked_sub(1).map(|left| Self { left })
@@ -891,7 +910,8 @@ containing "and also" is the one to fix.
 
 ```rust
 // verified
-/// Every stage takes one value and returns one value, so the chain can be reordered or split.
+// Every stage takes one value and returns one value, so the chain can be reordered or split.
+/// Returns the lines that are not blank, trimmed and lowercased.
 #[must_use]
 fn normalize(lines: &[String]) -> Vec<String> {
     lines
@@ -912,6 +932,6 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | clippy | `needless_return` | warn | a trailing `return` — listed because a body that ends in its value is RS-FUNC-01's expression orientation |
 | clippy | `match_like_matches_macro` | warn | a `match` that returns `true` or `false` — `matches!` — listed because `matches!` is RS-FUNC-01's vocabulary |
 | clippy | `map_clone` | warn | `.map(\|x\| x.clone())` — `.cloned()` — listed because the adapter that names the operation is RS-FUNC-08's |
-| clippy | `needless_late_init` | warn | a binding declared before it is initialised — listed because a binding declared before its value is the mutable slot RS-FUNC-01 forbids |
+| clippy | `needless_late_init` | warn | a binding declared before it is initialized — listed because a binding declared before its value is the mutable slot RS-FUNC-01 forbids |
 | clippy | `manual_inspect` | warn | a `map` that returns its argument unchanged — `inspect` — listed because `inspect` is the adapter for a side effect in a pipeline (RS-FUNC-08) |
 | clippy | `redundant_closure` | warn | `\|x\| f(x)` — pass `f` — listed because passing the function is the closure rules' point-free form; `redundant_closure_for_method_calls` is the method half |

@@ -33,6 +33,9 @@ META = (
 #: layout-sensitive type with an ordinary one still reports the
 #: ordinary one.
 REPR_C = Near(r"repr\(C\)", above=13, stop=r"^\s*\}", own=False)
+#: A setter's first lines assign a field of `self`, or build `Self` from
+#: it; the method after it is not read.
+ASSIGNS_SELF = Near(r"self\.\w+\s*=[^=]|\.\.self\b", below=7, within=True)
 
 # The branches of `conventions` this standard's own rules fire through.
 BOOL_PARAMETER = declare("conventions", "rs_bool_parameter", Level.FAIL)
@@ -44,6 +47,17 @@ META_DOC = declare("conventions", "rs_meta_doc", Level.FAIL)
 UNUSED_DEFAULT = declare("conventions", "rs_unused_default", Level.NOTE)
 PUBLIC_MODULE = declare("conventions", "rs_public_module", Level.FAIL)
 NAMESPACE = declare("conventions", "rs_namespace", Level.FAIL)
+FREE_ITEM = declare("conventions", "rs_free_item", Level.FAIL)
+
+#: An attribute that publishes a function by symbol or as a macro rather
+#: than by path, which RS-API-11 leaves free: on one of the three lines
+#: above, before the `}` that closes the item above.
+BY_SYMBOL = Near(
+    r"#\[(?:proc_macro\w*|unsafe\((?:no_mangle|export_name)\b)",
+    above=3,
+    stop=r"^\s*\}",
+    own=False,
+)
 
 CONVENTIONS = (
     # RS-API-21 — a public signature never takes a bare `bool`.
@@ -80,7 +94,18 @@ CONVENTIONS = (
         r"\bpub fn (?!with_|from_)(\w+)\((?:mut )?self"
         r"(?:,\s*(?![^)]*:\s*(?:&\s*)?Self\b)[^)]*)?\)\s*->\s*Self\b",
         "by-value setter `{1}` is not spelled `with_*`",
-        needs=(Near(r"self\.\w+\s*=[^=]", below=7),),
+        needs=(ASSIGNS_SELF,),
+    ),
+    # RS-API-11 — the surface is types and traits: a function, static or
+    # constant at the top of an example is a free item on it. One under
+    # `__private` is indented, and so is never read.
+    LineRule(
+        FREE_ITEM,
+        r'^pub (?:(?:const |async |unsafe |extern "C" )*fn|static'
+        r"|const(?! fn\b)) (\w+)",
+        "`{1}` is a free item on the surface; make it an associated one (RS-API-11)",
+        unless_own=RuleId.parse("RS-API-11"),
+        unless=Unless(near=(BY_SYMBOL,)),
     ),
     LineRule(
         META_DOC,
@@ -126,6 +151,12 @@ PUB_MOD = re.compile(
 #: A `pub use` item, and the tree of paths it names.
 PUB_USE = re.compile(r"\bpub use ([^;]*);")
 
+#: A type or trait an example defines in place, by name.
+PUB_TYPE = re.compile(r"^pub (?:struct|enum|union|trait|type) (\w+)", re.MULTILINE)
+
+#: A `pub use` of a path with no `::` in it: a whole crate, as a module.
+PUB_CRATE = re.compile(r"^pub use (?:::)?(\w+)(?: as (\w+))?;", re.MULTILINE)
+
 #: What a namespace module may hold besides its `pub use` items.
 NOT_AN_ITEM = re.compile(r"#!?\[[^\]]*\]|\s+")
 
@@ -142,6 +173,7 @@ SECOND_PATH = "gives its items a second path; keep it private, re-export from th
 UNHIDDEN = "puts macro support on the surface without `#[doc(hidden)]`"
 GLOB = "re-exports a glob, which publishes whatever the module grows"
 LONELY = "re-exports `{}`, which the root can publish itself"
+CRATE = "`pub use {}` publishes a whole crate as a module, a second path (RS-API-04)"
 
 
 def public_modules(b: Block) -> Iterator[Finding]:
@@ -170,11 +202,11 @@ def public_modules(b: Block) -> Iterator[Finding]:
             namespaces[m] = _exports(PUB_USE.findall(body))
         else:
             yield _public_module(b, code, m, SECOND_PATH)
-    root = _exports(
-        u.group(1)
-        for u in PUB_USE.finditer(code)
-        if code.count("{", 0, u.start()) == code.count("}", 0, u.start())
-    )
+    # A name the root defines clashes as surely as one it re-exports.
+    root = _exports(u.group(1) for u in PUB_USE.finditer(code) if _top(code, u.start()))
+    root |= {
+        t.group(1): t.group(1) for t in PUB_TYPE.finditer(code) if _top(code, t.start())
+    }
     for m, names in namespaces.items():
         others = [root, *(n for o, n in namespaces.items() if o is not m)]
         if "*" in names:
@@ -185,6 +217,27 @@ def public_modules(b: Block) -> Iterator[Finding]:
             if not any(other.get(name, path) != path for other in others)
         ]:
             yield _public_module(b, code, m, LONELY.format(lonely[0]), NAMESPACE)
+
+
+def public_crates(b: Block) -> Iterator[Finding]:
+    """Flag a `pub use` of a whole crate at the root (RS-API-04).
+
+    A path with no `::` names a crate, and re-exported whole it is a
+    module of this one, with every item of it a second path.
+    """
+    code = INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), b.code)
+    for m in PUB_CRATE.finditer(code):
+        if _top(code, m.start()):
+            yield fail(
+                CRATE.format(m.group(0).removeprefix("pub use ").rstrip(";")),
+                b.where_at(code.count("\n", 0, m.start())),
+                PUBLIC_MODULE,
+            )
+
+
+def _top(code: str, start: int) -> bool:
+    """Return whether `start` is outside every brace: at the root."""
+    return code.count("{", 0, start) == code.count("}", 0, start)
 
 
 def _public_module(
@@ -296,7 +349,6 @@ PROFILE = Profile(
             "RS-OUT-02": ('    print!("{name}: ");',),
             "RS-OUT-03": ("        std::process::exit(2);",),
             "RS-OUT-07": ("    env_logger::init();",),
-            "RS-API-42": ("pub fn set_limit(&mut self, limit: usize) -> &mut Self {",),
             "RS-BUILD-13": ('serde = { version = "1", optional = true }',),
             "RS-BUILD-46": (
                 "- uses: actions/checkout@v7",
@@ -327,8 +379,10 @@ PROFILE = Profile(
             "RS-NAME-28": ("pub trait ParserTrait {",),
             "RS-NAME-32": ("fn first<'life>(items: &'life [u8]) -> &'life u8 {",),
             "RS-NAME-34": (
-                'let message = format!("the connection to {host} was closed by the '
-                + 'peer before the handshake finished");',
+                (
+                    'let message = format!("the connection to {host} was closed by '
+                    'the peer before the handshake finished");'
+                ),
             ),
             "RS-OWN-29": ("let shared: Arc<String> = Arc::new(name);",),
             "RS-PERF-19": ("reader.read(&mut [0u8; 1])?;",),
@@ -349,13 +403,34 @@ PROFILE = Profile(
                 'path.strip_suffix(".tmp").unwrap_or(path)',
             ),
             "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
-            # A free function and a module constant on the surface.
             # A whole crate on the surface, and a module of the crate.
             "RS-API-04": ("pub use grep_regex as regex;", "pub mod config;"),
+            # A free function, static and constant on the surface, an
+            # `extern "C"` function no symbol attribute exports, and a
+            # function or constant re-exported alone and in the group
+            # rustfmt merges imports into.
             "RS-API-11": (
                 "pub fn parse_config(text: &str) -> Result<Config, Error> {",
+                "pub static REQUESTS: AtomicU64 = AtomicU64::new(0);",
                 "pub const DEFAULT_PORT: u16 = 8080;",
+                'pub extern "C" fn checksum(data: *const u8, len: usize) -> u32 {',
                 "pub use config::parse_config;",
+                "pub use config::DEFAULT_PORT;",
+                "pub use config::{Config, parse_config};",
+            ),
+            # A platform test as an attribute, as a `cfg!` and nested,
+            # and the `cfg_select!` that holds one arm per platform.
+            "RS-MOD-07": (
+                "#[cfg(unix)]",
+                'if cfg!(target_os = "macos") {',
+                '#[cfg(all(feature = "simd", not(windows)))]',
+                "cfg_select! {",
+            ),
+            # A builder's `set_` setter, and a by-value one not spelled
+            # `with_*`.
+            "RS-API-42": (
+                "pub fn set_limit(&mut self, limit: usize) -> &mut Self {",
+                "pub fn depth(self, depth: usize) -> Self { Self { depth, ..self } }",
             ),
             "RS-FUNC-24": ("    pub const fn attempts() -> u32 {",),
         }
@@ -365,7 +440,6 @@ PROFILE = Profile(
     # `sensitivity` insists on, so the list only shrinks.
     unproven=rules(
         "RS-API-18",
-        "RS-MOD-07",
         "RS-OWN-33",
     ),
     # Measured, not judged: each of these was promoted to accuse and
@@ -378,8 +452,9 @@ PROFILE = Profile(
         {
             "RS-API-42": NotDecisive(
                 "fn set_",
-                "the span finds every `set_` method; whether the type is a builder "
-                "decides, and an ordinary struct's setter is not this rule's subject",
+                "the spans find every `set_` method and every by-value one that "
+                "changes a field, `with_*` too; whether the type is a builder, or the "
+                "name is `with_*`, decides",
             ),
             "RS-ERR-08": NotDecisive(
                 "map_err(|_|",
@@ -409,6 +484,9 @@ PROFILE = Profile(
             # RS-API-18: "Every hit that is not on a `#[repr(C)]` type
             # is a defect"
             "RS-API-18": Unless(near=(REPR_C,)),
+            # RS-API-11: "each hit outside `__private` and without a
+            # `#[proc_macro*]` or `#[unsafe(no_mangle)]` attribute"
+            "RS-API-11": Unless(near=(BY_SYMBOL,)),
             # RS-FUNC-24: "each hit that returns anything but `Self`"
             "RS-FUNC-24": Unless(near=(Near(r"->\s*Self\s*(\{|where\b|$)"),)),
         }
@@ -428,5 +506,5 @@ PROFILE = Profile(
         migrate=("#[no_mangle]", "gen"),
     ),
     conventions=CONVENTIONS,
-    structural=(unused_defaults, public_modules),
+    structural=(unused_defaults, public_modules, public_crates),
 )

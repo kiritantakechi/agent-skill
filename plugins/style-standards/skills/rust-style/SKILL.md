@@ -44,6 +44,8 @@ context rather than run as a unit, usually because it uses names the chapter dec
 `// rejected — <tool>: …` — the rejection is the point, and the marker names the tool that rejects
 it: `rustc`, `clippy`, `rustdoc`. A trailing `— GOOD` or `— BAD` names which side of the rule the
 block illustrates. A block in another language carries its marker in that language's comment syntax.
+An example is excused from `missing_docs` and `unsafe_code` of the shipped configuration, which a
+lone example cannot meet; your own code is held to them wherever that configuration applies them.
 
 ## 1. Tiers
 
@@ -81,7 +83,7 @@ proceed with the stricter reading.
 | `ExitCode` | is `#[must_use]` itself, so dropping one warns, and a `#[must_use]` on a function returning one is clippy's `double_must_use` | RS-OUT-09 |
 
 A `changed` row of an earlier release is in the migration table, `RS-MIG` in section 6, with its
-Since; its owning rule's Check finds it.
+Since. Its owning rule's Check finds it.
 
 ### 2.2 No longer compiles
 
@@ -93,10 +95,10 @@ Since; its owning rule's Check finds it.
 | `extern "C" { … }` | rejected; `unsafe extern "C" { … }`, where an item marked `safe fn` is called without `unsafe` | RS-UNSAFE-23 |
 | `gen` | `r#gen` where the name must stay; `gen` is a reserved keyword, so rejected as a name | RS-BUILD-01 |
 
-A `gone` row of an earlier release is in the migration table, `RS-MIG` in section 6, with its Since;
-the `rg` command after that table finds every `gone` and `alias` spelling the code writes out but a
-shape, whatever its release, and the type checker every `gone` member the code reaches through a
-value.
+A `gone` row of an earlier release is in the migration table, `RS-MIG` in section 6, with its Since.
+The `rg` command after that table finds each `gone` and `alias` spelling the code writes out,
+whatever its release, except a shape; the type checker finds each `gone` member the code reaches
+through a value.
 
 ### 2.3 What Rust 1.100 gained
 
@@ -108,16 +110,6 @@ value.
 - `registry.global-min-publish-age`, a cooldown Cargo's resolver keeps (RS-BUILD-47); and Cargo's
   `unused_dependencies` lint, on by default (RS-BUILD-18).
 - The `Allocator` trait, so an arena serves `Vec::new_in` and `Box::new_in` (RS-PERF-10).
-- `LazyLock` and `OnceLock`, in place of `lazy_static` and `once_cell` (RS-CONC-27).
-- `cfg_select!`, in place of `cfg-if` (RS-MOD-07).
-- `assert_matches!`, in place of `assert!(matches!(..))` and the `assert_matches` crate
-  (RS-TEST-13).
-- `File::lock`, `try_lock` and `lock_shared`, in place of `fs2` and its forks; `fs::set_times`, in
-  place of `filetime` (RS-MIG-03).
-- `async fn` in traits, in place of `#[async_trait]` wherever no trait object is needed
-  (RS-CONC-31).
-- `Atomic*::update` and `try_update`, in place of a `compare_exchange` loop and `fetch_update`
-  (RS-CONC-25).
 
 ## 3. Design principles
 
@@ -146,7 +138,7 @@ questions, in order:
    arguments in the same order? Do the error variants share one shape? A missing half is either a
    restriction the documentation must state, or an oversight (RS-API-50 … RS-API-53).
 5. **What is special-cased?** A branch that exists for one input is a design that has not absorbed
-   that input. Fold it into the general case, or name it as its own type (RS-MOD-34, RS-MOD-35).
+   that input. Fold it into the general case, or name it as its own type (RS-MOD-35).
 
 Readability outranks all five. A combinator chain that requires the reader to track three type
 transformations is worse than the `match` it replaced (RS-FUNC-40), and a symmetry nobody can see is
@@ -206,11 +198,11 @@ not worth the name it costs.
   - RS-UNSAFE-02 [M] Confine `unsafe` to the smallest module behind a safe API
   - RS-UNSAFE-03 [M] Give every `unsafe` block a `// SAFETY:` comment that says why it holds *here*
   - RS-UNSAFE-30 [M] Run the suite under Miri before every release of a crate with `unsafe`
-- **Data**
+- **Data: States, Validity, Equality, and Numbers**
   - RS-DATA-01 [M] Model a finite set of states as an enum that lists all of them
   - RS-DATA-04 [S] Prefer indices to references for graph-shaped data
   - RS-DATA-05 [M] Make a bad value unrepresentable, else rejected at construction, else checked
-- **Types**
+- **Types: Capabilities, Closed Sets, Contracts, and Generality**
   - RS-TYPE-01 [M] Name the capability as a trait before writing the type that provides it
   - RS-TYPE-02 [M] Model a closed set of implementations as an enum, not a trait object
 - **Output: Streams, Logging, Exit Status, and Rendering**
@@ -226,7 +218,8 @@ protocol — severity model, mechanical pass, output format — in `references/r
 2. **Panics and error handling.** Any `unwrap`, `expect`, `panic!`, fallible indexing, unchecked
    arithmetic or truncating `as` on a path reachable from input? Every error handled or propagated,
    never both?
-3. **Public API.** What is newly `pub`? Documented, with `# Errors` and `# Panics`? Does it leak a
+3. **Public API.** What is newly `pub`, and does the root re-export it by one path, as a type or a
+   trait (RS-API-04, RS-API-11)? Documented, with `# Errors` and `# Panics`? Does it leak a
    dependency's types? Would `cargo semver-checks` complain?
 4. **Concurrency.** A lock held across an `.await` or a blocking call? Lock order documented? An
    unbounded channel, a detached task, no shutdown path?
@@ -251,7 +244,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 |---|---|---|
 | `references/naming.md` | `RS-NAME` (35) | Casing, conversion prefixes (`as_`/`to_`/`into_`), getters, predicates, iterator names, word order, generic parameters and lifetimes |
 | `references/api.md` | `RS-API` (54) | Public surface shape and visibility, parameters and returns, encapsulation, type safety, `#[must_use]`/`#[non_exhaustive]`, the std trait impl set, constructors and builders, semver evolution |
-| `references/errors.md` | `RS-ERR` (34) | Error enum design, `thiserror` vs `anyhow`, `source()` chains, context, `?` discipline, panics, reporting every failure of a run |
+| `references/errors.md` | `RS-ERR` (34) | One error type per library and its variants, `thiserror` vs `anyhow`, `source()` chains, context, `?` discipline, panics, reporting every failure of a run |
 | `references/functional.md` | `RS-FUNC` (44) | Expression orientation, the iterator adapter set, immutability and shadowing, closures and bounds, purity, parse-don't-validate, when to stop |
 | `references/ownership.md` | `RS-OWN` (36) | Borrow-vs-own signatures, clone discipline, `Cow`, lifetimes and elision, arenas, smart pointers, interior mutability, `Drop` and RAII |
 | `references/traits.md` | `RS-TRAIT` (42) | Trait design and contracts, static vs dynamic dispatch, dyn compatibility, coherence and blanket impls, sealing, bounds, associated types, GATs, const generics, typestate |
@@ -279,7 +272,7 @@ asset and the rule cannot drift apart.
 | File | Contents |
 |---|---|
 | `assets/Cargo.toml` | Workspace manifest with the canonical `[workspace.lints]` block (correct `priority = -1` on groups), profiles, and shared dependencies |
-| `assets/clippy.toml` | clippy's own settings: lints on public items no longer muted by `avoid-breaking-exported-api`, `unwrap` and `expect` allowed inside tests, and acronyms capitalised as words everywhere |
+| `assets/clippy.toml` | clippy's own settings: lints on public items no longer muted by `avoid-breaking-exported-api`, `unwrap` and `expect` allowed inside tests, and acronyms capitalized as words everywhere |
 | `assets/rustfmt.toml` | The two import overrides worth having; both are nightly-only, so it is formatted with `cargo +nightly fmt` |
-| `assets/ci.yml` | GitHub Actions enforcing this standard: clippy with `CARGO_BUILD_WARNINGS=deny`, each member under each feature alone, three platforms, MSRV, beta, rustdoc, audit, `cargo semver-checks`, read-only token permissions |
+| `assets/ci.yml` | GitHub Actions enforcing this standard: clippy with `CARGO_BUILD_WARNINGS=deny`, each member under each feature alone, three platforms, MSRV, beta, rustdoc, audit, `cargo semver-checks`, a read-only token except where the audit job reports advisories |
 | `assets/rust-toolchain.toml` | The pinned stable toolchain every contributor and CI job builds with |

@@ -62,7 +62,8 @@ table exists now only for backwards compatibility.
 ```toml
 # verified — GOOD
 [tool.pytest]
-testpaths = ["tests"]
+testpaths = ["tests", "src"]
+addopts = ["--doctest-modules"]
 strict = true
 markers = ["slow: needs a real toolchain"]
 ```
@@ -279,7 +280,7 @@ def clamp(value: int, low: int, high: int) -> int:
     [(-5, 0), (0, 0), (5, 5), (15, 10)],
     ids=["below", "at-low", "inside", "above"],
 )
-def test_clamp(value: int, expected: int) -> None:
+def test_clamp_pulls_a_value_into_the_range(value: int, expected: int) -> None:
     assert clamp(value, 0, 10) == expected
 ```
 

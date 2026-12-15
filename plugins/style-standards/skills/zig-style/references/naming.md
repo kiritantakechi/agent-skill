@@ -23,7 +23,7 @@ file name matters to the rule, it is named in the comment above it.
   - ZS-NAME-01 [M] Apply the official casing rules exactly
   - ZS-NAME-02 [M] Capitalize acronyms as ordinary English words
   - ZS-NAME-03 [M] Never prefix with `_`; resolve keyword collisions with `@"..."`
-  - ZS-NAME-04 [M] Spell names out; abbreviate only as scope tightens
+  - ZS-NAME-04 [M] Spell names out unless the scope is a few lines or a convention fixes the name
   - ZS-NAME-05 [M] Delete the segments the fully qualified name already carries
   - ZS-NAME-06 [M] Never let a word that applies to every type be the whole name
   - ZS-NAME-07 [M] Put units and qualifiers last, sorted by descending significance
@@ -168,24 +168,30 @@ const Parser = struct {
 };
 ```
 
-### ZS-NAME-04 [M] Spell names out; abbreviate only as scope tightens
+### ZS-NAME-04 [M] Spell names out unless the scope is a few lines or a convention fixes the name
 
-No abbreviations in declaration names, parameters, or fields. Four exceptions, and only four:
+No abbreviations in declaration names, parameters, or fields. Five exceptions, and only five:
 
-1. Primitive integer indices passed to a sort or matrix routine (`i`, `j`, `a`, `b`).
-2. Short receiver abbreviations in a type file (ZS-NAME-13): `w: *Writer`, `r: *Reader`,
+1. A capture or a local whose whole scope is a few lines: `for (values, 0..) |v, i|`, `catch |err|`.
+   This is the langref's "more abbreviated names at inner scopes"; once the scope outgrows a glance,
+   or the name becomes a parameter or a field, spell it out.
+2. Primitive integer indices passed to a sort or matrix routine (`i`, `j`, `a`, `b`).
+3. Short receiver abbreviations in a type file (ZS-NAME-13): `w: *Writer`, `r: *Reader`,
    `b: *Build`, `m: *Module`; and `w`/`r` for a `*std.Io.Writer`/`*std.Io.Reader` parameter
    anywhere, as std's own `format(self, w: *std.Io.Writer)` spells it.
-3. The established std **role names** for singleton dependencies: `gpa`, `arena`, `scratch`
+4. The established std **role names** for singleton dependencies: `gpa`, `arena`, `scratch`
    (ZS-MEM-06), and `io`. These are not contractions of longer words — they name a role the whole
    ecosystem already agrees on, so expanding them (`general_purpose_allocator`) loses recognition
    rather than gaining clarity.
-4. A name std itself has already fixed. When you bind the result of a std call, mirror std's
-   spelling — `var tmp = std.testing.tmpDir(.{})` reads as `tmpDir` does — and when you implement a
-   signature std documents, use std's parameter names verbatim, e.g. the panic handler
-   `fn (msg: []const u8, first_trace_address: ?usize) noreturn` required by `std.debug.FullPanic`.
-   Renaming these to satisfy this rule makes the code harder to match against the documentation it
-   implements, which is the opposite of the rule's purpose.
+5. A name an interface you implement or bind has already fixed: std's, a C library's, a wire
+   protocol's. When you bind the result of a std call, mirror std's spelling —
+   `var tmp = std.testing.tmpDir(.{})` reads as `tmpDir` does. When you implement a signature std
+   documents, use its parameter names verbatim: `ctx`, `alignment`, and `ret_addr` in an
+   `Allocator.VTable` function, `msg` in the panic handler
+   `fn (msg: []const u8, first_trace_address: ?usize) noreturn` that `std.debug.FullPanic` takes. An
+   `extern` declaration spells its parameters as the C header does (`strlen(s: …)`). Renaming these
+   to satisfy this rule makes the code harder to match against the documentation it implements,
+   which is the opposite of the rule's purpose.
 
 Everything else is spelled out. In particular `src`/`dst` stay banned: they are contractions of
 `source`/`target` and carry no role. Long-form flags in scripts: `--force`, not `-f`.
@@ -203,7 +209,8 @@ every future reader a guess, `receive_buffer_size_bytes` costs the author six se
 exceptions survive because they are *public* dictionaries a reader has already learned.
 
 **Check:** a new identifier in a diff that drops vowels or truncates a word (`cfg`, `msg`, `buf`,
-`cnt`, `sz`, `src`, `dst`, `len_`) is on the list above, or is spelled out.
+`cnt`, `sz`, `src`, `dst`, `len_`) is on the list above, or is spelled out. So is a one-letter
+parameter (`x`, `n`, `s`) that no exception above covers.
 
 ```zig
 // fragment — BAD
@@ -248,13 +255,13 @@ the segment, not to rename the file.
 ```zig
 // fragment — BAD: file: json.zig
 pub const JsonValue = union(enum) { number: f64, boolean: bool };
-pub fn jsonEscapeString(s: []const u8) void {}
+pub fn jsonEscapeString(text: []const u8) void {}
 ```
 
 ```zig
 // fragment — GOOD: file: json.zig  → json.Value, json.escapeString
 pub const Value = union(enum) { number: f64, boolean: bool };
-pub fn escapeString(s: []const u8) void {}
+pub fn escapeString(text: []const u8) void {}
 ```
 
 ### ZS-NAME-06 [M] Never let a word that applies to every type be the whole name
@@ -273,7 +280,7 @@ of. Each is the finding.
 ```zig
 // fragment — BAD
 pub const utils = struct {
-    pub fn escapeString(s: []const u8) void {}
+    pub fn escapeString(text: []const u8) void {}
 };
 pub const Context = struct {};
 ```
@@ -285,8 +292,8 @@ pub const Journal = struct {
 };
 
 pub const escaping = struct {
-    pub fn escapeString(s: []const u8) usize {
-        return s.len;
+    pub fn escapeString(text: []const u8) usize {
+        return text.len;
     }
 };
 ```
@@ -628,8 +635,8 @@ onto separate lines. The langref: "If a list of things is longer than 2, put eac
 line and exercise the ability to put an extra comma at the end."
 
 `zig fmt` will **not** order your imports, group your blank lines, order your declarations, or wrap
-a long expression — those are ZS-MOD-09 through ZS-MOD-10 and your own judgement. `// zig fmt: off`
-… `// zig fmt: on` exists, and std uses it only for hand-aligned tables. Source is UTF-8 with LF
+a long expression — those are ZS-MOD-09 through ZS-MOD-10 and your own judgment. `// zig fmt: off` …
+`// zig fmt: on` exists, and std uses it only for hand-aligned tables. Source is UTF-8 with LF
 endings and a trailing newline.
 
 **Why:** `zig fmt` *collapses* a multi-line signature that lacks a trailing comma back onto one
@@ -794,7 +801,7 @@ name by a suffix (ZS-NAME-12) rather than reordering it.
 together: `rg 'timeout_ms'` finds every member, and a missing one shows as a gap in the list.
 
 **Check:** list the fields of each struct and the public declarations of each file in sorted order.
-A name that breaks the pattern its neighbours establish, in word order, in its unit, or in its
+A name that breaks the pattern its neighbors establish, in word order, in its unit, or in its
 suffix, is the finding.
 
 ```zig

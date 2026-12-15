@@ -7,6 +7,8 @@ import pytest
 from agent_skill import shared
 from agent_skill.doc import Doc, ListBlock
 from agent_skill.ids import cited
+from agent_skill.lang import toolchain_for
+from agent_skill.lang.rust import BEVY_STYLE, RUST_STYLE, RustCrate
 lazy from agent_skill.model import Skill
 
 
@@ -50,3 +52,27 @@ def test_no_template_cites_a_rule() -> None:
     for passage in shared.PASSAGES:
         rendered = passage.text().replace("{prefix}", "XS")
         assert list(cited(rendered)) == [], passage.template
+
+
+def test_the_legend_names_what_each_standards_examples_are_excused_from(
+    skills: list[Skill],
+) -> None:
+    """Read from the toolchain, so the legend cannot drift from the run.
+
+    A standard whose examples are held to all of it says nothing.
+    """
+    for skill in skills:
+        sentence = shared.slots(skill)["excused"]
+        toolchain = toolchain_for(skill.profile.toolchain)
+        codes = toolchain.excused(skill) if toolchain is not None else {}
+        assert bool(sentence) == bool(codes), skill.name
+        for code in codes:
+            assert f"`{code}`" in sentence, (skill.name, code)
+
+
+@pytest.mark.parametrize("crate", [RUST_STYLE, BEVY_STYLE], ids=["rust", "bevy"])
+def test_a_rust_example_is_excused_only_from_a_lint_it_is_built_without(
+    crate: RustCrate,
+) -> None:
+    """The legend excuses nothing the examples are still built under."""
+    assert {f"rust.{lint}" for lint in crate.excused} <= crate.unverifiable

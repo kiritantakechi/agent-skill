@@ -31,10 +31,13 @@ def near(found: Near, lines: Sequence[str], j: int) -> bool:
             return False
         if re.search(found.pattern, lines[k]):
             return True
-    return any(
-        re.search(found.pattern, lines[k])
-        for k in range(j + 1, min(len(lines), j + 1 + found.below))
-    )
+    closing = lines[j][: len(lines[j]) - len(lines[j].lstrip())] + "}"
+    for k in range(j + 1, min(len(lines), j + 1 + found.below)):
+        if found.within and lines[k].rstrip() == closing:
+            return False
+        if re.search(found.pattern, lines[k]):
+            return True
+    return False
 
 
 def excused(

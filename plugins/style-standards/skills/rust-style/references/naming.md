@@ -43,7 +43,7 @@ chapter, module *boundaries* in the modules chapter, and feature *semantics* in 
   - RS-NAME-27 [S] Name the positive; convert negations once, at the boundary
   - RS-NAME-28 [M] Never suffix a name with the language construct
   - RS-NAME-29 [S] Apply role suffixes consistently or not at all
-  - RS-NAME-30 [M] Pick one error-type spelling per crate
+  - RS-NAME-30 [M] Name a library's error `Error`, and a conversion error after its type
 
 - **Generic parameters and lifetimes**
   - RS-NAME-31 [S] Name a lifetime for the source of the borrow once several coexist
@@ -77,10 +77,12 @@ byte-for-byte (a C `#define`, an on-disk constant) takes an `#[expect]` saying s
 
 ```rust
 // verified
-#[derive(Debug)]
+/// Reads the URL of an HTTPS proxy.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct HttpsProxyUrlParser;
 
-#[derive(Debug)]
+/// A universally unique identifier, as its sixteen bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Uuid([u8; 16]);
 
 #[must_use]
@@ -229,7 +231,8 @@ Does any parameter use a conventional letter for an unconventional role — `E` 
 // verified
 use std::io::{self, Read, Write};
 
-/// `R` and `W` are the conventional letters, and each matches its bound.
+// `R` and `W` are the conventional letters, and each matches its bound.
+/// Copies everything `reader` yields into `writer`, and returns how many bytes it copied.
 ///
 /// # Errors
 /// Propagates any read or write error.
@@ -263,11 +266,13 @@ so, it is `to_*`.
 
 ```rust
 // verified
-/// `as_` is a free borrowed view: no allocation, no computation.
-#[derive(Debug, Clone)]
+// `as_` is a free borrowed view: no allocation, no computation.
+/// One line of text, without its line ending.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Line(String);
 
 impl Line {
+    /// Returns the text of the line, borrowed.
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
@@ -302,7 +307,7 @@ transfer ownership should not use the prefix.
 ```rust
 // verified
 /// A growable buffer of bytes.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Buffer {
     bytes: Vec<u8>,
 }
@@ -354,7 +359,7 @@ nor `Result`, and is not the `_unchecked`/`_mut` sibling of one that does, is th
 // verified
 // Getters omit `get_`: what is returned is the whole name.
 /// A growable buffer of bytes.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Buffer {
     bytes: Vec<u8>,
 }
@@ -432,9 +437,10 @@ yield something other than the elements?
 
 ```rust
 // verified
-/// The three canonical iterator constructors, each returning a type named for
-/// it (RS-NAME-19) that keeps the `Vec` behind it private (RS-API-10).
-#[derive(Debug, Default)]
+// The three canonical iterator constructors, each returning a type named for
+// it (RS-NAME-19) that keeps the `Vec` behind it private (RS-API-10).
+/// A set of numbers, in insertion order.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Set {
     items: Vec<u32>,
 }
@@ -479,10 +485,12 @@ impl Iterator for IntoIter {
 }
 
 impl Set {
+    /// Returns an iterator over the numbers, borrowed.
     pub fn iter(&self) -> Iter<'_> {
         Iter(self.items.iter())
     }
 
+    /// Returns an iterator over the numbers, borrowed mutably.
     pub fn iter_mut(&mut self) -> IterMut<'_> {
         IterMut(self.items.iter_mut())
     }
@@ -528,7 +536,7 @@ searching, which matters because iterator types are otherwise opaque.
 ```rust
 // verified
 /// A log of lines, oldest first.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Log {
     lines: Vec<String>,
 }
@@ -602,29 +610,33 @@ impl Retry {
 `is_empty`, `is_ascii`, `has_root`, `contains`, `starts_with`.
 
 **Why:** the reader parses `if entry.is_hidden()` as a sentence. `check_*` and `validate_*` read as
-commands, so they imply an effect — reserve them for the case that actually returns
-`Result<(), Error>`.
+commands, so they imply an effect a `bool` does not have; and a check worth a command's name is a
+parse that returns the checked value (RS-FUNC-35).
 
 **Check:** every `bool`-returning method starts with `is`, `has`, `can`, `should`, or is a verb that
 reads as a question (`contains`, `starts_with`, `intersects`).
 
 ```rust
 // verified
-/// A predicate reads as a question and returns `bool`.
-#[derive(Debug, Clone, Copy)]
+// A predicate reads as a question and returns `bool`.
+/// A file found in a directory listing.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Entry {
+    name: String,
     size: u64,
 }
 
 impl Entry {
+    /// Returns whether the file holds no bytes.
     #[must_use]
-    pub fn is_empty(self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.size == 0
     }
 
+    /// Returns whether the file's name hides it from a plain listing.
     #[must_use]
-    pub fn has_content(self) -> bool {
-        !self.is_empty()
+    pub fn is_hidden(&self) -> bool {
+        self.name.starts_with('.')
     }
 }
 ```
@@ -657,10 +669,11 @@ should end up adjacent; a stray is a name whose word order differs.
 
 ```rust
 // verified
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-/// Parallel names put their words in the same order, so the family sorts together.
-#[derive(Debug, Clone, Copy)]
+// Parallel names put their words in the same order, so each family sorts together.
+/// What one connection may do: how long it waits, and how large a document may grow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Limits {
     read_timeout: Duration,
     write_timeout: Duration,
@@ -668,25 +681,70 @@ pub struct Limits {
     max_width: u32,
 }
 
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            read_timeout: Duration::from_secs(30),
+            write_timeout: Duration::from_secs(30),
+            max_depth: 64,
+            max_width: 1024,
+        }
+    }
+}
+
 impl Limits {
+    /// Returns these limits, with reads given `read_timeout` to finish.
     #[must_use]
-    pub fn read_timeout(&self) -> Duration {
-        self.read_timeout
+    pub fn with_read_timeout(self, read_timeout: Duration) -> Self {
+        Self {
+            read_timeout,
+            ..self
+        }
     }
 
+    /// Returns these limits, with writes given `write_timeout` to finish.
     #[must_use]
-    pub fn write_timeout(&self) -> Duration {
-        self.write_timeout
+    pub fn with_write_timeout(self, write_timeout: Duration) -> Self {
+        Self {
+            write_timeout,
+            ..self
+        }
     }
 
+    /// Returns these limits, with documents nested at most `max_depth` levels deep.
     #[must_use]
-    pub fn max_depth(&self) -> u32 {
-        self.max_depth
+    pub fn with_max_depth(self, max_depth: u32) -> Self {
+        Self { max_depth, ..self }
     }
 
+    /// Returns these limits, with at most `max_width` items in one level.
     #[must_use]
-    pub fn max_width(&self) -> u32 {
-        self.max_width
+    pub fn with_max_width(self, max_width: u32) -> Self {
+        Self { max_width, ..self }
+    }
+
+    /// Returns when a read that starts at `start` must have finished.
+    #[must_use]
+    pub fn read_deadline(&self, start: Instant) -> Instant {
+        start + self.read_timeout
+    }
+
+    /// Returns when a write that starts at `start` must have finished.
+    #[must_use]
+    pub fn write_deadline(&self, start: Instant) -> Instant {
+        start + self.write_timeout
+    }
+
+    /// Returns whether a document may nest `depth` levels deep.
+    #[must_use]
+    pub fn allows_depth(&self, depth: u32) -> bool {
+        depth <= self.max_depth
+    }
+
+    /// Returns whether one level of a document may hold `width` items.
+    #[must_use]
+    pub fn allows_width(&self, width: u32) -> bool {
+        width <= self.max_width
     }
 }
 ```
@@ -707,7 +765,8 @@ them by referent. Any group with more than one spelling needs a decision and a r
 // verified
 use std::path::Path;
 
-/// One concept, one word: it is `path` in every signature, never `file` in some.
+// One concept, one word: it is `path` in every signature, never `file` in some.
+/// Returns whether the file at `path` is hidden from a plain listing.
 #[must_use]
 fn is_hidden(path: &Path) -> bool {
     path.file_name()
@@ -768,10 +827,12 @@ under an `&&` with a second negation they will eventually get it wrong.
 ```rust
 // verified
 // The command line spells the negative, so the flag's type spells it too, and nothing else does.
-/// Whether `--no-color` was passed.
+/// Whether `--no-color` was passed. Closed: it was or it was not.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum NoColor {
+    /// `--no-color` was passed.
     Set,
+    /// It was not.
     #[default]
     Unset,
 }
@@ -783,7 +844,7 @@ pub struct Options {
 }
 
 impl Options {
-    /// Returns whether output is colored.
+    /// Returns whether output is coloured.
     #[must_use]
     pub fn wants_color(self) -> bool {
         self.color
@@ -828,17 +889,19 @@ absence of `Guard` means "not a guard" or "we forgot". `SearcherBuilder`, `Mutex
 
 **Check:** list every type playing each role. Is the suffix present on all of them, or on none?
 
-### RS-NAME-30 [M] Pick one error-type spelling per crate
+### RS-NAME-30 [M] Name a library's error `Error`, and a conversion error after its type
 
-A crate with one error type calls it `Error`, at the root (RS-ERR-10); a crate with several names
-each for its domain, `ParseError` and `ConfigError`. Never both spellings in one crate.
+The error a library's operations return is `Error`, at the root (RS-ERR-10), as `serde_json::Error`
+is. The conversion error RS-ERR-10 also allows is named after the type it builds: `PortError` is the
+`Err` of `Port`'s `FromStr`, as `ParseIntError` is the integers'. There is no third spelling: not
+`ConfigError` beside `Error`, and not a run error named for its one failure, such as `OpenFailed`.
 
-**Why:** with both, `use` statements collide unpredictably and readers cannot guess the name of an
-error they have not met. `std` scopes `io::Error` to its module, but every module here is private
-(RS-API-04), so the name at the root is the one that has to say which error it is.
+**Why:** a caller guesses an error's name before meeting it: `Error` for what the functions return,
+`<Type>Error` for turning a value into `<Type>`. Every module is private here (RS-API-04), so the
+name at the root is the only one, and it has to say which error it is.
 
-**Check:** is there a type named exactly `Error` beside any type named `…Error`? That pair is the
-finding.
+**Check:** list the library's public error types. One not named `Error` that is not the `FromStr` or
+`TryFrom` error of the type its name begins with is the finding.
 
 ## Generic parameters and lifetimes
 
@@ -898,21 +961,25 @@ sound like a pair said aloud, rename the odd half.
 
 ```rust
 // verified
-/// A pair uses matched words: `open` / `close`, never `open` / `release`.
-#[derive(Debug, Default)]
+// A pair uses matched words: `open` / `close`, never `open` / `release`.
+/// A valve, closed until it is opened.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Valve {
     open: bool,
 }
 
 impl Valve {
+    /// Opens the valve.
     pub fn open(&mut self) {
         self.open = true;
     }
 
+    /// Closes the valve.
     pub fn close(&mut self) {
         self.open = false;
     }
 
+    /// Returns whether the valve is open.
     #[must_use]
     pub fn is_open(&self) -> bool {
         self.open

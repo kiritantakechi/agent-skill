@@ -341,8 +341,9 @@ stating the rejection is its whole point.
 inverted, and the inversion is where off-by-one errors hide. `if not (a or b)` costs the reader two
 transformations. The guard form is exempt because there the rejection *is* the subject.
 
-**Check:** every `if not` whose body is more than a `raise` or a `return`. `SIM103`, `SIM108` and
-`SIM110` catch the mechanical subset.
+**Check:** every `if not` whose body is more than a `raise` or a `return`. `SIM201`, `SIM202`,
+`SIM208` and `SIM212` catch the mechanical subset: `not a == b`, `not a != b`, `not not a` and
+`b if not a else a`.
 
 ### PS-ERR-18 [S] Use `match` for structure, not as a switch
 
@@ -392,7 +393,7 @@ constant at entry.
 
 **Why:** CPython raises `RecursionError` past `sys.getrecursionlimit()`, 1000 frames by default, so
 recursion over attacker-controlled nesting is a crash the caller did not choose. Raising the limit
-only trades that exception for a stack overflow, which no `except` can catch.
+only moves it: each level the input nests costs a frame of memory, with no bound but the input's.
 
 **Check:** for each function that calls itself, what bounds the depth? If the answer is "the input",
 it needs an explicit stack, or an asserted cap.

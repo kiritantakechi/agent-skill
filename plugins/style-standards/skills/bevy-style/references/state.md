@@ -242,7 +242,10 @@ mod tests {
         app.world_mut().resource_mut::<SpawnQueue>().pending = 10;
         app.world_mut().run_schedule(FixedUpdate);
         let world = app.world_mut();
-        world.query::<&Enemy>().iter(world).len()
+        world
+            .query_filtered::<(), With<Enemy>>()
+            .iter(world)
+            .count()
     }
 
     #[test]
@@ -286,7 +289,7 @@ constant, and the serialisation between them — but not the decision of *when* 
 about it are not guessable:
 
 - **Saving is explicit.** The plugin loads; it does not save.
-  `commands.queue(SaveSettingsDeferred( Duration::from_secs_f32(0.5)))` debounces a write so a
+  `commands.queue(SaveSettingsDeferred(Duration::from_secs_f32(0.5)))` debounces a write so a
   dragged slider does not hammer the disk, and `SaveSettingsSync::IfChanged` blocks until the write
   lands, which is what save-on-quit needs.
 - **It is a reflected type.** The derive list is
@@ -571,7 +574,10 @@ mod tests {
     use bevy::state::app::StatesPlugin;
 
     fn enemies(world: &mut World) -> usize {
-        world.query::<&Enemy>().iter(world).len()
+        world
+            .query_filtered::<(), With<Enemy>>()
+            .iter(world)
+            .count()
     }
 
     #[test]
@@ -616,7 +622,7 @@ entities instead. Teardown that a state cannot express, on a condition rather th
 // verified
 use bevy::prelude::*;
 
-#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Reflect)]
 enum Screen {
     #[default]
     Menu,

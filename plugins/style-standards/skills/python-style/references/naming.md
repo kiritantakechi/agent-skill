@@ -50,27 +50,22 @@ codebase that cannot enable `N` has names that need fixing, not a rule that need
 
 ```python
 # verified — GOOD
-from typing import Final, override
+from dataclasses import dataclass
+from typing import Final
 
 MAX_RETRIES: Final = 5
 
 
+@dataclass(frozen=True, slots=True)
 class RetryPolicy:
     """CapWords for the type, snake_case for everything it holds."""
 
-    def __init__(self, attempts: int, backoff_ms: int) -> None:
-        """Retry `attempts` times, doubling from `backoff_ms`."""
-        self.attempts = attempts
-        self.backoff_ms = backoff_ms
+    attempts: int
+    backoff_ms: int
 
     def next_delay_ms(self, attempt: int) -> int:
         """Return the wait before retry number `attempt`."""
         return self.backoff_ms << attempt
-
-    @override
-    def __repr__(self) -> str:
-        """Spell the policy as a call that builds it."""
-        return f"RetryPolicy(attempts={self.attempts}, backoff_ms={self.backoff_ms})"
 
 
 policy = RetryPolicy(attempts=MAX_RETRIES, backoff_ms=500)
@@ -206,7 +201,7 @@ class Color(Enum):
     GREEN = "green"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Account:
     """A field says what it holds, not whose it is."""
 

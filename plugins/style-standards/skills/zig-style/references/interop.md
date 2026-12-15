@@ -109,8 +109,9 @@ pub const Status = enum(c_int) {
 export fn zs_parse_u32(text: ?[*:0]const u8, out: ?*u32) Status {
     const text_ptr = text orelse return .invalid_argument;
     const out_ptr = out orelse return .invalid_argument;
-    const value = std.fmt.parseUnsigned(u32, std.mem.span(text_ptr), 10) catch |err|
+    const value = std.fmt.parseUnsigned(u32, std.mem.span(text_ptr), 10) catch |err| {
         return .fromError(err);
+    };
     out_ptr.* = value;
     return .ok;
 }
@@ -333,7 +334,7 @@ in a module with no `link_libc` set. In the other direction, a bare `extern fn` 
 (`malloc`, `strlen`, `abs`, `getpid`) — that one links by accident and breaks when it does not.
 
 ```zig
-// verified
+// verified — links libc, so it builds with `-lc`
 const std = @import("std");
 
 /// `std.c` has no `strlen`, so it is declared here; `abs` comes from `std.c`.
@@ -371,7 +372,7 @@ identifier — a plain `extern fn` covers it. Also an `@extern` introduced only 
 pointer, where `&declaration` already works.
 
 ```zig
-// verified
+// verified — links libc, so it builds with `-lc`
 const std = @import("std");
 
 /// A declaration is already addressable: no `@extern` is needed for a pointer.
@@ -481,7 +482,7 @@ to a C function via `.ptr` with no `dupeSentinel`/`printSentinel` producing it, 
 passed to C where the slice was not built with a `:0` sentinel.
 
 ```zig
-// verified
+// verified — links libc, so it builds with `-lc`
 const std = @import("std");
 
 extern "c" fn strlen(s: [*:0]const u8) usize;
@@ -493,7 +494,7 @@ export fn zs_greet_len(name: ?[*:0]const u8) usize {
 }
 
 /// Outbound: a Zig `[]const u8` has no NUL, so it cannot be handed to C as
-/// `const char *`. Materialise a `[:0]u8` first.
+/// `const char *`. Materialize a `[:0]u8` first.
 fn callWithName(gpa: std.mem.Allocator, name: []const u8) !usize {
     const name_z: [:0]u8 = try gpa.dupeSentinel(u8, name, 0);
     defer gpa.free(name_z);
@@ -646,16 +647,19 @@ extern "c" fn zs_c_each(
     userdata: ?*anyopaque,
 ) void;
 
+/// The userdata `onValue` receives through C. C's callback signature has no
+/// room for an allocator, so this struct carries `gpa` (ZS-MEM-05's exception);
+/// it lives on `collectAll`'s stack and dies before `gpa` can.
 const Collect = struct {
     gpa: std.mem.Allocator,
     values: std.ArrayList(u32) = .empty,
     failure: ?std.mem.Allocator.Error = null,
 
     fn onValue(value: u32, userdata: ?*anyopaque) callconv(.c) void {
-        const c: *Collect = @ptrCast(@alignCast(userdata orelse return));
-        if (c.failure != null) return; // Already failed; stay quiet.
-        c.values.append(c.gpa, value) catch |err| {
-            c.failure = err;
+        const collect: *Collect = @ptrCast(@alignCast(userdata orelse return));
+        if (collect.failure != null) return; // Already failed; stay quiet.
+        collect.values.append(collect.gpa, value) catch |err| {
+            collect.failure = err;
         };
     }
 };
@@ -711,7 +715,7 @@ length, and any exported function whose doc comment does not say which side free
 returns.
 
 ```zig
-// verified
+// verified — links libc, so it builds with `-lc`
 const std = @import("std");
 
 /// Buffer the C caller releases with `free()`. It must come from libc's heap,
@@ -767,7 +771,7 @@ in the boundary module of ZS-INTEROP-08. Switch to `b.addTranslateC` when the su
 enough that hand-transcription is the bigger risk: a generated header, a vendored library with
 hundreds of entry points, or one whose ABI changes between releases you track. `@cImport` is gone
 (`error: invalid builtin function: '@cImport'`), so translation happens only in `build.zig`.
-`b.addTranslateC` works there; the 0.17 release notes deprecate it in favour of the translate-c
+`b.addTranslateC` works there; the 0.17 release notes deprecate it in favor of the translate-c
 package (`b.dependency("translate_c", …)` and its `Translator`), the same implementation with more
 options, though the source does not mark it deprecated yet. That package is a dependency like any
 other (ZS-BUILD-28).
@@ -850,10 +854,10 @@ const builtin = @import("builtin");
 const std = @import("std");
 const assert = std.debug.assert;
 
-extern fn zs_c_add(a: u32, b: u32) u32; // From a .c file linked into this image.
+extern fn zs_c_add(left: u32, right: u32) u32; // From a .c file linked into this image.
 
-export fn zs_add(a: u32, b: u32) u32 {
-    return zs_c_add(a, b);
+export fn zs_add(left: u32, right: u32) u32 {
+    return zs_c_add(left, right);
 }
 
 /// Bare metal: the reset vector calls `_start`. There is no `main`, no
@@ -921,7 +925,7 @@ A value std already derives per target is std's to give: the page size is `std.h
 `page_size_max`, and `pageSize()`, which already `@compileError` a target whose page size is
 unknown.
 
-**Why:** these are `comptime`-known, so the untaken arm is never semantically analysed: one file can
+**Why:** these are `comptime`-known, so the untaken arm is never semantically analyzed: one file can
 hold a `linux` path calling `std.posix` and a `windows` path calling Win32. A silent fallback gives
 whoever first cross-compiles to a new platform wrong behavior, not a message naming the file.
 
@@ -938,7 +942,7 @@ const std = @import("std");
 const assert = std.debug.assert;
 
 /// Branch on `builtin.target`, not on a hand-rolled `-Dplatform` option, and
-/// branch at `comptime` so the dead arm is never analysed.
+/// branch at `comptime` so the dead arm is never analyzed.
 const control_endpoint: []const u8 = switch (builtin.target.os.tag) {
     .linux, .macos, .freebsd, .netbsd, .openbsd => "/var/run/zs/control.sock",
     .windows => "\\\\.\\pipe\\zs-control",
@@ -964,7 +968,7 @@ A single-threaded build is not "the same program with one thread". Behavior on 0
 
 If a module requires concurrency, say so in its doc comment and call `io.concurrent`, whose
 `error.ConcurrencyUnavailable` is the honest failure, rather than `io.async`, which will quietly
-serialise. Wasm and freestanding builds are single-threaded, which is why the two allocator rows
+serialize. Wasm and freestanding builds are single-threaded, which is why the two allocator rows
 point in opposite directions.
 
 **Why:** code written against `Io` still compiles and still produces correct results — the point of
@@ -980,8 +984,8 @@ in one that is not.
 // verified — builds with and without -fsingle-threaded
 const std = @import("std");
 
-fn double(x: u32) u32 {
-    return x * 2;
+fn double(value: u32) u32 {
+    return value * 2;
 }
 
 test "async completes either way, and concurrent fails only without threads" {

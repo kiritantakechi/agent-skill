@@ -27,7 +27,7 @@ lazy from collections.abc import Iterator
 from agent_skill.doc import Block, Doc, Heading, Paragraph, printed
 from agent_skill.report import Finding, Level, declare, fail, note
 lazy from agent_skill.ids import Location
-lazy from agent_skill.lang import language
+lazy from agent_skill.lang import language, toolchain_for
 lazy from agent_skill.model import Skill, located
 
 HERE = Path(__file__).parent
@@ -167,7 +167,35 @@ def slots(skill: Skill) -> dict[str, str]:
         "strict_scope": profile.strict_scope,
         "delta_step": f"9. {profile.delta_step}" if profile.delta_step else "",
         "rules": str(len(skill.chapter_rules)),
+        "excused": excused(skill),
     }
+
+
+def excused(skill: Skill) -> str:
+    """Return the sentence naming what an example is excused from.
+
+    Empty for a standard whose examples are held to all of it. Read from
+    the toolchain, so the legend cannot drift from what the examples are
+    checked under: about 30 undocumented functions read as violations
+    while nothing said they were excused.
+    """
+    toolchain = toolchain_for(skill.profile.toolchain)
+    codes = [f"`{c}`" for c in sorted(toolchain.excused(skill) if toolchain else {})]
+    if not codes:
+        return ""
+    if not codes[1:]:
+        named, them = codes[0], "it"
+    else:
+        named = " and ".join((", ".join(codes[:-1]), codes[-1]))
+        them = "them"
+    # "Cannot meet", not "asks for": `unsafe_code` forbids what the
+    # `unsafe` chapter shows. And held to them only where the shipped
+    # configuration applies them: python-style's exempts `tests/**`.
+    return (
+        f"An example is excused from {named} of the shipped configuration, which a "
+        f"lone example cannot meet; your own code is held to {them} wherever that "
+        f"configuration applies {them}."
+    )
 
 
 _SLOT = re.compile(r"\{([a-z_]+)\}")

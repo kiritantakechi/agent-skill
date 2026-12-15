@@ -59,6 +59,9 @@ class Near:
     #: reading upward stops at a line this matches: the end of the item
     #: above, whose attributes are not this item's
     stop: str = ""
+    #: reading downward stops at the `}` that closes the hit's own item,
+    #: indented as its line is: what follows is the next item's body
+    within: bool = False
     #: whether the hit's own line is read
     own: bool = True
 
@@ -191,6 +194,14 @@ class Profile:
     #: Rust's `2024`. A migration row's Since may name it, and section
     #: 2.2 lists the rows that do (normalize-the-standards, decision 9).
     edition: Version | None = None
+    #: Section 2's first two subsections, unnumbered: what the target
+    #: still accepts and runs differently, and what it rejects. A
+    #: compiled language rejects at the build; an interpreted one where
+    #: the old spelling is reached, which its titles say (decision 5).
+    reality: tuple[str, str] = (
+        "Compiles, and behaves differently",
+        "No longer compiles",
+    )
     #: above this many hits a pattern enumerates rather than accuses
     judgement: int = 15
     #: Rule id -> what, around a hit of its pattern, makes the hit the

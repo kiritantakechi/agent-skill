@@ -28,7 +28,7 @@ Do not read the diff top to bottom. Read in this order, because a finding at eac
 invalidate the work of reading the next.
 
 1. **Stale API.** Before anything else, because a pre-0.17 spelling means the author's model of
-   `std` is wrong and every other judgement they made is suspect. Run the stale-API greps below.
+   `std` is wrong and every other judgment they made is suspect. Run the stale-API greps below.
    (`ZS-MIG`)
 2. **Memory and ownership.** Who allocates, who frees, and what the lifetime is. Every allocation
    has a `defer`/`errdefer` on the next line. No allocator stored in a long-lived struct. No pointer
@@ -98,9 +98,9 @@ each call site this one finds — the spelling did not change, and its meaning d
 rg -n 'containsAtLeastScalar\(|@hasDecl\(' # 0.17: (element, minimum); pub declarations only
 ```
 
-A spelling 0.17 removed needs no grep wherever a build analyses it: `zig build check` and the
+A spelling 0.17 removed needs no grep wherever a build analyzes it: `zig build check` and the
 per-target builds of the mechanical pass reject it, and the name in the diagnostic is a row of the
-migration table (ZS-MIG-01). Code no build analyses — a function nothing references, a branch for a
+migration table (ZS-MIG-01). Code no build analyzes — a function nothing references, a branch for a
 target you do not build — keeps one silently; the same command finds those (ZS-MIG-02).
 
 ### Discipline greps

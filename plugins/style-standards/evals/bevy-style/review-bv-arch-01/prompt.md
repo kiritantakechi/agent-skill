@@ -23,9 +23,9 @@ struct Shield(pub f32);
 
 #[derive(Message, Debug, Clone, Copy)]
 struct Hit {
-    target: Entity,
-    amount: f32,
-    pierces_shield: bool,
+    pub target: Entity,
+    pub amount: f32,
+    pub pierces_shield: bool,
 }
 
 fn absorb(mut hits: MessageReader<Hit>, mut targets: Query<(&mut Health, &mut Shield)>) {
