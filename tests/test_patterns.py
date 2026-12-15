@@ -62,10 +62,10 @@ def test_a_filename_argument_is_not_a_pattern() -> None:
 
 
 def test_a_prose_span_is_a_fixed_string() -> None:
-    """Compiling `|x| f(x)` as a regex made it match every line.
+    """Compiled as a regex, `|x| f(x)` would match every line.
 
-    It became an alternation, which is how the first version produced
-    five thousand hits.
+    As a regex it is an alternation with an empty branch, so one Check
+    would report a hit on every line of every example.
     """
     patterns = patterns_of("**Check:** search for `|x| f(x)` at every call site.")
     assert [(p.text, p.mode, p.kind) for p in patterns] == [("|x| f(x)", "-F", "prose")]

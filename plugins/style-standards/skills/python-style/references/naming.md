@@ -263,7 +263,7 @@ assert short == tall
 one is how it is spelled.
 
 **Why:** an asymmetric pair forces the reader to remember two words where one would have implied the
-other, and a reader who finds `serialise` and no `deserialise` cannot tell a missing inverse from
+other, and a reader who finds `serialize` and no `deserialize` cannot tell a missing inverse from
 one spelled unguessably.
 
 **Check:** list every public verb that has an inverse. A pair whose names are not each other's

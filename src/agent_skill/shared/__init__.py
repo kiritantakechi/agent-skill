@@ -1,13 +1,12 @@
 """The text every standard shares, kept once.
 
-Four `SKILL.md` files carried the same reading procedure, tier table and
-marker legend, and nothing kept them the same, so they were the same
-only *nearly*: "several of its entries" in one and "most of its entries"
-in the next, a closing line under the tier table in three of four, and
-two orders for one table's columns. Each skill still carries its own
-copy, because a skill is installed alone and must read completely
-without its siblings. The copy is what the template says, filled in with
-that skill's values, and `shared-text` fails when it is not.
+Every `SKILL.md` carries the same reading procedure, tier table and
+marker legend, and copies kept by hand are the same only *nearly*: a
+word changed in one, a closing line in three of four, two orders for one
+table's columns. Each skill still carries its own copy, because a skill
+is installed alone and must read completely without its siblings. The
+copy is what the template says, filled in with that skill's values, and
+`shared-text` fails when it is not.
 
 A template is markdown. `{name}` is a short value the profile declares
 or the skill's own parse supplies. A block that is only `…` is a free
@@ -175,8 +174,8 @@ def excused(skill: Skill) -> str:
 
     Empty for a standard whose examples are held to all of it. Read from
     the toolchain, so the legend cannot drift from what the examples are
-    checked under: about 30 undocumented functions read as violations
-    while nothing said they were excused.
+    checked under, and no undocumented function reads as a violation
+    with nothing saying it is excused.
     """
     toolchain = toolchain_for(skill.profile.toolchain)
     codes = [f"`{c}`" for c in sorted(toolchain.excused(skill) if toolchain else {})]

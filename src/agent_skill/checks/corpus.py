@@ -99,13 +99,12 @@ class Corpus:
     def origin(self, line: int) -> tuple[Location, str]:
         """Return a global line's origin, and the start of what it says.
 
-        Derived rather than tabulated: the parallel array this replaces
-        held one row per line and had to be appended in lockstep with
-        two others, and a unit already knows its chapter, its rule, and
-        which source line each of its lines came from. A location, so a
-        hit is printed by the printer every finding's location is: a hit
-        list spelled `chapter:line [rule]` by hand was a second spelling
-        of a place, and under no rule it said `[?]`.
+        Derived rather than tabulated: a unit already knows its chapter,
+        its rule, and which source line each of its lines came from, so
+        an array kept in lockstep beside it would be a second record. A
+        location, so a hit is printed by the printer every finding's
+        location is, never as a `chapter:line [rule]` spelled by hand, a
+        second spelling of a place.
         """
         i = bisect.bisect_right(self.starts, line - 1) - 1
         unit = self.units[i]
@@ -127,7 +126,7 @@ class Corpus:
 #:
 #: Weakly, so a corpus and its directory go when the tree read goes:
 #: `controls` reads one tree per control, several at once, and evicting
-#: by count deleted a corpus another thread was still searching.
+#: by count would delete a corpus another thread is still searching.
 _BUILT: WeakKeyDictionary[
     Skill, dict[str, tuple[Corpus, tempfile.TemporaryDirectory[str]]]
 ] = WeakKeyDictionary()

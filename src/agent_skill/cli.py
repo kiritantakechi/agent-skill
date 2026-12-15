@@ -96,10 +96,10 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     `--skill` chooses findings, not what a check reads: every check runs
     over the whole tree, and what is shown is what lies in a chosen
-    skill or in none. Narrowing the input instead left a cross-skill
-    check without its siblings: given one skill, `crossref` had no
-    anchor to check a delta against and passed, and `plugin` failed
-    because the plugin ships four.
+    skill or in none. Narrowing the input instead would leave a
+    cross-skill check without its siblings: given one skill, `crossref`
+    would have no anchor to check a delta against and pass, and `plugin`
+    would fail because the plugin ships four.
     """
     tree = Tree.of(discover(args.skills))
     checks = all_checks()

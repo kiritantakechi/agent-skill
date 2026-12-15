@@ -2,17 +2,14 @@
 
 `README.md` is where this repository keeps the answer to why each check
 exists, and it says so: *"Every one was added because a real defect
-shipped past the checks that existed at the time."* Nothing verified it.
-The table listed sixteen rows against eighteen registered checks, so
-`dialect` and `sensitivity` shipped with no recorded reason in the file
-that promises one for every check.
+shipped past the checks that existed at the time."* A claim about every
+check is held to every check: a registered check with no row, or a row
+with no reason, fails.
 
-The row describing `controls` is the sharper case. It claimed `controls`
-proves "every other check still fails on the defect it owns" while three
-checks are exempt — and the note beside it records that `controls`
-exists *because* a README carried an unverified universal claim about
-negative controls. The same file then made an unverified universal claim
-about `controls`.
+The row describing `controls` states its scope as the check states it: a
+claim about "every other check" would be false while any check is
+exempt, and an unverified universal claim is the very defect `controls`
+exists for.
 
 Scope is deliberately narrow. This reads the table's first column (which
 checks are named) and whether the third column is non-empty (whether
@@ -74,10 +71,10 @@ def documented_rows(text: str) -> dict[str, tuple[str, str]]:
     Both as the table states them, read from the README's tree, whose
     table cells are split only at an unescaped `|`. A GFM table needs
     `\|` for a literal pipe, code span or not, and a cell scanned as
-    `[^|]*` stopped at the escape: measured, the `dialect` row's
-    reason — which opens with `` `\|` is alternation to `grep` `` —
-    came back as the two characters `` ` \ `` and satisfied "every row
-    carries a reason" on them.
+    `[^|]*` stops at the escape: the `dialect` row's reason, which opens
+    with `` `\|` is alternation to `grep` ``, would come back as the two
+    characters `` ` \ `` and satisfy "every row carries a reason" on
+    them.
 
     A row with fewer than two cells after the name is not a row this
     can read, and is left out — which surfaces as the check it names

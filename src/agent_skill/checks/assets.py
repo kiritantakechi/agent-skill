@@ -1,9 +1,8 @@
 """The files a skill ships in `assets/`, checked as files.
 
-Six assets shipped and nothing validated any of them. They are the one
-part of a skill a reader copies verbatim rather than adapts, so a
-`build.zig` that does not parse is worse than a wrong example: it is
-handed over as ready to use.
+Assets are the one part of a skill a reader copies verbatim rather than
+adapts, so a `build.zig` that does not parse is worse than a wrong
+example: it is handed over as ready to use.
 """
 
 import re
@@ -125,10 +124,9 @@ def _asset(skill: Skill, path: Path, referenced: str) -> Iterator[Finding]:
     if f"assets/{path.name}" not in referenced:
         yield fail("shipped but never referenced from the skill", tag, UNREFERENCED)
 
-    # An asset cites rules to say why it is shaped the way it is,
-    # and nothing was checking those: `_references` reads the
-    # chapters and `SKILL.md`, not `assets/`. Twenty-two citations
-    # sat unverified.
+    # An asset cites rules to say why it is shaped the way it is, and
+    # `_references` reads the chapters and `SKILL.md`, not `assets/`, so
+    # those citations are checked here.
     for rid in sorted(set(cited(text, skill.prefix)) - skill.ids):
         yield fail(f"cites {rid}, which is not a rule", tag, CITES)
 
@@ -159,12 +157,11 @@ def _kind(skill: Skill, path: Path, text: str) -> Iterator[Finding]:
 def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
     """Build the project the metadata describes, if it describes one.
 
-    Parsing is not verification. `assets/pyproject.toml` was valid TOML,
-    agreed with every rule that owned it, was cited by name from three
-    chapters, and could not be built at all: the distribution was
-    `acme-widget`, so the backend looked for `src/acme_widget/` and the
-    package was `acmewidget`. Sixteen checks and 109 tests passed over
-    it, because none of them ever handed it to a backend.
+    Parsing is not verification. A `pyproject.toml` can be valid TOML,
+    agree with every rule that owns it, be cited by name from three
+    chapters, and still not build: a distribution named `acme-widget`
+    sends the backend looking for `src/acme_widget/` while the package
+    is `acmewidget`. Only handing it to a backend finds that.
     """
     name = data.get("project", {}).get("name")
     if not name or "build-system" not in data:
@@ -172,9 +169,8 @@ def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
     if not have("uv"):
         # `UNRUN`, not `NOTE`: `Result.ok` is `not fails and not unrun`,
         # so a note lets a run where nothing built this template report
-        # ALL CHECKS PASSED. `citations`, `pins` and `toolchain` all use
-        # `unrun` here; this path and the zig asset's were the two that
-        # did not, and both were copied from the same wrong precedent.
+        # ALL CHECKS PASSED. `citations`, `pins` and `toolchain` use
+        # `unrun` for the same reason.
         yield unrun(
             "`uv` is not on PATH, so nothing built this project", tag, UV_ABSENT
         )

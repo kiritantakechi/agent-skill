@@ -57,9 +57,8 @@ def described(body: str) -> str | None:
 def frontmatter(skill: Skill) -> Iterator[Finding]:
     """Report a missing or reshaped field as a finding, not a traceback.
 
-    This was three unguarded `.group(1)` calls, so a malformed
-    frontmatter crashed the checker instead of being reported by it.
-    The block is the one the document model reads, as every other
+    A malformed frontmatter is reported by the checker, never a crash of
+    it. The block is the one the document model reads, as every other
     reader of `SKILL.md` reads it; its keys are YAML's to say.
     """
     where = skill.at()

@@ -48,9 +48,9 @@ def run(
     process's environment rather than replacing it.
 
     Output is read as UTF-8, and a byte that is not UTF-8 becomes U+FFFD
-    rather than an exception: a tool that printed one byte of a binary,
-    or a path in another encoding, raised `UnicodeDecodeError` out of
-    the check that ran it, which reported nothing about the tool.
+    rather than an exception: a tool that prints one byte of a binary,
+    or a path in another encoding, would raise `UnicodeDecodeError` out
+    of the check that ran it, which would report nothing about the tool.
     """
     try:
         proc = subprocess.Popen(  # noqa: S603 — argv lists the harness builds; no shell
@@ -112,7 +112,7 @@ def have(tool: str) -> bool:
     """Return whether this tool is available at all.
 
     By lookup, not by running it: `zig --version` is not how zig spells
-    it, so probing with `--version` reported zig as absent and silently
-    skipped every check that needed it.
+    it, so probing with `--version` would report zig as absent and
+    silently skip every check that needs it.
     """
     return tool_path(tool) is not None

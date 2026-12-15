@@ -83,8 +83,8 @@ PROFILE = Profile(
     prefix="PS",
     languages=("python",),
     # `pyproject.toml`, `ruff.toml`, `ty.toml` and `pytest.toml`
-    # examples carry markers too, and were invisible to every tool
-    # while the marked set was derived from the fence tag alone.
+    # examples carry markers too, which a tool that knew only the fence
+    # tag would not see.
     marked_languages=("toml",),
     tools=("python", "ty", "ruff"),
     language="Python",
@@ -111,9 +111,8 @@ PROFILE = Profile(
             "PS-CONC-23": ("loop = asyncio.new_event_loop()",),
             "PS-ASYNC-01": ("loop = asyncio.get_event_loop()",),
             "PS-CONC-24": ("task = asyncio.create_task(worker())",),
-            # The pattern carried a stray space for as long as it
-            # shipped, and matched nothing; this is the line it was
-            # written to find.
+            # The line the pattern is written to find: with a stray
+            # space in it, the pattern would match nothing.
             "PS-MIG-06": ("if json.__version__ < (2, 0):",),
             "PS-OUT-15": ("        sys.exit(2)",),
             "PS-OUT-17": ('RED = "\\x1b[31m"',),

@@ -518,9 +518,9 @@ class Python:
         yield from _rows_and_codes(skill, ruff_toml, ty_toml)
 
         # The harness declares the ty levels it verifies under; the
-        # asset ships one for the reader. Two tables, compared — an
-        # asset that were also the configuration in force could not be
-        # checked against anything.
+        # asset ships one for the reader. Two tables, compared: an asset
+        # that is also the configuration in force cannot be checked
+        # against anything.
         shipped = tomllib.loads(ty_toml.read_text()).get("rules", {})
         yield from _ty_tables(skill, shipped, _snippet(skill).ty_rules)
 
@@ -930,9 +930,9 @@ def workflow_pins(text: str, interpreter: str, where: Location) -> Iterator[Find
     """Yield what is wrong with the interpreter a workflow installs.
 
     It must install `interpreter` with `uv python install`, and nothing
-    else. Comparing only the lines that were there passed a workflow
-    with none: the runner's own interpreter then runs every job, which
-    is the one build nobody verified anything on.
+    else. A workflow with none would leave the runner's own interpreter
+    to run every job, which is the one build nobody verified anything
+    on.
     """
     stated = set(re.findall(r"uv python install (\S+)", text))
     if not stated:
@@ -966,9 +966,8 @@ def project_pins(
 
     `harness` maps a distribution to the version the harness verifies
     against. Only `==` that version will do: a floor such as
-    `ty>=0.0.60` lets the resolver hand the reader any build at all,
-    and it passed, because only a requirement already spelled `==` was
-    compared.
+    `ty>=0.0.60` lets the resolver hand the reader any build at all, so
+    a floor is compared as an `==` is.
     """
     for requirement in _requirements(project):
         m = REQUIREMENT.match(requirement)
@@ -982,8 +981,7 @@ def project_pins(
         if spec == f"=={want}":
             continue
         # Two defects: a pin on another build, and a requirement that
-        # pins nothing. A floor passed for as long as only the first was
-        # looked for.
+        # pins nothing.
         if spec.startswith("==") and "," not in spec:
             yield fail(
                 f"requires `{requirement}` where the harness verifies against "

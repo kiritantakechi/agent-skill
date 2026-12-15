@@ -442,11 +442,10 @@ PROFILE = Profile(
         "RS-API-18",
         "RS-OWN-33",
     ),
-    # Measured, not judged: each of these was promoted to accuse and
-    # hit the standard's own compliant examples. The reason names what
-    # the span finds and what, outside the match, decides whether the
-    # hit is a defect — never how many examples it hit the day someone
-    # measured, which is a number `_render` already prints live two
+    # Measured, not judged: each of these, promoted to accuse, would hit
+    # the standard's own compliant examples. The reason names what the
+    # span finds and what, outside the match, decides whether the hit is
+    # a defect — never a count of hits, which `_render` prints live two
     # fields away and nothing re-measures.
     not_decisive=keyed(
         {

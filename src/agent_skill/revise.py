@@ -1,23 +1,23 @@
 """Revise a standard's rules: one operation, with laws.
 
 Removing, merging, demoting, moving and renumbering rules, and renaming
-the chapters that hold them, were two commands run in order with a hand
-edit between them. They are one map here. A plan says what some old IDs
-become — the rule each merged into, the lint-table row that replaces
-it, its removal and why, or the place in another chapter it moves to —
-and dense renumbering closes it, mapping the rules each family keeps,
-in order, onto 01, 02, …. A move is a permutation of places before the
-renumbering, so it is closed by the same renumbering: the rule takes
-its new chapter's code, and both families close up. A move into a
-chapter the standard does not ship creates it, in the chapter template
-with its scope left to write, and section 6 names it; a chapter a plan
-leaves with nothing in it goes, with its row. One rewrite then
-applies the renumbering and the plan's merges to every rule ID in the
-repository at once, so an ID that dense numbering hands to another rule
-is never rewritten twice, and `references/renames.md` records what
-every old ID became. A core rule `SKILL.md` states of its own may be
-merged into the chapter rule it abbreviated, or removed: its item in
-section 4 becomes that rule's line, or goes.
+the chapters that hold them, are one map here, never two commands run in
+order with a hand edit between them. A plan says what some old IDs
+become — the rule each merged into, the lint-table row that replaces it,
+its removal and why, or the place in another chapter it moves to — and
+dense renumbering closes it, mapping the rules each family keeps, in
+order, onto 01, 02, …. A move is a permutation of places before the
+renumbering, so it is closed by the same renumbering: the rule takes its
+new chapter's code, and both families close up. A move into a chapter
+the standard does not ship creates it, in the chapter template with its
+scope left to write, and section 6 names it; a chapter a plan leaves
+with nothing in it goes, with its row. One rewrite then applies the
+renumbering and the plan's merges to every rule ID in the repository at
+once, so an ID that dense numbering hands to another rule is never
+rewritten twice, and `references/renames.md` records what every old ID
+became. A core rule `SKILL.md` states of its own may be merged into the
+chapter rule it abbreviated, or removed: its item in section 4 becomes
+that rule's line, or goes.
 
 Nothing is written unless the result means what the input meant. Every
 rule keeps its title under its new ID; no citation names a rule the plan

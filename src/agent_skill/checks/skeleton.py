@@ -1,12 +1,11 @@
 """Every standard has the same shape.
 
-Four standards written at different times shared a shape because each
-copied the last, which held until it did not: a fifth section numbered
-and titled differently in one of them, a §7 missing from another, a
-review protocol in three of four, two conventions for naming a chapter,
-and family codes of three letters in one standard and four in the next
-for the same concept. A reader who knows one standard should find their
-way around any other by position alone.
+Four standards that share a shape only because each copies the last
+drift apart: a fifth section numbered and titled differently, a §7
+missing, a review protocol in three of four, two conventions for naming
+a chapter, family codes of three letters in one and four in the next for
+the same concept. A reader who knows one standard should find their way
+around any other by position alone, so the shape is checked.
 
 What is checked is position and naming — the H1, the H2s and their
 order, chapter names and family codes, the review protocol's sections

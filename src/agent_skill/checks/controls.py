@@ -193,10 +193,9 @@ def drop_paragraph(tree: Path, rel: str, opening: str) -> Edited:
 def throwaway_tree(source: Path, into: Path) -> Path:
     """Copy the skills tree, and what a check reads beside it.
 
-    One definition, because there were two: this loop and the `scratch`
-    fixture in the tests, each deciding what a throwaway tree contains.
-    They agreed until `documented` started reading the README, at which
-    point the same control fired here and not there — and a control that
+    One definition, shared with the `scratch` fixture in the tests: two
+    places deciding what a throwaway tree contains would agree until a
+    check reads one more file beside the skills, and a control that
     fires in one runner and not the other is a control nobody can trust
     in either.
     """
@@ -437,8 +436,8 @@ _DEMO_DEPARTS = "| DL-ERR-01 | [M!] → [M] |"
 def _no_uv_interpreter(tree: Path) -> Edited:
     """Remove every `uv python install` from the workflow.
 
-    The interpreter half compared only the lines that were there, so a
-    workflow with none — running whatever the runner had — passed.
+    Comparing only the lines that are there would pass a workflow with
+    none, running whatever the runner has.
     """
     rel = f"{PY}/assets/ci.yml"
     line = f"uv python install {INTERPRETER}"
@@ -1740,9 +1739,8 @@ CONTROLS: list[Control] = [
         lambda t: edit(t, f"{BV}/SKILL.md", "`assets/rustfmt.toml` and ", "and "),
     ),
     Control(
-        # The defect verbatim: the shipped template named itself
-        # `acme-widget` and its package `acmewidget`, so no backend
-        # could find the package.
+        # A distribution named `acme-widget` with its package
+        # `acmewidget`: no backend can find the package.
         assets.BUILD,
         lambda t: edit(
             t,
@@ -1812,10 +1810,10 @@ CONTROLS: list[Control] = [
         },
     ),
     Control(
-        # Added beside the rules the delta names rather than in place of
-        # one. Renaming the override row's `RS-API-18` also stopped the
-        # delta naming that rule, so the anchor sweep ran its pattern,
-        # hit, and fired with the citation branch gone.
+        # Added beside the rules the delta names rather than in place
+        # of one: renaming the override row's `RS-API-18` would also
+        # stop the delta naming that rule, so the anchor sweep would run
+        # its pattern, hit, and fire with the citation branch gone.
         crossref.FOREIGN_CITATION,
         lambda t: edit(
             t,
@@ -2003,8 +2001,8 @@ CONTROLS: list[Control] = [
         ),
     ),
     Control(
-        # The silent class: the command moved to `rg`, the dialect did
-        # not. `\\|` compiles, runs, exits 1, and matches nothing.
+        # The silent class: a `grep` pattern run by `rg` unchanged.
+        # `\\|` compiles, runs, exits 1, and matches nothing.
         dialect.BRE_ALTERNATION,
         lambda t: edit(
             t,

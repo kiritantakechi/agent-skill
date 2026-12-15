@@ -115,8 +115,8 @@ PROFILE = Profile(
     name="zig-style",
     prefix="ZS",
     languages=("zig",),
-    # `build.zig.zon` examples carry markers too, and were invisible to
-    # every tool while the rule prefix was derived from the fence tag.
+    # `build.zig.zon` examples carry markers too, which a tool that
+    # knew only the fence tag would not see.
     marked_languages=("zon",),
     tools=("zig",),
     language="Zig",
@@ -201,11 +201,10 @@ PROFILE = Profile(
         "ZS-TEST-20",
         "ZS-TEST-30",
     ),
-    # Measured, not judged: each of these was promoted to accuse and
-    # hit the standard's own compliant examples. The reason names what
-    # the span finds and what, outside the match, decides whether the
-    # hit is a defect — never how many examples it hit the day someone
-    # measured, which is a number `_render` already prints live two
+    # Measured, not judged: each of these, promoted to accuse, would hit
+    # the standard's own compliant examples. The reason names what the
+    # span finds and what, outside the match, decides whether the hit is
+    # a defect — never a count of hits, which `_render` prints live two
     # fields away and nothing re-measures.
     not_decisive=keyed(
         {

@@ -3,9 +3,8 @@
 Each shared passage is rewritten from its template and every markdown
 file printed canonically; then every verified block is rewritten as its
 toolchain's formatter would: `restore ∘ format ∘ extract`, the same
-composition for every toolchain, so each gets write-back with no code
-of its own. Zig had none, and `zig fmt --check` named a block a reader
-then had to fix by hand.
+composition for every toolchain, so each gets write-back with no code of
+its own, and no reader fixes by hand a block `zig fmt --check` names.
 
 The formatter judges the file the extractor wrote, so what `toolchain`
 calls unformatted is exactly what this rewrites: the check is

@@ -26,9 +26,9 @@ def keyed[T](spelled: Mapping[str, T]) -> Mapping[RuleId, T]:
 
     A profile is written by hand, so it spells a rule as a reader cites
     one, and the record holds the rule: a key that is not a rule ID
-    stops the import, where as a string it was a key no rule would ever
-    equal, and a check comparing it with a rule's printed ID was a
-    second reader of IDs.
+    stops the import. As a string it would be a key no rule ever equals,
+    and a check comparing it with a rule's printed ID would be a second
+    reader of IDs.
     """
     return {RuleId.parse(key): value for key, value in spelled.items()}
 

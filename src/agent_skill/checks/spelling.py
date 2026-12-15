@@ -1,12 +1,11 @@
 """English spelled one way: the American one.
 
-Three of the four standards spelled `color` and one `color`, and one
-spelled both: its prose one way and its examples' doc comments the
-other. Nothing read for it, so each review found a few and the next
-edit brought them back. The prose, the comments and the docstrings of
-every standard and every asset are read here against `spelling`'s
-table of British forms; the code is not, since an identifier is spelled
-as its API spells it.
+A standard whose prose spells a word one way and whose examples' doc
+comments spell it the other reads as two authors, and a review finds
+only a few before the next edit brings them back. So the prose, the
+comments and the docstrings of every standard and every asset are read
+here against `spelling`'s table of British forms; the code is not, since
+an identifier is spelled as its API spells it.
 """
 
 lazy from collections.abc import Iterator
