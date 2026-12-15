@@ -415,7 +415,7 @@ proceeds with a violated invariant (see ZS-ASSERT-02).
 **Check:** `rg -n -F '{:' -g '*.zig'` finds a placeholder whose specifier is empty but which carries
 a `:`; each hit is the finding, as is `{[`…`]:` with no specifier letter after the argument. A width
 on `{x}`/`{X}`/`{b64}` over a slice is read by its argument's type. These build cleanly, so review
-is the only line of defence.
+is the only line of defense.
 
 ```zig
 // fragment — GOOD
@@ -614,7 +614,7 @@ hand — the ZS-OUT-12 and ZS-OUT-13 discipline again. A `std.testing.Smith` fuz
 pair is the natural next step (ZS-TEST-25).
 
 **Why:** this is ZS-ASSERT-15 — check a property on both code paths — applied to serialization, and
-the cheapest defence against the ZS-OUT-01 failure mode: a `{}` that should have been `{f}` changes
+the cheapest defense against the ZS-OUT-01 failure mode: a `{}` that should have been `{f}` changes
 the output, and the round-trip test notices.
 
 **Check:** a type declaring both `format` and a `parse`/`decode`/`fromBytes` function, with no test
@@ -800,7 +800,7 @@ pub fn main(init: std.process.Init) !void {
 
     const count = std.fmt.parseInt(u32, args[1], 10) catch |err| switch (err) {
         error.InvalidCharacter => std.process.fatal("'{s}' is not a number", .{args[1]}),
-        error.Overflow => std.process.fatal("'{s}' does not fit in u32", .{args[1]}),
+        error.Overflow => std.process.fatal("'{s}' does not fit in a u32", .{args[1]}),
     };
     _ = count;
 }
@@ -879,7 +879,7 @@ pub fn main(init: std.process.Init) !void {
 
     const count = std.fmt.parseInt(u32, args[1], 10) catch |err| switch (err) {
         error.InvalidCharacter => std.process.fatal("'{s}' is not a number", .{args[1]}),
-        error.Overflow => std.process.fatal("'{s}' does not fit in u32", .{args[1]}),
+        error.Overflow => std.process.fatal("'{s}' does not fit in a u32", .{args[1]}),
     };
     if (count == 13) return error.UnluckyCount; // a bug: let the trace speak
 }
@@ -921,7 +921,7 @@ pub fn main(init: std.process.Init) !u8 {
     const count = std.fmt.parseInt(u32, args[1], 10) catch |err| {
         switch (err) {
             error.InvalidCharacter => std.log.err("'{s}' is not a number", .{args[1]}),
-            error.Overflow => std.log.err("'{s}' does not fit in u32", .{args[1]}),
+            error.Overflow => std.log.err("'{s}' does not fit in a u32", .{args[1]}),
         }
         return @backingInt(Status.usage);
     };

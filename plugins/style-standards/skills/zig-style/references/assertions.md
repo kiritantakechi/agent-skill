@@ -200,7 +200,7 @@ script selects the mode is ZS-BUILD-20.
 *Relaxed form:* `fast` or `small` with `std.debug.assert` alone, provided the tests and a staging
 build run in `safe` and the README names the shipping optimize mode.
 
-**Why:** a `fast` build turns each assertion into a licence for the optimizer to assume its
+**Why:** a `fast` build turns each assertion into a license for the optimizer to assume its
 condition, so an assertion that would have caught corruption becomes how corrupt state is optimized
 into arbitrary behavior; and std ships no assertion that survives `fast`.
 
@@ -343,7 +343,7 @@ things failed and must re-run to find out which; with two statements the stack t
 predicate. The cost is zero — the generated code is identical.
 
 **Check:** an `assert(` whose condition contains a top-level ` and `. (A ` and ` nested inside an
-`if (a) assert(b);` implication or inside a parenthesised sub-expression is not a hit.)
+`if (a) assert(b);` implication or inside a parenthesized sub-expression is not a hit.)
 
 ```zig
 // fragment — BAD
@@ -1054,8 +1054,8 @@ does not segfault.
 // fragment — GOOD
 test "the parser's assertions hold for every fuzz input" {
     try std.testing.fuzz({}, fuzzOne, .{ .corpus = &.{
-        "", // empty frame: error.MessageEmpty
-        "\x00", // shorter than a header: error.MessageTooSmall
+        "\x00", // an empty frame: error.MessageEmpty
+        "\x00\x01\x00\x00\x00A", // one byte: error.MessageTooSmall
     } });
 }
 

@@ -207,7 +207,7 @@ see is not worth the name it costs.
 - **Naming, Files, Formatting**
   - ZS-NAME-01 [M] Apply the official casing rules exactly
   - ZS-NAME-02 [M] Capitalize acronyms as ordinary English words
-  - ZS-NAME-04 [M] Spell names out; abbreviate only a capture or local that lives a few lines
+  - ZS-NAME-04 [M] Spell names out unless the scope is a few lines or a convention fixes the name
   - ZS-NAME-07 [M] Put units and qualifiers last, sorted by descending significance
   - ZS-NAME-13 [M] Name the receiver after its type; keep `self` for anonymous generic containers
   - ZS-NAME-14 [M] Name a file `TitleCase.zig` if and only if it has top-level fields
@@ -288,7 +288,7 @@ protocol — severity model, mechanical pass, output format — in `references/r
    operations, siblings disagreeing on parameter order, error-set members with uneven detail, two
    mechanisms for one concept, a branch that exists for one input (ZS-API-03, ZS-API-08 … ZS-API-10,
    ZS-NAME-20, ZS-MOD-12 … ZS-MOD-14)?
-7. **Concurrency.** Every `Io.async` awaited or cancelled, every `Group` and `Select` closed, and
+7. **Concurrency.** Every `Io.async` awaited or canceled, every `Group` and `Select` closed, and
    nothing held across a suspension point?
 8. **Function bodies.** `zig fmt` clean, ≤100 columns, functions that fit on a screen, control flow
    in the parent? Does every non-obvious decision have a comment explaining the reasoning?

@@ -33,6 +33,9 @@ META = (
 #: layout-sensitive type with an ordinary one still reports the
 #: ordinary one.
 REPR_C = Near(r"repr\(C\)", above=13, stop=r"^\s*\}", own=False)
+#: A setter's first lines assign a field of `self`, or build `Self` from
+#: it; the method after it is not read.
+ASSIGNS_SELF = Near(r"self\.\w+\s*=[^=]|\.\.self\b", below=7, within=True)
 
 # The branches of `conventions` this standard's own rules fire through.
 BOOL_PARAMETER = declare("conventions", "rs_bool_parameter", Level.FAIL)
@@ -91,14 +94,15 @@ CONVENTIONS = (
         r"\bpub fn (?!with_|from_)(\w+)\((?:mut )?self"
         r"(?:,\s*(?![^)]*:\s*(?:&\s*)?Self\b)[^)]*)?\)\s*->\s*Self\b",
         "by-value setter `{1}` is not spelled `with_*`",
-        needs=(Near(r"self\.\w+\s*=[^=]|\.\.self\b", below=7),),
+        needs=(ASSIGNS_SELF,),
     ),
     # RS-API-11 — the surface is types and traits: a function, static or
     # constant at the top of an example is a free item on it. One under
     # `__private` is indented, and so is never read.
     LineRule(
         FREE_ITEM,
-        r"^pub (?:(?:const |async |unsafe )*fn|static|const(?! fn\b)) (\w+)",
+        r'^pub (?:(?:const |async |unsafe |extern "C" )*fn|static'
+        r"|const(?! fn\b)) (\w+)",
         "`{1}` is a free item on the surface; make it an associated one (RS-API-11)",
         unless_own=RuleId.parse("RS-API-11"),
         unless=Unless(near=(BY_SYMBOL,)),
@@ -401,14 +405,17 @@ PROFILE = Profile(
             "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
             # A whole crate on the surface, and a module of the crate.
             "RS-API-04": ("pub use grep_regex as regex;", "pub mod config;"),
-            # A free function, static and constant on the surface, and a
-            # function re-exported alone and in the group rustfmt merges
-            # imports into.
+            # A free function, static and constant on the surface, an
+            # `extern "C"` function no symbol attribute exports, and a
+            # function or constant re-exported alone and in the group
+            # rustfmt merges imports into.
             "RS-API-11": (
                 "pub fn parse_config(text: &str) -> Result<Config, Error> {",
                 "pub static REQUESTS: AtomicU64 = AtomicU64::new(0);",
                 "pub const DEFAULT_PORT: u16 = 8080;",
+                'pub extern "C" fn checksum(data: *const u8, len: usize) -> u32 {',
                 "pub use config::parse_config;",
+                "pub use config::DEFAULT_PORT;",
                 "pub use config::{Config, parse_config};",
             ),
             # A platform test as an attribute, as a `cfg!` and nested,
@@ -477,6 +484,9 @@ PROFILE = Profile(
             # RS-API-18: "Every hit that is not on a `#[repr(C)]` type
             # is a defect"
             "RS-API-18": Unless(near=(REPR_C,)),
+            # RS-API-11: "each hit outside `__private` and without a
+            # `#[proc_macro*]` or `#[unsafe(no_mangle)]` attribute"
+            "RS-API-11": Unless(near=(BY_SYMBOL,)),
             # RS-FUNC-24: "each hit that returns anything but `Self`"
             "RS-FUNC-24": Unless(near=(Near(r"->\s*Self\s*(\{|where\b|$)"),)),
         }

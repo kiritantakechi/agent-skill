@@ -47,8 +47,8 @@ than run as a unit, usually because it uses names the chapter declares around it
 it: `python`, `ty`, `ruff`. A trailing `— GOOD` or `— BAD` names which side of the rule the block
 illustrates. A block in another language carries its marker in that language's comment syntax. An
 example is excused from `D100`, `D103`, `INP001`, `N999`, `PLR2004` and `S101` of the shipped
-configuration, each of which asks for what a lone example does not have or must show; your own code
-is held to every one.
+configuration, which a lone example cannot meet; your own code is held to them wherever that
+configuration applies them.
 
 ## 1. Tiers
 
@@ -87,7 +87,7 @@ proceed with the stricter reading.
 A `changed` row of an earlier release is in the migration table, `PS-MIG` in section 6, with its
 Since. Its owning rule's Check finds it.
 
-### 2.2 No longer runs
+### 2.2 No longer runs or builds
 
 | Old | Python 3.15 | Rule |
 |---|---|---|

@@ -226,7 +226,7 @@ UB. If yes, the function must be `unsafe` or must validate.
 
 ```rust
 // verified
-use std::ops::Range;
+use std::ops::RangeBounds;
 
 // The bound is enforced inside, so no caller can reach undefined behaviour.
 /// A view of borrowed bytes.
@@ -244,8 +244,9 @@ impl<'data> Window<'data> {
 
     /// Returns the bytes in `range`, or `None` when it reaches past the end. Safe for every input.
     #[must_use]
-    pub fn slice(&self, range: Range<usize>) -> Option<&'data [u8]> {
-        self.data.get(range)
+    pub fn slice(&self, range: impl RangeBounds<usize>) -> Option<&'data [u8]> {
+        self.data
+            .get((range.start_bound().cloned(), range.end_bound().cloned()))
     }
 }
 ```
@@ -639,10 +640,10 @@ the answer is not "the first `k` elements are dropped exactly once", add the gua
 
 Generate bindings with `bindgen` rather than hand-transcribing headers, and re-generate them in CI
 or check them in with the exact bindgen version recorded. A declaration you do write is an
-`unsafe extern "C" { … }` block, and a function no input can make unsound is marked `pub safe fn` in
-it, so its callers need no `unsafe`. Bindings keep the C names they mirror: the module that holds
-them carries the casing lints' `#[expect(…, reason = "the names mirror the C header")]`, and no
-other module does.
+`unsafe extern "C" { … }` block in the bindings module, and a function no input can make unsound is
+marked `safe fn` in it, so its callers need no `unsafe`. Bindings keep the C names they mirror: the
+module that holds them carries the casing lints'
+`#[expect(…, reason = "the names mirror the C header")]`, and no other module does.
 
 **Why:** hand-transcription silently encodes the layout of one platform's headers, and drifts the
 moment the C library changes a field. The failure is a struct-layout mismatch, which corrupts memory
@@ -654,35 +655,40 @@ block mirroring a non-trivial C struct is a finding, and so is an `allow` or `ex
 
 ```rust
 // verified
-use std::ffi::{CStr, c_char, c_int};
+use std::ffi::{CStr, c_int};
 
-// `unsafe extern`: the block is the claim that these signatures match the C ones. The declarations
-// stay private; what this crate publishes is the safe functions below (RS-UNSAFE-29).
-unsafe extern "C" {
-    // Takes nothing and cannot fail, so it is declared `safe`.
-    /// Returns the id of the calling process.
-    safe fn getpid() -> c_int;
+// The bindings module: every hand-written declaration lives here, and the rest of the crate calls
+// the wrappers below.
+mod ffi {
+    use std::ffi::{c_char, c_int};
 
-    // Reads until a NUL, so a call stays `unsafe` and states its pointer contract.
-    /// Returns how many bytes come before the first NUL at `text`.
-    ///
-    /// # Safety
-    /// `text` must point to a NUL-terminated string that stays valid for the call.
-    fn strlen(text: *const c_char) -> usize;
+    // `unsafe extern`: the block is the claim that these signatures match the C ones.
+    unsafe extern "C" {
+        // Takes nothing and cannot fail, so it is declared `safe`.
+        /// Returns the id of the calling process.
+        pub(crate) safe fn getpid() -> c_int;
+
+        // Reads until a NUL, so a call stays `unsafe` and states its pointer contract.
+        /// Returns how many bytes come before the first NUL at `text`.
+        ///
+        /// # Safety
+        /// `text` must point to a NUL-terminated string that stays valid for the call.
+        pub(crate) fn strlen(text: *const c_char) -> usize;
+    }
 }
 
 // A safe item from an `unsafe extern` block is called like any function.
 /// Returns the id of the calling process.
 #[must_use]
 fn process_id() -> c_int {
-    getpid()
+    ffi::getpid()
 }
 
 /// Returns the length of `text` in bytes, as C's `strlen` measures it.
 #[must_use]
 fn c_length(text: &CStr) -> usize {
     // SAFETY: a `CStr` is NUL-terminated, and the borrow keeps it valid for the call.
-    unsafe { strlen(text.as_ptr()) }
+    unsafe { ffi::strlen(text.as_ptr()) }
 }
 ```
 

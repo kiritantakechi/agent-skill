@@ -494,7 +494,7 @@ export fn zs_greet_len(name: ?[*:0]const u8) usize {
 }
 
 /// Outbound: a Zig `[]const u8` has no NUL, so it cannot be handed to C as
-/// `const char *`. Materialise a `[:0]u8` first.
+/// `const char *`. Materialize a `[:0]u8` first.
 fn callWithName(gpa: std.mem.Allocator, name: []const u8) !usize {
     const name_z: [:0]u8 = try gpa.dupeSentinel(u8, name, 0);
     defer gpa.free(name_z);
@@ -854,10 +854,10 @@ const builtin = @import("builtin");
 const std = @import("std");
 const assert = std.debug.assert;
 
-extern fn zs_c_add(a: u32, b: u32) u32; // From a .c file linked into this image.
+extern fn zs_c_add(left: u32, right: u32) u32; // From a .c file linked into this image.
 
-export fn zs_add(a: u32, b: u32) u32 {
-    return zs_c_add(a, b);
+export fn zs_add(left: u32, right: u32) u32 {
+    return zs_c_add(left, right);
 }
 
 /// Bare metal: the reset vector calls `_start`. There is no `main`, no

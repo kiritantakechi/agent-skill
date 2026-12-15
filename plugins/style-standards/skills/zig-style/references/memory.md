@@ -223,9 +223,8 @@ Allocating methods take `gpa: Allocator` as the first parameter after the receiv
 `deinit` (ZS-MEM-06 gives the order). Reserve allocator *fields* for types that are themselves
 allocator wrappers. This is the direction std is moving: the managed lists (`array_list.Managed`,
 `array_list.AlignedManaged`) are marked `Deprecated`, the managed array hash maps and
-`heap.memory_pool.Managed` are already removed, and `std.HashMap`, with its `AutoHashMap` and
-`StringHashMap` forms, is the one container left that stores an allocator; use its `…Unmanaged`
-twin.
+`heap.memory_pool.Managed` are already removed. `std.HashMap`, with its `AutoHashMap` and
+`StringHashMap` forms, still stores an allocator; use its `…Unmanaged` twin.
 
 Legitimate exceptions: a type that *is* an allocator wrapper (`ArenaAllocator.child_allocator`,
 `Io.Writer.Allocating`); the userdata struct a C callback receives, since C's signature has no room
@@ -237,13 +236,13 @@ take the exception.
 every allocation point at the call site instead of behind `self.allocator`; and a struct without one
 can be memcpy'd, embedded, or moved without carrying a pointer to dead allocator state.
 
-**Check:** a field of type `std.mem.Allocator` on any struct that is not itself an allocator
-wrapper, a C callback's userdata, or an application context, or that has no doc comment saying why
-it holds one; and a `deinit`/`append`/`ensureTotalCapacity` call on an unmanaged container that
-passes no allocator. A `self.allocator` or `x.gpa` at an allocation site is the field this rule
-removes. Do not flag every receiver-only `deinit`: a type that owns its allocator or holds none
-declares one, as std does — `Io.Threaded.deinit(t: *Threaded) void`, `ArenaAllocator.deinit` taking
-the arena by value, `SafeAllocator.deinit` returning its leak count.
+**Check:** a field of type `std.mem.Allocator` on a struct that is not itself an allocator wrapper,
+unless it is a C callback's userdata or an application context whose doc comment says why it holds
+one; and a `deinit`/`append`/`ensureTotalCapacity` call on an unmanaged container that passes no
+allocator. A `self.allocator` or `x.gpa` at an allocation site is the field this rule removes. Do
+not flag every receiver-only `deinit`: a type that owns its allocator or holds none declares one, as
+std does — `Io.Threaded.deinit(t: *Threaded) void`, `ArenaAllocator.deinit` taking the arena by
+value, `SafeAllocator.deinit` returning its leak count.
 
 ```zig
 // rejected — zig: struct 'array_list.Aligned(u8,null)' has no member named 'init'

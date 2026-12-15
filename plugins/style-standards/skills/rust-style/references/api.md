@@ -455,21 +455,21 @@ published one is a private `static` that an associated `const` borrows,
 `pub const REQUESTS: &AtomicU64 = &REQUESTS;`, or that an associated function returns where reaching
 it takes work, as a `LazyLock`'s does. Macros stay free: a `#[macro_export]` macro lands at the
 root, and a proc-macro crate may export nothing but its `#[proc_macro*]` functions. So do
-`extern "C"` functions, found by symbol rather than path, the foreign functions and C-macro
-constants a `-sys` crate declares (RS-UNSAFE-29), and the items under `__private` (RS-API-06). A
-private helper stays a free function: the rule governs the surface.
+`#[unsafe(no_mangle)] extern "C"` functions, found by symbol rather than path, the foreign functions
+and C-macro constants a `-sys` crate declares (RS-UNSAFE-29), and the items under `__private`
+(RS-API-06). A private helper stays a free function: the rule governs the surface.
 
 **Why:** a type is where a reader looks, after `Type::` and on its rustdoc page, so a function
 beside it is hidden from whoever holds the value, and loose functions drift apart in naming and
 argument order (RS-API-51). std deprecated `std::u32::MAX` for `u32::MAX` on this ground (RFC 2700).
 
-**Check:** `rg -n '^pub ((const |async |unsafe )*fn|static|const [A-Z])' src/` — each hit outside
-`__private` and without a `#[proc_macro*]` attribute is a free function, static or constant on the
-surface: the finding.
-`rg -n -U '^pub use [^;]*(::|[{,]\s*)[a-z_]\w*(\s+as\s+\w+)?\s*[,};]' src/lib.rs` — each hit, alone
-or in a group, publishes something other than a type or trait. For each associated function of a
-type with no values, does a parameter or the return have a type you own? Then it belongs to that
-type.
+**Check:** `rg -n '^pub ((const |async |unsafe |extern "C" )*fn|static|const [A-Z])' src/` — each
+hit outside `__private` and without a `#[proc_macro*]` or `#[unsafe(no_mangle)]` attribute is a free
+function, static or constant on the surface: the finding.
+`rg -n -U '^pub use [^;]*(::|[{,]\s*)([a-z_]\w*|[A-Z]+_\w+)(\s+as\s+\w+)?\s*[,};]' src/lib.rs` —
+each hit, alone or in a group, publishes something other than a type or trait: a function, a module,
+or a constant. For each associated function of a type with no values, does a parameter or the return
+have a type you own? Then it belongs to that type.
 
 ```rust
 // verified — GOOD
@@ -1082,9 +1082,8 @@ impl Counters {
 
 Pure computations whose return value is the point; guards, builders, futures, and iterator adapters.
 
-**Why:** ignoring the result of `search.with_case(Case::Insensitive)` is a silent no-op — the
-configured value is dropped and the original is used. The compiler can catch it for the cost of one
-attribute.
+**Why:** ignoring the result of `path.with_extension("rs")` is a silent no-op — the new path is
+dropped and the original is used. The compiler can catch it for the cost of one attribute.
 
 **Check:** clippy `must_use_candidate` flags a pure public function without the attribute. For each
 guard, builder, and other function it cannot judge, would discarding the return value ever be

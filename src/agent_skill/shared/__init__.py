@@ -184,14 +184,17 @@ def excused(skill: Skill) -> str:
     if not codes:
         return ""
     if not codes[1:]:
-        named, which, held = codes[0], "which asks", "it"
+        named, them = codes[0], "it"
     else:
         named = " and ".join((", ".join(codes[:-1]), codes[-1]))
-        which, held = "each of which asks", "every one"
+        them = "them"
+    # "Cannot meet", not "asks for": `unsafe_code` forbids what the
+    # `unsafe` chapter shows. And held to them only where the shipped
+    # configuration applies them: python-style's exempts `tests/**`.
     return (
-        f"An example is excused from {named} of the shipped configuration, {which} "
-        f"for what a lone example does not have or must show; your own code is held "
-        f"to {held}."
+        f"An example is excused from {named} of the shipped configuration, which a "
+        f"lone example cannot meet; your own code is held to {them} wherever that "
+        f"configuration applies {them}."
     )
 
 

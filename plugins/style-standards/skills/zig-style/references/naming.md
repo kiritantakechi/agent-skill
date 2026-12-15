@@ -23,7 +23,7 @@ file name matters to the rule, it is named in the comment above it.
   - ZS-NAME-01 [M] Apply the official casing rules exactly
   - ZS-NAME-02 [M] Capitalize acronyms as ordinary English words
   - ZS-NAME-03 [M] Never prefix with `_`; resolve keyword collisions with `@"..."`
-  - ZS-NAME-04 [M] Spell names out; abbreviate only a capture or local that lives a few lines
+  - ZS-NAME-04 [M] Spell names out unless the scope is a few lines or a convention fixes the name
   - ZS-NAME-05 [M] Delete the segments the fully qualified name already carries
   - ZS-NAME-06 [M] Never let a word that applies to every type be the whole name
   - ZS-NAME-07 [M] Put units and qualifiers last, sorted by descending significance
@@ -168,7 +168,7 @@ const Parser = struct {
 };
 ```
 
-### ZS-NAME-04 [M] Spell names out; abbreviate only a capture or local that lives a few lines
+### ZS-NAME-04 [M] Spell names out unless the scope is a few lines or a convention fixes the name
 
 No abbreviations in declaration names, parameters, or fields. Five exceptions, and only five:
 
@@ -635,8 +635,8 @@ onto separate lines. The langref: "If a list of things is longer than 2, put eac
 line and exercise the ability to put an extra comma at the end."
 
 `zig fmt` will **not** order your imports, group your blank lines, order your declarations, or wrap
-a long expression — those are ZS-MOD-09 through ZS-MOD-10 and your own judgement. `// zig fmt: off`
-… `// zig fmt: on` exists, and std uses it only for hand-aligned tables. Source is UTF-8 with LF
+a long expression — those are ZS-MOD-09 through ZS-MOD-10 and your own judgment. `// zig fmt: off` …
+`// zig fmt: on` exists, and std uses it only for hand-aligned tables. Source is UTF-8 with LF
 endings and a trailing newline.
 
 **Why:** `zig fmt` *collapses* a multi-line signature that lacks a trailing comma back onto one
@@ -801,7 +801,7 @@ name by a suffix (ZS-NAME-12) rather than reordering it.
 together: `rg 'timeout_ms'` finds every member, and a missing one shows as a gap in the list.
 
 **Check:** list the fields of each struct and the public declarations of each file in sorted order.
-A name that breaks the pattern its neighbours establish, in word order, in its unit, or in its
+A name that breaks the pattern its neighbors establish, in word order, in its unit, or in its
 suffix, is the finding.
 
 ```zig

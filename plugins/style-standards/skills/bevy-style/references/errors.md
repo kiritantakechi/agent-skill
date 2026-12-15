@@ -57,7 +57,7 @@ with the failure dropped in a `let … else { return }`.
 
 ```rust
 // verified
-use bevy::prelude::*;
+use bevy::{camera::ViewportConversionError, prelude::*};
 
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component)]
@@ -76,9 +76,10 @@ pub struct Follows(#[entities] pub Entity);
 pub struct FollowedBy(Vec<Entity>);
 
 /// No HUD or camera yet is an absence the game expects, so `Single` skips the
-/// system until there is one of each. A HUD following something that is not a
-/// placed player is not, nor a player the camera cannot project, so those are
-/// the `?`s. The panel moves only when the player's place on screen does
+/// system until there is one of each. So is a player behind the camera or past
+/// its far plane, and the panel waits for it. A HUD following something that is
+/// not a placed player is not, nor any other failure to project, so those are
+/// errors. The panel moves only when the player's place on screen does
 /// (BV-ECS-24).
 fn update_hud(
     hud: Single<(&Follows, &mut Node)>,
@@ -88,7 +89,13 @@ fn update_hud(
     let (follows, mut node) = hud.into_inner();
     let (camera, view) = camera.into_inner();
     let player = players.get(follows.0)?;
-    let left = px(camera.world_to_viewport(view, player.translation())?.x);
+    let left = match camera.world_to_viewport(view, player.translation()) {
+        Ok(on_screen) => px(on_screen.x),
+        Err(ViewportConversionError::PastNearPlane | ViewportConversionError::PastFarPlane) => {
+            return Ok(());
+        }
+        Err(error) => return Err(error.into()),
+    };
     if node.left != left {
         node.left = left;
     }
@@ -270,7 +277,7 @@ use core::fmt;
 pub enum CombatError {
     /// The attack table has no row for this weapon tier.
     UnknownTier(u8),
-    /// Armour was configured past the end of the damage curve.
+    /// Armor was configured past the end of the damage curve.
     ArmorOutOfRange { armor: u32, max: u32 },
 }
 

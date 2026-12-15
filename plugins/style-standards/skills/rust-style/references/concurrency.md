@@ -391,19 +391,19 @@ use std::{any::Any, thread};
 /// Runs `work` on a thread of its own and returns what it returns.
 ///
 /// # Errors
-/// Returns [`Panicked`] if the worker panicked.
-fn run<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Panicked> {
-    thread::scope(|scope| scope.spawn(work).join().map_err(Panicked::from))
+/// Returns [`Error`] if the worker panicked.
+fn run<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Error> {
+    thread::scope(|scope| scope.spawn(work).join().map_err(Error::from))
 }
 
 /// The worker thread panicked.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
 #[error("worker panicked: {message}")]
-pub struct Panicked {
+pub struct Error {
     message: String,
 }
 
-impl From<Box<dyn Any + Send>> for Panicked {
+impl From<Box<dyn Any + Send>> for Error {
     fn from(payload: Box<dyn Any + Send>) -> Self {
         let message = payload
             .downcast_ref::<&str>()
@@ -439,11 +439,12 @@ fn spawn_lengths(names: &Arc<[String]>, workers: NonZeroUsize) -> Vec<thread::Jo
     (0..workers.get())
         .map(|worker| {
             let names = Arc::clone(names);
+            let step = workers.get();
             thread::spawn(move || {
                 names
                     .iter()
                     .skip(worker)
-                    .step_by(workers.get())
+                    .step_by(step)
                     .map(String::len)
                     .sum()
             })
@@ -1071,6 +1072,7 @@ impl Workers {
     }
 
     /// Waits for every worker, and returns the payload of each one that panicked.
+    #[must_use = "a panic's payload is the only trace of it"]
     pub fn join_all(&mut self) -> Vec<Box<dyn Any + Send>> {
         self.handles
             .drain(..)

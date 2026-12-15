@@ -59,6 +59,9 @@ class Near:
     #: reading upward stops at a line this matches: the end of the item
     #: above, whose attributes are not this item's
     stop: str = ""
+    #: reading downward stops at the `}` that closes the hit's own item,
+    #: indented as its line is: what follows is the next item's body
+    within: bool = False
     #: whether the hit's own line is read
     own: bool = True
 

@@ -78,9 +78,8 @@ fn encoder(format: Format) -> Box<dyn Encoder> { /* … */ }
 
 ```rust
 // verified
-/// A format a row of fields can be written in. More formats may come in a minor version.
+/// A format a row of fields can be written in. The set is closed: a new format is a major version.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum Encoder {
     /// Comma-separated values.
     Csv,

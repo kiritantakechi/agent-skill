@@ -693,6 +693,36 @@ impl Default for Limits {
 }
 
 impl Limits {
+    /// Returns these limits, with reads given `read_timeout` to finish.
+    #[must_use]
+    pub fn with_read_timeout(self, read_timeout: Duration) -> Self {
+        Self {
+            read_timeout,
+            ..self
+        }
+    }
+
+    /// Returns these limits, with writes given `write_timeout` to finish.
+    #[must_use]
+    pub fn with_write_timeout(self, write_timeout: Duration) -> Self {
+        Self {
+            write_timeout,
+            ..self
+        }
+    }
+
+    /// Returns these limits, with documents nested at most `max_depth` levels deep.
+    #[must_use]
+    pub fn with_max_depth(self, max_depth: u32) -> Self {
+        Self { max_depth, ..self }
+    }
+
+    /// Returns these limits, with at most `max_width` items in one level.
+    #[must_use]
+    pub fn with_max_width(self, max_width: u32) -> Self {
+        Self { max_width, ..self }
+    }
+
     /// Returns when a read that starts at `start` must have finished.
     #[must_use]
     pub fn read_deadline(&self, start: Instant) -> Instant {

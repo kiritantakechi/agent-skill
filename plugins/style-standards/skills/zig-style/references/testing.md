@@ -36,8 +36,8 @@ rule is not about.
   - ZS-TEST-17 [M] Test the negative space, not just the happy path
   - ZS-TEST-18 [M!] Every allocating API gets a `checkAllAllocationFailures` test
   - ZS-TEST-19 [S] Use `failing_allocator` or `FailingAllocator` for one targeted OOM path
-- **Part 4 — Randomised, model-based, and simulation testing**
-  - ZS-TEST-20 [M] Seed randomised tests from `std.testing.random_seed`; print the seed on failure
+- **Part 4 — Randomized, model-based, and simulation testing**
+  - ZS-TEST-20 [M] Seed randomized tests from `std.testing.random_seed`; print the seed on failure
   - ZS-TEST-21 [M] A seeded test must be a pure function of its seed
   - ZS-TEST-22 [S] Give every container and state machine a model-based swarm test
   - ZS-TEST-23 [M!] Test stateful systems by deterministic simulation with injected faults
@@ -87,8 +87,8 @@ file deletes its tests, and a reviewer sees each function's contract immediately
 // verified — GOOD
 const std = @import("std");
 
-pub fn add(a: i32, b: i32) i32 {
-    return a + b;
+pub fn add(left: i32, right: i32) i32 {
+    return left + right;
 }
 
 test add {
@@ -445,7 +445,7 @@ what a caller of the public declarations observes, never the representation behi
 
 **Why:** a test that reads `items[0]` fails when the storage changes and nothing observable did, and
 passes when the observable result is wrong, because it asserts on structure. The access a test has
-is a convenience for setup, not a licence to assert.
+is a convenience for setup, not a license to assert.
 
 **Check:** every test that names a field the public declarations do not expose, or compares a
 private helper's result where the public function's result would do.
@@ -806,9 +806,9 @@ test "joinAlloc reports OutOfMemory when its second allocation fails" {
 }
 ```
 
-## Part 4 — Randomised, model-based, and simulation testing
+## Part 4 — Randomized, model-based, and simulation testing
 
-### ZS-TEST-20 [M] Seed randomised tests from `std.testing.random_seed`; print the seed on failure
+### ZS-TEST-20 [M] Seed randomized tests from `std.testing.random_seed`; print the seed on failure
 
 Never call an unseeded RNG in a test. Take `std.testing.random_seed` (a `u32`, set by the runner
 from its `--seed=` argument), feed it to `std.Random.DefaultPrng`, and emit the reproduction command
@@ -817,8 +817,8 @@ echoes the seed in its footer, so the errdefer line and the tool's own output ag
 0.17's `zig build` rejects `--seed 0x1234` with `unrecognized argument: --seed`, though its `--help`
 prints that form.
 
-**Why:** both `zig test` and `zig build test` pass a *freshly randomised* `--seed=0x…` on every
-invocation, so a randomised test explores new inputs each run — and an un-reported seed is useless,
+**Why:** both `zig test` and `zig build test` pass a *freshly randomized* `--seed=0x…` on every
+invocation, so a randomized test explores new inputs each run — and an un-reported seed is useless,
 because the failure will not reproduce.
 
 **Check:** `rg -n 'DefaultPrng|Xoshiro|io\.random'` in test files. Any `.init(` argument that is a
@@ -1086,8 +1086,8 @@ test "dump indents each child two spaces under its parent" {
 
 ### ZS-TEST-25 [M] Write fuzz targets with `std.testing.fuzz` and `*std.testing.Smith`
 
-The shape is `try std.testing.fuzz(context, testOne, .{})`, where the target is declared
-`fn testOne(context: C, smith: *std.testing.Smith) !void`; the input is a `*Smith`, never a
+The shape is `try std.testing.fuzz(context, testOne, .{ .corpus = &.{…} })`, where the target is
+declared `fn testOne(context: C, smith: *std.testing.Smith) !void`; the input is a `*Smith`, never a
 `[]const u8`. Its surface, from `std.testing.Smith`: `eos()`, `value(T)`,
 `valueRangeAtMost(T, lo, hi)`, `valueRangeLessThan(T, lo, hi)`, `index(len)`, `bytes(out)`,
 `slice(buffer) u32`, `boolWeighted(false_w, true_w)`, plus the weighted variants `valueWeighted`,

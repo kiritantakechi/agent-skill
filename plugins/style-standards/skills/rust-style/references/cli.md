@@ -127,7 +127,7 @@ type does both, the interactions are being decided in the parser.
 
 ```rust
 // verified
-use std::{io::IsTerminal, path::PathBuf};
+use std::path::PathBuf;
 
 // A two-variant enum, so the call site reads `set_quiet(Quiet::Yes)` (RS-API-21).
 /// Whether `--quiet` was given. Closed: it was or it was not.
@@ -178,18 +178,19 @@ impl LowArgs {
     }
 }
 
-// Resolved: every interaction between flags has already been decided.
+// Resolved: every interaction between flags has already been decided. What `Auto` means for
+// one stream is decided where that stream is written, from its environment (RS-OUT-05).
 /// The configuration a run follows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HiArgs {
-    color: bool,
+    color: ColorChoice,
     paths: Vec<PathBuf>,
 }
 
 impl HiArgs {
-    /// Returns whether output is coloured.
+    /// Returns the colour policy: `Never` under `--quiet`, otherwise what `--color` asked for.
     #[must_use]
-    pub fn wants_color(&self) -> bool {
+    pub fn color(&self) -> ColorChoice {
         self.color
     }
 
@@ -202,12 +203,10 @@ impl HiArgs {
 
 impl From<LowArgs> for HiArgs {
     fn from(low: LowArgs) -> Self {
-        let color = low.quiet == Quiet::No
-            && match low.color {
-                ColorChoice::Always => true,
-                ColorChoice::Never => false,
-                ColorChoice::Auto => std::io::stdout().is_terminal(),
-            };
+        let color = match low.quiet {
+            Quiet::Yes => ColorChoice::Never,
+            Quiet::No => low.color,
+        };
         Self {
             color,
             paths: low.paths,
@@ -570,19 +569,20 @@ pointer, and the exit code should be RS-OUT-09's usage code.
 
 ```rust
 // verified
+// src/main.rs: a usage error and its exit code are the binary's (RS-OUT-09).
 use std::process::ExitCode;
 
 /// A flag the command line does not define: one line naming it, and a pointer to the rest.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
 #[error("unrecognized flag `{flag}`; run with --help for the list")]
-pub struct UnknownFlag {
+struct UnknownFlag {
     flag: String,
 }
 
 impl UnknownFlag {
     /// Returns the error for the flag spelled `flag`.
     #[must_use]
-    pub fn new(flag: impl Into<String>) -> Self {
+    fn new(flag: impl Into<String>) -> Self {
         Self { flag: flag.into() }
     }
 }
@@ -644,7 +644,7 @@ impl Style {
     ///
     /// # Errors
     /// Propagates any error from writing to `out`.
-    pub fn write_row(self, out: &mut impl Write, name: &str, count: u64) -> io::Result<()> {
+    pub fn write_row(self, mut out: impl Write, name: &str, count: u64) -> io::Result<()> {
         match self {
             Self::Plain => writeln!(out, "{name}\t{count}"),
             Self::Aligned { width } => writeln!(out, "{name:<width$} {count}"),

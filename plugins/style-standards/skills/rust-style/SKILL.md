@@ -44,8 +44,8 @@ context rather than run as a unit, usually because it uses names the chapter dec
 `// rejected — <tool>: …` — the rejection is the point, and the marker names the tool that rejects
 it: `rustc`, `clippy`, `rustdoc`. A trailing `— GOOD` or `— BAD` names which side of the rule the
 block illustrates. A block in another language carries its marker in that language's comment syntax.
-An example is excused from `missing_docs` and `unsafe_code` of the shipped configuration, each of
-which asks for what a lone example does not have or must show; your own code is held to every one.
+An example is excused from `missing_docs` and `unsafe_code` of the shipped configuration, which a
+lone example cannot meet; your own code is held to them wherever that configuration applies them.
 
 ## 1. Tiers
 

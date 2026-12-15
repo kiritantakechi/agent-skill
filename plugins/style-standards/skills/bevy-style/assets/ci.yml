@@ -1,6 +1,7 @@
 # CI for a Bevy 0.20 game. Referenced by BV-BUILD-05, BV-BUILD-13,
-# BV-BUILD-14 and RS-BUILD-39, by BV-ARCH-07 for the boundary job, by
-# RS-BUILD-17 for the features job, and by RS-BUILD-27 for the audit job.
+# BV-BUILD-14, RS-BUILD-38 and RS-BUILD-39, by BV-ARCH-07 for the boundary
+# job, by RS-BUILD-17 for the features job, and by RS-BUILD-27 for the audit
+# job.
 name: ci
 
 on:
@@ -39,8 +40,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
-      - run: cargo clippy --workspace --all-targets
-      - run: cargo test --workspace
+      # The two feature configurations of RS-BUILD-38; the shipped one is its own job.
+      - run: cargo clippy --workspace --all-targets --all-features
+      - run: cargo test --workspace --all-features
+      - run: cargo test --workspace --no-default-features
       # Two Bevy versions in the tree are two engines, and the type errors name
       # neither. See BV-BUILD-05.
       - name: One Bevy version

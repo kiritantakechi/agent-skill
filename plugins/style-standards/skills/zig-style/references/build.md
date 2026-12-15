@@ -443,7 +443,7 @@ or a full SHA; a branch name makes the fetch non-reproducible until the hash pin
 **Why:** there is no way to derive the hash by inspection, and the hash — not the URL — is the
 source of truth; the manifest comments call the URL "one of many possible mirrors".
 
-**Check:** a `build.zig.zon` diff in which a `.hash` line changed while its neighbouring `.url`
+**Check:** a `build.zig.zon` diff in which a `.hash` line changed while its neighboring `.url`
 changed too, with the hash not matching the `<name>-<semver>-<digest>` shape `zig fetch --save`
 emits — that is a hand-carried hash. Also a `.url` whose `#` ref is a bare branch name.
 
@@ -599,7 +599,7 @@ ZS-ASSERT-20's check.
 pub const constants = @import("constants.zig");
 
 comptime {
-    _ = @import("constants.zig"); // so its comptime cross-checks are analysed
+    _ = @import("constants.zig"); // so its comptime cross-checks are analyzed
 }
 ```
 
@@ -702,9 +702,9 @@ lib_mod.addOptions("build_options", options);
 const std = @import("std");
 const build_options = @import("build_options");
 
-pub fn trace(comptime fmt: []const u8, args: anytype) void {
+pub fn trace(comptime format: []const u8, args: anytype) void {
     if (!build_options.trace) return; // comptime-folded away when disabled
-    std.log.debug(fmt, args);
+    std.log.debug(format, args);
 }
 ```
 

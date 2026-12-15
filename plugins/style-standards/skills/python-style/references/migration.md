@@ -1,12 +1,12 @@
 # Migration: What 3.14 and 3.15 Removed, Changed, and Deprecated
 
-Scope: every name 3.14 or 3.15 removed, from Python or from its C API, and every call shape either
-rejects that the release before accepted; every Python name, call shape and command-line form 3.15
-deprecates with a release set for its removal; each name 3.15 keeps only as an alias of its
-replacement; and each change of behaviour a rule of this standard depends on. Each is keyed by the
-old spelling, with the release since which it is and the rule that owns it; then how to read a row,
-and what to write now so that 3.16 does not break it. Why a spelling is wrong is its owning rule's
-to say; this chapter is the table and the command it generates.
+Scope: every name 3.14 or 3.15 removed, from Python or from its C API (a struct member aside), and
+every call shape either rejects that the release before accepted; every Python name, call shape and
+command-line form 3.15 deprecates with a release set for its removal; each name 3.15 keeps only as
+an alias of its replacement; and each change of behaviour a rule of this standard depends on. Each
+is keyed by the old spelling, with the release since which it is and the rule that owns it; then how
+to read a row, and what to write now so that 3.16 does not break it. Why a spelling is wrong is its
+owning rule's to say; this chapter is the table and the command it generates.
 
 Every rule ID a revision of this standard changed, and what it became, is in
 `references/renames.md`.
@@ -83,13 +83,16 @@ Every rule ID a revision of this standard changed, and what it became, is in
 | `wave.Wave_write.setmark` | nothing | gone | 3.15 | PS-MIG-04 |
 | `zipimport.zipimporter.load_module` | `exec_module()` | gone | 3.15 | PS-MIG-04 |
 | `PyImport_ImportModuleNoBlock` | `PyImport_ImportModule` | gone | 3.15 | PS-MIG-04 |
+| `PyMonitoring_FireBranchEvent` | `PyMonitoring_FireBranchLeftEvent` or `PyMonitoring_FireBranchRightEvent`, by the branch taken | gone | 3.14 | PS-MIG-04 |
 | `PySys_ResetWarnOptions` | nothing | gone | 3.15 | PS-MIG-04 |
 | `PyUnicode_AsDecodedObject` | `PyCodec_Decode` | gone | 3.15 | PS-MIG-04 |
 | `PyUnicode_AsDecodedUnicode` | `PyCodec_Decode` | gone | 3.15 | PS-MIG-04 |
 | `PyUnicode_AsEncodedObject` | `PyCodec_Encode` | gone | 3.15 | PS-MIG-04 |
 | `PyUnicode_AsEncodedUnicode` | `PyCodec_Encode` | gone | 3.15 | PS-MIG-04 |
+| `PyUnstable_InterpreterState_GetMainModule` | `PyImport_AddModuleRef("__main__")`, called in that interpreter | gone | 3.14 | PS-MIG-04 |
 | `PyWeakref_GET_OBJECT` | `PyWeakref_GetRef` | gone | 3.15 | PS-MIG-04 |
 | `PyWeakref_GetObject` | `PyWeakref_GetRef` | gone | 3.15 | PS-MIG-04 |
+| `Py_C_RECURSION_LIMIT` | `Py_EnterRecursiveCall()`, which guards C recursion itself | gone | 3.14 | PS-MIG-04 |
 | `Py_GetExecPrefix` | `PyConfig_Get()` | gone | 3.15 | PS-MIG-04 |
 | `Py_GetPath` | `PyConfig_Get()` | gone | 3.15 | PS-MIG-04 |
 | `Py_GetPrefix` | `PyConfig_Get()` | gone | 3.15 | PS-MIG-04 |
@@ -138,6 +141,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
 | `collections.abc.ByteString` | `collections.abc.Buffer`; removed in 3.17 | deprecated | 3.12 | PS-TYPE-11 |
 | `ctypes.POINTER("…")` | `ctypes.POINTER(cls)` of the class itself; removed in 3.19 | deprecated | 3.14 | PS-MIG-07 |
 | `_pack_ = …` | with no `_layout_`, `_layout_ = "ms"` beside it, the layout `_pack_` implies; an error in 3.19 | deprecated | 3.14 | PS-MIG-07 |
+| `datetime.strptime(…, "%e/%m")` | a format with a year directive; a `%e` day with no year is an error in 3.17 | deprecated | 3.15 | PS-MIG-07 |
 | `format(decimal.Decimal(…), "N")` | `"n"`; removed in 3.18 | deprecated | 3.13 | PS-MIG-07 |
 | `encodings.normalize_encoding("…")` | an ASCII name; support for a non-ASCII one is removed in 3.17 | deprecated | 3.15 | PS-MIG-07 |
 | `hashlib.<algorithm>(string=…)` | the data positionally, or `data=`; removed in 3.19 | deprecated | 3.15 | PS-MIG-07 |
@@ -217,13 +221,16 @@ rg -n -F -w \
   -e 'wave.Wave_write.setmark' \
   -e 'zipimport.zipimporter.load_module' \
   -e 'PyImport_ImportModuleNoBlock' \
+  -e 'PyMonitoring_FireBranchEvent' \
   -e 'PySys_ResetWarnOptions' \
   -e 'PyUnicode_AsDecodedObject' \
   -e 'PyUnicode_AsDecodedUnicode' \
   -e 'PyUnicode_AsEncodedObject' \
   -e 'PyUnicode_AsEncodedUnicode' \
+  -e 'PyUnstable_InterpreterState_GetMainModule' \
   -e 'PyWeakref_GET_OBJECT' \
   -e 'PyWeakref_GetObject' \
+  -e 'Py_C_RECURSION_LIMIT' \
   -e 'Py_GetExecPrefix' \
   -e 'Py_GetPath' \
   -e 'Py_GetPrefix' \
@@ -332,7 +339,7 @@ raises where the call is reached, not where the module is imported.
 
 **Check:**
 `rg -n 'files\(package=|is_python_build\(check_home=|RLock\([^)]|isdst=|BooleanOptionalAction.*\b(type|choices|metavar)=' src/`
-— every hit is the finding. `rg -n 'strptime\(' src/`, `rg -n '\bast\.[A-Z][A-Za-z]*\(' src/` and
+— every hit is the finding. `rg -n 'strptime\(' src/`, `rg -n '\bast\.[A-Z][A-Za-z]*\(' src/`,
 `rg -n '(TypedDict|NamedTuple)\("' src/`,
 `rg -n 'relative_to\([^)]*,|copy\.(deep)?copy\(|pickle\.dumps?\(|def __trunc__|NotImplemented' src/`
 and `rg -n 'execute(many)?\(.*[^:]:[a-z_]' src/` — read each hit: a format with `%d` and no `%Y` or

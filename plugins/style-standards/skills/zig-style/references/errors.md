@@ -276,7 +276,7 @@ fn cannotFail(value: u8) error{}!u8 {
 
 **Why:** `try` is the only form that preserves the error return trace *and* forces the decision
 upward to code that has the context to make it. Each `catch` is a place where information about the
-failure stops travelling.
+failure stops traveling.
 
 **Check:** in a diff, `try` should outnumber `catch`, and every `catch` should be one of the forms
 in the table. The comment a `catch unreachable` or a `catch {}` owes is judged by ZS-ERR-08 and
@@ -401,7 +401,7 @@ owns: read it before copying this shape onto a path that continues.
 
 **Why:** Yuan et al. (OSDI '14, *Simple Testing Can Prevent Most Critical Failures*) found that 92%
 of catastrophic failures in distributed data-intensive systems came from mishandled non-fatal errors
-the software had already signalled: detected, then thrown away.
+the software had already signaled: detected, then thrown away.
 
 **Check:** `catch {}`, `catch {};`, and `_ = … catch` with no comment on the same or the preceding
 line saying why the failure is genuinely not information. A `catch` that logs and continues is a
@@ -708,8 +708,10 @@ truth table in their head, and a debugger stopped on the branch cannot tell you 
 false. One predicate per `if` makes both mechanical.
 
 **Check:** an `if` header or a `return` expression containing one or more ` and `/` or ` operators
-over independent predicates. A single `and` joining the two halves of one range check
-(`a <= x and x < b`) is not a hit.
+over independent predicates. Not a hit: the two halves of one range check (`a <= x and x < b`,
+`c < '0' or c > '9'`); a left side that guards the right
+(`!@hasField(T, "link") or @FieldType(T, "link") != Link`); two spellings of one value (`--verbose`
+or `-v`).
 
 ```zig
 // fragment — BAD
@@ -836,7 +838,8 @@ and `zig fmt` will not save you — it preserves the braceless form.
 **Check:** an `if`, `while`, `for`, `else`, `catch`, or `orelse` whose body is not a `{` block and
 does not end on the header's line. Either the line stops at the header — in `)`, `else`, `catch`,
 `catch |err|`, or `orelse` — and the body follows on the next, or the body starts on the header's
-line and runs on, as a call whose arguments wrap. A `switch` after `catch |err|` is a block.
+line and runs on, as a call whose arguments wrap. A body that is a `switch`, an `if`, or a labeled
+block whose `{` opens on the header's line is a block.
 
 ```zig
 // verified — GOOD
@@ -898,7 +901,8 @@ const assert = std.debug.assert;
 
 fn depthSum(comptime depth: u8, values: []const u32) u32 {
     comptime assert(depth <= 4);
-    if (depth == 0 or values.len == 0) return 0;
+    if (depth == 0) return 0;
+    if (values.len == 0) return 0;
     return values[0] + depthSum(depth - 1, values[1..]);
 }
 ```
@@ -911,7 +915,7 @@ Keep branching in the parent function; give leaf helpers primitive arguments and
 comment, not a build failure.
 
 **Why:** it concentrates the decisions in one readable place, and it makes the leaf a straight-line
-function that the compiler can vectorise and a reader can check without tracing callers. It is also
+function that the compiler can vectorize and a reader can check without tracing callers. It is also
 the mechanism that keeps parents under the 70-line limit (ZS-NAME-17) without scattering the logic.
 
 **Check:** a private helper called from exactly one site whose first statement is an `if` on a

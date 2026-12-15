@@ -255,8 +255,8 @@ cannot be turned off by the user. Debug prints that ship are also the most commo
 in logs.
 
 **Check:** does shipped code report a diagnostic with `println!` or `eprintln!`? Each is the
-finding, except the one report of a failure that `main` prints before it exits (RS-OUT-08). A `dbg!`
-is the `dbg_macro` row.
+finding, except a failure report the binary writes for its user (RS-OUT-08, RS-ERR-28). A `dbg!` is
+the `dbg_macro` row.
 
 ### RS-OUT-07 [M] Log from a library through the facade, and install no logger
 
@@ -323,11 +323,12 @@ the other side.
 
 ```rust
 // verified
+// src/main.rs: exit codes are the binary's, so this type is too.
 use std::process::ExitCode;
 
 /// Why the run did not succeed. Closed: each failure has an exit code scripts rely on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
-pub enum Failure {
+enum Failure {
     /// The command line could not be understood.
     #[error("bad usage")]
     Usage,
@@ -441,4 +442,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
 | rustc | `missing_debug_implementations` | deny | a public type without a `Debug` impl |
-| clippy | `exit` | deny | `process::exit` anywhere but `main` — listed because a library that ends the process is RS-OUT-03's defect |
+| clippy | `exit` | deny | `process::exit` in a free function other than `main`; a method that calls it still needs RS-OUT-03's search — listed because a library that ends the process is RS-OUT-03's defect |

@@ -424,7 +424,7 @@ name should exist in the code.
 
 ```rust
 // verified
-// Seven adapters in one chain would ask the reader to track a type they cannot see, so the value at
+// Seven calls in one chain would ask the reader to track a type they cannot see, so the value at
 // the midpoint gets a name: `messages`, the text of each error line.
 /// Returns the distinct error codes `lines` report, in sorted order.
 #[must_use]

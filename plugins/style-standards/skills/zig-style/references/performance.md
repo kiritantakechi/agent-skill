@@ -867,7 +867,7 @@ evidence of anything. Know what each mode costs before you invoke one in an argu
 `x86_64-linux`, `debug` also uses the self-hosted x86_64 backend, which trades machine-code quality
 for compile speed. The mode table is ZS-ASSERT-02, and the argument for shipping `safe` ZS-ASSERT-04
 — read them before choosing `fast` for a shipped artifact, because in `fast` every
-`std.debug.assert` becomes a licence for the optimizer rather than a check (ZS-ASSERT-02).
+`std.debug.assert` becomes a license for the optimizer rather than a check (ZS-ASSERT-02).
 
 **Why:** `debug` applies no optimization at all, and the gap between `debug` and `fast` on a tight
 loop is routinely 10–50x. That swamps every effect this chapter discusses, so a "2x speedup" from a
@@ -1186,7 +1186,7 @@ pub fn main(init: std.process.Init) !void {
 
 Half of this chapter is about correctness and legibility and costs nothing to follow. The other half
 trades readability for speed and may only be invoked with a measurement, in the shipped optimize
-mode, recorded where a reviewer can see it. Do not use this chapter as licence to micro-optimize.
+mode, recorded where a reviewer can see it. Do not use this chapter as license to micro-optimize.
 Safety outranks performance in this standard's ordering (SKILL.md §3): where a performance rule here
 conflicts with an assertion, a bound, or a safety check, the safety rule wins and the performance
 rule needs a measurement to overturn it — not the reverse. The measurement is of the whole operation

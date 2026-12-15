@@ -475,7 +475,7 @@ mod tests {
 ### BV-ECS-13 [M] Give an asset handle a component of its own
 
 `Handle<T>` is not a component. Wrap it:
-`#[derive(Component, Debug, Reflect)] struct Portrait(pub Handle<Image>);`
+`#[derive(Component, Debug, Reflect)] #[reflect(Component)] struct Portrait(pub Handle<Image>);`
 
 **Why:** an entity may want two handles of one asset type, a portrait and an icon both
 `Handle<Image>`, and a bare handle as the component type allows only one, whichever was inserted

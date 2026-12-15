@@ -46,7 +46,7 @@ dbg_macro = "deny"
 undocumented_unsafe_blocks = "deny"  # only meaningful if unsafe is allowed
 multiple_unsafe_ops_per_block = "deny"  # likewise: one unsafe operation, one SAFETY comment
 mem_forget = "deny"
-exit = "deny"                        # only `main` ends the process (RS-OUT-03)
+exit = "deny"                        # only `main` ends the process; sees free functions (RS-OUT-03)
 
 # Prefer `#[expect(…, reason = "…")]` to `#[allow]`, and make every remaining
 # allow say why: a suppression that stops being needed becomes a warning.

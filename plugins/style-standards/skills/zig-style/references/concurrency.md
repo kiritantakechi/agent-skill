@@ -751,10 +751,10 @@ test "walkSelectively prunes a subtree that walk would descend into" {
     var files: usize = 0;
     while (try walker.next(io)) |entry| {
         if (entry.kind == .file) files += 1;
+        if (entry.kind != .directory) continue;
+        if (std.mem.eql(u8, entry.basename, "skip")) continue;
         // Opt in per directory: `walk` would descend unconditionally.
-        if (entry.kind == .directory and !std.mem.eql(u8, entry.basename, "skip")) {
-            try walker.enter(io, entry);
-        }
+        try walker.enter(io, entry);
     }
     try std.testing.expectEqual(1, files);
 }
@@ -767,11 +767,13 @@ var dr: Io.Dir.Reader = .init(dir, &buffer);
 var entries: [entry_batch_max]Io.Dir.Entry = undefined;
 var files: usize = 0;
 while (true) {
-    const n = try dr.read(io, &entries);
-    if (n == 0 and dr.state == .finished) break;
-    for (entries[0..n]) |e| if (e.kind == .file) {
-        files += 1;
-    };
+    const count = try dr.read(io, &entries);
+    for (entries[0..count]) |entry| {
+        if (entry.kind == .file) files += 1;
+    }
+    // As in `Reader.next`: `finished` is final only after a read comes back empty.
+    if (count > 0) continue;
+    if (dr.state == .finished) break;
 }
 ```
 
@@ -899,21 +901,21 @@ is `io.async`, which cannot fail.
 // verified — GOOD: producer and consumer must interleave over a 2-slot queue
 const std = @import("std");
 const Io = std.Io;
-fn produce(io: Io, q: *Io.Queue(u32)) void {
-    defer q.close(io);
-    for (0..4) |i| q.putOne(io, @intCast(i)) catch return;
+fn produce(io: Io, queue: *Io.Queue(u32)) void {
+    defer queue.close(io);
+    for (0..4) |i| queue.putOne(io, @intCast(i)) catch return;
 }
 
 test "the consumer drains every item before the queue closes" {
     const io = std.testing.io;
 
     var storage: [2]u32 = undefined;
-    var q: Io.Queue(u32) = .init(&storage);
-    var producer = try io.concurrent(produce, .{ io, &q });
+    var queue: Io.Queue(u32) = .init(&storage);
+    var producer = try io.concurrent(produce, .{ io, &queue });
     defer producer.await(io);
 
     var total: u32 = 0;
-    while (q.getOne(io)) |item| total += item else |err| switch (err) {
+    while (queue.getOne(io)) |item| total += item else |err| switch (err) {
         error.Closed => {},
         error.Canceled => return err,
     }
@@ -926,8 +928,8 @@ test "the consumer drains every item before the queue closes" {
 `Io.Group` is an unordered task set whose members return something coercible to `Cancelable!void`;
 it is a cancellation-propagation boundary, so a member returning `error.Canceled` is absorbed.
 `Io.Select(U)` waits on the first of several heterogeneous tasks, keyed by the fields of a tagged
-union. `Io.Queue(T)` is a bounded MPMC channel closed with `q.close(io)`. `Select`'s buffer must be
-large enough for all outstanding tasks or `cancel` deadlocks.
+union. `Io.Queue(T)` is a bounded MPMC channel closed with `queue.close(io)`. `Select`'s buffer must
+be large enough for all outstanding tasks or `cancel` deadlocks.
 
 **Why:** `Group` releases each task's resources when *that task* returns, not when the group
 completes, so a long-lived group is not a leak — but async tasks are not guaranteed to run until
@@ -935,7 +937,7 @@ completes, so a long-lived group is not a leak — but async tasks are not guara
 
 **Check:** an `Io.Group` with a path out of its scope that reaches neither `g.await(io)` nor
 `g.cancel(io)`; an `Io.Select` whose storage array is shorter than the number of tasks that can be
-outstanding at once; and an `Io.Queue` with no `q.close(io)` on the producer's exit path, which
+outstanding at once; and an `Io.Queue` with no `queue.close(io)` on the producer's exit path, which
 leaves the consumer waiting for an item that will never arrive.
 
 ```zig
@@ -979,8 +981,8 @@ A cancellation point is any `Io` call whose error set contains `error.Canceled`.
 request, **only the next** cancellation point signals it; later ones do not re-signal. Respond by
 propagating, by `io.recancel()` and continuing, or by entering cancel protection.
 
-The tell is not the *shape* of the `catch` — `catch |err| log.warn(…)` strands a canceller exactly
-as `catch {}` does, because logging *without propagating* is not responding. (Logging and then
+The tell is not the *shape* of the `catch` — `catch |err| log.warn(…)` strands a canceler exactly as
+`catch {}` does, because logging *without propagating* is not responding. (Logging and then
 returning the error is fine; that is ZS-ERR-06's "add context, then propagate".) What matters is
 whether control then goes on to do more work.
 
@@ -992,7 +994,7 @@ because no further work follows either way. Log the error there rather than disc
 std draws the line in the same place but stops short of logging: a bare `catch {}` on a cancelable
 unlink appears in `std.testing.TmpDir.cleanup` (its `deleteTree`), `std.Io.File.Atomic.deinit`, and
 the `testGetCurrentFileTimestamp` helper in `std.Build.Cache` — always on a leaving path, never
-mid-flow. Read those as evidence for *where* the exemption lies, not as licence for the bare form;
+mid-flow. Read those as evidence for *where* the exemption lies, not as license for the bare form;
 this standard still wants it logged.
 
 **Why:** swallowing the one signal you get converts a cancellation request into a task that runs
@@ -1075,7 +1077,7 @@ acquisition, a queue hand-off, an event wait — has no correct failure handling
 
 **Check:** a `defer` or `errdefer` body calling the *cancelable* spelling of any primitive on the
 list above — `m.lock(io)`, `rw.lock(io)`, `rw.lockShared(io)`, `c.wait(io, …)`, `e.wait(io)`,
-`sem.wait(io)`, `q.put(io, …)` / `putOne` / `get` / `getOne`, `io.futexWait(…)` — and any
+`sem.wait(io)`, `queue.put(io, …)` / `putOne` / `get` / `getOne`, `io.futexWait(…)` — and any
 `catch unreachable` or `catch {}` wrapped around one of those calls. Both are the same finding
 wearing different clothes: the `catch` is there only to paper over the wrong spelling.
 
@@ -1366,20 +1368,20 @@ const std = @import("std");
 const Io = std.Io;
 
 /// Producers only `put`; the one task that reads the queue owns the total, so nothing is locked.
-fn produce(io: Io, q: *Io.Queue(u32), first: u32) void {
-    for (first..first + 3) |n| q.putOne(io, @intCast(n)) catch return;
+fn produce(io: Io, queue: *Io.Queue(u32), first: u32) void {
+    for (first..first + 3) |n| queue.putOne(io, @intCast(n)) catch return;
 }
 
 test "one owner sums what several producers send" {
     const io = std.testing.io;
     var storage: [4]u32 = undefined;
-    var q: Io.Queue(u32) = .init(&storage);
+    var queue: Io.Queue(u32) = .init(&storage);
     var group: Io.Group = .init;
-    try group.concurrent(io, produce, .{ io, &q, 0 });
-    try group.concurrent(io, produce, .{ io, &q, 10 });
+    try group.concurrent(io, produce, .{ io, &queue, 0 });
+    try group.concurrent(io, produce, .{ io, &queue, 10 });
 
     var total: u32 = 0;
-    for (0..6) |_| total += try q.getOne(io);
+    for (0..6) |_| total += try queue.getOne(io);
     try group.await(io);
     try std.testing.expectEqual(36, total);
 }
@@ -1391,7 +1393,7 @@ Hand each task a slice of the input and a slot of its own to write, and combine 
 group has been awaited. Tasks that write only their own slot share nothing while they run.
 
 **Why:** a shared counter or total makes every task wait for every other, and tasks writing
-neighbouring slots of one cache line still contend. A slot per task removes the shared resource, so
+neighboring slots of one cache line still contend. A slot per task removes the shared resource, so
 the work scales with the tasks; the merge is one step.
 
 **Check:** a mutex or atomic that every task updates on every item. Move the total into per-task
@@ -1555,9 +1557,9 @@ test "the value is built once however many tasks ask" {
 ### ZS-CONC-37 [M] Drain a batch of what a peer sends; do not wake once per event
 
 TigerStyle: *don't do things directly in reaction to external events; your program should run at its
-own pace.* In 0.17 that means `q.get(io, &batch, 1)` — which returns up to `batch.len` items in one
-wake-up — rather than `q.getOne(io)` in a loop, and `writeVecAll`/`sendFileAll` rather than a write
-per record.
+own pace.* In 0.17 that means `queue.get(io, &batch, 1)` — which returns up to `batch.len` items in
+one wake-up — rather than `queue.getOne(io)` in a loop, and `writeVecAll`/`sendFileAll` rather than
+a write per record.
 
 Anything that crosses the process boundary is amortized over a batch — one `flush` and one
 `writeVecAll` per batch of records, never per record. A per-event `getOne` loop is acceptable only
@@ -1575,15 +1577,15 @@ when `Future`/`Group` measurably costs too much per operation.
 assertion re-checks per event. Batching amortizes all three and bounds work per time period, which
 is what makes the per-batch assertions affordable.
 
-**Check:** `q.getOne(io)` inside a `while`; a `writeAll`/`print` plus a `flush` per record inside a
-loop over records; an `io.async` per event rather than per batch. The batched forms are
-`q.get(io, &batch, 1)`, `writeVecAll`/`sendFileAll`, and one task per batch — and each batch array
-needs the named `_max` of ZS-CONC-40 plus an assertion on the returned count.
+**Check:** `queue.getOne(io)` inside a `while`; a `writeAll`/`print` plus a `flush` per record
+inside a loop over records; an `io.async` per event rather than per batch. The batched forms are
+`queue.get(io, &batch, 1)`, `writeVecAll`/`sendFileAll`, and one task per batch — and each batch
+array needs the named `_max` of ZS-CONC-40 plus an assertion on the returned count.
 
 ```zig
 // fragment — BAD: one wake-up, one syscall, one round-trip per event
 while (true) {
-    const event = q.getOne(io) catch break;
+    const event = queue.getOne(io) catch break;
     apply(event);
 }
 ```

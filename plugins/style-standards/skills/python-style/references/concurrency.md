@@ -1018,7 +1018,7 @@ prevents the process from exiting cleanly.
 
 **Check:** `rg -n 'except.*CancelledError' src/` — every handler must end in `raise`, which no lint
 follows a handler far enough to see. Ruff `BLE001` flags an `except BaseException` that does not
-re-raise, which takes it too; `except Exception` does not.
+re-raise, a handler that takes `CancelledError` too; one for `Exception` does not take it.
 
 ### PS-CONC-26 [M] Leave no state half-updated across an `await`
 

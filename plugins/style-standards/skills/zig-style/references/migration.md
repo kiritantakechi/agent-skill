@@ -619,8 +619,9 @@ file you are already editing is fixed in that diff.
 upgrade deletes them all at once and the diff is too large to review. A gate turns that big-bang
 migration into a per-change cost.
 
-**Check:** the CI workflow runs the command after the table and fails on a hit. `rg` exits 0 when it
-finds one, so the step runs `! rg …` — its exit status inverted, not swallowed by `|| true`. Run it
+**Check:** the CI workflow runs the command after the table and fails on a hit. `rg` exits 0 on a
+hit, 1 on none, and 2 on an error, so the step runs `rg … && exit 1; test $? -eq 1`: a `! rg …`
+fails nothing under `bash -e` unless it is the last command, and turns an error into a pass. Run it
 once by hand when adding it: a hit means the gate is being added to a tree that already fails it,
 and those hits are the first commit.
 
