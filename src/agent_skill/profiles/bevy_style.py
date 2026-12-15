@@ -68,8 +68,8 @@ def component_shape(block: Block) -> Iterator[Finding]:
 
     BV-ECS-01 public fields, BV-ECS-03 `Debug` and `Reflect` with
     `#[reflect(Component)]`, BV-ECS-09 the marker set. None of the three
-    is searchable, and all three had drifted: 25 of 33 components
-    carried no `Reflect` at all while BV-ECS-03 was `[M]`.
+    is searchable, and without a check each drifts unseen: a component
+    with no `Reflect` reads as fine while BV-ECS-03 is `[M]`.
     """
     for m in COMPONENT.finditer(block.body):
         attrs, name = m.group("attrs"), m.group("name")
@@ -272,11 +272,10 @@ PROFILE = Profile(
     # proves yet. Giving one a fixture means deleting it here, which
     # `sensitivity` insists on, so the list only shrinks.
     unproven=rules("BV-ARCH-09"),
-    # Measured, not judged: each of these was promoted to accuse and
-    # hit the standard's own compliant examples. The reason names what
-    # the span finds and what, outside the match, decides whether the
-    # hit is a defect — never how many examples it hit the day someone
-    # measured, which is a number `_render` already prints live two
+    # Measured, not judged: each of these, promoted to accuse, would hit
+    # the standard's own compliant examples. The reason names what the
+    # span finds and what, outside the match, decides whether the hit is
+    # a defect — never a count of hits, which `_render` prints live two
     # fields away and nothing re-measures.
     not_decisive=keyed(
         {

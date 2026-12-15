@@ -56,10 +56,9 @@ def find(corpus: Corpus, pattern: Pattern) -> tuple[list[Span] | None, str]:
 
     `rg` exits 0 for a match, 1 for none, and 2 when it rejects the
     pattern. A rejected pattern is a defect in the pattern and is
-    reported as one — there is no retry as a fixed string. That retry
-    existed only because two grammars were in play and the engine could
-    not tell which one a pattern was written for; turning a broken regex
-    into a literal is how a check stops being able to fire while still
+    reported as one — there is no retry as a fixed string. With one
+    grammar there is nothing to guess, and turning a broken regex into a
+    literal is how a check stops being able to fire while still
     reporting.
 
     Anything outside 0/1/2 is not an answer at all: a timeout gives
@@ -97,9 +96,8 @@ def find(corpus: Corpus, pattern: Pattern) -> tuple[list[Span] | None, str]:
     r = run(command, timeout=30)
     # 0 is a match and 1 is none. Everything else is not an answer, by
     # one route or another: 2 is a rejected pattern, a timeout gives
-    # `rc is None`, and a missing binary gives 127. They were two
-    # branches returning the same value, which read as though the caller
-    # could tell them apart.
+    # `rc is None`, and a missing binary gives 127. One branch, because
+    # they mean one thing to the caller.
     if r.timed_out or r.rc not in (0, 1):
         return None, pattern.mode
 

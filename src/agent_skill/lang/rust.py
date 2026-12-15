@@ -212,7 +212,7 @@ class RustCrate:
 
         Incremental compilation is off: it keeps a session per build of
         this crate, and each run builds it afresh at a new path, so the
-        sessions were never read again — 6.6 GB of them for Bevy. The
+        sessions are never read again, gigabytes of them for Bevy. The
         dependencies, which the registry holds, are never incremental.
         """
         return {"CARGO_TARGET_DIR": str(self.target), "CARGO_INCREMENTAL": "0"}
@@ -453,8 +453,8 @@ class Rust:
         column zero, with its paths rebased (`rebase`). The block's own
         file is what rustfmt and the compiler judge, so a diff or a
         diagnostic is about the block a reader sees: inside a wrapping
-        `pub mod`, rustfmt broke lines four columns early and the
-        markdown had to carry the wrap.
+        `pub mod`, rustfmt would break lines four columns early and the
+        markdown would carry the wrap.
         """
         crate = _crate(skill)
         _tidy(crate)

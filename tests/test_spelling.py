@@ -1,9 +1,9 @@
 """American spelling: its table, what is read as English, and the repo.
 
 The `spelling` check reads each standard. What it cannot reach, the
-README, the abstract standard, the specs and the harness itself, is read
-here, so a British form cannot come back anywhere through the files no
-check reads.
+README, the abstract standard, the specs, the plugin's README and evals,
+and the harness itself, is read here, so a British form cannot come back
+anywhere through the files no check reads.
 """
 
 import subprocess
@@ -24,12 +24,13 @@ ROOT = Path(__file__).resolve().parent.parent
 
 #: What keeps its spelling: the table itself and its tests, which must
 #: spell the forms they forbid, the archived changes, which are history,
-#: and the plugin, which the `spelling` check reads.
+#: and the skills, which the `spelling` check reads. The plugin's own
+#: README and its evals are read here.
 UNREAD = (
     "src/agent_skill/spelling.py",
     "tests/test_spelling.py",
     "openspec/changes/archive/",
-    "plugins/",
+    "plugins/style-standards/skills/",
 )
 
 
@@ -50,6 +51,7 @@ UNREAD = (
         ("licence", "license"),
         ("unrecognised", "unrecognized"),
         ("reorganise", "reorganize"),
+        ("crystallised", "crystallized"),
     ],
 )
 def test_a_british_form_has_its_american_one(word: str, fixed: str) -> None:

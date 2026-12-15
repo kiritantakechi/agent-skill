@@ -1,9 +1,8 @@
 """The physical shape of the markdown.
 
-Exists because a 135-column line shipped and every check passed —
-nothing measured width. This is the sole owner of the physical checks;
-when a second check repeated them at a different severity, one defect
-produced two findings.
+Nothing else measures width, and this is the sole owner of the physical
+checks: a second check repeating them at another severity would make one
+defect two findings.
 
 A file is in shape when it is canonical: the text `fmt` prints from the
 tree the file parses to. That one comparison owns everything the

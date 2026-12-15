@@ -1,10 +1,10 @@
 """Turning a skill's examples back into code a compiler will accept.
 
-The markdown is the source of truth, not a crate kept alongside it. The
-previous apparatus inverted that: examples lived in a crate, were
-injected into the markdown, and a block deleted from the markdown left
-an orphan module the orphan check could not see. Extracting in this
-direction makes that state unreachable.
+The markdown is the source of truth, not a crate kept alongside it:
+examples kept in a crate and injected into the markdown leave an orphan
+module behind when a block is deleted from the markdown, and no orphan
+check can see it. Extracting in this direction makes that state
+unreachable.
 
 A toolchain is a pair of maps and the commands between them: `extract`
 writes each `verified` block to a file of its own, and `restore` reads
@@ -144,12 +144,8 @@ def deletable(language: Language, body: str) -> Iterator[tuple[int, str]]:
     """Yield each line of `body` a mutant deletes, and its statement.
 
     One grammar for every language, in that language's vocabulary: a
-    line holding one whole statement, outside the block's tests, that
-    no word the language keeps opens and none it calls equivalent
-    ends. There were three: Python mutated
-    only a line holding `=`, its tests' lines included; Rust only what
-    came before a module's first `#[cfg(test)]`, its assertions
-    included; Zig a line ending in `;` unless a comment followed it.
+    line holding one whole statement, outside the block's tests, that no
+    word the language keeps opens and none it calls equivalent ends.
     """
     lines = body.split("\n")
     for i in sorted(language.whole(body) - language.tests(body)):
@@ -281,13 +277,12 @@ def judged(
 ) -> list[Finding]:
     """Judge one run of `step` by the policy every step is held to.
 
-    A step that did not finish in its time is a failure: nothing was
-    verified, which is not a pass. There were four wordings for that —
-    a message, a message, an empty `compiles: `, and a `zig fmt
-    --check` that timed out and passed. A step that exits 0 in its time
-    passed, whatever it printed. One that failed is a failure at each
-    line of a unit the tool names, when it names lines, and otherwise
-    one at what the step ran, with what the tool said first.
+    A step that did not finish in its time is a failure, worded alike in
+    every language: nothing was verified, which is not a pass. A step
+    that exits 0 in its time passed, whatever it printed. One that
+    failed is a failure at each line of a unit the tool names, when it
+    names lines, and otherwise one at what the step ran, with what the
+    tool said first.
     """
     where = step.unit.where if step.unit is not None else ex.where
     if ran.timed_out:

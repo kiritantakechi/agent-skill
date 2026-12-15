@@ -451,9 +451,9 @@ def zig_rows(
 
 #: Where a throwaway compile keeps its caches, under the directory it
 #: runs in: a probe's, a block's or a mutant's build is never asked for
-#: again, and in the shared cache each was kept for good — 5.8 GB of
-#: them filled the disk. Zig reads both from the environment; each is
-#: hidden, so `zig fmt` over the directory does not walk into it.
+#: again, and in the shared cache each would stay for good, gigabytes of
+#: them. Zig reads both from the environment; each is hidden, so `zig
+#: fmt` over the directory does not walk into it.
 _CACHES = {
     "ZIG_GLOBAL_CACHE_DIR": ".zig-global-cache",
     "ZIG_LOCAL_CACHE_DIR": ".zig-cache",

@@ -20,8 +20,8 @@ class Tool:
     """A binary the harness runs, and the distribution that ships it.
 
     The two are spelled differently for `rg`, which comes from
-    `ripgrep-bin`; neither name derives from the other, and guessing
-    produced a pin that found nothing and reported agreement.
+    `ripgrep-bin`; neither name derives from the other, and a guess
+    produces a pin that finds nothing and reports agreement.
     """
 
     binary: str
@@ -88,8 +88,7 @@ def pinned(binary: str) -> Pin | None:
 
     Read rather than repeated, so it is declared once. A constant here
     and a pin there is two declarations that agree until someone edits
-    one, which is the shape of every drift this repository has had to
-    chase.
+    one, which is the shape of every drift.
     """
     package = HARNESS.tool(binary).package
     text = declared_pins()
@@ -112,9 +111,8 @@ def version_mismatch(binary: str, reported: str) -> str:
     the check that makes the claim true rather than aspirational.
 
     An unfindable pin is itself the complaint. Returning "no mismatch"
-    when the pin cannot be read is how the first version of this
-    function reported that an unpinned `rg` agreed with a pin that did
-    not exist.
+    when the pin cannot be read would report that an unpinned `rg`
+    agrees with a pin that does not exist.
 
     Two ways to be unfindable, told apart because they call for
     different things: a pin missing from a file that is there is

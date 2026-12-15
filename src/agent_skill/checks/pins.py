@@ -6,9 +6,8 @@ about a date nobody remembers — and this repository's whole position is
 that a check which cannot fail looks exactly like a check that passes.
 So the expiry is a check.
 
-It fails rather than notes, because moving a pin is a reviewed event by
-Decision 0 of the design, and a red build is what causes a review to
-happen.
+It fails rather than notes, because moving a pin is a reviewed event,
+and a red build is what causes a review to happen.
 
 The harness's own tool pins are compared here. A skill's pins are its
 toolchain's to compare (`Toolchain.pins`): what a release of Rust, of

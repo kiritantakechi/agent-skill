@@ -100,7 +100,7 @@ _ISE = (
     "container",
     "contextual",
     "critic",
-    "crystal",
+    "crystall",
     "custom",
     "decentral",
     "deserial",

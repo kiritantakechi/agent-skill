@@ -2,10 +2,10 @@
 
 `bevy-style` is a delta on `rust-style`: it states what changes when
 Bevy is in the dependency list and defers for everything else. That
-makes an `RS-…` id inside `bevy-style` a link across documents with
-nothing checking it, and it makes the "where this standard departs"
-table a claim about two standards that nothing was checking either — the
+makes an `RS-…` id inside `bevy-style` a link across documents, and the
+"where this standard departs" table a claim about two standards — the
 exact shape of the defect this apparatus exists to catch, one level up.
+Both are checked here.
 
 A citation into a skill that is not in the tree is not checked, because
 it cannot be: the claim is about a document nobody here can read.
@@ -58,9 +58,9 @@ REDEFINES = declare("crossref", "redefines", Level.FAIL)
 
 
 #: Everything outside the skills that names a rule. `assets.py`
-#: validates the ids a skill ships, and nothing validated these — so
-#: renumbering a chapter left two comments in `lang/rust.py` pointing at
-#: the rules that had moved up.
+#: validates the ids a skill ships; these are checked here, or
+#: renumbering a chapter would leave a comment pointing at a rule that
+#: moved.
 APPARATUS = ("src", "tests", "README.md")
 
 #: Two files hold ids that are *meant* to be invalid: the negative
@@ -149,9 +149,9 @@ def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Findin
     """Run the other standard's own patterns over this one's examples.
 
     A delta claims that everything the anchor says still holds except
-    the rows of its table. That claim is testable, and it was not being
-    tested: two `rust-style` `[M]` rules were firing on nineteen and
-    thirty-five lines of `bevy-style`'s examples with nothing saying so.
+    the rows of its table. That claim is testable: an anchor's `[M]`
+    rule firing on the delta's examples with nothing saying so is a
+    departure the table does not state.
 
     Only the anchor's **decisive** patterns are run — the ones it ships
     as a literal `rg` command. Its prose spans are far too broad to
