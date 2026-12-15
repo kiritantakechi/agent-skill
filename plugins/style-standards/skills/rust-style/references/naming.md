@@ -814,7 +814,7 @@ pub struct Options {
 }
 
 impl Options {
-    /// Returns whether output is colored.
+    /// Returns whether output is coloured.
     #[must_use]
     pub fn wants_color(self) -> bool {
         self.color

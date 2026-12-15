@@ -13,7 +13,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
 - Old spellings
 - **Reading the table**
   - ZS-MIG-01 [M] Write 0.17 spellings; check an unfamiliar std symbol against the local std
-  - ZS-MIG-02 [M] Run the command after the table over code no build analyses
+  - ZS-MIG-02 [M] Run the command after the table over code no build analyzes
   - ZS-MIG-03 [M!] Fail the build on a spelling the table marks `alias`
   - ZS-MIG-04 [M] Review every toolchain bump as a migration of its own
 - Decided by tools
@@ -24,7 +24,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
 
 A row's status says what Zig 0.17 does with its old spelling: `gone` — it rejects it, as a
 declaration std does not have, a builtin, field or flag the compiler does not know, or a shape it
-does not accept, so the build fails wherever the compiler analyses it; `changed` — it accepts it,
+does not accept, so the build fails wherever the compiler analyzes it; `changed` — it accepts it,
 and it means something else, so its owning rule's Check finds it; `alias` — it accepts it, it means
 what it did, and std marks it deprecated, so the command after the table finds it; `deprecated` — it
 accepts it and it means what it did, but only the release notes deprecate it, or no fixed string
@@ -590,20 +590,20 @@ std_dir=$(zig env | sed -n 's/^ *\.std_dir = "\(.*\)",$/\1/p')
 grep -n "pub fn takeDelimiter" "$std_dir/Io/Reader.zig"
 ```
 
-### ZS-MIG-02 [M] Run the command after the table over code no build analyses
+### ZS-MIG-02 [M] Run the command after the table over code no build analyzes
 
-A `gone` spelling survives a passing build wherever the compiler never analysed it: a function
+A `gone` spelling survives a passing build wherever the compiler never analyzed it: a function
 nothing references, a file the module root does not import, or a `builtin.target.os.tag` branch for
 a target the build does not compile. Run the command after the table over the whole tree, not only
 over what the build touched. A `gone` method the table keys by its type's path,
 `std.Build.LazyPath.getPath`, is called there on a value, `lazy_path.getPath(b)`, which names no
 type a fixed string can see: read that code for those rows.
 
-**Why:** Zig analyses lazily, so `zig build` reports a removed name only in code it reaches; the
+**Why:** Zig analyzes lazily, so `zig build` reports a removed name only in code it reaches; the
 rest waits for the first caller, often on another platform and long after the migration.
 
 **Check:** a hit of the command on a `gone` row in a tree whose build passes is code no build
-analysed; rewrite it to the row's 0.17 column, or delete it if nothing calls it.
+analyzed; rewrite it to the row's 0.17 column, or delete it if nothing calls it.
 
 ### ZS-MIG-03 [M!] Fail the build on a spelling the table marks `alias`
 

@@ -699,7 +699,7 @@ pub struct GamePlugin;
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         // `in_state` is false while no `State<GameState>` exists, so the game
-        // initializes its state before anything is gated on it.
+        // initialises its state before anything is gated on it.
         app.init_state::<GameState>().add_plugins(AiPlugin);
     }
 }

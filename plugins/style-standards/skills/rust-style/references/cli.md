@@ -187,7 +187,7 @@ pub struct HiArgs {
 }
 
 impl HiArgs {
-    /// Returns whether output is colored.
+    /// Returns whether output is coloured.
     #[must_use]
     pub fn wants_color(&self) -> bool {
         self.color
@@ -455,7 +455,7 @@ it lands as a two-variant enum, never as a `bool` parameter (RS-API-21).
 ```rust
 // verified
 // `--color` and `--no-color` both exist, so the command line can always win over the config file.
-/// Whether output is colored. Closed: it is or it is not.
+/// Whether output is coloured. Closed: it is or it is not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Color {
     /// `--color`.
@@ -478,7 +478,7 @@ impl Flags {
         self
     }
 
-    /// Returns the color the command line asked for, or `from_config` where it asked for none.
+    /// Returns the colour the command line asked for, or `from_config` where it asked for none.
     #[must_use]
     pub fn resolve_color(self, from_config: Color) -> Color {
         self.color.unwrap_or(from_config)

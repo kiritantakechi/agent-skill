@@ -98,9 +98,9 @@ each call site this one finds — the spelling did not change, and its meaning d
 rg -n 'containsAtLeastScalar\(|@hasDecl\(' # 0.17: (element, minimum); pub declarations only
 ```
 
-A spelling 0.17 removed needs no grep wherever a build analyses it: `zig build check` and the
+A spelling 0.17 removed needs no grep wherever a build analyzes it: `zig build check` and the
 per-target builds of the mechanical pass reject it, and the name in the diagnostic is a row of the
-migration table (ZS-MIG-01). Code no build analyses — a function nothing references, a branch for a
+migration table (ZS-MIG-01). Code no build analyzes — a function nothing references, a branch for a
 target you do not build — keeps one silently; the same command finds those (ZS-MIG-02).
 
 ### Discipline greps

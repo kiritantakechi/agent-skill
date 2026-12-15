@@ -358,7 +358,7 @@ wanted to model lands in it, and the taxonomy stops growing.
 **Check:** does `Box<dyn Error` or `anyhow::` appear in a type a downstream crate can name?
 `cargo public-api` lists what is reachable when you are unsure. Does a variant carry a `String` that
 is a message rather than data (a key, a name, a token)? If a failure genuinely has no structure,
-that is a signal it has not been analyzed yet.
+that is a signal it has not been analysed yet.
 
 ```rust
 // verified

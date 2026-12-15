@@ -735,7 +735,7 @@ pub struct Config {
 }
 
 impl Config {
-    /// Returns a configuration of `threads` workers, with colored output.
+    /// Returns a configuration of `threads` workers, with coloured output.
     #[must_use]
     pub fn new(threads: NonZeroUsize) -> Self {
         Self {
@@ -1021,15 +1021,15 @@ to write is rarely the neutral case. The default is what every `..Default::defau
 ```rust
 // verified
 // "Unset" reads as automatic, so `Auto` is the default, not the first variant written.
-/// When output is colored. Closed: always, never, or as the environment decides.
+/// When output is coloured. Closed: always, never, or as the environment decides.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum ColorChoice {
-    /// Color even when the output is not a terminal.
+    /// Colour even when the output is not a terminal.
     Always,
-    /// Color when the environment and the stream allow it.
+    /// Colour when the environment and the stream allow it.
     #[default]
     Auto,
-    /// Never color.
+    /// Never colour.
     Never,
 }
 
@@ -1040,7 +1040,7 @@ pub struct Flags {
 }
 
 impl Flags {
-    /// Returns the color the command line asked for, or the default where it asked for none.
+    /// Returns the colour the command line asked for, or the default where it asked for none.
     #[must_use]
     pub fn color(self) -> ColorChoice {
         self.color.unwrap_or_default()

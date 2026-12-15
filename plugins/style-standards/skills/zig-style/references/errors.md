@@ -232,7 +232,7 @@ std almost never writes `anyerror`; its one notable public use is
 
 **Why:** `anyerror` is the set of every error in the program, so no caller can ever write an
 exhaustive `switch`, and `@typeInfo(anyerror).error_set` is `null` rather than a member list. It
-also defeats error-set–based optimisation.
+also defeats error-set–based optimization.
 
 **Check:** `rg -n 'pub (fn|const) .*anyerror' -g '*.zig'` finds a public signature or type alias
 naming `anyerror`; each hit is the finding. A public struct field typed `anyerror` is one too, read

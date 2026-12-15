@@ -771,7 +771,7 @@ in the boundary module of ZS-INTEROP-08. Switch to `b.addTranslateC` when the su
 enough that hand-transcription is the bigger risk: a generated header, a vendored library with
 hundreds of entry points, or one whose ABI changes between releases you track. `@cImport` is gone
 (`error: invalid builtin function: '@cImport'`), so translation happens only in `build.zig`.
-`b.addTranslateC` works there; the 0.17 release notes deprecate it in favour of the translate-c
+`b.addTranslateC` works there; the 0.17 release notes deprecate it in favor of the translate-c
 package (`b.dependency("translate_c", …)` and its `Translator`), the same implementation with more
 options, though the source does not mark it deprecated yet. That package is a dependency like any
 other (ZS-BUILD-28).
@@ -925,7 +925,7 @@ A value std already derives per target is std's to give: the page size is `std.h
 `page_size_max`, and `pageSize()`, which already `@compileError` a target whose page size is
 unknown.
 
-**Why:** these are `comptime`-known, so the untaken arm is never semantically analysed: one file can
+**Why:** these are `comptime`-known, so the untaken arm is never semantically analyzed: one file can
 hold a `linux` path calling `std.posix` and a `windows` path calling Win32. A silent fallback gives
 whoever first cross-compiles to a new platform wrong behavior, not a message naming the file.
 
@@ -942,7 +942,7 @@ const std = @import("std");
 const assert = std.debug.assert;
 
 /// Branch on `builtin.target`, not on a hand-rolled `-Dplatform` option, and
-/// branch at `comptime` so the dead arm is never analysed.
+/// branch at `comptime` so the dead arm is never analyzed.
 const control_endpoint: []const u8 = switch (builtin.target.os.tag) {
     .linux, .macos, .freebsd, .netbsd, .openbsd => "/var/run/zs/control.sock",
     .windows => "\\\\.\\pipe\\zs-control",
@@ -968,7 +968,7 @@ A single-threaded build is not "the same program with one thread". Behavior on 0
 
 If a module requires concurrency, say so in its doc comment and call `io.concurrent`, whose
 `error.ConcurrencyUnavailable` is the honest failure, rather than `io.async`, which will quietly
-serialise. Wasm and freestanding builds are single-threaded, which is why the two allocator rows
+serialize. Wasm and freestanding builds are single-threaded, which is why the two allocator rows
 point in opposite directions.
 
 **Why:** code written against `Io` still compiles and still produces correct results — the point of

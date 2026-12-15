@@ -603,7 +603,7 @@ The gate must be `if (verify)` around the *whole statement*, not the assert alon
 the condition inside an `assert` still runs in `fast`, so `assert(queue.contains(link))` pays the
 O(N) scan in release and gets nothing for it. Define `verify` from your own module's
 `@import("builtin").optimize.runtimeSafety()` — `std.debug.runtime_safety` is deprecated in its
-favour because it reports the *standard library's* optimize mode, not your module's.
+favor because it reports the *standard library's* optimize mode, not your module's.
 
 **Why:** slow assertions reduce total coverage. Randomized testing finds bugs in proportion to the
 iterations it can run, so an O(N) check on an O(1) hot-path mutation makes the fuzzer quadratically
@@ -836,7 +836,7 @@ comptime {
 ### ZS-ASSERT-21 [M] Derive dependent limits; never hand-copy a number
 
 If limit B is a function of limit A, compute B from A. A literal that *happens* to equal the
-quotient today is a latent bug waiting for someone to change the divisor. Use a labelled block when
+quotient today is a latent bug waiting for someone to change the divisor. Use a labeled block when
 the derivation needs locals, and keep the derived constant next to its inputs in `constants.zig`
 (ZS-ASSERT-20).
 

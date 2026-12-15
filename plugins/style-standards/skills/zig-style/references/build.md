@@ -457,7 +457,7 @@ from a `build` that returns `!void`.
 `b.dependency` handles a lazy package itself: when it is missing, configure exits, the package is
 fetched, and `build.zig` runs again — once per missing package. `dependencyLazy` returns
 `error.LazyDependencyNeeded` instead, so one fetch covers every package the run marked.
-`b.lazyDependency` (`?*Dependency`) is deprecated in favour of it.
+`b.lazyDependency` (`?*Dependency`) is deprecated in favor of it.
 
 **Why:** a lazy package is downloaded only when a configure run asks for it, so users who never
 enable the feature never fetch it.
@@ -556,7 +556,7 @@ On 0.17.1 with `root.zig` (1 test) + `parser.zig` (2 tests), reached only via
 `std.testing.refAllDecls(@This())` also collects them, but it is a compile smoke test that names no
 file (ZS-TEST-29), so it hides which files you meant to cover. Prefer the explicit imports.
 
-**Why:** Zig analyses container-level declarations lazily, so a re-export in `root.zig` that nothing
+**Why:** Zig analyzes container-level declarations lazily, so a re-export in `root.zig` that nothing
 uses never resolves its `@import`, and that file's tests do not exist. The failure is silent and
 *inverted*: the suite goes green while coverage goes down.
 
@@ -580,7 +580,7 @@ comptime {
 The *placement* half of the centralized-limits rule: one file named `constants.zig`, directly under
 `src/`, re-exported from `root.zig` as `pub const constants = @import("constants.zig");`, listed in
 `.paths` (ZS-BUILD-11), and referenced from the root's `comptime` import block (ZS-BUILD-16) so its
-`comptime` cross-checks are always analysed. What goes *in* the file is ZS-ASSERT-20, and its limits
+`comptime` cross-checks are always analyzed. What goes *in* the file is ZS-ASSERT-20, and its limits
 are named per ZS-NAME-07.
 
 *Relaxed form:* the file still sits at `src/constants.zig`, re-exported and in `.paths`; naming it

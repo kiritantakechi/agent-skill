@@ -180,7 +180,7 @@ The surface at 0.17.1, `std.testing.allocator` and `std.testing.allocator_instan
 - `pub var allocator_instance: std.heap.SafeAllocator` — the backing instance. It has no
   `detectLeaks`: the runner calls `allocator_instance.deinit()` after each test, and the `usize` it
   returns is the leak count.
-- The runner re-initialises it before every test with `.canary = 0xc3a701ba` and
+- The runner re-initializes it before every test with `.canary = 0xc3a701ba` and
   `.check_write_after_free = true`. Stack traces come from `SafeAllocator`'s default
   `stack_trace_frames`: 7 in a `debug` build that can unwind, and 0 otherwise.
 
@@ -1167,7 +1167,7 @@ target's: draw a `u32` or `u64` for a value. For an in-bounds index, `Smith.inde
 nonzero `usize` length and returns a `usize` below it. The range forms reject a type with no fixed
 bit size on their own (the row below).
 
-**Why:** the fuzzer serialises inputs to a corpus file that must be reproducible across targets. A
+**Why:** the fuzzer serializes inputs to a corpus file that must be reproducible across targets. A
 `usize` is 32 bits on wasm32 and 64 on x86_64, so a corpus entry would decode differently per target
 and a crash found on one machine would not reproduce on another.
 
@@ -1250,7 +1250,7 @@ test add {
 
 Return `error.SkipZigTest` when the test cannot meaningfully run here — wrong OS, missing hardware
 feature, unsupported backend. Never use it to park a failing test. `std.testing.fuzz`'s `testOne`
-also honours `error.SkipZigTest`: in fuzz mode, returning it means "this input is uninteresting" and
+also honors `error.SkipZigTest`: in fuzz mode, returning it means "this input is uninteresting" and
 the fuzzer moves on instead of recording a failure — but in ordinary corpus mode it propagates and
 skips the whole test, so do not use it as a per-input filter for logic you actually want covered.
 
@@ -1305,7 +1305,7 @@ one wall-clock test run rather than two serially.
 
 A `debug` build keeps all runtime safety checks and does no inlining or reordering. `undefined`
 memory is filled with `0xaa` in `debug` and `safe` builds but not in `fast` or `small` ones, so a
-read of uninitialised memory can pass in one mode and produce garbage in another. Long-running
+read of uninitialized memory can pass in one mode and produce garbage in another. Long-running
 simulation tests (ZS-TEST-23) should run in `safe` specifically, because that is the only mode where
 you get both safety checks and enough speed to explore a meaningful number of seeds.
 

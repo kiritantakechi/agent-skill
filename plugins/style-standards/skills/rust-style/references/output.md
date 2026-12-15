@@ -204,12 +204,13 @@ pub enum ColorChoice {
 
 // The three variables resolved into one answer, in `anstream`'s order: a user's own `NO_COLOR`
 // beats a `CLICOLOR_FORCE` a CI job set, which beats `TERM`.
-/// What the environment says about color. Closed: it forbids color, forces it, or is silent.
+/// What the environment says about colour. Closed: it forbids colour, forces it, or is silent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EnvColor {
     /// `NO_COLOR` is present, or `TERM` is `dumb` and `CLICOLOR_FORCE` is absent.
     Suppressed,
-    /// `CLICOLOR_FORCE` is present and `NO_COLOR` is not: color even when the stream is redirected.
+    /// `CLICOLOR_FORCE` is present and `NO_COLOR` is not: colour even when the stream is
+    /// redirected.
     Forced,
     /// Nothing in the environment has an opinion.
     Permitted,
@@ -225,7 +226,7 @@ pub enum Stream {
 }
 
 impl ColorChoice {
-    /// Returns whether to write color to `stream`.
+    /// Returns whether to write colour to `stream`.
     #[must_use]
     pub fn should_use_color(self, env: EnvColor, stream: Stream) -> bool {
         match self {

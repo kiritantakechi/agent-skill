@@ -3,8 +3,8 @@
 Scope: turning values into bytes (`{f}` and the custom `format` method, the complete 0.17 specifier
 set, width/fill/alignment/precision, the `std.fmt` API, `parseInt`/`parseFloat`), and where those
 bytes are allowed to go (buffered `*Io.Writer` for program output, `std.log` for diagnostics,
-`std.process.fatal` for a fatal CLI condition), the stderr lock, flushing, colour, what a library
-may not do, the exit status, and logging (`std.log`, its levels and scopes, and a custom `logFn`).
+`std.process.fatal` for a fatal CLI condition), the stderr lock, flushing, color, what a library may
+not do, the exit status, and logging (`std.log`, its levels and scopes, and a custom `logFn`).
 Stream mechanics — obtaining `Io`, `Io.Writer` internals, buffering, and authoring a custom writer —
 are the concurrency chapter's (ZS-CONC-04, ZS-CONC-05); classifying a failure is the errors
 chapter's (ZS-ERR-01, ZS-ERR-16). **Source-code** formatting — `zig fmt`, the trailing comma, 100
@@ -105,7 +105,7 @@ so validate at construction instead.
 Two sibling hooks exist for numeric types: `{d}`/`{x}`/`{X}`/`{b}`/`{o}`/`{e}` on a struct dispatch
 to `formatNumber(value, w, std.fmt.Number)`, and `{B}`/`{Bi}` dispatch to
 `formatByteSize(value, w, mode)`. Implement `formatNumber` only when your type genuinely *is* a
-number and should honour base, width, and precision.
+number and should honor base, width, and precision.
 
 **Why:** `std.Io.Writer.printValue` dispatches `{f}` as literally `value.format(w)`. Dropping the
 format string is what makes the method non-generic: it can no longer branch on the caller's
@@ -854,7 +854,7 @@ Three mechanisms, one decision:
 | A bug, or a failure whose *origin* is the diagnostic | `return err` from `main` | `error: Name` plus the error return trace, which exists only in `debug` and `safe` (ZS-ERR-16): a `fast` build prints the bare `error: Name` |
 
 `std.process.fatal(comptime format: []const u8, format_arguments: anytype) noreturn` is
-`std.log.err(format, format_arguments); exit(1);`, so it honours the application's `logFn` and the
+`std.log.err(format, format_arguments); exit(1);`, so it honors the application's `logFn` and the
 same stderr lock, unlike a hand-rolled `stderr.print` + `exit`. TigerBeetle's `fatal`, with a
 leading `reason` enum, is a project-local helper. The example's `fatal` prints
 `error: 'abc' is not a number` and exits 1 with stdout empty; its `return error.UnluckyCount` prints
