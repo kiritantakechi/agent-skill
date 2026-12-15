@@ -21,7 +21,7 @@ outside it: a check that fires on rewording is a check people learn to
 ignore.
 
 What it cannot decide is whether a reason is *true*. That is a
-reviewer's judgement, and a check pretending to make it would be a check
+reviewer's judgment, and a check pretending to make it would be a check
 that cannot.
 """
 

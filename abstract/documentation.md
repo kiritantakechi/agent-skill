@@ -37,7 +37,7 @@ to guess.
 |---|---|---|---|---|
 | python-style | `D103` | decided | | Ruff's missing-docstring rules, D100 to D107, reject a public module, class, method, function or package without one, so the standard states no rule of its own |
 | rust-style | `missing_docs` | decided | | The compiler denies a public item with no documentation, so the standard states no rule of its own |
-| zig-style | ZS-DOC-01 | realises | [M] | |
+| zig-style | ZS-DOC-01 | realizes | [M] | |
 
 ### AS-DOC-02 [M] Open with one sentence that stands alone, then a blank line
 
@@ -48,9 +48,9 @@ beside eighty siblings.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-01 | realises | [M] | |
-| rust-style | RS-DOC-07 | realises | [M] | |
-| zig-style | ZS-DOC-02 | realises | [M] | |
+| python-style | PS-DOC-01 | realizes | [M] | |
+| rust-style | RS-DOC-07 | realizes | [M] | |
+| zig-style | ZS-DOC-02 | realizes | [M] | |
 
 ### AS-DOC-03 [M] State the contract a caller can rely on, never how the code works
 
@@ -61,9 +61,9 @@ promise left in an ordinary comment is invisible to the person who needs it.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-03 | realises | [M] | |
-| rust-style | RS-DOC-15 | realises | [M] | |
-| zig-style | ZS-DOC-03 | realises | [M] | |
+| python-style | PS-DOC-03 | realizes | [M] | |
+| rust-style | RS-DOC-15 | realizes | [M] | |
+| zig-style | ZS-DOC-03 | realizes | [M] | |
 
 ### AS-DOC-04 [M] Document the errors a caller can get, and when
 
@@ -73,9 +73,9 @@ decides whether they retry, report or give up. A failure that no caller can act 
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-05 | realises | [M] | |
-| rust-style | RS-DOC-09 | realises | [M] | |
-| zig-style | ZS-DOC-04 | realises | [M] | |
+| python-style | PS-DOC-05 | realizes | [M] | |
+| rust-style | RS-DOC-09 | realizes | [M] | |
+| zig-style | ZS-DOC-04 | realizes | [M] | |
 
 ### AS-DOC-05 [M] Use the ecosystem's fixed form for each part of a contract
 
@@ -86,9 +86,9 @@ paraphrase makes them stop and decide whether it means the same thing.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-06 | realises | [M] | |
-| rust-style | RS-DOC-08 | realises | [M] | |
-| zig-style | ZS-DOC-05 | realises | [M] | |
+| python-style | PS-DOC-06 | realizes | [M] | |
+| rust-style | RS-DOC-08 | realizes | [M] | |
+| zig-style | ZS-DOC-05 | realizes | [M] | |
 
 ### AS-DOC-06 [M] Write an example that the toolchain runs
 
@@ -98,9 +98,9 @@ people copy.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-08 | realises | [M] | |
-| rust-style | RS-DOC-06 | realises | [M] | |
-| zig-style | ZS-DOC-06 | realises | [M] | |
+| python-style | PS-DOC-08 | realizes | [M] | |
+| rust-style | RS-DOC-06 | realizes | [M] | |
+| zig-style | ZS-DOC-06 | realizes | [M] | |
 
 ## Comments
 
@@ -112,9 +112,9 @@ invariant kept, the constraint that is not visible locally.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-13 | realises | [M] | |
-| rust-style | RS-DOC-17 | realises | [M] | |
-| zig-style | ZS-DOC-07 | realises | [M] | |
+| python-style | PS-DOC-13 | realizes | [M] | |
+| rust-style | RS-DOC-17 | realizes | [M] | |
+| zig-style | ZS-DOC-07 | realizes | [M] | |
 
 ### AS-DOC-08 [S] Write a comment as a sentence
 
@@ -125,9 +125,9 @@ comment.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-14 | realises | [S] | |
-| rust-style | RS-DOC-18 | realises | [S] | |
-| zig-style | ZS-DOC-08 | realises | [S] | |
+| python-style | PS-DOC-14 | realizes | [S] | |
+| rust-style | RS-DOC-18 | realizes | [S] | |
+| zig-style | ZS-DOC-08 | realizes | [S] | |
 
 ### AS-DOC-09 [M] Delete commented-out code
 
@@ -138,8 +138,8 @@ which without digging. It is also never updated with the code around it.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | `ERA001` | decided | | Ruff rejects commented-out code, so the standard states no rule of its own |
-| rust-style | RS-DOC-19 | realises | [M] | |
-| zig-style | ZS-DOC-09 | realises | [M] | |
+| rust-style | RS-DOC-19 | realizes | [M] | |
+| zig-style | ZS-DOC-09 | realizes | [M] | |
 
 ### AS-DOC-10 [M] Change a comment in the same edit as the code it describes
 
@@ -149,9 +149,9 @@ the two drift, so the same edit updates both.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-07 | realises | [M] | |
-| rust-style | RS-DOC-20 | realises | [M] | |
-| zig-style | ZS-DOC-10 | realises | [M] | |
+| python-style | PS-DOC-07 | realizes | [M] | |
+| rust-style | RS-DOC-20 | realizes | [M] | |
+| zig-style | ZS-DOC-10 | realizes | [M] | |
 
 ## Beside the code
 
@@ -164,9 +164,9 @@ nobody asked while hiding the change that affects them.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-10 | realises | [S] | |
-| rust-style | RS-DOC-26 | realises | [S] | |
-| zig-style | ZS-DOC-11 | realises | [S] | |
+| python-style | PS-DOC-10 | realizes | [S] | |
+| rust-style | RS-DOC-26 | realizes | [S] | |
+| zig-style | ZS-DOC-11 | realizes | [S] | |
 
 ### AS-DOC-12 [S] Open the README with what the project is for and an example, before how to install it
 
@@ -176,6 +176,6 @@ seconds, which is all the attention the decision gets.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-DOC-09 | realises | [S] | |
-| rust-style | RS-DOC-31 | realises | [S] | |
-| zig-style | ZS-DOC-12 | realises | [S] | |
+| python-style | PS-DOC-09 | realizes | [S] | |
+| rust-style | RS-DOC-31 | realizes | [S] | |
+| zig-style | ZS-DOC-12 | realizes | [S] | |

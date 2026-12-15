@@ -1,6 +1,6 @@
 """What a profile is: frozen records, interpreted by the checks.
 
-A profile is a literal in its standard's module, and holds no behaviour
+A profile is a literal in its standard's module, and holds no behavior
 a check does not interpret, so everything a check knows about one
 standard can be read without running anything.
 """
@@ -140,7 +140,7 @@ class Delta:
 
 @dataclass(frozen=True, slots=True)
 class Evals:
-    """What a standard's behavioural evals are built from.
+    """What a standard's behavioral evals are built from.
 
     The suite is generated from these and the standard's text, so a
     case cannot test a rule as it once read (one-abstract-standard,
@@ -203,7 +203,7 @@ class Profile:
         "No longer compiles",
     )
     #: above this many hits a pattern enumerates rather than accuses
-    judgement: int = 15
+    judgment: int = 15
     #: Rule id -> what, around a hit of its pattern, makes the hit the
     #: case the rule permits.
     exempt: Mapping[RuleId, Unless] = field(default_factory=dict)
@@ -250,7 +250,7 @@ class Profile:
     #: abstract standard, and the feature of this standard's domain that
     #: owns it — rust-style's `ownership`, the borrow checker. Every
     #: other chapter is an abstract chapter's, and holds the standard's
-    #: realisations of its concepts (one-abstract-standard, decision 4).
+    #: realizations of its concepts (one-abstract-standard, decision 4).
     domain: Mapping[str, str] = field(default_factory=dict)
     #: Whether the harness is written to this standard: its assets are
     #: the configuration in force in this repository, and each step the

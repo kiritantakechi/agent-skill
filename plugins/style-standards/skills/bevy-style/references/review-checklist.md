@@ -81,5 +81,5 @@ revertible:
 4. Replace function-to-function ordering with sets, then add run conditions and state scopes.
 5. Derive `Reflect` on components and resources, and register each generic instantiation.
 
-State up front which of these steps you are doing, and do not mix a behavioural change into any of
+State up front which of these steps you are doing, and do not mix a behavioral change into any of
 them.

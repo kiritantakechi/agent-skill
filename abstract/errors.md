@@ -39,9 +39,9 @@ stated as an assertion. An assertion is never the mechanism that validates input
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-07 | realises | [M] | |
-| rust-style | RS-ERR-01 | realises | [M] | |
-| zig-style | ZS-ERR-01 | realises | [M] | |
+| python-style | PS-ERR-07 | realizes | [M] | |
+| rust-style | RS-ERR-01 | realizes | [M] | |
+| zig-style | ZS-ERR-01 | realizes | [M] | |
 
 ### AS-ERR-02 [M!] Never assert that a failure which can happen cannot
 
@@ -53,8 +53,8 @@ relax this.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | | absent | | Python has no operation that forces a fallible result to succeed: a failed call raises to a handler the caller can still write. Its one instance of asserting that a failure cannot happen is `assert`, which PS-ERR-07 owns under AS-ERR-01 |
-| rust-style | RS-ERR-03 | realises | [M!] | |
-| zig-style | ZS-ERR-08 | realises | [M!] | |
+| rust-style | RS-ERR-03 | realizes | [M!] | |
+| zig-style | ZS-ERR-08 | realizes | [M!] | |
 
 ## Reporting a failure
 
@@ -66,9 +66,9 @@ by the domain's own meaning, such as an optional field, is not a failure and kee
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-20 | realises | [M] | |
-| rust-style | RS-ERR-23 | realises | [M] | |
-| zig-style | ZS-ERR-16 | realises | [M] | |
+| python-style | PS-ERR-20 | realizes | [M] | |
+| rust-style | RS-ERR-23 | realizes | [M] | |
+| zig-style | ZS-ERR-16 | realizes | [M] | |
 
 ### AS-ERR-04 [M] Never discard an error silently
 
@@ -78,21 +78,21 @@ re-derive which, unless a comment says.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-09 | realises | [M] | |
-| rust-style | RS-ERR-02 | realises | [M] | |
-| zig-style | ZS-ERR-09 | realises | [M] | |
+| python-style | PS-ERR-09 | realizes | [M] | |
+| rust-style | RS-ERR-02 | realizes | [M] | |
+| zig-style | ZS-ERR-09 | realizes | [M] | |
 
 ### AS-ERR-05 [M] Handle a failure where it can be repaired, and otherwise pass it to the caller
 
 A unit that can repair a failure does so. A unit that cannot passes it to the caller, who has the
 context to decide, and does not carry on as if nothing had happened. Each place that stops a failure
-from travelling is a place its information is lost.
+from traveling is a place its information is lost.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-08 | realises | [M] | |
-| rust-style | RS-ERR-09 | realises | [M] | |
-| zig-style | ZS-ERR-06 | realises | [M] | |
+| python-style | PS-ERR-08 | realizes | [M] | |
+| rust-style | RS-ERR-09 | realizes | [M] | |
+| zig-style | ZS-ERR-06 | realizes | [M] | |
 
 ### AS-ERR-06 [M] A failure translated from a layer below keeps that failure as its cause
 
@@ -102,8 +102,8 @@ that was usually the whole diagnostic, and nothing downstream can recover it.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-06 | realises | [M] | |
-| rust-style | RS-ERR-08 | realises | [M] | |
+| python-style | PS-ERR-06 | realizes | [M] | |
+| rust-style | RS-ERR-08 | realizes | [M] | |
 | zig-style | | absent | | An error is a code in an error set with no payload and no cause field, so there is nothing to chain; the context travels in a diagnostics out-parameter |
 
 ### AS-ERR-07 [M] A failure carries the facts that tell this occurrence from another
@@ -114,8 +114,8 @@ failure is found and unrecoverable afterwards, because the code that knew them h
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-03 | realises | [M] | |
-| rust-style | RS-ERR-12 | realises | [M] | |
+| python-style | PS-ERR-03 | realizes | [M] | |
+| rust-style | RS-ERR-12 | realizes | [M] | |
 | zig-style | ZS-ERR-28 | overrides | [S] | An error value carries no payload, so the position and context travel in an optional diagnostics out-parameter, needed only where a user has to fix the input |
 
 ## Designing the failures a package reports
@@ -128,21 +128,21 @@ differently, not by the call site that found them or the component that noticed.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-01 | realises | [M] | |
-| rust-style | RS-ERR-10 | realises | [M] | |
+| python-style | PS-ERR-01 | realizes | [M] | |
+| rust-style | RS-ERR-10 | realizes | [M] | |
 | zig-style | ZS-ERR-03 | overrides | [S] | A failure set is declared per operation and composed from reusable sets, so a caller of several operations holds their union and the package has no single name for it |
 
 ### AS-ERR-09 [M] Never report a public failure as a catch-all
 
 A public interface does not report a failure as a bare general-purpose error, an erased dynamic
 error, or a variant that holds only a message. A caller cannot handle selectively what it cannot
-tell apart, and every failure nobody modelled lands in the catch-all and stays there.
+tell apart, and every failure nobody modeled lands in the catch-all and stays there.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-05 | realises | [M] | |
-| rust-style | RS-ERR-13 | realises | [M] | |
-| zig-style | ZS-ERR-04 | realises | [M] | |
+| python-style | PS-ERR-05 | realizes | [M] | |
+| rust-style | RS-ERR-13 | realizes | [M] | |
+| zig-style | ZS-ERR-04 | realizes | [M] | |
 
 ## Cleanup
 
@@ -154,9 +154,9 @@ must remember at each exit is missed on the exit nobody tested.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-14 | realises | [M] | |
-| rust-style | RS-ERR-29 | realises | [M] | |
-| zig-style | ZS-ERR-10 | realises | [M] | |
+| python-style | PS-ERR-14 | realizes | [M] | |
+| rust-style | RS-ERR-29 | realizes | [M] | |
+| zig-style | ZS-ERR-10 | realizes | [M] | |
 
 ### AS-ERR-11 [M] A cleanup path does not itself fail
 
@@ -166,9 +166,9 @@ must see, that is a separate, explicit step.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-15 | realises | [M] | |
-| rust-style | RS-ERR-30 | realises | [M] | |
-| zig-style | ZS-ERR-15 | realises | [M] | |
+| python-style | PS-ERR-15 | realizes | [M] | |
+| rust-style | RS-ERR-30 | realizes | [M] | |
+| zig-style | ZS-ERR-15 | realizes | [M] | |
 
 ## The shape of a function
 
@@ -181,9 +181,9 @@ its whole purpose.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-17 | realises | [M] | |
-| rust-style | RS-ERR-33 | realises | [M] | |
-| zig-style | ZS-ERR-19 | realises | [M] | |
+| python-style | PS-ERR-17 | realizes | [M] | |
+| rust-style | RS-ERR-33 | realizes | [M] | |
+| zig-style | ZS-ERR-19 | realizes | [M] | |
 
 ### AS-ERR-13 [S] Dispatch on one value with a multi-way branch, not a chain of tests
 
@@ -194,8 +194,8 @@ conditions is not this concept.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-ERR-18 | overrides | [S] | A match destructures structure, and against constants it reads as an if chain wearing a costume, so a chain over plain values stays a chain |
-| rust-style | RS-ERR-31 | realises | [S] | |
-| zig-style | ZS-ERR-18 | realises | [S] | |
+| rust-style | RS-ERR-31 | realizes | [S] | |
+| zig-style | ZS-ERR-18 | realizes | [S] | |
 
 ### AS-ERR-14 [M!] Use an explicit worklist where the input decides the recursion depth
 
@@ -205,6 +205,6 @@ constant bounds the depth, asserted at the entry.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-ERR-21 | realises | [M!] | |
-| rust-style | RS-ERR-32 | realises | [M!] | |
-| zig-style | ZS-ERR-22 | realises | [M!] | |
+| python-style | PS-ERR-21 | realizes | [M!] | |
+| rust-style | RS-ERR-32 | realizes | [M!] | |
+| zig-style | ZS-ERR-22 | realizes | [M!] | |

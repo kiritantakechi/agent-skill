@@ -37,7 +37,7 @@ Unless a block shows its own imports, it assumes `from typing import …` for th
   - PS-TYPE-19 [S] Close a `TypedDict` that models a fixed wire format
   - PS-TYPE-20 [M] Build a sentinel with `sentinel`, not with `object()`
 - **Interfaces and generics**
-  - PS-TYPE-21 [M] Name a seam's capability as a `Protocol`, not an ABC, unless you ship behaviour
+  - PS-TYPE-21 [M] Name a seam's capability as a `Protocol`, not an ABC, unless you ship behavior
   - PS-TYPE-22 [M] Model a closed set of implementations as a union, not a `Protocol`
   - PS-TYPE-23 [M] Document the contract of a `Protocol`, not just its signatures
   - PS-TYPE-24 [S] Declare a type parameter only where it relates two positions
@@ -191,7 +191,7 @@ be *passed*, not about what it may hold. `|` needs no import and reads as the al
 `class Box[T]:`, `def first[T](items: Sequence[T]) -> T:`. Never a module-level `TypeVar` plus
 `Generic[T]`, and never both styles in one declaration: the spec says they "should not be combined".
 
-**Why:** the syntax scopes the parameter to what it parameterises; a module-level `TypeVar` is a
+**Why:** the syntax scopes the parameter to what it parameterizes; a module-level `TypeVar` is a
 name that can be — and was — reused across unrelated declarations, silently linking them. Legacy
 `TypeVar` is not formally deprecated, so no warning will tell you this.
 
@@ -234,7 +234,7 @@ assert first([], "none") == "none"
 
 **Why:** a bare `X = int` leaves the checker guessing between an alias and a variable holding a
 type. The `type` statement says which in the syntax and evaluates lazily, so an alias may name
-something defined later without quotes. `typing.TypeAlias` is deprecated in its favour.
+something defined later without quotes. `typing.TypeAlias` is deprecated in its favor.
 
 **Check:** ruff `UP040` for a `TypeAlias` annotation. A module-level name bound to a type expression
 with no `type` statement is review: nothing tells it from a variable holding a class.
@@ -334,7 +334,7 @@ remainder is `Never`.
 
 **Why:** without it, a new variant is silently accepted wherever the set is consumed, and falls
 through to whatever the last branch happens to do. With it, adding a variant is a type error at
-every consumption site, which is the whole value of modelling the set as closed.
+every consumption site, which is the whole value of modeling the set as closed.
 
 **Check:** every `match` over an enum or a literal union. A missing `case _:` that calls
 `assert_never` is the finding.
@@ -374,7 +374,7 @@ a class written in Python, so it is the stub of an extension type that must say 
 
 **Why:** without them every class is an extension point whether you meant it or not, and every
 constant is a variable; each marker is checked. `@final` also lets the checker narrow more
-aggressively, because it knows no subclass can widen the behaviour.
+aggressively, because it knows no subclass can widen the behavior.
 
 **Check:** ruff `PYI` for the stub cases; the rest is review. A module-level name in
 `SCREAMING_SNAKE_CASE` without `Final` is the finding, other than a `sentinel` (PS-TYPE-20). `ty`
@@ -413,7 +413,7 @@ other. Through an instance, every release agrees.
 
 **Why:** `type[T]` means "a class object", so it rejects `int | None`, `list[int]` and
 `Literal["a"]`, all type expressions a parser may be handed. Before PEP 747 only `object` accepted
-them, which left every deserialisation library an untyped seam at its most interesting argument.
+them, which left every deserialization library an untyped seam at its most interesting argument.
 
 **Check:** every parameter documented as "a type" that is annotated `object` or `type[Any]`.
 
@@ -445,7 +445,7 @@ under a name other than its own.
 
 ## Interfaces and generics
 
-### PS-TYPE-21 [M] Name a seam's capability as a `Protocol`, not an ABC, unless you ship behaviour
+### PS-TYPE-21 [M] Name a seam's capability as a `Protocol`, not an ABC, unless you ship behavior
 
 At a seam that will carry two plausible implementations, or a test double, write the `Protocol`
 first, in terms of what the caller needs, and annotate the consumer with it, not with the class that
@@ -558,7 +558,7 @@ assert area(Rect(2, 3)) == 6
 What an implementer must uphold, what a caller may assume, whether calls may be concurrent, and what
 happens on error go in the protocol's docstring, and in the method's where it is specific to it.
 
-**Why:** the signatures constrain types and say nothing about behaviour, so a protocol without a
+**Why:** the signatures constrain types and say nothing about behavior, so a protocol without a
 documented contract can be implemented correctly only by accident. Structural typing makes this
 worse: an implementer never imports the protocol, so its docstring is the only place they meet it.
 
@@ -641,7 +641,7 @@ A tool settles these on its own; the shipped configuration enables each at the l
 |---|---|---|---|
 | ruff | `UP037` | error | a quoted annotation — annotations are lazy, so `-> Node` needs no quotes — listed because lazy annotations (PS-TYPE-04) are what made the quotes dead |
 | ruff | `UP006` | error | `typing.List` or another `typing` alias of a builtin in an annotation — listed because the aliases are deprecated and still import, so nothing at runtime says so |
-| ruff | `UP035` | error | `typing.Callable`, `typing.Sequence` or another ABC imported from `typing` — `collections.abc` — listed because the alias misfiles a behavioural ABC as a typing artefact |
+| ruff | `UP035` | error | `typing.Callable`, `typing.Sequence` or another ABC imported from `typing` — `collections.abc` — listed because the alias misfiles a behavioral ABC as a typing artifact |
 | ty | `blanket-ignore-comment` | error | a `# ty: ignore` naming no rule, which silences every diagnostic on its line (PS-TYPE-03) |
 | ty | `dynamic-function-decorator-return` | error | a decorator that turns the function it decorates into `Any`, erasing its signature |
 | ty | `missing-override-decorator` | error | a method overriding a base class's without `@override` |

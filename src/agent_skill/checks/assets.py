@@ -183,7 +183,7 @@ def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         # The directory is the *distribution* name, not the name a
-        # backend normalises it to. That is the point: PS-MOD-06
+        # backend normalizes it to. That is the point: PS-MOD-06
         # requires the two to match, so a name needing an override fails
         # here rather than silently working because the fixture was
         # built to suit it.
@@ -195,9 +195,9 @@ def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
         readme = data["project"].get("readme")
         if isinstance(readme, str):
             (root / readme).write_text(f"# {name}\n")
-        for licence in data["project"].get("license-files", []):
-            if not set(licence) & set("*?["):
-                (root / licence).write_text("Copyright\n")
+        for terms in data["project"].get("license-files", []):
+            if not set(terms) & set("*?["):
+                (root / terms).write_text("Copyright\n")
 
         result = run(
             ["uv", "build", "--wheel", "--out-dir", str(root / "dist")],
@@ -216,7 +216,7 @@ def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
             yield fail(f"does not build: {first.strip()[:88]}", tag, BUILD)
             return
 
-        # A rule claims the marker ships. Read it off the artefact
+        # A rule claims the marker ships. Read it off the artifact
         # rather than off the backend's documentation, which is where
         # the claim came from.
         wheels = list((root / "dist").glob("*.whl"))

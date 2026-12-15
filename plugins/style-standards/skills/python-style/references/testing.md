@@ -14,7 +14,7 @@ Unless a block shows its own imports, it assumes `import pytest`.
   - PS-TEST-03 [M] Turn on `strict`
   - PS-TEST-04 [M] Declare every marker
 - **What a test asserts**
-  - PS-TEST-05 [M] Test the behaviour, never the implementation
+  - PS-TEST-05 [M] Test the behavior, never the implementation
   - PS-TEST-06 [M] Assert one claim per test
   - PS-TEST-07 [S] Arrange, act, assert — in that order, with blank lines between
   - PS-TEST-08 [M] Never put a branch or a loop in a test
@@ -23,10 +23,10 @@ Unless a block shows its own imports, it assumes `import pytest`.
   - PS-TEST-11 [M] Name a test for the claim it makes
   - PS-TEST-12 [M] Test the boundaries and the invalid input, not only the happy path
   - PS-TEST-13 [M] Give every bug fix a test that failed before it
-- **Parametrisation**
-  - PS-TEST-14 [M] Parametrise over cases rather than repeating a test
+- **Parametrization**
+  - PS-TEST-14 [M] Parametrize over cases rather than repeating a test
   - PS-TEST-15 [S] Use subtests when the cases are not a product
-  - PS-TEST-16 [M] Give every parametrised case a readable id
+  - PS-TEST-16 [M] Give every parametrized case a readable id
 - **Fixtures**
   - PS-TEST-17 [M] Use the narrowest fixture scope that works
   - PS-TEST-18 [M] Use `tmp_path` and `monkeypatch`, never the real filesystem or environment
@@ -89,7 +89,7 @@ header, which names the file actually in force.
 
 **Why:** each of the four turns a silent tolerance into an error, and each tolerance hides a real
 mistake: an unknown config key that does nothing, an undeclared marker that selects nothing,
-duplicate parametrisation ids that quietly renumber, and an `xfail` that passes and is ignored.
+duplicate parametrization ids that quietly renumber, and an `xfail` that passes and is ignored.
 
 **Check:** the `strict` key in the configuration. Its absence is the finding.
 
@@ -105,7 +105,7 @@ success. The description is what makes `pytest --markers` a usable index.
 
 ## What a test asserts
 
-### PS-TEST-05 [M] Test the behaviour, never the implementation
+### PS-TEST-05 [M] Test the behavior, never the implementation
 
 Assert what the caller observes. Never assert that a private helper was called.
 
@@ -143,7 +143,7 @@ run time, each inside its own `with subtests.test(...)` (PS-TEST-15).
 
 **Why:** logic in a test is untested logic, and it can make the test pass by skipping the assertion
 — a `for` over an empty list asserts nothing and reports success. Loops over cases are
-parametrisation; branches are two tests.
+parametrization; branches are two tests.
 
 **Check:** `rg -n '^[ \t]+(if|for|while) ' tests/` — every hit inside a test function is the
 finding, except a `for` whose whole body is one `subtests.test` block.
@@ -151,7 +151,7 @@ finding, except a `for` whose whole body is one `subtests.test` block.
 ### PS-TEST-09 [M] Assert on values, not on the shape of a call
 
 `assert result == expected`. Not `mock.assert_called_once_with(...)` as the only assertion. Where an
-effect genuinely is the behaviour — a message published, a row written — assert the effect, not the
+effect genuinely is the behavior — a message published, a row written — assert the effect, not the
 call that caused it.
 
 **Why:** asserting the call verifies that you wrote the code you wrote. It passes when the
@@ -231,11 +231,11 @@ def test_parse_port_rejects_text_that_is_not_a_number(text: str) -> None:
 
 ### PS-TEST-13 [M] Give every bug fix a test that failed before it
 
-A fix is committed with a test that fails without it and passes with it, named for the behaviour
-that was wrong, with the issue number in a comment.
+A fix is committed with a test that fails without it and passes with it, named for the behavior that
+was wrong, with the issue number in a comment.
 
 **Why:** a bug that occurred once shows that this area is easy to get wrong, so it is where it is
-most likely to recur, and the test is the only artefact that prevents that: the fix alone prevents
+most likely to recur, and the test is the only artifact that prevents that: the fix alone prevents
 it once. Writing the test first also proves the bug was reproduced, not an adjacent thing changed.
 
 **Check:** a commit whose message says "fix" and whose diff touches no test. Then revert the fix and
@@ -253,14 +253,14 @@ def test_strip_bom_removes_a_leading_byte_order_mark() -> None:
     assert strip_bom("\ufeffname") == "name"
 ```
 
-## Parametrisation
+## Parametrization
 
-### PS-TEST-14 [M] Parametrise over cases rather than repeating a test
+### PS-TEST-14 [M] Parametrize over cases rather than repeating a test
 
 `@pytest.mark.parametrize` with the cases as data.
 
 **Why:** copies drift — one gets a fix and the others do not — and the copy that was not updated
-goes on passing, which is worse than it failing. Parametrising makes the cases a table, which is
+goes on passing, which is worse than it failing. Parametrizing makes the cases a table, which is
 also the form in which a missing case is visible.
 
 **Check:** ruff `PT006` and `PT007` for the argument shapes. Two tests differing only in literals
@@ -290,13 +290,13 @@ New in pytest 9. `with subtests.test(path=p):` inside one test, when the cases a
 than enumerated.
 
 **Why:** `parametrize` needs the cases at collection time, so a check over every file in a directory
-becomes one test that stops at the first failure or a fixture that fakes parametrisation. Subtests
+becomes one test that stops at the first failure or a fixture that fakes parametrization. Subtests
 give independent failures inside one test, the right shape for a property of everything you found.
 
 **Check:** every test that loops over discovered items with one assertion inside — see PS-TEST-08.
 That loop is what subtests replace.
 
-### PS-TEST-16 [M] Give every parametrised case a readable id
+### PS-TEST-16 [M] Give every parametrized case a readable id
 
 `ids=[...]`, or parameters whose `repr` is already readable.
 
@@ -383,7 +383,7 @@ generated input with a property-testing library such as Hypothesis and assert th
 slowly. The simple version is then the specification, and any disagreement is a bug in one of the
 two, which is a stronger oracle than an expected value written by the author of the fast one.
 
-**Check:** for each optimised parser, matcher or codec, is there a simple reference it is compared
+**Check:** for each optimized parser, matcher or codec, is there a simple reference it is compared
 against on generated input? If the reference was deleted, the oracle went with it.
 
 ### PS-TEST-24 [M] Pin every failing input a generator finds as a fixed test
@@ -402,7 +402,7 @@ example holding the minimal input?
 
 For output that is large, exact and readable by a person, such as a rendered report or a generated
 file, compare it with a stored expected value through a snapshot plugin or an expected literal in
-the test. Review each change to the snapshot as a change to the behaviour.
+the test. Review each change to the snapshot as a change to the behavior.
 
 **Why:** a hundred-line expected value written by hand is never read, and an assertion on a part of
 it misses the rest. A snapshot makes an intended change a one-line diff to review; accepted without

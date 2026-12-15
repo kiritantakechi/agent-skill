@@ -21,7 +21,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-API-07 [M] Annotate every parameter and every return of a public function
   - PS-API-08 [M] Make a parameter keyword-only when the call site would not read
   - PS-API-09 [M] Take an abstract type; return a concrete one
-  - PS-API-10 [M] Take a value, not a flag that selects between two behaviours
+  - PS-API-10 [M] Take a value, not a flag that selects between two behaviors
   - PS-API-11 [M] Give every parameter a name the caller would choose
 - **Defaults and effects**
   - PS-API-12 [M] Make a function either return a value or perform an effect
@@ -172,10 +172,10 @@ the indexing and the `len` you actually gave, and they will cast it back.
 **Check:** every public signature. A concrete container in a parameter, unless the function mutates
 the argument, or an abstract one in a return, is the finding.
 
-### PS-API-10 [M] Take a value, not a flag that selects between two behaviours
+### PS-API-10 [M] Take a value, not a flag that selects between two behaviors
 
 `sort(key=...)` rather than `sort(reverse_and_dedupe=True)`. A flag that selects between two
-behaviours is two functions sharing a name; one that only toggles a line, such as `strict=True`,
+behaviors is two functions sharing a name; one that only toggles a line, such as `strict=True`,
 selects nothing and stays, passed by keyword.
 
 **Why:** a flag parameter means the function has two bodies sharing a name, so every reader must
@@ -247,7 +247,7 @@ find out at type-check time rather than at runtime — which is when they can st
 
 ### PS-API-16 [M] Add a keyword-only parameter rather than changing an existing one
 
-New behaviour arrives as `*, new_thing: X | None = None`, defaulting to the old behaviour.
+New behavior arrives as `*, new_thing: X | None = None`, defaulting to the old behavior.
 
 **Why:** it is the only change that cannot break a caller: nobody passes it, so nobody notices, and
 those who want it opt in. Changing a parameter's type, order, or default changes the meaning of code
@@ -308,7 +308,7 @@ If `append_copy(source, target)` takes the source first, then `append_move` and 
 same module do too. Fix the order once per package and do not vary it. A keyword-only parameter
 (PS-API-08) cannot be transposed, so the rule binds the positional ones.
 
-**Why:** siblings are called from the same code, and the reader generalises from the first one they
+**Why:** siblings are called from the same code, and the reader generalizes from the first one they
 learn. When the types match, an inconsistent order still type-checks, so the failure is a silently
 swapped argument at a call site that looks right.
 

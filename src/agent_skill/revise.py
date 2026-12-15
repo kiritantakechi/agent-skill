@@ -882,7 +882,7 @@ def _with_rows(
 #: until its author has written what it owns.
 UNSCOPED = (
     "TODO: write this chapter's `Scope:` paragraph — what it owns, and which chapters "
-    "neighbour it — in place of this one."
+    "neighbor it — in place of this one."
 )
 
 #: What a chapter a move creates says it covers in section 6, until its
@@ -975,7 +975,7 @@ def _inserted(
         if at is None:
             last = len(sections) - (bool(sections) and sections[-1].title == DECIDED)
             sections.insert(last, layer.Section(after, (), (rule,)))
-            items = _labelled(items, layer.Group(f"**{after}**", (entry,)))
+            items = _labeled(items, layer.Group(f"**{after}**", (entry,)))
         else:
             s = sections[at]
             first = s.rules[0].id if s.rules else None
@@ -1015,7 +1015,7 @@ def _after(
     return tuple(out), found
 
 
-def _labelled(
+def _labeled(
     items: tuple[layer.Group | layer.Entry, ...], group: layer.Group
 ) -> tuple[layer.Group | layer.Entry, ...]:
     """List `items`, a new section's `group` before the tools'."""
@@ -1332,7 +1332,7 @@ _TEXT = {".md", ".toml", ".yml", ".yaml", ".zig", ".zon", ".py", ".rs", ""}
 def corpus(repo: Path) -> list[Path]:
     """Return every file a citation can live in.
 
-    The abstract standard is one: each realisation row names a rule.
+    The abstract standard is one: each realization row names a rule.
     The archived OpenSpec changes are history, and keep the IDs they
     were written with.
     """

@@ -188,7 +188,7 @@ def test_parsing_a_printed_tree_gives_the_tree_back() -> None:
 
 
 def _noise(rng: random.Random) -> str:
-    """Return text no printer wrote: each construct, misspelt, moved."""
+    """Return text no printer wrote: each construct mangled, moved."""
     pool = (
         "",
         "",

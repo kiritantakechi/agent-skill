@@ -274,7 +274,7 @@ def _departure(
 ) -> Iterator[Finding]:
     """Check a departure: its relation, its rule here, its two tiers.
 
-    The relation is held to the law the abstract standard's realisations
+    The relation is held to the law the abstract standard's realizations
     are held to (`ids.breaches`), over the tiers the two rules carry: a
     tier the row misstates is `departure_tier`'s, not the relation's.
     """

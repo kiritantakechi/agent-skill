@@ -137,12 +137,12 @@ benchmark is quoted? Prose that says only "should be fast" is the finding.
 
 ### RS-PERF-04 [S] Document complexity and allocation where users would guess
 
-Document complexity and allocation behaviour where users would otherwise guess: "runs in O(n log n)
+Document complexity and allocation behavior where users would otherwise guess: "runs in O(n log n)
 and allocates once", "does not allocate if the input is already normalized". This is what makes a
 library usable in a hot loop with confidence.
 
 **Why:** without it, the careful user benchmarks your function to learn what one sentence could have
-told them, and the careless user calls it in a loop. Documenting it also pins the behaviour as
+told them, and the careless user calls it in a loop. Documenting it also pins the behavior as
 something you intend to preserve.
 
 **Check:** for each function on a plausible hot path, does the reader know whether it allocates? If
@@ -388,7 +388,7 @@ pub struct Particles {
 impl Particles {
     /// Returns the mean x position, or `None` for an empty set.
     #[must_use]
-    pub fn centre_x(&self) -> Option<f64> {
+    pub fn center_x(&self) -> Option<f64> {
         let count = u32::try_from(self.x.len()).ok()?;
         let total: f64 = self.x.iter().map(|&value| f64::from(value)).sum();
         (count > 0).then(|| total / f64::from(count))
@@ -814,7 +814,7 @@ the history. Bytes per second normalizes that and makes the number meaningful on
 Pin CI benchmark comparisons to the same machine class, or do not trust them. Cross-runner
 comparisons are noise, and treating them as signal produces a permanent stream of false regressions.
 
-**Why:** shared CI runners vary in CPU model, frequency scaling, and neighbours, which swamps the
+**Why:** shared CI runners vary in CPU model, frequency scaling, and neighbors, which swamps the
 differences worth detecting. A regression alert that is usually wrong gets ignored, including when
 it is right.
 
@@ -851,7 +851,7 @@ A tool settles these on its own; the shipped configuration enables each at the l
 |---|---|---|---|
 | clippy | `map_entry` | warn | `contains_key` then `insert` — one lookup with `entry()` — listed because a second lookup of the same key is waste the type system cannot see |
 | clippy | `needless_range_loop` | warn | a range loop that only indexes — iterate, and the bounds checks go — listed because an iterator in place of indices is RS-FUNC-17's |
-| clippy | `inline_always` | warn | `#[inline(always)]` — `#[expect]` it, citing the benchmark that justifies it — listed because RS-PERF-23 confines even plain `#[inline]` to small cross-crate functions, and `always` overrides the compiler's judgement past that |
+| clippy | `inline_always` | warn | `#[inline(always)]` — `#[expect]` it, citing the benchmark that justifies it — listed because RS-PERF-23 confines even plain `#[inline]` to small cross-crate functions, and `always` overrides the compiler's judgment past that |
 | clippy | `cast_possible_truncation` | warn | an `as` cast that can drop high bits — listed because RS-DATA-09 narrows with `try_from` |
 | clippy | `cast_sign_loss` | warn | an `as` cast from signed to unsigned — listed because RS-DATA-09 spells a sign change `cast_unsigned()` |
 | clippy | `cast_precision_loss` | warn | an `as` cast to a float that cannot hold every value — listed because RS-DATA-09 gives every lossy conversion an explicit spelling |

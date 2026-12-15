@@ -75,6 +75,9 @@ class Language:
     comment: str = "//"
     #: what delimits a string
     quotes: str = '"'
+    #: whether a string that opens a body is prose, as Python's
+    #: docstrings are
+    docstrings: bool = False
     #: what a file of it is named
     suffix: str = ".txt"
     #: body-line indices inside a test, for a rule scoped to test code

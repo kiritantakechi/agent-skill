@@ -21,15 +21,15 @@ replaces each. How a project pins the release it moves to is the build chapter's
 
 Each standard generates a search from its table of old spellings, and the search is run over the
 whole tree, before the diff is read. A removed name fails only where the code is reached, and a
-build or a test analyses only part of a tree: a branch for a target that is not built, a function
+build or a test analyzes only part of a tree: a branch for a target that is not built, a function
 nothing calls, a module nothing imports. The name waits there for the first caller, often on another
 platform and long after the migration. A search over the text does not depend on what ran.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-MIG-02 | realises | [M] | |
-| rust-style | RS-MIG-01 | realises | [M] | |
-| zig-style | ZS-MIG-02 | realises | [M] | |
+| python-style | PS-MIG-02 | realizes | [M] | |
+| rust-style | RS-MIG-01 | realizes | [M] | |
+| zig-style | ZS-MIG-02 | realizes | [M] | |
 
 ### AS-MIG-02 [M!] Fail the build on a hit of that search
 
@@ -41,9 +41,9 @@ release.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-MIG-03 | realises | [M!] | |
-| rust-style | RS-MIG-02 | realises | [M!] | |
-| zig-style | ZS-MIG-03 | realises | [M!] | |
+| python-style | PS-MIG-03 | realizes | [M!] | |
+| rust-style | RS-MIG-02 | realizes | [M!] | |
+| zig-style | ZS-MIG-03 | realizes | [M!] | |
 
 ## Deprecated names
 
@@ -55,9 +55,9 @@ the build turns into an error breaks it on a toolchain bump, in code nobody chan
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-MIG-06 | realises | [M] | |
-| rust-style | RS-MIG-04 | realises | [M] | |
-| zig-style | ZS-MIG-01 | realises | [M] | |
+| python-style | PS-MIG-06 | realizes | [M] | |
+| rust-style | RS-MIG-04 | realizes | [M] | |
+| zig-style | ZS-MIG-01 | realizes | [M] | |
 
 ## Moving the toolchain
 
@@ -70,6 +70,6 @@ differently are read against the code, because nothing fails when they take effe
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-MIG-09 | realises | [M] | |
-| rust-style | RS-MIG-05 | realises | [M] | |
-| zig-style | ZS-MIG-04 | realises | [M] | |
+| python-style | PS-MIG-09 | realizes | [M] | |
+| rust-style | RS-MIG-05 | realizes | [M] | |
+| zig-style | ZS-MIG-04 | realizes | [M] | |

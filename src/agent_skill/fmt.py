@@ -97,7 +97,7 @@ def format_abstract(abstract: Abstract, skills: Iterable[Skill]) -> list[Finding
 
     As a standard's chapters are printed: canonically, citations bare
     and each entry's parts in order; `principles.md` canonically. Each
-    realisation row's Tier cell is rendered from the rule it names, one
+    realization row's Tier cell is rendered from the rule it names, one
     of `skills`', so a tier changed in a standard reaches its rows. A
     note per file changed, each where the repository keeps it.
     """

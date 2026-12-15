@@ -2,13 +2,13 @@
 
 A concept two or more standards state is one entry of the abstract
 standard, and each base standard answers it in a row: the rule that
-realises it, the relation, the tier and why (one-abstract-standard,
+realizes it, the relation, the tier and why (one-abstract-standard,
 decisions 1 to 4). This reads the entries and their rows against the
 standards, and the standards against each other where no entry holds
 them yet.
 
 It replaces `mirror`, which held title-keyed pairs against rust-style
-alone: a pair is derived now, two rules that realise one entry, keyed by
+alone: a pair is derived now, two rules that realize one entry, keyed by
 rule ID, which `revise` rewrites in `abstract/` with every other
 citation. A pair that looks alike and that no entry holds is noted, for
 every pair of base standards and for a delta with its anchor.
@@ -29,7 +29,7 @@ from agent_skill.doc.chapter import departures, departures_header
 from agent_skill.ids import Breach, Location, Relation, RuleId, breaches, cited_lines
 from agent_skill.model import SKILL_MD
 from agent_skill.report import Level, declare, fail, note
-lazy from agent_skill.abstract import Abstract, Realisation
+lazy from agent_skill.abstract import Abstract, Realization
 lazy from agent_skill.doc.chapter import Rule
 lazy from agent_skill.model import Chapter, Skill, Tree
 lazy from agent_skill.report import Finding
@@ -43,7 +43,7 @@ WRONG_FAMILY = declare("concepts", "wrong_family", Level.FAIL)
 ENTRY_SHAPE = declare("concepts", "entry_shape", Level.FAIL)
 INLINE_CODE = declare("concepts", "inline_code", Level.FAIL)
 
-# The branches of the realisation map.
+# The branches of the realization map.
 MISSING_ROW = declare("concepts", "missing_row", Level.FAIL)
 DELTA_ROW = declare("concepts", "delta_row", Level.FAIL)
 UNKNOWN_STANDARD = declare("concepts", "unknown_standard", Level.FAIL)
@@ -60,7 +60,7 @@ ABSTRACT_CITED = declare("concepts", "abstract_cited", Level.FAIL)
 
 # The branches of a standard's chapters: abstract, or declared domain.
 UNDECLARED_DOMAIN = declare("concepts", "undeclared_domain", Level.FAIL)
-DOMAIN_REALISES = declare("concepts", "domain_realises", Level.FAIL)
+DOMAIN_REALIZES = declare("concepts", "domain_realizes", Level.FAIL)
 DOMAIN_MISSING = declare("concepts", "domain_missing", Level.FAIL)
 DOMAIN_ABSTRACT = declare("concepts", "domain_abstract", Level.FAIL)
 
@@ -77,7 +77,7 @@ LOOKS_ALIKE = 0.5
 
 @check(
     "concepts",
-    "every shared concept stated once, and each standard's realisation of it",
+    "every shared concept stated once, and each standard's realization of it",
 )
 def concepts(tree: Tree) -> Iterator[Finding]:
     """Check the abstract standard's form, rows, and look-alikes."""
@@ -182,8 +182,8 @@ def _entry(
     concept = Concept(rule)
     if not concept.shaped:
         yield fail(
-            f"{rule.id} is not a statement and then one realisation table; an entry "
-            "has no Why, Check or example, which are each realisation's own",
+            f"{rule.id} is not a statement and then one realization table; an entry "
+            "has no Why, Check or example, which are each realization's own",
             where,
             ENTRY_SHAPE,
         )
@@ -191,34 +191,34 @@ def _entry(
     if spans := [m.group() for text in stated for m in _CODE.finditer(text)]:
         yield fail(
             f"{rule.id} states {spans[0]}, a construct of one language; the "
-            "construct is a realising rule's, and the concept all of theirs",
+            "construct is a realizing rule's, and the concept all of theirs",
             where,
             INLINE_CODE,
         )
 
 
 # ------------------------------------------------------------------
-# the realisation map
+# the realization map
 
 
 def _rows(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
     """Check each entry for one row per base standard, each holding.
 
-    A delta realises a concept through its anchor, so it has none. A
-    rule realises one concept, so no two entries name it.
+    A delta realizes a concept through its anchor, so it has none. A
+    rule realizes one concept, so no two entries name it.
     """
     base = {s.name: s for s in tree if not s.profile.anchor}
     deltas = {s.name for s in tree if s.profile.anchor}
     held = {name: _Standard(skill, _home(skill)) for name, skill in base.items()}
     holders: dict[tuple[str, str], list[RuleId]] = defaultdict(list)
     for chapter, concept in abstract.concepts:
-        found: dict[str, list[Realisation]] = defaultdict(list)
+        found: dict[str, list[Realization]] = defaultdict(list)
         for row in concept.rows:
             where = abstract.at(chapter.path, row.line, concept.id)
             if row.standard in deltas:
                 yield fail(
                     f"{concept.id} has a row for {row.standard}, a delta, which "
-                    "realises a concept through its anchor's row",
+                    "realizes a concept through its anchor's row",
                     where,
                     DELTA_ROW,
                 )
@@ -239,7 +239,7 @@ def _rows(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
         if len(set(entries)) > 1:
             listed = ", ".join(str(e) for e in dict.fromkeys(entries))
             yield fail(
-                f"{standard}'s {named} is the row of {listed}; a rule realises one "
+                f"{standard}'s {named} is the row of {listed}; a rule realizes one "
                 "concept, so the entries are one, or the rule states two",
                 abstract.at(rule=entries[1]),
                 TWO_ROWS_ONE_RULE,
@@ -251,7 +251,7 @@ def _answered(
     chapter: Chapter,
     concept: Concept,
     base: Mapping[str, Skill],
-    found: Mapping[str, list[Realisation]],
+    found: Mapping[str, list[Realization]],
 ) -> Iterator[Finding]:
     """Check for exactly one row of the entry per base standard."""
     where = abstract.at(chapter.path, concept.rule.line, concept.id)
@@ -259,7 +259,7 @@ def _answered(
         rows = found.get(name, [])
         if not rows:
             yield fail(
-                f"{concept.id} has no row for {name}; every base standard realises "
+                f"{concept.id} has no row for {name}; every base standard realizes "
                 "a concept, departs from it, or says why its domain has none",
                 where,
                 MISSING_ROW,
@@ -286,7 +286,7 @@ class _Standard:
     home: Mapping[RuleId, tuple[Rule, Chapter]]
 
 
-def _named(row: Realisation, skill: Skill, chapter: Chapter) -> str | None:
+def _named(row: Realization, skill: Skill, chapter: Chapter) -> str | None:
     """Return what a row names that no other entry may: rule or lint."""
     relation = row.related
     if relation is None or relation is Relation.ABSENT:
@@ -309,7 +309,7 @@ def _row(
     abstract: Abstract,
     chapter: Chapter,
     concept: Concept,
-    row: Realisation,
+    row: Realization,
     standard: _Standard,
 ) -> Iterator[Finding]:
     """Check a row: what it names, where that stands, its relation."""
@@ -376,7 +376,7 @@ def _row(
         else:
             yield fail(
                 f"{concept.id}'s row for {row.standard} says {relation} and gives no "
-                "reason; every relation but `realises` says why",
+                "reason; every relation but `realizes` says why",
                 where,
                 NO_REASON,
             )
@@ -385,7 +385,7 @@ def _row(
 def _misplaced(
     skill: Skill, concept: Concept, rule: Rule, held: Chapter, stem: str
 ) -> Finding:
-    """Return a rule that realises an entry from outside its chapter.
+    """Return a rule that realizes an entry from outside its chapter.
 
     Its own domain's chapter, or another concept's: either way the
     entry's chapter is the concept's address, and `revise` moves it.
@@ -393,14 +393,14 @@ def _misplaced(
     feature = skill.profile.domain.get(held.path.stem)
     if feature is not None:
         return fail(
-            f"{rule.id} realises {concept.id} from `{held.name}`, a domain chapter "
-            f"{feature} owns; a domain chapter realises no concept, and the rule "
+            f"{rule.id} realizes {concept.id} from `{held.name}`, a domain chapter "
+            f"{feature} owns; a domain chapter realizes no concept, and the rule "
             f"belongs in `{stem}.md`",
             held.where(rule.line, rule.id),
-            DOMAIN_REALISES,
+            DOMAIN_REALIZES,
         )
     return fail(
-        f"{rule.id} realises {concept.id} from `{held.name}`; a concept lives in one "
+        f"{rule.id} realizes {concept.id} from `{held.name}`; a concept lives in one "
         f"chapter in every standard, `{stem}.md`, and `revise` moves it there",
         held.where(rule.line, rule.id),
         WRONG_CHAPTER,
@@ -415,7 +415,7 @@ def _domains(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
     """Check that each chapter is an abstract one's or a domain's.
 
     A chapter whose word names a chapter of the abstract standard holds
-    the standard's realisations of its concepts; any other is declared
+    the standard's realizations of its concepts; any other is declared
     in the profile with the domain feature that owns it, and a declared
     one exists and is no abstract chapter's.
     """
@@ -537,7 +537,7 @@ def _shingles(title: str, n: int = 3) -> frozenset[tuple[str, ...]]:
 def _held(abstract: Abstract, tree: Tree) -> set[frozenset[RuleId]]:
     """Return each pair of rules an entry, or a departure, relates.
 
-    Two rules of one entry's rows realise one concept; a delta rule and
+    Two rules of one entry's rows realize one concept; a delta rule and
     the anchor rule its departures table names are one departure.
     """
     pairs: set[frozenset[RuleId]] = set()
@@ -570,16 +570,16 @@ def departed(skill: Skill) -> dict[RuleId, tuple[Relation, RuleId]]:
     return out
 
 
-def realised(
+def realized(
     abstract: Abstract, tree: Tree
 ) -> dict[str, list[tuple[Concept, Relation, RuleId | None]]]:
-    """Return each standard's realisation of each entry, by its name.
+    """Return each standard's realization of each entry, by its name.
 
     A base standard's is its row: the relation, and the rule it names,
     if it names one. A delta's is its anchor's (decision 2): unless its
-    departures table departs from the anchor's realising rule, when it
+    departures table departs from the anchor's realizing rule, when it
     is the departing rule, by the departure's relation. A row that does
-    not read, or is for no base standard, realises nothing.
+    not read, or is for no base standard, realizes nothing.
     """
     base = {s.name for s in tree if not s.profile.anchor}
     out: dict[str, list[tuple[Concept, Relation, RuleId | None]]] = {

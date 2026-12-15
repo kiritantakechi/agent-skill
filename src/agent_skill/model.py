@@ -265,7 +265,7 @@ class Chapter:
     def blocks(self, lang: str) -> list[Block]:
         """Return each fenced `lang` example, with the rule it is under.
 
-        Found in the tree, where a fence is recognised before anything
+        Found in the tree, where a fence is recognized before anything
         else, so a fence inside an example is part of it and an example
         in a list item is an example. Under a rule is under its `###`
         heading, as `layer.owned` reads the file; a file the chapter

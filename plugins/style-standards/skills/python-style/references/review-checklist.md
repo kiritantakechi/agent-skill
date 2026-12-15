@@ -103,8 +103,8 @@ has and you do not — with the trade-off stated and a recommendation>
 ```
 
 Cite the rule ID so the author can read the reason rather than taking the reviewer's word for it.
-Where a finding is a judgement rather than a verdict — the greps above mostly are — say which way
-you read it and why.
+Where a finding is a judgment rather than a verdict — the greps above mostly are — say which way you
+read it and why.
 
 ## Refactoring a codebase to this standard
 
@@ -120,5 +120,5 @@ revertible:
    asserts an invariant under contention rather than merely starting threads.
 5. Annotate the public surface and ship `py.typed`, then make `ty` a gate.
 
-State up front which of these steps you are doing, and do not mix a behavioural change into any of
+State up front which of these steps you are doing, and do not mix a behavioral change into any of
 them.

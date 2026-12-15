@@ -474,7 +474,7 @@ def _template(skill: Skill) -> Iterator[Finding]:
         if not (typed.scope and is_scope(typed.scope[0])):
             yield fail(
                 f"`{chapter.name}` does not open with a `{SCOPE}` paragraph saying "
-                "what it owns and which chapters neighbour it",
+                "what it owns and which chapters neighbor it",
                 chapter.where(),
                 NO_SCOPE,
             )
@@ -510,7 +510,7 @@ def _named(skill: Skill) -> Iterator[Finding]:
     """Check a chapter is named only in section 6 and a `Scope:` line.
 
     Section 6 maps each family to its file, which is the one place a
-    reader needs the path; a scope says which chapters neighbour this
+    reader needs the path; a scope says which chapters neighbor this
     one. Anywhere else a citation is a bare rule ID (decision 3), and a
     chapter named in passing is a second map. A path a rule ID follows
     is a citation's, which `anatomy` reports and `fmt` drops, so it is

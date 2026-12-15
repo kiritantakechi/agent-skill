@@ -47,7 +47,7 @@ def test_a_delta_owes_rows_only_where_it_departs(skills: list[Skill]) -> None:
 )
 def test_a_row_says_why_it_is_listed_after_what_it_forbids(
     forbids: str,
-    reasoned: bool,  # noqa: FBT001 — a parametrised expectation
+    reasoned: bool,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     assert _reasoned(LintRow("clippy", "needless_return", "warn", forbids)) is reasoned
 
@@ -64,7 +64,7 @@ def test_a_row_says_why_it_is_listed_after_what_it_forbids(
 )
 def test_a_check_that_is_only_a_lint_is_that_lints_row(
     check: str,
-    only: bool,  # noqa: FBT001 — a parametrised expectation
+    only: bool,  # noqa: FBT001 — a parametrized expectation
 ) -> None:
     body = Doc.parse(f"Says it.\n\n**Why:** w.\n\n{check}").blocks
     assert only_lint(Rule(RuleId("PS", "TYPE", 1), Tier.M, "Use it", body)) is only

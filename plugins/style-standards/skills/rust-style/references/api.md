@@ -393,7 +393,7 @@ design error, not a documentation problem.
 
 **Why:** two constructors that differ only in argument order, or a builder plus an equivalent
 seven-argument `new`, force the caller to make a meaningless choice and double the surface you must
-keep working. Every duplicate path is also a place the two can drift apart in behaviour.
+keep working. Every duplicate path is also a place the two can drift apart in behavior.
 
 **Check:** for each pair of functions with overlapping purpose, could one be deleted without loss?
 If the answer is "one is more convenient", make it the only one.
@@ -474,7 +474,7 @@ have a type you own? Then it belongs to that type.
 ```rust
 // verified — GOOD
 /// A line of text, cut to the width a terminal shows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Line {
     text: String,
 }
@@ -675,7 +675,7 @@ mentions it, the type has a contract nobody is enforcing.
 pub struct Percent(u8);
 
 /// The value is above 100, so it is not a percentage.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 #[error("{0} is above 100")]
 pub struct PercentError(u8);
 
@@ -735,7 +735,7 @@ pub struct Config {
 }
 
 impl Config {
-    /// Returns a configuration of `threads` workers, with coloured output.
+    /// Returns a configuration of `threads` workers, with colored output.
     #[must_use]
     pub fn new(threads: NonZeroUsize) -> Self {
         Self {
@@ -846,9 +846,9 @@ impl Retry {
 
 ### RS-API-21 [M] Replace a `bool` parameter: split the function, or name the flag
 
-A flag that selects behaviour means the function has become two sharing a body: split it, and let
-the shared part be a private helper. A flag that is data is a two-variant enum. Three or more flags
-read together are a builder (RS-API-40) or a policy closure, `impl Fn(&Entry) -> bool`.
+A flag that selects behavior means the function has become two sharing a body: split it, and let the
+shared part be a private helper. A flag that is data is a two-variant enum. Three or more flags read
+together are a builder (RS-API-40) or a policy closure, `impl Fn(&Entry) -> bool`.
 
 **Why:** `search(path, true, false)` is unreadable at the call site and cannot be checked by anyone
 reviewing the diff. A mode flag also makes the return type and error set the union of both modes, so
@@ -1021,15 +1021,15 @@ to write is rarely the neutral case. The default is what every `..Default::defau
 ```rust
 // verified
 // "Unset" reads as automatic, so `Auto` is the default, not the first variant written.
-/// When output is coloured. Closed: always, never, or as the environment decides.
+/// When output is colored. Closed: always, never, or as the environment decides.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum ColorChoice {
-    /// Colour even when the output is not a terminal.
+    /// Color even when the output is not a terminal.
     Always,
-    /// Colour when the environment and the stream allow it.
+    /// Color when the environment and the stream allow it.
     #[default]
     Auto,
-    /// Never colour.
+    /// Never color.
     Never,
 }
 
@@ -1040,7 +1040,7 @@ pub struct Flags {
 }
 
 impl Flags {
-    /// Returns the colour the command line asked for, or the default where it asked for none.
+    /// Returns the color the command line asked for, or the default where it asked for none.
     #[must_use]
     pub fn color(self) -> ColorChoice {
         self.color.unwrap_or_default()
@@ -1591,7 +1591,7 @@ their orders. Any disagreement is the finding, and the fix is to change the outl
 ```rust
 // verified
 /// Bytes gathered from other buffers.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Buffer {
     bytes: Vec<u8>,
 }

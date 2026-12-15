@@ -37,9 +37,9 @@ after.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-01 | realises | [M] | |
+| python-style | PS-NAME-01 | realizes | [M] | |
 | rust-style | `non_camel_case_types` | decided | | The compiler's casing lints reject a type, a constant or a function whose casing breaks its kind's rule, so the standard states no rule of its own |
-| zig-style | ZS-NAME-01 | realises | [M] | |
+| zig-style | ZS-NAME-01 | realizes | [M] | |
 
 ### AS-NAME-02 [M] Capitalize an acronym as an ordinary word
 
@@ -50,8 +50,8 @@ In a lower-case name the acronym is lower case like the rest.
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | PS-NAME-02 | overrides | [M] | PEP 8 and the standard library write every letter of an acronym in capitals, and a project that wrote them otherwise beside them would spell one acronym two ways |
-| rust-style | RS-NAME-01 | realises | [M] | |
-| zig-style | ZS-NAME-02 | realises | [M] | |
+| rust-style | RS-NAME-01 | realizes | [M] | |
+| zig-style | ZS-NAME-02 | realizes | [M] | |
 
 ## Word choice
 
@@ -64,9 +64,9 @@ the word.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-04 | realises | [M] | |
-| rust-style | RS-NAME-25 | realises | [M] | |
-| zig-style | ZS-NAME-04 | realises | [M] | |
+| python-style | PS-NAME-04 | realizes | [M] | |
+| rust-style | RS-NAME-25 | realizes | [M] | |
+| zig-style | ZS-NAME-04 | realizes | [M] | |
 
 ### AS-NAME-04 [M] Put a name's unit and qualifiers last, the most significant first
 
@@ -76,9 +76,9 @@ shows. A value whose type carries its unit needs none in its name.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-05 | realises | [M] | |
+| python-style | PS-NAME-05 | realizes | [M] | |
 | rust-style | RS-NAME-08 | overrides | [S] | Rust names follow the order of the standard library, which the API Guidelines set as verb, object, qualifier (RS-NAME-23): it leads a limit with its qualifier, as in `max_depth`, so RS-NAME-08 keeps only the unit last |
-| zig-style | ZS-NAME-07 | realises | [M] | |
+| zig-style | ZS-NAME-07 | realizes | [M] | |
 
 ### AS-NAME-05 [M] Name a predicate so it reads as a question
 
@@ -88,9 +88,9 @@ whether it succeeded.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-06 | realises | [M] | |
-| rust-style | RS-NAME-21 | realises | [M] | |
-| zig-style | ZS-NAME-09 | realises | [M] | |
+| python-style | PS-NAME-06 | realizes | [M] | |
+| rust-style | RS-NAME-21 | realizes | [M] | |
+| zig-style | ZS-NAME-09 | realizes | [M] | |
 
 ### AS-NAME-06 [M] Name a thing for its concept, never for a container
 
@@ -100,9 +100,9 @@ anything: it admits that the boundary has not been found, and it only grows.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-08 | realises | [M] | |
-| rust-style | RS-NAME-04 | realises | [M] | |
-| zig-style | ZS-NAME-06 | realises | [M] | |
+| python-style | PS-NAME-08 | realizes | [M] | |
+| rust-style | RS-NAME-04 | realizes | [M] | |
+| zig-style | ZS-NAME-06 | realizes | [M] | |
 
 ### AS-NAME-07 [M] Do not repeat in a name what the type or module containing it already says
 
@@ -111,9 +111,9 @@ member's name is said twice at every use. The name carries what the path does no
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-09 | realises | [M] | |
-| rust-style | RS-NAME-07 | realises | [M] | |
-| zig-style | ZS-NAME-05 | realises | [M] | |
+| python-style | PS-NAME-09 | realizes | [M] | |
+| rust-style | RS-NAME-07 | realizes | [M] | |
+| zig-style | ZS-NAME-05 | realizes | [M] | |
 
 ## Families of names
 
@@ -125,21 +125,21 @@ variant of an operation extends the base name rather than reordering it.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-07 | realises | [S] | |
-| rust-style | RS-NAME-23 | realises | [S] | |
-| zig-style | ZS-NAME-21 | realises | [S] | |
+| python-style | PS-NAME-07 | realizes | [S] | |
+| rust-style | RS-NAME-23 | realizes | [S] | |
+| zig-style | ZS-NAME-21 | realizes | [S] | |
 
 ### AS-NAME-09 [M] Name the two halves of a pair symmetrically
 
-Operations that come in pairs are named with matched words, so that a pair is recognised as a pair
+Operations that come in pairs are named with matched words, so that a pair is recognized as a pair
 and a reader knows the inverse exists without looking. Where the language's library has already
 fixed a pair, it is copied.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-12 | realises | [M] | |
-| rust-style | RS-NAME-33 | realises | [M] | |
-| zig-style | ZS-NAME-20 | realises | [M] | |
+| python-style | PS-NAME-12 | realizes | [M] | |
+| rust-style | RS-NAME-33 | realizes | [M] | |
+| zig-style | ZS-NAME-20 | realizes | [M] | |
 
 ### AS-NAME-10 [M] Give one concept one term, project-wide
 
@@ -149,9 +149,9 @@ that touches the concept.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-13 | realises | [M] | |
-| rust-style | RS-NAME-24 | realises | [M] | |
-| zig-style | ZS-NAME-18 | realises | [M] | |
+| python-style | PS-NAME-13 | realizes | [M] | |
+| rust-style | RS-NAME-24 | realizes | [M] | |
+| zig-style | ZS-NAME-18 | realizes | [M] | |
 
 ## Layout
 
@@ -163,22 +163,22 @@ a project that picks another width reopens an argument the default closes.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-10 | realises | [M] | |
-| rust-style | RS-NAME-34 | realises | [M] | |
-| zig-style | ZS-NAME-16 | realises | [M] | |
+| python-style | PS-NAME-10 | realizes | [M] | |
+| rust-style | RS-NAME-34 | realizes | [M] | |
+| zig-style | ZS-NAME-16 | realizes | [M] | |
 
 ### AS-NAME-12 [M] Let a trailing comma decide when a list explodes
 
-Where the formatter honours it, a trailing comma after the last element of a list means one element
+Where the formatter honors it, a trailing comma after the last element of a list means one element
 per line, and its absence means one line if the list fits. The author's one formatting decision is
 then made deliberately, and a list that grows adds one line to a diff, not a rewrite of every
 element. Running the formatter in the build is the build chapter's.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-NAME-11 | realises | [M] | |
+| python-style | PS-NAME-11 | realizes | [M] | |
 | rust-style | | absent | | rustfmt lays a list out by width alone and ignores a trailing comma, so the author holds no such lever |
-| zig-style | ZS-NAME-15 | realises | [M] | |
+| zig-style | ZS-NAME-15 | realizes | [M] | |
 
 ### AS-NAME-13 [M!] Hold a function to a length it can be read within
 
@@ -190,5 +190,5 @@ parent and each piece narrow at both ends, or states in a comment why one flat d
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
 | python-style | `PLR0915` | decided | | Ruff enables it at its default of 50 statements through the `ALL` selection, so the standard states no rule of its own |
-| rust-style | RS-NAME-35 | realises | [M!] | |
-| zig-style | ZS-NAME-17 | realises | [M!] | |
+| rust-style | RS-NAME-35 | realizes | [M!] | |
+| zig-style | ZS-NAME-17 | realizes | [M!] | |

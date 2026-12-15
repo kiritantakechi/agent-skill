@@ -118,7 +118,7 @@ def test_a_drifted_shared_passage_is_reported_and_rewritten(tmp_path: Path) -> N
     """
     demo = build(tmp_path)
     assert list(shared.compare(demo)) == []
-    drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgement.")
+    drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgment.")
     assert any(
         "differs from the shared template" in f.message for f in shared.compare(drifted)
     )
@@ -158,7 +158,7 @@ def test_fmt_leaves_every_file_canonical_and_then_changes_nothing(
 ) -> None:
     """`fmt` is a projection: what it writes, it would write again."""
     demo = build(tmp_path)
-    drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgement.")
+    drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgment.")
     drifted = edit(drifted, "SKILL.md", "Subtract.", "Subtract.\n\n\n" + "word " * 30)
     assert format_skill(drifted)
     texts = {p: p.read_text() for p in drifted.markdown}

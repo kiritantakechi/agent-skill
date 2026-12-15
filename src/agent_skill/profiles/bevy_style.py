@@ -326,7 +326,7 @@ PROFILE = Profile(
             "BV-VIEW-04": NotDecisive(
                 "Text::new",
                 "the span finds every text spawn; whether the same tuple also carries "
-                "a font and a colour decides, which the matched line does not show",
+                "a font and a color decides, which the matched line does not show",
             ),
         }
     ),

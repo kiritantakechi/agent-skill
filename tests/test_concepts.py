@@ -74,7 +74,7 @@ def test_an_entry_holding_two_rules_takes_their_pair_out_of_the_notes(
         if c.title == "Name the two halves of a pair symmetrically"
     )
     rows = "".join(
-        f"| {r.standard} | {r.rule} | realises | [M] | |\n" for r in held.rows
+        f"| {r.standard} | {r.rule} | realizes | [M] | |\n" for r in held.rows
     )
     root = root_of(scratch)
     (root / ABSTRACT / "naming.md").write_text(

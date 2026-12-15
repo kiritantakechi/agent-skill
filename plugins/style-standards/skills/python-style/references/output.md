@@ -30,7 +30,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-OUT-14 [M] Write each record to a shared text stream in one call, never with `print`
   - PS-OUT-15 [M] Never print, and never end the process, from a library
   - PS-OUT-16 [M] Flush standard output before `main` returns, so a failure to write raises
-  - PS-OUT-17 [M] Colour only a terminal, and honour `NO_COLOR` and `CLICOLOR_FORCE`
+  - PS-OUT-17 [M] Color only a terminal, and honor `NO_COLOR` and `CLICOLOR_FORCE`
   - PS-OUT-18 [M] Give a type a `__repr__` that says what it is
   - PS-OUT-19 [S] Give a type a `__str__` only when it has a human form
   - PS-OUT-20 [S] Offer a second rendering through `__format__`'s spec, never a second `__str__`
@@ -129,9 +129,9 @@ rather than parsed at runtime.
 SQL takes parameters. Paths take `pathlib`. HTML takes an escaping template. Shell takes an argument
 list.
 
-**Why:** every injection vulnerability in the catalogue is this rule being broken, and an f-string
+**Why:** every injection vulnerability in the catalog is this rule being broken, and an f-string
 makes it one keystroke easier than the safe form. The safe forms all exist and are not harder: a
-parameterised query is the same length as the interpolated one.
+parameterized query is the same length as the interpolated one.
 
 **Check:** ruff `S608` for SQL, `S602`–`S607` for shell.
 `rg -n 'f"[^"\n]*(SELECT|INSERT|UPDATE|DELETE) ' src/` for what the linter misses.
@@ -145,7 +145,7 @@ because it only helps when something downstream understands templates; writing o
 
 **Why:** an f-string interpolates immediately and hands you a `str`, at which point nothing can tell
 which characters came from the literal and which from the value. A template string defers it, so the
-consumer sees the structure and can escape, parameterise, or reject.
+consumer sees the structure and can escape, parameterize, or reject.
 
 **Check:** every library that takes a pre-formatted string and must escape part of it. That
 signature should take a `Template`.
@@ -329,19 +329,19 @@ def main(lines: Iterable[str]) -> int:
 assert main([]) == 0
 ```
 
-### PS-OUT-17 [M] Colour only a terminal, and honour `NO_COLOR` and `CLICOLOR_FORCE`
+### PS-OUT-17 [M] Color only a terminal, and honor `NO_COLOR` and `CLICOLOR_FORCE`
 
 Write escape sequences only when `--color=auto|always|never` says so, with `auto` the default. Under
-`auto`, a non-empty `NO_COLOR` turns colour off, then a non-empty `CLICOLOR_FORCE` turns it on, then
+`auto`, a non-empty `NO_COLOR` turns color off, then a non-empty `CLICOLOR_FORCE` turns it on, then
 `TERM=dumb` turns it off, and otherwise the stream's `isatty()` decides: a user's own `NO_COLOR`
 beats a `CLICOLOR_FORCE` a CI job set, as in Rust's `anstream`. One function makes that decision,
 and every escape sequence is written behind it.
 
-**Why:** these are the conventions users configure once and expect every tool to honour. Escape
-codes written unconditionally end up as visible garbage in a file, a pipe and a CI log.
+**Why:** these are the conventions users configure once and expect every tool to honor. Escape codes
+written unconditionally end up as visible garbage in a file, a pipe and a CI log.
 
-**Check:** `rg -n '\\x1b\[|\\033\[' src/` — every hit outside the one function that decides colour
-is the finding, and so is a program that writes any and never reads `NO_COLOR`.
+**Check:** `rg -n '\\x1b\[|\\033\[' src/` — every hit outside the one function that decides color is
+the finding, and so is a program that writes any and never reads `NO_COLOR`.
 
 ```python
 # verified — GOOD
@@ -350,7 +350,7 @@ from typing import Protocol, override
 lazy from collections.abc import Mapping
 
 
-class ColourChoice(enum.StrEnum):
+class ColorChoice(enum.StrEnum):
     """What `--color` asked for; the command line spells it."""
 
     AUTO = "auto"
@@ -366,14 +366,14 @@ class Stream(Protocol):
         ...
 
 
-def use_colour(
-    choice: ColourChoice,
+def use_color(
+    choice: ColorChoice,
     stream: Stream,
     environ: Mapping[str, str],
 ) -> bool:
     """Return whether to write escape sequences to `stream`."""
-    if choice is not ColourChoice.AUTO:
-        return choice is ColourChoice.ALWAYS
+    if choice is not ColorChoice.AUTO:
+        return choice is ColorChoice.ALWAYS
     if environ.get("NO_COLOR", "") != "":
         return False
     if environ.get("CLICOLOR_FORCE", "") != "":
@@ -396,13 +396,11 @@ class Pipe:
         return "Pipe()"
 
 
-auto = ColourChoice(
-    "auto"
-)  # what argparse's `type=ColourChoice` makes of `--color=auto`
-assert not use_colour(auto, Pipe(), {})
-assert use_colour(auto, Pipe(), {"CLICOLOR_FORCE": "1"})
-assert not use_colour(auto, Pipe(), {"NO_COLOR": "1", "CLICOLOR_FORCE": "1"})
-assert not use_colour(ColourChoice.NEVER, Pipe(), {"CLICOLOR_FORCE": "1"})
+auto = ColorChoice("auto")  # what argparse's `type=ColorChoice` makes of `--color=auto`
+assert not use_color(auto, Pipe(), {})
+assert use_color(auto, Pipe(), {"CLICOLOR_FORCE": "1"})
+assert not use_color(auto, Pipe(), {"NO_COLOR": "1", "CLICOLOR_FORCE": "1"})
+assert not use_color(ColorChoice.NEVER, Pipe(), {"CLICOLOR_FORCE": "1"})
 ```
 
 ### PS-OUT-18 [M] Give a type a `__repr__` that says what it is

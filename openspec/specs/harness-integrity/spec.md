@@ -218,13 +218,13 @@ A control SHALL pass only when a failure from its own branch is reported; a fail
 branch SHALL NOT satisfy it, and a failure from another branch beside it SHALL fail the control
 unless the control states why the defect reaches that branch too.
 
-#### Scenario: A control fires through a neighbouring branch
+#### Scenario: A control fires through a neighboring branch
 
 - **WHEN** a control's injected defect is reported only by a branch other than the one it names
 - **THEN** the control fails, because the branch it exists to guard could be deleted and it would
   still pass
 
-#### Scenario: A control fires a neighbour as well
+#### Scenario: A control fires a neighbor as well
 
 - **WHEN** a control's own branch fires, and another branch of the same check fires beside it
 - **THEN** the control fails, unless it names that branch with the reason its defect cannot help
@@ -248,7 +248,7 @@ the rule that a could-not-look branch is reached by an absent tool.
 Everything the harness knows about one skill or one toolchain SHALL be declared in that skill's
 profile or that toolchain's module, as data. Generic code SHALL NOT branch on a skill name, a
 language name or a check name, and SHALL NOT hold a table keyed by any of them. Profiles SHALL have
-no behaviour beyond what one shared engine interprets.
+no behavior beyond what one shared engine interprets.
 
 #### Scenario: A delta's anchor
 

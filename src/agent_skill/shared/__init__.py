@@ -278,7 +278,7 @@ def align(template: tuple[Block, ...], actual: tuple[Block, ...]) -> Alignment:
     """Pair each fixed template block with its copy in `actual`.
 
     Equal trees first, in order. A block that was edited still has a
-    counterpart — the closest unpaired block between its neighbours' —
+    counterpart — the closest unpaired block between its neighbors' —
     so a drifted sentence is reported as drifted rather than as missing
     beside some unexplained text, and `fmt` can put the template's
     version in its place.

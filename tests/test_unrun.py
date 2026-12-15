@@ -300,11 +300,11 @@ NOT_BY_ABSENCE: dict[Branch, str] = {
         "fires on a `ruff` present that answers `--show-settings` with nothing; "
         "absent, `ruff_absent` reports first"
     ),
-    python.CATALOGUE_UNREAD: (
+    python.CATALOG_UNREAD: (
         "fires on a `ruff` present that lists no rules; absent, `ruff_absent` "
         "reports first"
     ),
-    rust.CATALOGUE_UNREAD: (
+    rust.CATALOG_UNREAD: (
         "fires on a `clippy-driver` and `rustdoc` present that list no lints; "
         "absent, `rust_tool_absent` reports first"
     ),

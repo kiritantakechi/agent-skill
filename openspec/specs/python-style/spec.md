@@ -79,13 +79,13 @@ date — SHALL NOT be reported as dead.
 
 The standard SHALL merge exactly three sources and SHALL name them: the normative Python
 specifications (PEP 8, PEP 257, PEP 20, and the Python Typing Spec), the empirical conventions of
-the CPython 3.15 standard library, and Ruff's rule catalogue as the house standard. Every rule SHALL
+the CPython 3.15 standard library, and Ruff's rule catalog as the house standard. Every rule SHALL
 be traceable to at least one of them. Where two sources disagree, the rule SHALL state the
 disagreement, pick a side, and give the reason.
 
 #### Scenario: A rule restates a Ruff rule
 
-- **WHEN** a rule's whole actionable content is something one code in Ruff's catalogue already
+- **WHEN** a rule's whole actionable content is something one code in Ruff's catalog already
   decides
 - **THEN** it is a row in its chapter's `Decided by tools` table rather than a rule. The row gives
   the ruff code, and the shipped lint configuration enables it
@@ -114,7 +114,7 @@ disagreement, pick a side, and give the reason.
 ### Requirement: Rules are portable across conforming tools
 
 Every rule SHALL state a claim that holds under the normative specifications, independently of which
-conforming tool checks it. A rule SHALL NOT depend on behaviour that only one checker implements, and
+conforming tool checks it. A rule SHALL NOT depend on behavior that only one checker implements, and
 the standard SHALL forbid constructs that no specification defines. A construct that a specification
 defines SHALL remain usable even where some tool has not yet implemented it.
 
@@ -132,7 +132,7 @@ defines SHALL remain usable even where some tool has not yet implemented it.
 #### Scenario: A rule can only be justified by one tool's inference
 
 - **WHEN** a proposed rule cannot be traced to a normative specification or to the standard library's
-  documented behaviour, and holds only because one checker infers it
+  documented behavior, and holds only because one checker infers it
 - **THEN** it is not a rule of this standard
 
 #### Scenario: A specified feature is unimplemented by some tool
@@ -206,9 +206,9 @@ default encoding, unpacking in comprehensions, and the typing additions.
 - **THEN** it has enough to avoid every idiom that 3.14 and 3.15 superseded, without loading a
   chapter
 
-#### Scenario: A change produces wrong behaviour rather than an error
+#### Scenario: A change produces wrong behavior rather than an error
 
-- **WHEN** a 3.14 or 3.15 change causes silently different behaviour instead of a failure — for
+- **WHEN** a 3.14 or 3.15 change causes silently different behavior instead of a failure — for
   example thread-safety that no longer follows from the GIL, or an encoding default that moved
 - **THEN** the reality-check section calls it out explicitly as such
 
@@ -216,7 +216,7 @@ default encoding, unpacking in comprehensions, and the typing additions.
 
 The standard SHALL be split into chapters, each owning one rule-ID family and opening with a
 contents table listing every rule it owns. Coverage SHALL span at minimum: naming and layout;
-typing; data modelling; errors and control flow; free-threading and concurrency; async; API design
+typing; data modeling; errors and control flow; free-threading and concurrency; async; API design
 and packaging; testing; performance; formatting and output; and a migration chapter carrying the
 dead-API tables.
 
@@ -292,7 +292,7 @@ SHALL say so and SHALL give the procedure for moving the pin.
 
 #### Scenario: A required tool offers no API stability
 
-- **WHEN** a mandated tool declares that its behaviour may change between any two releases
+- **WHEN** a mandated tool declares that its behavior may change between any two releases
 - **THEN** the standard states that policy, pins the version exactly, and gives the bump procedure
 
 ### Requirement: Each tool role is filled by exactly one named tool

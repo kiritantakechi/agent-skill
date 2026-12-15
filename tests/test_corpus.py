@@ -50,7 +50,7 @@ def test_a_global_line_resolves_to_its_unit(
 
 
 def test_every_line_round_trips() -> None:
-    """No line resolves into a neighbour, as an off-by-one would."""
+    """No line resolves into a neighbor, as an off-by-one would."""
     built = corpus_of(3, 2, 4)
     seen = [built.origin(n)[0] for n in range(1, 10)]
     assert len(set(seen)) == 9, "two global lines resolved to the same origin"

@@ -57,7 +57,7 @@ Because the chosen type checker ships no strict preset, the configuration SHALL 
 soundness rules by naming each one, and SHALL set the analysis version to the target Python version.
 The configuration SHALL NOT raise the severity of the whole rule set with a single wildcard: a
 checker that offers no stability guarantee can add rules in any release, and a wildcard silently
-enrols them.
+enrolls them.
 
 #### Scenario: A tool release adds a rule
 
@@ -97,9 +97,9 @@ linted with, and a divergence SHALL be reported.
 ### Requirement: A check that cannot be selected is not a check
 
 Verification SHALL reject a rule that cites a check its tool refuses to select — one withdrawn from
-or never present in that tool's catalogue — rather than allowing the citation to stand as
+or never present in that tool's catalog — rather than allowing the citation to stand as
 decoration. This SHALL apply to every mandated tool, not only the linter: a name in a shipped
-configuration that the tool does not recognise is the same defect wherever it appears.
+configuration that the tool does not recognize is the same defect wherever it appears.
 
 #### Scenario: A rule cites a withdrawn check
 
@@ -114,7 +114,7 @@ configuration that the tool does not recognise is the same defect wherever it ap
 #### Scenario: A tool release renames a check the configuration names
 
 - **WHEN** an upgrade renames or drops a check that the shipped configuration enables by name
-- **THEN** it is reported against that tool's own catalogue, so the divergence surfaces as a failing
+- **THEN** it is reported against that tool's own catalog, so the divergence surfaces as a failing
   check rather than as a setting that silently stopped applying
 
 ### Requirement: Formatting is settled by a command, not by a reported diff
@@ -162,7 +162,7 @@ side of a rule, and material quoted from elsewhere — SHALL be excluded from th
 
 Verification SHALL exercise each shipped asset with the tool that consumes it, rather than only
 parsing it or comparing it against the rules that own it. An asset describing a buildable project
-SHALL be built, and the resulting artefact SHALL be inspected for whatever the rules claim it
+SHALL be built, and the resulting artifact SHALL be inspected for whatever the rules claim it
 contains.
 
 #### Scenario: The project template is verified
@@ -180,9 +180,9 @@ contains.
 
 #### Scenario: A rule claims the build produces something
 
-- **WHEN** a rule states that the built artefact contains a given file
-- **THEN** verification unpacks the artefact and asserts that file is present, rather than trusting
-  the backend's documented behaviour
+- **WHEN** a rule states that the built artifact contains a given file
+- **THEN** verification unpacks the artifact and asserts that file is present, rather than trusting
+  the backend's documented behavior
 
 ### Requirement: A tool that cannot run is reported, never assumed to pass
 

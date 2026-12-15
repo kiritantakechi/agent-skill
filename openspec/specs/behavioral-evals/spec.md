@@ -1,4 +1,4 @@
-# behavioural-evals Specification
+# behavioral-evals Specification
 
 ## Purpose
 Tests what the standards do to a model rather than what their text says: whether a skill fires on

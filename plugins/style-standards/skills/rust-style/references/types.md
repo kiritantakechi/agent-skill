@@ -107,7 +107,7 @@ What invariants an implementor must uphold, what a caller may assume, whether me
 concurrently, and what happens on error.
 
 **Why:** a trait without a documented contract cannot be implemented correctly except by accident,
-because the signatures constrain types and say nothing about behaviour. `Iterator`'s contract around
+because the signatures constrain types and say nothing about behavior. `Iterator`'s contract around
 `next()` after `None` is the canonical example of why this matters.
 
 **Check:** could someone write a conforming implementation from the rustdoc alone, without reading

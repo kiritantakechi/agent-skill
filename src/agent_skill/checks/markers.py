@@ -2,7 +2,7 @@
 
 Ran for one language only until a sweep found 56 blocks spelling the
 marker across two lines (`// fragment` then `// BAD`), which left the
-tools unable to recognise the illustration blocks they exist to exempt.
+tools unable to recognize the illustration blocks they exist to exempt.
 """
 
 import re

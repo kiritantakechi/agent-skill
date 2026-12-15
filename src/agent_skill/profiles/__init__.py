@@ -8,7 +8,7 @@ exemptions its own rules state, the predicates that turn its `[M]` rules
 into patterns — lives in a profile here.
 
 A profile is a record: a frozen literal in its standard's module, with
-no behaviour a check does not interpret. `PROFILES` names every one;
+no behavior a check does not interpret. `PROFILES` names every one;
 importing a profile's module registers nothing.
 
 A skill with no profile still gets every generic check. It needs a

@@ -8,7 +8,7 @@ The most important rule here is the one about not needing this chapter: the boun
 exists so that most of a game's logic is tested by ordinary Rust unit tests, in microseconds, with
 no `World`.
 
-What a test asserts is behaviour, as RS-TEST-02 says of any test: that the enemy is gone, not that a
+What a test asserts is behavior, as RS-TEST-02 says of any test: that the enemy is gone, not that a
 `Despawn` observer ran; the score, not that a message was written — and the message itself only
 where emitting it is the plugin's interface, as it is for a plugin whose job is to tell others.
 
@@ -38,7 +38,7 @@ where emitting it is the plugin's interface, as it is for a plugin whose job is 
 `app.add_plugins(CombatPlugin)`, not `app.add_systems(FixedUpdate, combat::apply_damage)`.
 
 **Why:** the plugin is the published interface, so testing through it also tests the registration:
-the resource initialised, the message added, the set joined. Adding the system directly skips that,
+the resource initialized, the message added, the set joined. Adding the system directly skips that,
 and the test passes while the plugin misses an `init_resource` and the game crashes on frame one.
 
 **Check:** does the test name a system function? If so it is not testing what the game runs. Where
@@ -234,8 +234,8 @@ mod tests {
 `world.entity(e).get::<Health>()`, `world.resource::<Score>()`. Not that a `warn!` was emitted.
 
 **Why:** the log is a report about what happened, and asserting on it pins the wording rather than
-the behaviour — so a clearer message breaks the test and a behaviour change does not. The world is
-the state the game actually has.
+the behavior — so a clearer message breaks the test and a behavior change does not. The world is the
+state the game actually has.
 
 **Check:** does the test capture or inspect log output? Unless the log line *is* the feature, it is
 asserting on a description.

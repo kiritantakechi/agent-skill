@@ -113,7 +113,7 @@ Ruff `INP001` catches the related defect of a package directory with no `__init_
 `name = "acmewidget"` and `src/acmewidget/`. Not `acme-widget` wrapping a directory called
 `acmewidget`.
 
-**Why:** a backend finds your package by normalising the distribution name — `acme-widget` becomes
+**Why:** a backend finds your package by normalizing the distribution name — `acme-widget` becomes
 `acme_widget` — and looking for that directory under `src/`. Name them differently and the build
 fails outright until a `module-name` override papers over it; matched, the layout is inferred.
 
@@ -156,7 +156,7 @@ No import cycles, and no chain of internal imports deeper than a few levels. The
 a submodule importing its own package: `acme/reader.py` doing `from acme import thing` runs
 `acme/__init__.py`, which imports `acme.reader`.
 
-**Why:** a cycle makes import order load-bearing: it works, or raises a partially initialised module
+**Why:** a cycle makes import order load-bearing: it works, or raises a partially initialized module
 error, depending on which module was imported first. Depth is the subtler cost: understanding one
 module requires understanding a chain, and every change ripples along it.
 
@@ -180,12 +180,12 @@ module loads (a decorator, a default value, a base class).
 
 ```python
 # verified — GOOD
-"""Summarise text. The public name comes first; its helper follows."""
+"""Summarize text. The public name comes first; its helper follows."""
 
-__all__ = ["summarise"]
+__all__ = ["summarize"]
 
 
-def summarise(text: str) -> str:
+def summarize(text: str) -> str:
     """Return the first sentence of `text`, trimmed."""
     return _first_sentence(text).strip()
 
@@ -194,7 +194,7 @@ def _first_sentence(text: str) -> str:
     return text.split(".", 1)[0]
 
 
-assert summarise("One. Two.") == "One"
+assert summarize("One. Two.") == "One"
 ```
 
 ### PS-MOD-11 [S] Order a class body: fields, constructors, public methods, private methods
@@ -267,7 +267,7 @@ column and absent from another is either a deliberate difference — say why —
 
 ### PS-MOD-14 [M] Absorb a special case into the general path, or give it its own type
 
-A branch that exists for one input is not a feature; it is an unfinished generalisation. Either the
+A branch that exists for one input is not a feature; it is an unfinished generalization. Either the
 general path handles it, usually by widening a parameter or adding a variant, or the case differs
 enough to deserve its own type and its own function.
 

@@ -28,7 +28,7 @@ has read — is 0.15 or older. Section 2 and the migration chapter exist for tha
 ## How to use this standard
 
 1. **Read section 2** before emitting Bevy code. It is the Bevy 0.20 reality check, and some of its
-   entries change behaviour without producing an error, so nothing else will catch them.
+   entries change behavior without producing an error, so nothing else will catch them.
 2. **Apply section 4.** Those core rules bind on their own and reach nearly every file.
 3. **Load one chapter** from the reference map in section 6 — the one that matches the task. Each
    opens with a table of contents listing every rule it owns, so you can jump straight to the rule.
@@ -187,7 +187,7 @@ Nothing else departs: a divergence not listed here is a defect, not a dialect.
 | RS-BUILD-20 | overrides | BV-BUILD-04 | [M] → [M] | In a game binary the exact pin makes every Bevy bump, patch included, a commit of its own; a library keeps the caret |
 | RS-BUILD-21 | overrides | BV-BUILD-02 | [M] → [M] | Bevy's 177 features move every release, so a hand-picked list goes stale silently; a collection is upstream's own |
 | RS-BUILD-24 | overrides | BV-BUILD-12 | [M] → [M] | One lint fires on every system parameter and the other on every `Res<T>` a system only reads, so no handful of items could carry the `allow` |
-| RS-BUILD-42 | tightens | BV-BUILD-07 | [S] → [M] | An unoptimised Bevy is too slow for frame rate to say anything about the game |
+| RS-BUILD-42 | tightens | BV-BUILD-07 | [S] → [M] | An unoptimized Bevy is too slow for frame rate to say anything about the game |
 | RS-BUILD-40 | overrides | BV-BUILD-09 | [M] → [M] | Release computing what debug computed is correctness, which no benchmark trades away |
 | RS-TEST-20 | extends | BV-TEST-08 | [M] → [M] | Every test, not only a regression test: a Bevy test passes vacuously when its system was never added or its schedule never ran |
 

@@ -31,7 +31,7 @@ PROFILED = list(PROFILES.values())
 
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_a_delta_is_on_a_standard_the_harness_knows(profile) -> None:  # noqa: ANN001 — a profile, as parametrised
+def test_a_delta_is_on_a_standard_the_harness_knows(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
     """Was `crossref.delta_declaration`: an anchor is a standard."""
     if profile.delta is None:
         return
@@ -41,21 +41,21 @@ def test_a_delta_is_on_a_standard_the_harness_knows(profile) -> None:  # noqa: A
 
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_a_delta_names_the_language_its_anchor_sweeps(profile) -> None:  # noqa: ANN001 — a profile, as parametrised
+def test_a_delta_names_the_language_its_anchor_sweeps(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
     """Was `crossref.anchor_no_language`: what the sweep reads."""
     if profile.delta is not None:
         assert profile.languages, profile.name
 
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_fixtures_are_prepared_as_a_language(profile) -> None:  # noqa: ANN001 — a profile, as parametrised
+def test_fixtures_are_prepared_as_a_language(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
     """Was `sensitivity.no_language`: a fixture stands in a corpus."""
     if profile.fires:
         assert profile.languages, profile.name
 
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_every_rule_with_fixtures_has_one(profile) -> None:  # noqa: ANN001 — a profile, as parametrised
+def test_every_rule_with_fixtures_has_one(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
     """Was `sensitivity.no_fixture`: an empty entry proves nothing."""
     empty = sorted(rid for rid, fixtures in profile.fires.items() if not fixtures)
     assert not empty, f"{profile.name} lists {empty} with no fixture"
@@ -120,7 +120,7 @@ def test_every_profile_names_a_toolchain_the_harness_has() -> None:
 
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_a_domain_chapter_is_a_word_and_names_its_owner(profile) -> None:  # noqa: ANN001 — a profile, as parametrised
+def test_a_domain_chapter_is_a_word_and_names_its_owner(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
     """What `concepts` cannot read wrong: the word, and the owner.
 
     That the chapter exists, and is no abstract chapter's, is the

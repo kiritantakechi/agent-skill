@@ -11,7 +11,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
 - **Metadata**
   - PS-BUILD-01 [M] Cite the living specification, never the PEP
   - PS-BUILD-02 [M] Keep `[project]` static; use `dynamic` only where a backend computes it
-  - PS-BUILD-03 [M] Write the licence as an SPDX expression, and ship `license-files`
+  - PS-BUILD-03 [M] Write the license as an SPDX expression, and ship `license-files`
   - PS-BUILD-04 [M] Give `requires-python` a floor and no ceiling
   - PS-BUILD-05 [M] Use the well-known `[project.urls]` labels
   - PS-BUILD-06 [M] Classify the package honestly, including its typing and threading status
@@ -19,12 +19,12 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-BUILD-07 [M] Put development tooling in `[dependency-groups]`, never in extras
   - PS-BUILD-08 [M] Pin every tool that decides whether the build passes
   - PS-BUILD-09 [M] Give a library floors, not pins
-  - PS-BUILD-10 [M] Commit `uv.lock`, and keep it the only lock artefact
+  - PS-BUILD-10 [M] Commit `uv.lock`, and keep it the only lock artifact
   - PS-BUILD-11 [M] Lock nothing younger than seven days but what you pinned exactly
   - PS-BUILD-12 [M] Justify every dependency; the standard library is the default
 - **Building**
   - PS-BUILD-13 [M] Build with `uv_build`, and never invoke `setup.py`
-  - PS-BUILD-14 [M] Keep the built artefact reproducible from the repository alone
+  - PS-BUILD-14 [M] Keep the built artifact reproducible from the repository alone
   - PS-BUILD-15 [M] Add to the source distribution with `source-include`, never by excluding
 - **Publishing**
   - PS-BUILD-16 [M] Publish with Trusted Publishing, never a long-lived token
@@ -64,14 +64,14 @@ resolver, or a security scanner answer questions about your package without inst
 
 **Check:** the `dynamic` list. Each entry needs the backend hook that computes it.
 
-### PS-BUILD-03 [M] Write the licence as an SPDX expression, and ship `license-files`
+### PS-BUILD-03 [M] Write the license as an SPDX expression, and ship `license-files`
 
 `license = "MIT"` as a **string**. Not `{ text = ... }`, not `{ file = ... }`, and no
 `License :: OSI Approved ::` classifier.
 
-**Why:** the table forms and the licence classifiers are both deprecated in favour of an SPDX
-expression, which names exactly one licence where the classifier and the free-text field could
-disagree. `license-files` puts the actual text in the distribution, which several licences require.
+**Why:** the table forms and the license classifiers are both deprecated in favor of an SPDX
+expression, which names exactly one license where the classifier and the free-text field could
+disagree. `license-files` puts the actual text in the distribution, which several licenses require.
 
 **Check:** `rg -n 'License ::' pyproject.toml` and `rg -n 'license' pyproject.toml` — a table form
 or a classifier is the finding.
@@ -103,10 +103,10 @@ fixes it. PyPA advises against it for exactly this reason.
 
 ### PS-BUILD-05 [M] Use the well-known `[project.urls]` labels
 
-`homepage`, `source`, `issues`, `changelog`, `documentation` — lowercase. Normalisation strips
+`homepage`, `source`, `issues`, `changelog`, `documentation` — lowercase. Normalization strips
 punctuation and case, so `"Bug Tracker"` does work, but the plain label is the safe spelling.
 
-**Why:** the labels are normalised and recognised, so an index can render the right icons and a tool
+**Why:** the labels are normalized and recognized, so an index can render the right icons and a tool
 can find your issue tracker without guessing. Ad-hoc labels render as plain text.
 
 **Check:** the `[project.urls]` table against the well-known list.
@@ -155,15 +155,15 @@ other package with a different pin. Applications pin, through the lock file; lib
 
 **Check:** `rg -n '==' pyproject.toml` inside `[project.dependencies]`.
 
-### PS-BUILD-10 [M] Commit `uv.lock`, and keep it the only lock artefact
+### PS-BUILD-10 [M] Commit `uv.lock`, and keep it the only lock artifact
 
 `uv.lock` in the repository. Nothing else locks, and nothing is exported alongside it.
 
 **Why:** the lock file is what makes a build reproducible, so it belongs in version control with the
-source. A second lock artefact is a source of truth nothing in this toolchain reads — `uv sync`
+source. A second lock artifact is a source of truth nothing in this toolchain reads — `uv sync`
 cannot consume one — so it drifts silently until whoever trusted it finds it stale.
 
-**Check:** the lock file in `.gitignore` is the finding. A second lock artefact committed beside it
+**Check:** the lock file in `.gitignore` is the finding. A second lock artifact committed beside it
 is the other one.
 
 ### PS-BUILD-11 [M] Lock nothing younger than seven days but what you pinned exactly
@@ -213,12 +213,12 @@ declaration rather than from whatever a script happens to do.
 **Check:** `rg -n 'setup.py' .` — every invocation is the finding. `setup.py` may still exist as a
 shim; calling it directly may not.
 
-### PS-BUILD-14 [M] Keep the built artefact reproducible from the repository alone
+### PS-BUILD-14 [M] Keep the built artifact reproducible from the repository alone
 
 No network at build time, no generated files that are not in version control or generated by the
 build itself.
 
-**Why:** a build that reaches out is a build that produces different artefacts on different days, so
+**Why:** a build that reaches out is a build that produces different artifacts on different days, so
 the version number stops identifying the contents. It also cannot be built in an air-gapped or
 audited environment, which is increasingly where builds happen.
 
@@ -226,7 +226,7 @@ audited environment, which is increasingly where builds happen.
 
 ### PS-BUILD-15 [M] Add to the source distribution with `source-include`, never by excluding
 
-`uv_build` ships an allowlist: the module under `src/`, `pyproject.toml`, the readme and the licence
+`uv_build` ships an allowlist: the module under `src/`, `pyproject.toml`, the readme and the license
 files. Add what a consumer needs to build or test from with
 `[tool.uv.build-backend] source-include`, say `["tests/**"]`, and read `tar -tzf dist/*.tar.gz`
 before publishing.
@@ -255,7 +255,7 @@ scoped to one workflow in one repository, so there is nothing durable to steal.
 
 The PyPA publish action emits them by default under Trusted Publishing. Leave it on.
 
-**Why:** they cost nothing and give an auditor a cryptographic link from the artefact to the
+**Why:** they cost nothing and give an auditor a cryptographic link from the artifact to the
 workflow that built it. They gate nothing: no installer verifies them at install time, `uv`
 included, and the specification deliberately declines to recommend mandatory verification.
 
@@ -269,7 +269,7 @@ A new wheel for a new interpreter goes in a new version.
 after supply-chain incidents where an attacker added a poisoned wheel to an established, trusted
 release. Back-filling a wheel is therefore no longer possible.
 
-**Check:** any process that expects to add artefacts to a published version.
+**Check:** any process that expects to add artifacts to a published version.
 
 ## Continuous integration
 

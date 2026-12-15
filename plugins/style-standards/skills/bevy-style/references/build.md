@@ -16,7 +16,7 @@ standard; this chapter is the Bevy delta.
   - BV-BUILD-06 [S] Check a plugin crate's compatibility table before adding it
 
 - **Profiles**
-  - BV-BUILD-07 [M] Compile dependencies optimised in the dev profile
+  - BV-BUILD-07 [M] Compile dependencies optimized in the dev profile
   - BV-BUILD-08 [S] Keep `dynamic_linking` off the committed manifest
   - BV-BUILD-09 [M] Keep `overflow-checks` on in release where release must match debug
   - BV-BUILD-10 [M] Keep tracing and dev tooling behind off-by-default features
@@ -137,14 +137,14 @@ version?
 
 ## Profiles
 
-### BV-BUILD-07 [M] Compile dependencies optimised in the dev profile
+### BV-BUILD-07 [M] Compile dependencies optimized in the dev profile
 
 Departs from RS-BUILD-42. `[profile.dev.package."*"] opt-level = 3`, with the game's own crates left
 at the dev default, whether or not the tests are slow.
 
-**Why:** an unoptimised Bevy is slow enough that frame rate stops being a signal about the game, and
+**Why:** an unoptimized Bevy is slow enough that frame rate stops being a signal about the game, and
 the engine is compiled once and cached, so the cost is paid on the first build only. The game's own
-crates stay unoptimised so the edit-compile-run loop stays fast, the point of the dev profile.
+crates stay unoptimized so the edit-compile-run loop stays fast, the point of the dev profile.
 
 **Check:** does the workspace manifest have the `[profile.dev.package."*"]` block? Without it,
 everything anyone says about the game's performance in development is about the wrong build.
@@ -154,7 +154,7 @@ everything anyone says about the game's performance in development is about the 
 `bevy/dynamic_linking` cuts link time substantially and produces a binary that will not run on
 another machine. Turn it on with `--features bevy/dynamic_linking` on the command line.
 
-**Why:** the feature makes the binary depend on a shared object beside it, so a CI artefact built
+**Why:** the feature makes the binary depend on a shared object beside it, so a CI artifact built
 with it is broken in a way that shows only when somebody runs it elsewhere. As a command-line flag
 it is a developer's local choice; in the manifest it is everybody's.
 
@@ -169,7 +169,7 @@ panic, so it needs BV-ERR-05's shipped handler, which resumes a panic: a handler
 catches the trap and runs the next frame.
 
 **Why:** integer overflow panics in debug and wraps in release, so the two builds compute different
-numbers — a replay recorded in development desynchronises on a player's machine, invisibly to every
+numbers — a replay recorded in development desynchronizes on a player's machine, invisibly to every
 test. The cost, a check on integer arithmetic, is far below the cost of the desync.
 
 **Check:** does the game record or transmit anything that another run has to reproduce? If so, the
@@ -229,10 +229,10 @@ Departs from RS-BUILD-24. Of `rust-style`'s lint table, two entries are `allow` 
 comment saying which kind of divergence it is. `elided_lifetimes_in_paths` fires on every system
 parameter, because each carries the world and state lifetimes — fourteen warnings in one five-system
 plugin — and its compliant form, `Query<'_, '_, &mut Shield>` or `Res<'_, Time>`, compiles and buys
-two apostrophes: a noise judgement. `clippy::needless_pass_by_value` fires on every `Res<T>` a
-system does not consume, and its suggestion, `&Res<'_, T>`, is not a `SystemParam`, so following it
-is `E0277` at `add_systems`: an impossibility. A third allow states what these two state — the Bevy
-API that forces it, the count, and whether a compliant form exists — and `type_complexity` and
+two apostrophes: a noise judgment. `clippy::needless_pass_by_value` fires on every `Res<T>` a system
+does not consume, and its suggestion, `&Res<'_, T>`, is not a `SystemParam`, so following it is
+`E0277` at `add_systems`: an impossibility. A third allow states what these two state — the Bevy API
+that forces it, the count, and whether a compliant form exists — and `type_complexity` and
 `too_many_arguments`, which upstream Bevy allows, have one each (BV-ECS-19, BV-SCHED-10), so they
 stay on.
 
@@ -248,7 +248,7 @@ other, name the Bevy API that forces it — if the answer is the game's own code
 ### BV-BUILD-13 [M] Build the feature set you ship
 
 If the release build uses `default-features = false` and a list, CI builds that list. Building only
-the default feature set proves nothing about the artefact. It is one more configuration beside
+the default feature set proves nothing about the artifact. It is one more configuration beside
 `rust-style`'s RS-BUILD-17 matrix, which the shipped workflow runs as well.
 
 **Why:** a feature-gated compile error is invisible until somebody builds that configuration, and

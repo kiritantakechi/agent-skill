@@ -154,6 +154,7 @@ MODULES = (
     "sensitivity",
     "shared",
     "skeleton",
+    "spelling",
     "toolchain",
 )
 

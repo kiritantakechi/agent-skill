@@ -26,7 +26,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-# PEP 753 well-known labels, normalised lowercase.
+# PEP 753 well-known labels, normalized lowercase.
 homepage = "https://example.com/acmewidget"
 source = "https://github.com/acme/acmewidget"
 issues = "https://github.com/acme/acmewidget/issues"

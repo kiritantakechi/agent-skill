@@ -4,7 +4,7 @@ Many rules end in a Check that is a literal `rg`. A standard whose
 examples fail its own patterns is not a standard, and nothing was
 running them.
 
-What is left here is the judgement: which tier a hit belongs to, and how
+What is left here is the judgment: which tier a hit belongs to, and how
 it reads. Turning a Check into patterns is `patterns`, what they run
 over is `corpus`, and running them is `search` — three concerns that
 were in this file and that `crossref` was importing from a module named
@@ -189,7 +189,7 @@ def _search(
         if not kept:
             continue
         row = (rule, pattern, used, kept)
-        if len(kept) > profile.judgement:
+        if len(kept) > profile.judgment:
             tiers[2].append(row)
         elif pattern.kind == "command" and rule.id not in profile.not_decisive:
             tiers[0].append(row)

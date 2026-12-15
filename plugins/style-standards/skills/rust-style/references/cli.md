@@ -3,13 +3,13 @@
 Scope: the shape of a command-line binary — what `main` does, how arguments become a validated
 configuration, the flag table, `BrokenPipe`, presentation that adapts to a terminal, progress and
 the machine-readable mode, signals, configuration files, environment variables and platform
-directories. Which stream results and diagnostics go to, colour, logging, how a failure is printed
+directories. Which stream results and diagnostics go to, color, logging, how a failure is printed
 and which exit code a run chooses are the output chapter's; buffering output is the performance
 chapter's; testing the binary end to end is the testing chapter's.
 
 The reference implementation for this chapter is ripgrep. Its structure — a workspace of libraries,
 a thin `core` binary, a two-stage argument model (`LowArgs` → `HiArgs`), a trait-per-flag table that
-also generates the man page and shell completions, and obsessive attention to stream behaviour — is
+also generates the man page and shell completions, and obsessive attention to stream behavior — is
 what "production-grade Rust CLI" means in practice.
 
 ## Contents
@@ -41,7 +41,7 @@ what "production-grade Rust CLI" means in practice.
   - RS-CLI-20 [S] Say which output format is stable, and do not promise the other
   - RS-CLI-21 [M] Send progress to stderr, suppressed when not a terminal
 
-- **Behaviour, environment, signals**
+- **Behavior, environment, signals**
   - RS-CLI-22 [M] Read stdin when given no files, and treat `-` as stdin
   - RS-CLI-23 [M!] Make destructive operations opt-in, and never prompt when not a terminal
   - RS-CLI-24 [M] On `SIGINT`, restore the terminal and remove temporary files, then re-raise it
@@ -70,6 +70,7 @@ That is the untested surface: more than about a dozen lines, or any business log
 
 ```rust
 // verified
+// src/main.rs: every item is the binary's own, so none is `pub`.
 use std::{ffi::OsString, process::ExitCode};
 
 /// What the arguments asked for, parsed once.
@@ -90,7 +91,7 @@ impl Config {
 
 /// The run failed for a reason worth reporting. Closed: a run has this one way to fail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
-pub enum Failure {
+enum Failure {
     /// The command line named no file to read.
     #[error("no input files")]
     NoInput,
@@ -188,7 +189,7 @@ pub struct HiArgs {
 }
 
 impl HiArgs {
-    /// Returns the colour policy: `Never` under `--quiet`, otherwise what `--color` asked for.
+    /// Returns the color policy: `Never` under `--quiet`, otherwise what `--color` asked for.
     #[must_use]
     pub fn color(&self) -> ColorChoice {
         self.color
@@ -220,9 +221,9 @@ impl From<LowArgs> for HiArgs {
 The high-level configuration is immutable and constructed once. Downstream code takes `&Config` and
 never re-reads the environment, the command line, or the config file.
 
-**Why:** a function that reads the environment is a function whose behaviour cannot be reproduced in
-a test, and one that mutates shared configuration makes the program's behaviour depend on call
-order. An immutable value passed by reference has neither problem.
+**Why:** a function that reads the environment is a function whose behavior cannot be reproduced in
+a test, and one that mutates shared configuration makes the program's behavior depend on call order.
+An immutable value passed by reference has neither problem.
 
 **Check:** is there an `env::var` or a configuration-file read outside the construction path? Each
 is a hidden input.
@@ -260,8 +261,8 @@ environment, then command-line flags, with the last occurrence winning. Document
 the man page, and test it.
 
 **Why:** precedence is the thing users get wrong and file bugs about, and every tool that leaves it
-undocumented gets the same bug repeatedly. Testing it also pins behaviour that is easy to break
-while refactoring the parser.
+undocumented gets the same bug repeatedly. Testing it also pins behavior that is easy to break while
+refactoring the parser.
 
 **Check:** is there a test that sets the same option at all four levels and asserts the winner? And
 does `--help` state the order?
@@ -331,7 +332,7 @@ mod tests {
 One flag — ripgrep's `--no-config` — turns off every configuration file and environment default, so
 a user can reproduce a clean run and a script is not affected by a developer's personal settings.
 
-**Why:** a config file that silently changes behaviour makes bug reports unreproducible — the
+**Why:** a config file that silently changes behavior makes bug reports unreproducible — the
 maintainer cannot see the reporter's file. It also breaks scripts when a user later adds a personal
 default.
 
@@ -422,7 +423,7 @@ failure looks like the tool is broken rather than opinionated.
 use std::{ffi::OsString, path::PathBuf};
 
 /// The paths a run searches.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Targets {
     paths: Vec<PathBuf>,
 }
@@ -454,7 +455,7 @@ it lands as a two-variant enum, never as a `bool` parameter (RS-API-21).
 ```rust
 // verified
 // `--color` and `--no-color` both exist, so the command line can always win over the config file.
-/// Whether output is coloured. Closed: it is or it is not.
+/// Whether output is colored. Closed: it is or it is not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Color {
     /// `--color`.
@@ -477,7 +478,7 @@ impl Flags {
         self
     }
 
-    /// Returns the colour the command line asked for, or `from_config` where it asked for none.
+    /// Returns the color the command line asked for, or `from_config` where it asked for none.
     #[must_use]
     pub fn resolve_color(self, from_config: Color) -> Color {
         self.color.unwrap_or(from_config)
@@ -603,7 +604,7 @@ impl From<UnknownFlag> for ExitCode {
 
 Every `tool | head` will otherwise print an error, and this is the most common polish defect in Rust
 CLIs. Match on `io::ErrorKind::BrokenPipe` (Windows also reports it for a write after a socket
-`shutdown`); the flag that restores C's behaviour, `-Zon-broken-pipe=kill`, is nightly-only.
+`shutdown`); the flag that restores C's behavior, `-Zon-broken-pipe=kill`, is nightly-only.
 
 **Why:** `head` closing the pipe is normal termination, not a failure — the user got what they asked
 for. Rust sets `SIGPIPE` to `SIG_IGN` before `main`, so where a C program is killed silently by the
@@ -613,7 +614,7 @@ signal, a Rust write returns `BrokenPipe` and `println!` panics on it.
 
 ### RS-CLI-18 [M] Adapt presentation to whether stdout is a terminal — never the data
 
-Detect whether stdout is a terminal and adapt: colour, progress bars, and column alignment when
+Detect whether stdout is a terminal and adapt: color, progress bars, and column alignment when
 interactive; plain, stable, line-oriented output when piped. Never change the *data*, only the
 presentation.
 
@@ -621,7 +622,7 @@ presentation.
 dropping columns, truncating, reordering — when piped breaks scripts in a way that is very hard to
 diagnose, because it works when the user tests it by eye.
 
-**Check:** diff `tool` against `tool | cat` with colour stripped. Any difference in the data, as
+**Check:** diff `tool` against `tool | cat` with color stripped. Any difference in the data, as
 opposed to styling, is a violation.
 
 ```rust
@@ -788,7 +789,7 @@ mod tests {
 }
 ```
 
-## Behaviour, environment, signals
+## Behavior, environment, signals
 
 ### RS-CLI-22 [M] Read stdin when given no files, and treat `-` as stdin
 
@@ -949,7 +950,7 @@ sync tools handle them correctly. A hard-coded dotfile also breaks on Windows en
 Namespace environment variables with the tool's name (`RIPGREP_CONFIG_PATH`, `MYTOOL_LOG`), document
 every one in `--help`, and never read an undocumented variable.
 
-**Why:** an undocumented variable is an invisible input that makes behaviour unreproducible — the
+**Why:** an undocumented variable is an invisible input that makes behavior unreproducible — the
 user cannot know why the tool acts differently on their machine. Namespacing prevents collisions
 with other tools' names.
 
@@ -1003,7 +1004,7 @@ that makes a network call the user did not ask for will be removed from their ma
 **Why:** command-line tools run in build systems, air-gapped environments, and on other people's
 servers. An unexpected network call is a security finding in all three, regardless of intent.
 
-**Check:** run the tool with the network blocked. Any behaviour change means there is a call you did
+**Check:** run the tool with the network blocked. Any behavior change means there is a call you did
 not declare.
 
 ### RS-CLI-28 [S] Ship a single binary with artifacts and checksums for three platforms

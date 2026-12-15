@@ -184,7 +184,7 @@ def _toc(chapter: Chapter) -> dict[RuleId, Entry]:
 
 
 def _said(part: Iterable[Block]) -> str:
-    """Return a labelled part's words on one line, less its label."""
+    """Return a labeled part's words on one line, less its label."""
     return " ".join(text_of(part).split()[1:])
 
 
@@ -238,7 +238,7 @@ def _rule(chapter: Chapter, rule: Rule, toc: dict[RuleId, Entry]) -> Iterator[Fi
 
 
 def _relaxed(rule: Rule, where: Location) -> Iterator[Finding]:
-    """Check an `[M!]` rule's relaxed form: stated, labelled, first."""
+    """Check an `[M!]` rule's relaxed form: stated, labeled, first."""
     found = next(
         (
             (i, m)
@@ -672,7 +672,7 @@ _SEARCH = re.compile(
 def _checked(rule: Rule, where: Location) -> Iterator[Finding]:
     """Hold a Check that names a pattern to running it (decision 4).
 
-    A Check is judgement in prose, or `rg` commands and the finding
+    A Check is judgment in prose, or `rg` commands and the finding
     each reports. "grep for `X`" is neither: it reads like a command,
     and no one runs it, `self-application` included.
     """
@@ -680,7 +680,7 @@ def _checked(rule: Rule, where: Location) -> Iterator[Finding]:
     if (m := _SEARCH.search(said)) is not None:
         yield fail(
             f"{rule.id}'s Check says `{m.group(0)}` and runs nothing; give the "
-            "`rg` command and the finding it reports, or state the judgement",
+            "`rg` command and the finding it reports, or state the judgment",
             where,
             PROSE_GREP,
         )

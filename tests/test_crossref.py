@@ -117,7 +117,7 @@ def test_the_sweep_has_something_to_sweep(bevy: Bevy) -> None:
 
 
 def test_the_shipped_delta_states_its_table(bevy: Bevy) -> None:
-    """Normalised, it states its departures as one typed table."""
+    """Normalized, it states its departures as one typed table."""
     delta, by_name = bevy
     anchor = delta.profile.anchor
     header = departures_header(anchor, delta.name)

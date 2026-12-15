@@ -44,6 +44,7 @@ from agent_skill.checks import (
     selfapply,
     sensitivity,
     skeleton,
+    spelling,
     toolchain,
 )
 from agent_skill.ids import Branch, Location
@@ -729,7 +730,7 @@ def _on_demo(
     also: Mapping[Branch, str] | None = None,
     profiles: Mapping[str, Profile] | None = None,
 ) -> Control:
-    """Return a control: the demo standards, normalised, and `edits`.
+    """Return a control: the demo standards, normalized, and `edits`.
 
     The demo keeps every property, so one edit breaks one: `edits`
     makes a defect in a copy of it, and `profiles` reads a standard of
@@ -787,7 +788,7 @@ def _abstract(rel: str, old: str, new: str, count: int = 1) -> Callable[[Path], 
 
 
 #: The demo's row of its second entry, which several controls edit.
-_ROW = f"| {demo.PROFILE.name} | DS-ERR-02 | realises | [M] | |\n"
+_ROW = f"| {demo.PROFILE.name} | DS-ERR-02 | realizes | [M] | |\n"
 
 #: The demo's decided row, of its third entry.
 _DECIDED = (
@@ -840,13 +841,13 @@ CONCEPTS: list[Control] = [
         _abstract(
             "errors.md",
             _ROW,
-            f"{_ROW}| {demo.DELTA.name} | DL-ERR-02 | realises | [M] | |\n",
+            f"{_ROW}| {demo.DELTA.name} | DL-ERR-02 | realizes | [M] | |\n",
         ),
     ),
     _on_concepts(
         concepts.UNKNOWN_STANDARD,
         _abstract(
-            "errors.md", _ROW, f"{_ROW}| ghost-style | GS-ERR-02 | realises | [M] | |\n"
+            "errors.md", _ROW, f"{_ROW}| ghost-style | GS-ERR-02 | realizes | [M] | |\n"
         ),
     ),
     _on_concepts(
@@ -865,7 +866,7 @@ CONCEPTS: list[Control] = [
         _abstract("errors.md", _ROW, _ROW.replace("DS-ERR-02", "DS-ERR-09")),
     ),
     # The entry made `[S]`, heading and contents alike: its rule is
-    # `[M]`, and a row that keeps the tier says `realises`.
+    # `[M]`, and a row that keeps the tier says `realizes`.
     _on_concepts(
         concepts.RELATION,
         _abstract("errors.md", "AS-ERR-02 [M]", "AS-ERR-02 [S]", 2),
@@ -883,7 +884,7 @@ CONCEPTS: list[Control] = [
             "| decided | | |",
         ),
     ),
-    # A rule of the migration chapter, also `[M]`, realising an errors
+    # A rule of the migration chapter, also `[M]`, realizing an errors
     # entry.
     _on_concepts(
         concepts.WRONG_CHAPTER,
@@ -897,9 +898,9 @@ CONCEPTS: list[Control] = [
         lambda t: remove(root_of(t), f"{ABSTRACT}/migration.md"),
     ),
     # Migration a declared domain chapter of both, and the demo's rule
-    # of it realising an errors entry.
+    # of it realizing an errors entry.
     _on_concepts(
-        concepts.DOMAIN_REALISES,
+        concepts.DOMAIN_REALIZES,
         lambda t: (
             *remove(root_of(t), f"{ABSTRACT}/migration.md"),
             *_abstract("errors.md", _ROW, _ROW.replace("DS-ERR-02", "DS-MIG-01"))(t),
@@ -1284,7 +1285,7 @@ NORMAL_FORM: list[Control] = [
     ),
     _on_delta(
         # A departure that says not why: the law the abstract standard's
-        # realisations are held to as well.
+        # realizations are held to as well.
         crossref.DEPARTURE_REASON,
         SKILL_MD,
         "| [M!] → [M] | every delta program is a library, so no caller is ever "
@@ -1466,7 +1467,7 @@ CONTROLS: list[Control] = [
     Control(
         shared.DIFFERS,
         lambda t: edit(
-            t, f"{PY}/SKILL.md", "Apply it literally.", "Apply it with judgement."
+            t, f"{PY}/SKILL.md", "Apply it literally.", "Apply it with judgment."
         ),
     ),
     Control(
@@ -1595,7 +1596,7 @@ CONTROLS: list[Control] = [
             t,
             f"{RS}/references/build.md",
             "| clippy | `unwarp_used` | deny | an unwrap — listed because it is "
-            "misspelt |",
+            "misspelled |",
         ),
     ),
     Control(
@@ -2558,6 +2559,15 @@ CONTROLS: list[Control] = [
     Control(
         prose.LEGEND_COUNT,
         lambda t: append(t, DATA, f"\nEach block {prose.LEGEND}.\n"),
+    ),
+    # spelling
+    Control(
+        spelling.BRITISH_DOCUMENT,
+        lambda t: append(t, DATA, "\nA field keeps the colour it was given.\n"),
+    ),
+    Control(
+        spelling.BRITISH_ASSET,
+        lambda t: append(t, f"{RS}/assets/ci.yml", "# a job's behaviour\n"),
     ),
     # self-application
     Control(

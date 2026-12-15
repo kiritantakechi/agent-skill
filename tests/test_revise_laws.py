@@ -300,7 +300,7 @@ def test_a_rule_the_abstract_standard_names_is_renumbered_in_its_row(
     rows = named(repo)
     entry = repo / ABSTRACT / "naming.md"
     table = "\n".join(
-        f"| {name} | {rid} | realises | [M] | |" for name, rid in rows.items()
+        f"| {name} | {rid} | realizes | [M] | |" for name, rid in rows.items()
     )
     entry.write_text(
         entry.read_text()
@@ -316,8 +316,8 @@ def test_a_rule_the_abstract_standard_names_is_renumbered_in_its_row(
 
     now = revision.renamed[python]
     assert now == earlier
-    assert f"| python-style | {now} | realises |" in entry.read_text()
-    assert f"| rust-style | {rows['rust-style']} | realises |" in entry.read_text()
+    assert f"| python-style | {now} | realizes |" in entry.read_text()
+    assert f"| rust-style | {rows['rust-style']} | realizes |" in entry.read_text()
 
 
 def test_a_swap_is_one_permutation_and_its_own_inverse(repo: Path) -> None:

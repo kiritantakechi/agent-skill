@@ -240,7 +240,7 @@ def mutate(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
     A survivor is a note, in every language: an illustrative example's
     test pins the case its name describes, and a guard outside that
     case is expected to survive, so which survivor is a test that cannot
-    fail is a reader's judgement (design.md, decision 6).
+    fail is a reader's judgment (design.md, decision 6).
     """
     passed: dict[tuple[tuple[str, ...], Path], bool] = {}
     for unit in ex.units:

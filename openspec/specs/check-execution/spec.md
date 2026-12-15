@@ -24,7 +24,7 @@ on which spelling of the same tool ran them.
 
 - **WHEN** a pattern relies on syntax outside the single dialect — a backreference, a lookaround, or
   an escape whose meaning is inverted between grammars
-- **THEN** the standard is non-conforming, because the pattern's behaviour depends on which engine
+- **THEN** the standard is non-conforming, because the pattern's behavior depends on which engine
   reads it
 
 #### Scenario: Two skills express the same predicate
@@ -112,7 +112,7 @@ known input/output pairs independently of any corpus.
 ### Requirement: A rewritten pattern finds exactly what it found before
 
 When a pattern's spelling changes without its intent changing, the change SHALL be shown to preserve
-behaviour: the old spelling under the old tool and the new spelling under the new tool, run over the
+behavior: the old spelling under the old tool and the new spelling under the new tool, run over the
 same corpus, SHALL produce identical sets of matched lines. A difference SHALL be treated as a
 defect in the rewrite, not as an improvement.
 
@@ -173,7 +173,7 @@ consumes hits — exemptions, reporting, and the decidability classification —
 ### Requirement: An invocation is reproducible across machines
 
 Executing a pattern SHALL NOT be influenced by configuration belonging to the machine or the user
-running it. Every invocation SHALL neutralise the tool's own configuration mechanisms, and the
+running it. Every invocation SHALL neutralize the tool's own configuration mechanisms, and the
 result SHALL depend only on the pattern, the corpus, and the pinned tool version.
 
 #### Scenario: The machine carries a personal tool configuration
@@ -329,7 +329,7 @@ be an error, never an empty selection.
 - **THEN** `crossref` reads `rust-style` exactly as in an unselected run, and its findings in
   `bevy-style` are reported
 
-#### Scenario: A misspelt check name
+#### Scenario: A misspelled check name
 
 - **WHEN** `check --only no-such-check` runs
 - **THEN** it exits with a usage error listing the valid names, and never prints that all checks

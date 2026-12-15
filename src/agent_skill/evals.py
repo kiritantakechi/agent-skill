@@ -1,4 +1,4 @@
-"""The behavioural eval suite, generated from the standards.
+"""The behavioral eval suite, generated from the standards.
 
 `claude plugin eval` runs a suite of cases against the plugin: each a
 prompt, and graders that score what the model did with it. The suite

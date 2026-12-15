@@ -2,7 +2,7 @@
 
 Scope: the components a game spawns to put something on the screen — UI nodes, text, buttons,
 cameras, visibility, materials and gizmos. The engine's rendering internals are out of scope: the
-render graph is a set of systems, pipeline specialisation moves with it, and neither is something a
+render graph is a set of systems, pipeline specialization moves with it, and neither is something a
 game should be reaching into.
 
 This is the area that changes most between releases, so the migration chapter is its companion: most
@@ -21,9 +21,9 @@ of the types it removes and renames are ones this chapter spawns.
   - BV-VIEW-08 [S] Reach for `TextInput` before a text-input crate
   - BV-VIEW-09 [S] Build a nested UI tree with `bsn!`
 
-- **Colour**
-  - BV-VIEW-10 [M] Construct a colour by naming its space
-  - BV-VIEW-11 [S] Keep the whole game in one colour space until the boundary
+- **Color**
+  - BV-VIEW-10 [M] Construct a color by naming its space
+  - BV-VIEW-11 [S] Keep the whole game in one color space until the boundary
 
 - **Cameras and visibility**
   - BV-VIEW-12 [M] Spawn a camera as `Camera2d` or `Camera3d`
@@ -162,7 +162,7 @@ mod tests {
         relayouts.0 += dirty.iter().count();
     }
 
-    /// The rule's own check, mechanised: no `left`, `right`, `top` or
+    /// The rule's own check, mechanized: no `left`, `right`, `top` or
     /// `bottom` anywhere in the tree is a value someone will have to redo.
     #[test]
     fn nothing_in_the_tree_names_an_edge() {
@@ -238,7 +238,7 @@ text. `TextFont::default()` sizes text at `FontSize::Rem(1.)`, not `Px(20.)`: it
 until `RemSize` changes, so a size that must stay fixed is
 `TextFont::from_font_size(FontSize::Px(…))`.
 
-**Why:** a missing component arrives as a required-component default: a colour nobody chose, and a
+**Why:** a missing component arrives as a required-component default: a color nobody chose, and a
 size that follows `RemSize`. One tuple also keeps the lines that describe one piece of text
 together.
 
@@ -271,7 +271,7 @@ fn spawn_hud(mut commands: Commands) {
 
 ### BV-VIEW-05 [S] Compose a mixed-style run from `TextSpan` children
 
-A line with two colours or two sizes is a `Text` root with `TextSpan` children, not a formatted
+A line with two colors or two sizes is a `Text` root with `TextSpan` children, not a formatted
 string.
 
 **Why:** each span is an entity, so a styled part is queried, changed and animated alone: a score
@@ -558,12 +558,12 @@ mod tests {
         let mut choices = app
             .world_mut()
             .query_filtered::<(Entity, &Text), With<Choice>>();
-        let labelled: Vec<(Entity, String)> = choices
+        let labeled: Vec<(Entity, String)> = choices
             .iter(app.world())
             .map(|(entity, text)| (entity, text.0.clone()))
             .collect();
         let find = |label: &str| {
-            labelled
+            labeled
                 .iter()
                 .find(|(_, text)| text == label)
                 .map(|(entity, _)| *entity)
@@ -583,21 +583,21 @@ mod tests {
 }
 ```
 
-## Colour
+## Color
 
-### BV-VIEW-10 [M] Construct a colour by naming its space
+### BV-VIEW-10 [M] Construct a color by naming its space
 
-`Color::srgb(r, g, b)` for a colour picked in a design tool. `Color::linear_rgb` and `LinearRgba`
-for a value that is being computed.
+`Color::srgb(r, g, b)` for a color picked in a design tool. `Color::linear_rgb` and `LinearRgba` for
+a value that is being computed.
 
-**Why:** the two spaces give different numbers for one colour, and neither constructor warns: a
+**Why:** the two spaces give different numbers for one color, and neither constructor warns: a
 palette value passed to the linear one is visibly wrong, most of all in the mid-tones. Naming the
-space is the only defence.
+space is the only defense.
 
-**Check:** read each colour construction against where the value came from. Design tool and hex
-codes are sRGB; anything a shader or a lerp produced is linear.
+**Check:** read each color construction against where the value came from. Design tool and hex codes
+are sRGB; anything a shader or a lerp produced is linear.
 
-### BV-VIEW-11 [S] Keep the whole game in one colour space until the boundary
+### BV-VIEW-11 [S] Keep the whole game in one color space until the boundary
 
 Pick sRGB for authored values, convert once where they enter the renderer, and do arithmetic in
 linear. Bloom computes its luminance in linear too, so judge a bloom tint in linear.
@@ -605,8 +605,8 @@ linear. Bloom computes its luminance in linear too, so judge a bloom tint in lin
 **Why:** once the spaces mix, every blend, lerp and tint has to be checked for which space it is in,
 and the errors are subtle enough to survive review.
 
-**Check:** for each colour arithmetic — a lerp, a multiply, a fade — ask which space the operands
-are in. If the answer varies, the conversions are not at a boundary.
+**Check:** for each color arithmetic — a lerp, a multiply, a fade — ask which space the operands are
+in. If the answer varies, the conversions are not at a boundary.
 
 ## Cameras and visibility
 

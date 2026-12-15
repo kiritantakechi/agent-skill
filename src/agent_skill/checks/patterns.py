@@ -24,7 +24,7 @@ TOO_BROAD = {"pub ", "fn ", r"\.clone\(\)", "unsafe", "mut ", "&mut ", "impl "}
 #: the pattern.
 #:
 #: A miss here is not a false negative, it is a build break: an
-#: unrecognised file argument becomes a `kind="command"` pattern, and a
+#: unrecognized file argument becomes a `kind="command"` pattern, and a
 #: command-kind hit is tier 1 — so every example mentioning the filename
 #: would fail the standard. Python configuration lives in bare top-level
 #: files rather than behind a glob, so the names have to be listed the

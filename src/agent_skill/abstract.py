@@ -6,7 +6,7 @@ standard opens with (one-abstract-standard, decisions 1 and 7). A
 chapter is in the chapter template every standard's chapter is in, and
 an entry is rule-shaped: `### AS-ERR-03 [M] Title`, a statement that
 names no construct of any one language, then one table giving, for each
-base standard, the rule that realises it, how, at what tier and why.
+base standard, the rule that realizes it, how, at what tier and why.
 
 It is read by the parser and the chapter layer that read the standards,
 so an entry is a `Rule` whose body is its statement and its table, and
@@ -34,13 +34,13 @@ lazy from agent_skill.profiles import Profile
 #: The file the design questions are in.
 PRINCIPLES = "principles.md"
 
-#: An entry's realisation table: a row per base standard.
+#: An entry's realization table: a row per base standard.
 HEADER = ("Standard", "Rule", "Relation", "Tier", "Reason")
 
 
 @dataclass(frozen=True, slots=True)
-class Realisation:
-    """One row of an entry's realisation table, its cells as written."""
+class Realization:
+    """One row of an entry's realization table, its cells as written."""
 
     standard: str
     rule: str
@@ -76,7 +76,7 @@ class Realisation:
         return self.lint or self.rule
 
 
-def tier_cell(row: Realisation, tiers: Mapping[RuleId, Tier]) -> str | None:
+def tier_cell(row: Realization, tiers: Mapping[RuleId, Tier]) -> str | None:
     """Return the Tier cell `row` holds, rendered from what it names.
 
     A row naming a rule shows that rule's tier, so the cell cannot
@@ -94,7 +94,7 @@ def tier_cell(row: Realisation, tiers: Mapping[RuleId, Tier]) -> str | None:
 
 
 def with_tiers(doc: Doc, tiers: Mapping[RuleId, Tier]) -> Doc:
-    """Return `doc` with each realisation row's Tier cell rendered.
+    """Return `doc` with each realization row's Tier cell rendered.
 
     A cell that cannot be rendered is left as written.
     """
@@ -117,18 +117,18 @@ def with_tiers(doc: Doc, tiers: Mapping[RuleId, Tier]) -> Doc:
     return Doc(doc.frontmatter, blocks)
 
 
-def _read(table: Table) -> Iterator[Realisation | None]:
-    """Yield each `table` row as a realisation, None where not one."""
+def _read(table: Table) -> Iterator[Realization | None]:
+    """Yield each `table` row as a realization, None where not one."""
     for k, row in enumerate(table.rows):
         cells = tuple(c.replace("\\|", "|") for c in row)
         if len(cells) == len(HEADER):
-            yield Realisation(*cells, line=table.line + 2 + k)
+            yield Realization(*cells, line=table.line + 2 + k)
         else:
             yield None
 
 
-def realisations(table: Table) -> tuple[Realisation, ...]:
-    """Return the rows of `table`, read as a realisation table's."""
+def realizations(table: Table) -> tuple[Realization, ...]:
+    """Return the rows of `table`, read as a realization table's."""
     return tuple(r for r in _read(table) if r is not None)
 
 
@@ -155,10 +155,10 @@ class Concept:
 
     @property
     def statement(self) -> tuple[Paragraph, ...]:
-        """The paragraphs before the realisation table.
+        """The paragraphs before the realization table.
 
         A paragraph a label opens, a Why or a Check, is none of them:
-        those are each realisation's, in its own language.
+        those are each realization's, in its own language.
         """
         out: list[Paragraph] = []
         for block in self.rule.body:
@@ -169,22 +169,22 @@ class Concept:
 
     @property
     def tables(self) -> tuple[Table, ...]:
-        """Every table under the entry headed as a realisation table."""
+        """Every table under the entry headed as a realization table."""
         return tuple(
             b for b in self.rule.body if isinstance(b, Table) and b.header == HEADER
         )
 
     @property
-    def rows(self) -> tuple[Realisation, ...]:
-        """Each row of the entry's realisation tables, in order."""
-        return tuple(r for t in self.tables for r in realisations(t))
+    def rows(self) -> tuple[Realization, ...]:
+        """Each row of the entry's realization tables, in order."""
+        return tuple(r for t in self.tables for r in realizations(t))
 
     @property
     def shaped(self) -> bool:
-        """Is the entry a statement and then one realisation table?
+        """Is the entry a statement and then one realization table?
 
         Nothing else: no Why, Check or example, which are each
-        realisation's in its own language, and no second table.
+        realization's in its own language, and no second table.
         """
         body = self.rule.body
         said = len(self.statement)

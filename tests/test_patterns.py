@@ -74,7 +74,7 @@ def test_a_prose_check_still_phrased_as_grep_is_read() -> None:
     """Most Checks that name a search say it in prose, with no command.
 
     Rewriting those is not part of the migration to `rg`, so the trigger
-    still recognises the word — a verb in prose is not a tool
+    still recognizes the word — a verb in prose is not a tool
     invocation.
     """
     [p] = patterns_of("**Check:** grep for `weak_handle!` in every plugin.")

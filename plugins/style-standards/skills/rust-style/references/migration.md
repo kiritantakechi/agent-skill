@@ -240,8 +240,8 @@ differently; so do these, which no spelling keys:
 | 1.91 | a pattern's bindings bind in the order they are written and drop in reverse, an or-pattern's in the order its first alternative writes them |
 | 1.75 | rustc makes the smallest non-generic functions inlinable across crates without `#[inline]` |
 
-**Why:** nothing fails when these change, so the only defence is reading them against the code at
-the moment the toolchain moves. A version bump that skips this step ships behaviour nobody chose.
+**Why:** nothing fails when these change, so the only defense is reading them against the code at
+the moment the toolchain moves. A version bump that skips this step ships behavior nobody chose.
 
 **Check:** a review matter: on a toolchain bump, read each row newer than the old toolchain against
 the diff's feature sets, `Ord` impls, drop order and anything that parses panic messages.

@@ -32,7 +32,7 @@ chapter.
   - BV-ECS-19 [M] Name a query type once it needs two lines
   - BV-ECS-20 [S] Reach for `iter_many` when the set of entities is already known
   - BV-ECS-21 [M] Never nest a query inside itself
-  - BV-ECS-22 [M] Parallelise a query only against a measurement
+  - BV-ECS-22 [M] Parallelize a query only against a measurement
   - BV-ECS-23 [M] Reach for `contiguous_iter` only for a loop a profile names
 
 - **Change detection**
@@ -139,7 +139,7 @@ and being opt-in it is forgotten silently.
 
 **Check:** read each `#[derive(Component` list for `Debug`, and each `Reflect` for the matching
 `#[reflect(Component)]` — deriving the trait without the registration attribute leaves the type
-reflected but not recognised as a component.
+reflected but not recognized as a component.
 
 ```rust
 // verified
@@ -510,7 +510,7 @@ it changed: every entity's `Changed`, or a `resource_changed` condition that fir
 
 **Check:** for each `&mut` in a query and each `ResMut`, find the write. If the body only reads, the
 `mut` is two bugs waiting. `ResMut<Assets<Image>>` is the costliest case: render extraction, UI and
-every sprite read it, so a system holding it to read serialises against all of them.
+every sprite read it, so a system holding it to read serializes against all of them.
 
 ### BV-ECS-16 [M] Put a zero-sized marker in the filter, never in the data
 
@@ -531,7 +531,7 @@ use bevy::prelude::*;
 #[reflect(Component)]
 pub struct Player;
 
-fn recentre(mut players: Query<&mut Transform, With<Player>>) {
+fn recenter(mut players: Query<&mut Transform, With<Player>>) {
     for mut transform in &mut players {
         transform.translation.x = 0.0;
     }
@@ -752,10 +752,10 @@ mod tests {
 }
 ```
 
-### BV-ECS-22 [M] Parallelise a query only against a measurement
+### BV-ECS-22 [M] Parallelize a query only against a measurement
 
 `par_iter_mut` is concurrency, which RS-CONC-01 adds only where a profile shows the need: write the
-serial loop first, and parallelise the query a profile names.
+serial loop first, and parallelize the query a profile names.
 
 **Why:** the parallel form has per-batch overhead and forces the body to be `Send`, and below a few
 thousand entities it is reliably slower. It also hides the usual real answer: a query fetching more
@@ -768,7 +768,7 @@ to ship.
 
 `Query::contiguous_iter` yields one slice per table rather than one item per entity, which is what a
 SIMD kernel or a cache-blocked pass needs. It replaces a structure-of-arrays kept by hand beside the
-components, and it is an optimisation, which RS-PERF-01 makes only against a profile.
+components, and it is an optimization, which RS-PERF-01 makes only against a profile.
 
 It is not a drop-in for `for x in &query`:
 

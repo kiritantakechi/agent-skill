@@ -13,7 +13,7 @@ The harness SHALL read every markdown file it checks or rewrites through one par
 SHALL write every file it rewrites through one printer. No check, command or helper SHALL locate
 headings, sections, rules, tables, fences or rule IDs in raw text by any other means.
 
-The parser SHALL recognise fenced blocks before any other structure, so that no line inside a fence
+The parser SHALL recognize fenced blocks before any other structure, so that no line inside a fence
 is ever read as a heading, a table row or a rule boundary.
 
 #### Scenario: A heading inside an example
