@@ -72,10 +72,10 @@ class Check:
     def wants(self, name: str) -> bool:
         """Return whether this check takes that keyword.
 
-        Asked of the function rather than answered by its name. The
-        caller used to read `if c.name == "controls"`, which is a second
-        place that has to learn about a check — and the wrong place,
-        since the check's own signature already says so.
+        Asked of the function rather than answered by its name: a caller
+        reading `if c.name == "controls"` is a second place that has to
+        learn about a check, and the wrong place, since the check's own
+        signature already says so.
         """
         return name in inspect.signature(self.fn).parameters
 
@@ -150,9 +150,9 @@ MODULES = (
     "pins",
     "plugin",
     "prose",
-    "selfapply",
+    "self_application",
     "sensitivity",
-    "shared",
+    "shared_text",
     "skeleton",
     "spelling",
     "toolchain",

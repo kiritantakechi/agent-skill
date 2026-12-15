@@ -312,7 +312,7 @@ PROFILE = Profile(
         "async": "asyncio",
     },
     # The eval suite's cases: two BAD examples to review, two spellings
-    # the target rejects (one-abstract-standard, decision 8).
+    # the target rejects.
     evals=Evals(
         review=listed("PS-OUT-15", "PS-ERR-21"),
         migrate=("__cached__", "types.CodeType.co_lnotab"),

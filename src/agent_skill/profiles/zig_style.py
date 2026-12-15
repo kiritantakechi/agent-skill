@@ -262,8 +262,7 @@ PROFILE = Profile(
         }
     ),
     # One probe per `zig` row in the chapters' `Decided by tools`
-    # tables, each compiled on 0.17.1 and rejected with the row's
-    # error (`research/zig-rows.md` in the refresh-zig change).
+    # tables, each rejected by the pinned compiler with the row's error.
     probes={
         "unused local constant": (
             "export fn probe() void {\n    const x: u32 = 1;\n}\n"
@@ -467,7 +466,7 @@ PROFILE = Profile(
         "interop": "the C ABI and cross-target builds",
     },
     # The eval suite's cases: two BAD examples to review, two spellings
-    # the target rejects (one-abstract-standard, decision 8).
+    # the target rejects.
     evals=Evals(
         review=listed("ZS-DATA-15", "ZS-TEST-15"),
         migrate=("std.ascii.indexOfIgnoreCase", "std.gpu"),

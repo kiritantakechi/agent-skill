@@ -100,7 +100,7 @@ def needs_c_object(source: str) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class ZigBuild:
-    """How a skill's zig examples are built: the compiler, and why that.
+    """How a skill's zig examples are built: the compiler they run on.
 
     The pin follows this machine's `zig` rather than upstream's newest
     release, so `pins` compares it with `zig version` only: the skill
@@ -108,9 +108,6 @@ class ZigBuild:
     """
 
     compiler: Pin
-    #: Why the pin follows the local compiler, rather than upstream's
-    #: newest release.
-    follows_local: str
 
     @property
     def pin(self) -> Pin:
@@ -121,12 +118,7 @@ class ZigBuild:
 #: A name a probe can look up: a declaration reached from `std`.
 STD_PATH = re.compile(r"std(?:\.[A-Za-z_]\w*)+")
 
-ZIG_STYLE = ZigBuild(
-    Pin.parse("zig==0.17.1"),
-    follows_local=(
-        "follows this machine's `zig`, and is bumped with the skill, never ahead of it"
-    ),
-)
+ZIG_STYLE = ZigBuild(Pin.parse("zig==0.17.1"))
 
 #: What a block names that only libc supplies. macOS links libc into
 #: everything and Linux into nothing, so a block calling `std.c`

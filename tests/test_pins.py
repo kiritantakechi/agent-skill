@@ -1,15 +1,13 @@
 """Ordering releases, and what happens to one that cannot be ordered.
 
-The order of releases used to answer `(0, 0, 0, 0, 0)` for anything
-it did not parse, which sorts below every real release. So an index
-answer of `1.2.3.post1` compared as *older than the pin*, the staleness
-check emitted nothing, and the run reported the pin current — on a
-comparison it had not made.
+A release the order cannot parse must not sort below every real release:
+an index answer of `1.2.3.post1` would compare as *older than the pin*,
+the staleness check would emit nothing, and the run would report the pin
+current, on a comparison it had not made.
 
-That is the failure `version_mismatch` was already fixed for one
-function away: *"an unfindable pin is itself the complaint"*. A value
-that could not be read must not be resolved into one that happens to
-compare as agreement.
+The principle is `version_mismatch`'s: *"an unfindable pin is itself the
+complaint"*. A value that could not be read must not be resolved into
+one that happens to compare as agreement.
 """
 
 lazy from collections.abc import Callable

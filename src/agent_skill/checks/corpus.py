@@ -138,8 +138,8 @@ def corpus_for(skill: Skill, lang: str) -> Corpus:
     """Return the corpus for this skill, built once and shared.
 
     Each example is its own file, so a corpus is one file per block.
-    `selfapply` and `crossref` each building their own wrote every one
-    of them twice per run, for byte-identical content.
+    `self-application` and `crossref` both read it, and one build per
+    run writes each file once.
     """
     with _GUARD:
         found = _BUILT.get(skill, {}).get(lang)

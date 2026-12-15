@@ -255,14 +255,14 @@ class Relation(Enum):
 
     What it is held against is a concept of the abstract standard, which
     a base standard's rule realizes, or an anchor's rule, which a
-    delta's rule departs from (one-abstract-standard, decision 2): one
-    type for both maps, so they cannot read a relation two ways. A rule
-    `realizes` what it is held against at its tier, `extends` it over a
-    wider domain at its tier, `tightens` it to a tier that binds more
-    code, or `overrides` it by saying something else. A concept a tool
-    decides is `decided` by a row of a `Decided by tools` table, and one
-    the standard's domain has no instance of is `absent`: neither names
-    a rule, so neither has a tier.
+    delta's rule departs from: one type for both maps, so they cannot
+    read a relation two ways. A rule `realizes` what it is held against
+    at its tier, `extends` it over a wider domain at its tier,
+    `tightens` it to a tier that binds more code, or `overrides` it by
+    saying something else. A concept a tool decides is `decided` by a
+    row of a `Decided by tools` table, and one the standard's domain has
+    no instance of is `absent`: neither names a rule, so neither has a
+    tier.
     """
 
     REALIZES = "realizes"
@@ -314,7 +314,7 @@ class Relation(Enum):
 
 #: The relations a delta's rule may stand in to its anchor's: a delta
 #: says nothing of a concept its anchor does not, so it departs from a
-#: rule or defers to it (normalize-the-standards, decision 10).
+#: rule or defers to it.
 DEPARTING = (Relation.OVERRIDES, Relation.TIGHTENS, Relation.EXTENDS)
 
 
@@ -494,9 +494,9 @@ class Version:
 
     An edition is a version too: a year, one number, `2024`. A language
     whose changes land in editions as well as releases keys a migration
-    row by either, and one parser reads both (normalize-the-standards,
-    decision 9). It orders among editions; it is never found among
-    other words, and it is never a published release.
+    row by either, and one parser reads both. It orders among editions;
+    it is never found among other words, and it is never a published
+    release.
     """
 
     release: tuple[int, ...]

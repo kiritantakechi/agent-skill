@@ -1,10 +1,10 @@
 """Every lint the configuration sets one by one has exactly one row.
 
-normalize-the-standards, decision 8: the rows are how a reader learns
-what the build forbids, so a configured lint with no row is a rule
-nobody can read, and one with two is a concept with two homes. A row
-for a lint the configuration does not set one by one says why it is
-listed, and a rule whose Check is only a lint is that lint's row.
+The rows are how a reader learns what the build forbids, so a configured
+lint with no row is a rule nobody can read, and one with two is a
+concept with two homes. A row for a lint the configuration does not set
+one by one says why it is listed, and a rule whose Check is only a lint
+is that lint's row.
 """
 
 import pytest

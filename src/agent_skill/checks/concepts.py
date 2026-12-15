@@ -2,16 +2,14 @@
 
 A concept two or more standards state is one entry of the abstract
 standard, and each base standard answers it in a row: the rule that
-realizes it, the relation, the tier and why (one-abstract-standard,
-decisions 1 to 4). This reads the entries and their rows against the
-standards, and the standards against each other where no entry holds
-them yet.
+realizes it, the relation, the tier and why. This reads the entries and
+their rows against the standards, and the standards against each other
+where no entry holds them yet.
 
-It replaces `mirror`, which held title-keyed pairs against rust-style
-alone: a pair is derived now, two rules that realize one entry, keyed by
-rule ID, which `revise` rewrites in `abstract/` with every other
-citation. A pair that looks alike and that no entry holds is noted, for
-every pair of base standards and for a delta with its anchor.
+A pair is derived, never written: two rules that realize one entry,
+keyed by rule ID, which `revise` rewrites in `abstract/` with every
+other citation. A pair that looks alike and that no entry holds is
+noted, for every pair of base standards and for a delta with its anchor.
 """
 
 import re
@@ -576,10 +574,10 @@ def realized(
     """Return each standard's realization of each entry, by its name.
 
     A base standard's is its row: the relation, and the rule it names,
-    if it names one. A delta's is its anchor's (decision 2): unless its
-    departures table departs from the anchor's realizing rule, when it
-    is the departing rule, by the departure's relation. A row that does
-    not read, or is for no base standard, realizes nothing.
+    if it names one. A delta's is its anchor's, unless its departures
+    table departs from the anchor's realizing rule, when it is the
+    departing rule, by the departure's relation. A row that does not
+    read, or is for no base standard, realizes nothing.
     """
     base = {s.name for s in tree if not s.profile.anchor}
     out: dict[str, list[tuple[Concept, Relation, RuleId | None]]] = {

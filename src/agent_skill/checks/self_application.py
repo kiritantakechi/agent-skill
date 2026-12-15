@@ -1,14 +1,12 @@
 """The standard's own Checks, run against its own examples.
 
 Many rules end in a Check that is a literal `rg`. A standard whose
-examples fail its own patterns is not a standard, and nothing was
-running them.
+examples fail its own patterns is not a standard, so this runs them.
 
-What is left here is the judgment: which tier a hit belongs to, and how
-it reads. Turning a Check into patterns is `patterns`, what they run
-over is `corpus`, and running them is `search` — three concerns that
-were in this file and that `crossref` was importing from a module named
-after a different check.
+What is here is the judgment: which tier a hit belongs to, and how it
+reads. Turning a Check into patterns is `patterns`, what they run over
+is `corpus`, and running them is `search`, each a module of its own
+because other checks want them too.
 
 The repository applies a standard to itself too: the one the harness is
 written to. Its workflow is that standard's shipped workflow plus what
@@ -61,7 +59,7 @@ DRIFTED_STEP = declare("self-application", "drifted_step", Level.FAIL)
     "workflow over its standard's",
     needs=("rg",),
 )
-def selfapply(tree: Tree) -> Iterator[Finding]:
+def self_application(tree: Tree) -> Iterator[Finding]:
     """Run each skill's own patterns, then check the workflows here."""
     yield from own_patterns(tree)
     yield from _workflows(tree)
@@ -136,9 +134,9 @@ def _filtered(
 
     `rg … | rg -v '^src/lib.rs'` asks *which file* a hit is in, and an
     example block is a single crate root, so whether a hit survives is
-    not decidable here. The rule used to be skipped whole and silently,
-    patterns and all. What it searches for still runs, so a pattern
-    `rg` rejects fails as any other does; what is left is said.
+    not decidable here. What it searches for still runs, so a pattern
+    `rg` rejects fails as any other does; what is left is said, rather
+    than the rule skipped whole.
     """
     found, filters = filtered_of(check)
     hits: list[str] = []

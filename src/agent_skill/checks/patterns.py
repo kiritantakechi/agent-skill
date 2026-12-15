@@ -1,8 +1,8 @@
 """A Check's text, turned into the patterns it names.
 
-Split out of `selfapply` because three checks want it and only one of
-them is about self-application: `crossref` runs one standard's patterns
-over another's examples, and `dialect` inspects pattern syntax without
+A module of its own because three checks want it and only one of them is
+about self-application: `crossref` runs one standard's patterns over
+another's examples, and `dialect` inspects pattern syntax without
 running anything.
 """
 
@@ -82,10 +82,9 @@ def check_text(rule: Rule) -> str:
 def dialect_of(command: str) -> str:
     """Return the dialect, regex or literal: the only distinction left.
 
-    Two values, not three. The library used to hold basic and extended
-    expressions at once, selected by whether a command happened to carry
-    `-E`, and a pattern read in the wrong one matches nothing while
-    reporting clean.
+    Two values, not three: basic and extended expressions held at once,
+    chosen by whether a command happens to carry `-E`, let a pattern
+    read in the wrong one match nothing while reporting clean.
 
     Both spellings of the fixed-string flag count. Reading only the
     short one made `rg --fixed-strings 'a|b'` a regex, which turns a

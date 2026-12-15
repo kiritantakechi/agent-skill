@@ -179,7 +179,7 @@ def test_an_abbreviated_id_list_fails(demo: Skill) -> None:
 
 
 def test_a_rule_that_only_points_at_its_owner_fails(demo: Skill) -> None:
-    """No pointer form exists any more: a rule without a Why is one."""
+    """A rule that only points at its owner is a rule with no Why."""
     broken = edit(
         demo,
         ERRORS,

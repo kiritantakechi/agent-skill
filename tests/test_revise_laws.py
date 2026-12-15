@@ -128,11 +128,12 @@ def test_a_renaming_then_its_inverse_restores_every_byte(
 def test_renaming_errors_and_testing_then_back_restores_every_byte(
     repo: Path, name: str
 ) -> None:
-    """The chapters the shared how-to-use passage used to cite by hand.
+    """The chapters the shared how-to-use passage cites, by its map.
 
-    Its template named `-ERR-03` and `-TEST-05`, so `shared.rewrite` put
-    them back after the renaming, and the inverse refused them as
-    captures. The examples are the skill's own now, read from its map.
+    A template naming `-ERR-03` and `-TEST-05` would be put back by
+    `shared.rewrite` after the renaming, and the inverse would refuse
+    them as captures. The examples are the skill's own, read from its
+    map.
     """
     stems = {c.path.stem for c in skill(repo, name).chapters}
     free = [s for s in vocabulary.CHAPTERS if s not in stems]

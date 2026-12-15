@@ -1,10 +1,8 @@
 """A delta's departures from its anchor are one typed map.
 
-normalize-the-standards, decision 10: bevy-style related to rust-style
-in five forms, and only its override table was structured. A delta
-states each departure as a row — anchor rule, relation, delta rule,
-tier before and after, reason — and each departing rule says what it
-departs from, so the table and the rules can be held to each other.
+A delta states each departure as a row — anchor rule, relation, delta
+rule, tier before and after, reason — and each departing rule says what
+it departs from, so the table and the rules can be held to each other.
 The demo's delta (`checks.demo.DELTA`) holds every property; the
 controls break it one property at a time.
 """

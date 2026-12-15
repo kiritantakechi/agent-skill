@@ -20,11 +20,10 @@ lazy from agent_skill.lang import language
 class Span:
     """The region a pattern matched: one line, or many.
 
-    A hit used to be an `int`. Under multi-line matching one match
-    covers a range and the start line alone does not describe it, so
-    everything that consumes a hit — exemptions, rendering, the tiering
-    — reads a span. A single-line match is a span of one line, handled
-    by the same path.
+    Under multi-line matching one match covers a range and the start
+    line alone does not describe it, so everything that consumes a hit —
+    exemptions, rendering, the tiering — reads a span. A single-line
+    match is a span of one line, handled by the same path.
     """
 
     start: int  #: 1-based, global across the corpus

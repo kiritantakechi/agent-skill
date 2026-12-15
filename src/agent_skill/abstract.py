@@ -2,11 +2,11 @@
 
 `abstract/` holds one file per abstract chapter, named from the
 vocabulary, and `principles.md`, the questions section 3 of every base
-standard opens with (one-abstract-standard, decisions 1 and 7). A
-chapter is in the chapter template every standard's chapter is in, and
-an entry is rule-shaped: `### AS-ERR-03 [M] Title`, a statement that
-names no construct of any one language, then one table giving, for each
-base standard, the rule that realizes it, how, at what tier and why.
+standard opens with. A chapter is in the chapter template every
+standard's chapter is in, and an entry is rule-shaped: `### AS-ERR-03
+[M] Title`, a statement that names no construct of any one language,
+then one table giving, for each base standard, the rule that realizes
+it, how, at what tier and why.
 
 It is read by the parser and the chapter layer that read the standards,
 so an entry is a `Rule` whose body is its statement and its table, and

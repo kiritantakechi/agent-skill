@@ -14,7 +14,7 @@ import pytest
 
 from agent_skill import workflow
 from agent_skill.checks.pins import _actions
-from agent_skill.checks.selfapply import _workflows
+from agent_skill.checks.self_application import _workflows
 from agent_skill.layout import SKILLS, root_of
 from agent_skill.model import Tree, discover
 from agent_skill.profiles import PROFILES

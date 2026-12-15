@@ -142,11 +142,10 @@ class Delta:
 class Evals:
     """What a standard's behavioral evals are built from.
 
-    The suite is generated from these and the standard's text, so a
-    case cannot test a rule as it once read (one-abstract-standard,
-    decision 8). Each is checked, since a selection naming nothing a
-    case can be built from would build a case that cannot fail, or
-    cannot pass.
+    The suite is generated from these and the standard's text, so a case
+    cannot test a rule as it once read. Each is checked, since a
+    selection naming nothing a case can be built from would build a case
+    that cannot fail, or cannot pass.
     """
 
     #: Rules each given a review case: its verified BAD example, which
@@ -192,12 +191,12 @@ class Profile:
     #: The edition the target compiles under, for a standard about a
     #: language whose changes land in editions as well as releases:
     #: Rust's `2024`. A migration row's Since may name it, and section
-    #: 2.2 lists the rows that do (normalize-the-standards, decision 9).
+    #: 2.2 lists the rows that do.
     edition: Version | None = None
     #: Section 2's first two subsections, unnumbered: what the target
     #: still accepts and runs differently, and what it rejects. A
     #: compiled language rejects at the build; an interpreted one where
-    #: the old spelling is reached, which its titles say (decision 5).
+    #: the old spelling is reached, which its titles say.
     reality: tuple[str, str] = (
         "Compiles, and behaves differently",
         "No longer compiles",
@@ -211,18 +210,17 @@ class Profile:
     #: Rule id -> snippets containing the defects that rule exists to
     #: catch.
     #:
-    #: `selfapply` proves a pattern does not fire on compliant code.
-    #: Nothing proved it fires on anything at all, and a pattern that
-    #: cannot match looks exactly like a pattern that correctly found
-    #: nothing. An entry here is the other half: the pattern must hit
-    #: this.
+    #: The self-application check proves a pattern does not fire on
+    #: compliant code. That says nothing of whether it fires at all, and
+    #: a pattern that cannot match looks exactly like a pattern that
+    #: correctly found nothing. An entry here is the other half: the
+    #: pattern must hit this.
     #:
     #: Several snippets, not one, because a rule's Check may ship
-    #: several patterns and one snippet cannot exhibit them all — a
-    #: migration rule once covered four disjoint families of dead API.
-    #: While this was one snippet the assertion could only be `any`, so
-    #: three of that rule's four patterns were counted as proven by a
-    #: fixture none of them matched.
+    #: several patterns and one snippet cannot exhibit them all: a
+    #: migration rule can cover several disjoint families of dead API.
+    #: With one snippet the assertion could only be `any`, and a pattern
+    #: the snippet does not match would count as proven.
     #:
     #: Matched as a cover in both directions: every command pattern hits
     #: some snippet, and every snippet is hit by some pattern. The
@@ -233,12 +231,11 @@ class Profile:
     #: Rule ids whose Check ships an `rg` pattern that no entry in
     #: `fires` proves yet.
     #:
-    #: The gap, stated. `sensitivity` used to skip a rule with no
-    #: fixture and say nothing, so most shipped patterns were unproven
-    #: while the check read as covering every one. Now each rule that
-    #: ships a pattern is either proven or listed here, and an entry
-    #: that has stopped being true — the rule is gone, ships no pattern,
-    #: or has a fixture now — fails, so the list can only shrink.
+    #: The gap, stated. Each rule that ships a pattern is either proven
+    #: or listed here, so the check never reads as covering a rule it
+    #: skips; an entry that has stopped being true — the rule is gone,
+    #: ships no pattern, or has a fixture now — fails, so the list can
+    #: only shrink.
     unproven: frozenset[RuleId] = frozenset()
     #: A compiler row's phrase -> the smallest source the compiler
     #: rejects with it. A compiler has no lint table to compare a row
@@ -250,7 +247,7 @@ class Profile:
     #: abstract standard, and the feature of this standard's domain that
     #: owns it — rust-style's `ownership`, the borrow checker. Every
     #: other chapter is an abstract chapter's, and holds the standard's
-    #: realizations of its concepts (one-abstract-standard, decision 4).
+    #: realizations of its concepts.
     domain: Mapping[str, str] = field(default_factory=dict)
     #: Whether the harness is written to this standard: its assets are
     #: the configuration in force in this repository, and each step the

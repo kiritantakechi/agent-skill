@@ -44,8 +44,8 @@ def test_rebasing_points_a_block_into_its_module_and_back() -> None:
 def test_a_block_is_put_back_by_its_line(tmp_path: Path) -> None:
     """Two blocks with one body: the one asked for is the one rewritten.
 
-    Found by its text, a block written twice in a chapter could not be
-    told from its twin and was skipped.
+    Found by its text, a block written twice in a chapter cannot be told
+    from its twin, so it is found by its line.
     """
     demo = build(tmp_path)
     chapter = demo.root / "references" / "errors.md"

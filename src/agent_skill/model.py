@@ -1,17 +1,14 @@
 """What a skill is made of: its files, each parsed once.
 
-One parse, shared by every check. The recurring defect this replaces was
-a predicate implemented twice and fixed once: `#[repr(C)]` per-line in
-one tool and block-wide in another, a marker contract relaxed in three
-tools and not the fourth, which silently dropped two blocks from a
-corpus of 215.
+One parse, shared by every check, so no predicate is implemented twice
+and fixed once: two readers of one structure agree on the files they
+were tried on and on nothing else, as `#[repr(C)]` read per line by one
+and block-wide by the other would.
 
 Nothing here reads markdown. A file is parsed by the document model and
 read as a chapter by its chapter layer (`agent_skill.doc`); this module
 holds the files, parses each once, and says where an example and a
-finding are. It used to match rules, tables and fences in raw text
-beside the tree, so every structure had two readers that agreed on the
-shipped files and on nothing else.
+finding are.
 """
 
 import re
@@ -439,15 +436,12 @@ class Skill:
 
         `// verified — BAD` compiles, which is what the marker claims,
         and exists to contain the shape a rule forbids — which is what
-        those patterns hunt. Ten of them sat in the self-application
-        corpus, so a rule whose pattern matched its own illustration
-        would have failed for demonstrating itself correctly.
+        those patterns hunt. In the self-application corpus, a rule
+        whose pattern matched its own illustration would fail for
+        demonstrating itself correctly.
 
-        One definition, because there were five: this predicate was
-        spelled inline in `checks/selfapply.py` and again in each of the
-        three profiles, while the shared name sat here uncalled — in the
-        module whose own docstring names "a predicate implemented twice
-        and fixed once" as the defect it exists to prevent.
+        Every check that leaves the advice out calls this, so the
+        predicate is spelled once.
         """
         return [
             b for b in self.blocks(lang, verified=verified) if not b.marker.evidence

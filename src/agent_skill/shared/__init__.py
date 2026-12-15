@@ -110,9 +110,8 @@ PASSAGES: tuple[Passage, ...] = (
 
 #: The template every standard's frontmatter description follows: the
 #: use case first, the artifacts that trigger it, the target; each `…`
-#: the standard's own words (normalize-the-standards, decision 13). A
-#: frontmatter field rather than a section, so it is matched as one line
-#: of text rather than aligned as blocks.
+#: the standard's own words. A frontmatter field rather than a section,
+#: so it is matched as one line of text rather than aligned as blocks.
 DESCRIPTION = "description.md"
 
 

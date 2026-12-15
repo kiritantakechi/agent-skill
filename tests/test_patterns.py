@@ -1,7 +1,8 @@
 """The pattern engine.
 
-Every case here is a defect that shipped: a pattern that could not fire,
-a pattern that was dropped, and a pattern read in the wrong dialect.
+Every case here is a defect a pattern engine can have: a pattern that
+cannot fire, a pattern that is dropped, and a pattern read in the wrong
+dialect.
 """
 
 import re
@@ -14,7 +15,7 @@ from agent_skill.checks.patterns import (
     filtered_of,
     patterns_of,
 )
-from agent_skill.checks.selfapply import own_patterns
+from agent_skill.checks.self_application import own_patterns
 lazy from agent_skill.model import Skill
 
 
@@ -30,10 +31,10 @@ lazy from agent_skill.model import Skill
 def test_a_command_is_a_regex_unless_it_says_fixed(command: str, mode: str) -> None:
     """Two values, not three.
 
-    The library used to hold basic and extended expressions at once,
-    chosen by whether a command happened to carry `-E`, and a pattern
-    read in the wrong one matches nothing while reporting clean. What is
-    left is a real distinction: a regex, or literal text.
+    Basic and extended expressions held at once, chosen by whether a
+    command happens to carry `-E`, would let a pattern read in the wrong
+    one match nothing while reporting clean. What is left is a real
+    distinction: a regex, or literal text.
     """
     assert dialect_of(command) == mode
 
@@ -70,12 +71,11 @@ def test_a_prose_span_is_a_fixed_string() -> None:
     assert [(p.text, p.mode, p.kind) for p in patterns] == [("|x| f(x)", "-F", "prose")]
 
 
-def test_a_prose_check_still_phrased_as_grep_is_read() -> None:
-    """Most Checks that name a search say it in prose, with no command.
+def test_a_prose_check_phrased_as_grep_is_read() -> None:
+    """A Check that names a search in prose, with no command, is read.
 
-    Rewriting those is not part of the migration to `rg`, so the trigger
-    still recognizes the word — a verb in prose is not a tool
-    invocation.
+    The trigger recognizes the word, though a verb in prose is not a
+    tool invocation: the span it names is the pattern.
     """
     [p] = patterns_of("**Check:** grep for `weak_handle!` in every plugin.")
     assert (p.text, p.kind) == ("weak_handle!", "prose")
@@ -95,8 +95,7 @@ def test_the_prose_fallback_has_something_to_fall_back_on(
     time a Check is promoted, and the day it reaches zero the branch
     stops being exercised while every test still passes. Asserted rather
     than counted in a comment: a number in a comment is a claim nothing
-    checks, which is what put `247` there and left it there after the
-    real figure was measured at 280.
+    checks, and it goes stale the first time a Check is promoted.
     """
     trigger = re.compile(
         r"\bgrep\b|\brg\b|\bscan\b|\bsearch for\b|\blook for\b", re.IGNORECASE
@@ -109,7 +108,7 @@ def test_the_prose_fallback_has_something_to_fall_back_on(
         and not re.search(r"`rg\s", check)
         and trigger.search(check)
     ]
-    assert reaching, "no Check reaches the prose fallback — the branch is now dead code"
+    assert reaching, "no Check reaches the prose fallback — the branch is dead code"
 
 
 def test_a_filter_is_not_a_pattern_to_find() -> None:
@@ -122,10 +121,10 @@ def test_a_filter_is_not_a_pattern_to_find() -> None:
 
 
 def test_a_filtered_check_is_run_and_said(skills: list[Skill]) -> None:
-    """RS-API-04 was skipped whole, with no finding of any kind."""
+    """A Check filtered by `rg -v` is run, and what is left is said."""
     rust = next(s for s in skills if s.name == "rust-style")
     said = [
         f.message for f in own_patterns.each(rust) if f.message.startswith("RS-API-04")
     ]
-    assert said, "the only filtered Check in the standards is silent again"
+    assert said, "the only filtered Check in the standards is silent"
     assert "/pub use/" in said[0]

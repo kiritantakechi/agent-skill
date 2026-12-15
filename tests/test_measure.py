@@ -1,8 +1,7 @@
-"""The counts `normalize-the-standards` moved, and what they read.
+"""The counts `agent-skill measure` prints, and what they read.
 
-The baseline in its tasks is this table, printed by `agent-skill
-measure`, and so is 7.2's after. A count a check of the normal form
-decides is that check's, so a check and its count cannot disagree.
+A count a check of the normal form decides is that check's, so a check
+and its count cannot disagree.
 """
 
 lazy from pathlib import Path

@@ -1,11 +1,10 @@
 """A migration row marked `gone` is looked up in the pinned release.
 
-normalize-the-standards, decision 9: a `gone` row sends a reader to
-rewrite every place its old spelling stands, so a row naming an API the
-release still provides is a defect the table cannot see in itself. Each
-toolchain looks the spelling up its own way — an import on the pinned
-interpreter, a search of the pinned crates' source, a compile — and the
-driver runs the step it gives.
+A `gone` row sends a reader to rewrite every place its old spelling
+stands, so a row naming an API the release still provides is a defect
+the table cannot see in itself. Each toolchain looks the spelling up its
+own way — an import on the pinned interpreter, a search of the pinned
+crates' source, a compile — and the driver runs the step it gives.
 """
 
 from dataclasses import replace

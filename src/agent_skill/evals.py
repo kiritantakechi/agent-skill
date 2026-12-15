@@ -1,12 +1,11 @@
 """The behavioral eval suite, generated from the standards.
 
 `claude plugin eval` runs a suite of cases against the plugin: each a
-prompt, and graders that score what the model did with it. The suite
-is written here as a function of the standards and of each profile's
+prompt, and graders that score what the model did with it. The suite is
+written here as a function of the standards and of each profile's
 selection (`Profile.evals`), so no case tests a rule as it once read: a
 BAD example rewritten, or a migration row moved, changes what is
-generated, and the `evals` check fails until it is written again
-(one-abstract-standard, decision 8).
+generated, and the `evals` check fails until it is written again.
 
 Per standard, in the order the run reads them, which is their names':
 

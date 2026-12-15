@@ -25,8 +25,7 @@ NAME = declare("frontmatter", "name", Level.FAIL)
 FOLDED = declare("frontmatter", "folded", Level.FAIL)
 ANGLE_BRACKET = declare("frontmatter", "angle_bracket", Level.FAIL)
 
-# The branches of the shared template (normalize-the-standards, decision
-# 13).
+# The branches of the shared template.
 TEMPLATE = declare("frontmatter", "template", Level.FAIL)
 COUNTED = declare("frontmatter", "counted", Level.FAIL)
 BOUNDED = declare("frontmatter", "bounded", Level.FAIL)

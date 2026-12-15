@@ -666,22 +666,22 @@ def core_rule(item: Item) -> Rule | None:
 
 
 #: The statuses a migration row may give an old spelling, by what the
-#: target does with it (normalize-the-standards, decision 9): `gone`,
-#: it rejects it — a compile, import or attribute error; `changed`, it
-#: accepts it and it means something else; `alias` and `deprecated`, it
-#: accepts it and it means what it meant, the replacement there to
-#: rewrite it to, or the spelling scheduled for removal.
+#: target does with it: `gone`, it rejects it — a compile, import or
+#: attribute error; `changed`, it accepts it and it means something
+#: else; `alias` and `deprecated`, it accepts it and it means what it
+#: meant, the replacement there to rewrite it to, or the spelling
+#: scheduled for removal.
 STATUSES = ("gone", "alias", "changed", "deprecated")
 
 #: The statuses whose old spelling the reader's command finds: those
 #: whose spelling is to be rewritten wherever it stands.
 SOUGHT = ("gone", "alias")
 
-#: The status each subsection of section 2 projects, in decision 5's
-#: order: what compiles and behaves differently, and what no longer
-#: compiles. What the target gained is no old spelling, so the third
-#: projects none; `alias` and `deprecated` still compile and mean what
-#: they did, so no subsection holds them.
+#: The status each subsection of section 2 projects, in its order: what
+#: compiles and behaves differently, and what no longer compiles. What
+#: the target gained is no old spelling, so the third projects none;
+#: `alias` and `deprecated` still compile and mean what they did, so no
+#: subsection holds them.
 PROJECTED = ("changed", "gone")
 
 #: What stands for code a spelling leaves out: `extern "C" { … }`. A

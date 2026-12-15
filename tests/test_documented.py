@@ -29,7 +29,7 @@ def row(name: str, catches: str, why: str) -> str:
 
 
 def test_the_shipped_table_reads_in_full() -> None:
-    """The regression, stated against the row that exhibited it."""
+    """A reason holding an escaped pipe is read in full."""
     rows = documented_rows(README.read_text())
     catches, why = rows["dialect"]
     assert why.startswith("`\\|` is alternation"), (

@@ -107,15 +107,14 @@ correct citation afterwards. What it cannot catch is an old ID typed in by hand
 later: under dense numbering that ID is now another rule's. So a citation is never
 rewritten by hand.
 
-For the same reason the passages every standard shares cite no rule. They used to
-illustrate citation with `-ERR-03` and `-TEST-05`: a rule cited by a template is
-cited in every standard, so `revise` refused to remove it while `fmt` kept writing
-the citation back, and renaming the `errors` chapter left the template citing a
-rule that did not exist, which the inverse renaming then refused as a capture.
-`revise` followed by its inverse restores every byte of the repository; the tests
-hold it to that on copies of the shipped standards, renaming `errors` and `testing`
-among them, and so does a move followed by the move back to the rule's old place,
-drawn at random across all four standards, a move that creates a chapter among them.
+For the same reason the passages every standard shares cite no rule: a rule cited by a
+template is cited in every standard, so `revise` could not remove it while `fmt` kept
+writing the citation back, and renaming its chapter would leave the template citing a
+rule that does not exist, which the inverse renaming would refuse as a capture.
+`revise` followed by its inverse restores every byte of the repository; the tests hold
+it to that on copies of the shipped standards, renaming `errors` and `testing` among
+them, and so does a move followed by the move back to the rule's old place, drawn at
+random across all four standards, a move that creates a chapter among them.
 
 The history lives in each standard's `references/renames.md`, which `revise` keeps
 current: a table per revision, stating the range each family ran before it and
@@ -166,27 +165,26 @@ openspec/                        the changes planned here, and the specs they le
 ## One reader per concept
 
 Every markdown file is read by one parser into a tree and written by one printer.
-Fences are recognized first, so nothing inside an example is ever read as a
-heading, a table row or a list item; the chapter layer reads that tree as
-sections, rules and their parts, contents lists, tool tables and rename tables.
-Before it, a `## ` boundary was found in thirteen places and only some knew about
-fences, so a demotion cut a rule in half at a `## ` line inside its own example and
-every guard still passed: each reader agreed with the others on the files it was
-written against and on nothing else. `fmt` is the printer applied to the tree the
-file parses to, which is why formatting a formatted file changes nothing, and
-`layout` holds every file to that printed form rather than scanning for widths and
-blank lines a second way. A rule's Why is measured, and a finding's line counted,
-in the text as printed — in a file `layout` passes, the file's own.
+Fences are recognized first, so nothing inside an example is ever read as a heading, a
+table row or a list item; the chapter layer reads that tree as sections, rules and
+their parts, contents lists, tool tables and rename tables. Two readers of one
+structure agree on the files they were written against and on nothing else: a `## `
+boundary found by a reader that does not know about fences cuts a rule in half at a
+`## ` line inside its own example, and every guard still passes. `fmt` is the printer
+applied to the tree the file parses to, which is why formatting a formatted file
+changes nothing, and `layout` holds every file to that printed form rather than
+scanning for widths and blank lines a second way. A rule's Why is measured, and a
+finding's line counted, in the text as printed — in a file `layout` passes, the file's
+own.
 
-The values the harness reasons about have one type each in `ids`, with one parser
-and one printer: a rule ID (which keeps an inserted letter, as `XS-ERR-12a`
-would), a tier, a location, a version, a pin, an answer a tool did or did not give,
-the relation a rule bears to the concept or anchor rule it is held against, and the
-branch a finding came from. A rule-ID pattern that dropped the inserted
-letter is how a renumbering once left a rename row pointing at an ID that no
-longer existed; a version read by hand as three numbers is how an index's
-`1.2.3.post1` compared as older than the pin. `tests/test_one_spelling.py` reads
-every module as source and fails on a second spelling: a rule-ID or version
+The values the harness reasons about have one type each in `ids`, with one parser and
+one printer: a rule ID (which keeps an inserted letter, as `XS-ERR-12a` would), a
+tier, a location, a version, a pin, an answer a tool did or did not give, the relation
+a rule bears to the concept or anchor rule it is held against, and the branch a
+finding came from. A rule-ID pattern that drops the inserted letter leaves a rename
+row pointing at an ID that does not exist; a version read by hand as three numbers
+compares an index's `1.2.3.post1` as older than the pin. `tests/test_one_spelling.py`
+reads every module as source and fails on a second spelling: a rule-ID or version
 pattern outside `ids`, a fence or a heading found by its text, or a column limit,
 outside `doc`. The one allowance is the citation grammar `anatomy` reads inside a
 block's text, composed from `ids.rule_id()` in two named places.
@@ -369,14 +367,10 @@ and the marketplace to the layout and the skills, and runs `claude plugin
 validate` over both. Install either the plugin or the links below on one
 machine, not both: both would load every skill twice.
 
-The major version is 2 because an ID cited under 1.0.0 may now name another rule,
-or none. `revise` renumbered the rule IDs of every standard, and removed the
-`CORE` family: each `*-CORE-NN` is now a rule of the chapter that owns its
-subject. Then the sweep that wrote the abstract standard moved each realizing rule
-into its concept's chapter, under that chapter's family code, merged two rules of
-one standard that said one thing, and removed a delta rule that restated its
-anchor's. Each standard's `references/renames.md` maps every ID that changed to
-the rule, lint row or removal it became.
+The major version moves when an ID cited under the last one may name another rule, or
+none: `revise` renumbering a standard, removing a family, or moving a rule into
+another chapter's family code. Each standard's `references/renames.md` maps every ID
+that changed to the rule, lint row or removal it became.
 
 ## The Antigravity plugin
 
@@ -462,9 +456,9 @@ frontmatter, optional `references/` beside it:
 An agent whose config directory is absent is skipped. `--target` limits it to
 one.
 
-A symlink rather than a copy, so there is no installed second copy to drift from
-the source — Antigravity held one taken a week earlier that differed in every
-file, which is the failure this whole apparatus exists to prevent.
+A symlink rather than a copy, so there is no installed second copy to drift from the
+source: a copy taken once differs from the source a week later in every file it
+touched, which is the failure this whole apparatus exists to prevent.
 
 A real directory standing in the way is moved to `skills-replaced/` *beside* the
 skills directory rather than renamed inside it: discovery walks
@@ -556,47 +550,47 @@ Python's interpreter, type checker and linter, Rust's compiler and clippy — an
 one word for all of them names none of them. The tools a standard may name are
 declared on its profile.
 
-A trailing `— GOOD` or `— BAD` names which side of the rule the block
-illustrates. Two qualifiers carry meaning to the tools: a `BAD` block and a
-`(quoted from …)` block are evidence rather than advice, so the standard's own
-rules are not applied to them and their lines stay out of the self-application
-corpus — ten `// verified — BAD` blocks sat in it, so a rule whose pattern matched
-its own illustration would have failed for demonstrating itself correctly.
+A trailing `— GOOD` or `— BAD` names which side of the rule the block illustrates. Two
+qualifiers carry meaning to the tools: a `BAD` block and a `(quoted from …)` block are
+evidence rather than advice, so the standard's own rules are not applied to them and
+their lines stay out of the self-application corpus, where a rule whose pattern
+matched its own illustration would fail for demonstrating itself correctly.
 
 ## Formatting is a command, not a diff to read
 
-A toolchain's formatter judges an example as the extractor wrote it, so
-`agent-skill fmt` runs the same extraction, formats it, and writes the result
-back: extract, format, restore, the same three steps for every language. The
-extractor writes each block to a file of its own, at column zero. A Rust block
-used to sit indented inside a `pub mod`, where rustfmt breaks lines four columns
-earlier than a reader's `cargo fmt` would, so the markdown carried wraps no reader
-could have predicted. A formatted body goes back into the fence the tree found it
-in, by the fence's line, so two blocks with one body are never confused. `fmt` also
-rewrites a drifted shared passage from its template, keeping what the skill wrote in
-the passage's free regions, and prints every markdown file in its canonical form:
-the one fill of each paragraph that `layout` holds the file to, which `revise`
-writes too. It prints each standard in its normal form as well: every citation
-bare, each rule's elements in order, §4 and §2's 2.1 and 2.2 rendered as the
-projections they are, and the command after the migration table generated from its
-rows. What it cannot place — a block no element of a rule holds, a §4 that states a
-rule of its own — it leaves where it stands, for a person, and the checks report.
+A toolchain's formatter judges an example as the extractor wrote it, so `agent-skill
+fmt` runs the same extraction, formats it, and writes the result back: extract,
+format, restore, the same three steps for every language. The extractor writes each
+block to a file of its own, at column zero, so a Rust block is wrapped where a
+reader's `cargo fmt` would wrap it; indented inside a module, rustfmt would break
+lines four columns earlier, and the markdown would carry wraps no reader could
+predict. A formatted body goes back into the fence the tree found it in, by the
+fence's line, so two blocks with one body are never confused. `fmt` also rewrites a
+drifted shared passage from its template, keeping what the skill wrote in the
+passage's free regions, and prints every markdown file in its canonical form: the one
+fill of each paragraph that `layout` holds the file to, which `revise` writes too. It
+prints each standard in its normal form as well: every citation bare, each rule's
+elements in order, §4 and §2's 2.1 and 2.2 rendered as the projections they are, and
+the command after the migration table generated from its rows. What it cannot place —
+a block no element of a rule holds, a §4 that states a rule of its own — it leaves
+where it stands, for a person, and the checks report.
 
 ## `self-application` runs the real `rg`
 
 The patterns are run by `rg`, not reimplemented. Compiling one with Python's `re`
-looked equivalent and was not:
+looks equivalent and is not:
 
 - `[[:space:]]` parses as a character class of `[:space` plus a literal `]` and
-  matches nothing, so one Check was reported as ran-and-clean while being
+  matches nothing, so a Check would be reported as ran-and-clean while being
   incapable of firing.
-- Five Checks whose pattern ends in a bare `(` were dropped as "unparseable".
-There is one dialect. The library used to hold two, selected by whether a command
-happened to carry `-E`, and the basic half is where the silent failures lived:
-`\|` is alternation there and a literal pipe everywhere else, so a pattern read in
-the wrong grammar matches nothing and reports clean. A pattern `rg` rejects is now
-a failure rather than a retry as a fixed string — turning a broken regex into a
-literal is how a check stops being able to fire while still reporting.
+- A pattern that ends in a bare `(` is dropped as "unparseable".
+
+There is one dialect. With two, selected by whether a command happens to carry `-E`,
+the basic half is where silent failures live: `\|` is alternation there and a literal
+pipe everywhere else, so a pattern read in the wrong grammar matches nothing and
+reports clean. A pattern `rg` rejects is a failure rather than a retry as a fixed
+string — turning a broken regex into a literal is how a check stops being able to fire
+while still reporting.
 
 Each example is written to its own file, because `--multiline` matches across
 whatever it is given and a concatenated corpus manufactures hits that straddle two
@@ -607,13 +601,12 @@ Check that searches for a comment means the comment.
 Hits are reported in three tiers: a shipped `rg` command that decides (**fails**), a
 prose span or a Check listed in the profile's `not_decisive` table (notes), and a
 pattern with more hits than `judgment`, which enumerates rather than accuses.
-`bevy-style` uses the first tier deliberately: its `**Check:**` sections over
-the shapes Bevy rejected since 0.15, over the plugin forms it forbids, and over
-the boundary itself are literal `rg` commands, so an example written against an
-older engine, written as a function, or naming the engine from a simulation crate
-fails the build rather than being noticed by a reader. The README states no count of
-them: a count is the one thing every engine bump changes, and the last one was
-wrong by one.
+`bevy-style` uses the first tier deliberately: its `**Check:**` sections over the
+shapes Bevy rejected since 0.15, over the plugin forms it forbids, and over the
+boundary itself are literal `rg` commands, so an example written against an older
+engine, written as a function, or naming the engine from a simulation crate fails the
+build rather than being noticed by a reader. The README states no count of them: a
+count is the one thing every engine bump changes.
 
 Each `not_decisive` entry quotes a literal substring of that rule's own Check,
 verified to still be there, so rewriting a rule cannot leave a stale entry
@@ -621,39 +614,36 @@ quietly suppressing its pattern.
 
 ## The negative controls run
 
-`controls` copies the tree once per control, injects one defect, and asserts that
-the branch the control names reports a failure, and that no other branch of the
-check does; the controls run at once, each over its own copy. A control that stops
-firing is itself a failure, and so is a fixture whose anchor text has drifted out
-of the skill. `pytest` runs the same table one test per control, through the same
-runner, and holds the table to the branches: every branch that can fail a run has
-one control or one stated exemption. A branch the tree made unreachable goes with
-its control: `dialect` lost its wrapped-command branch when a code span became one
-word, because a defect no input can produce is not a branch to keep a control for.
+`controls` copies the tree once per control, injects one defect, and asserts that the
+branch the control names reports a failure, and that no other branch of the check
+does; the controls run at once, each over its own copy. A control that stops firing is
+itself a failure, and so is a fixture whose anchor text has drifted out of the skill.
+`pytest` runs the same table one test per control, through the same runner, and holds
+the table to the branches: every branch that can fail a run has one control or one
+stated exemption. A branch no input can reach goes with its control: a defect the
+document model cannot produce, such as a Check's command split by a line break inside
+its code span, is no branch to keep a control for.
 
-Not every finding becomes a check, and two did not.
+Not every finding becomes a check, and two never will.
 
-A summary that cites the wrong rule looked mechanical and is not: a good summary
-says the same thing in different words, so absolute word overlap separates
-nothing — a correct citation scores 0.000. What separates is *relative*, another
-rule in the same chapter scoring much higher, and even that was coincidence twice
-in five hits. It shipped as a note inside `anatomy` rather than as a check that
-fails, because a check people learn to route around is worse than no check, and
-it went when §4 became a projection: a line rendered from the rule it names
-summarizes nothing, so it cannot cite the wrong rule.
+A summary that cites the wrong rule looks mechanical and is not: a good summary says
+the same thing in different words, so absolute word overlap separates nothing, and a
+correct citation scores 0.000. What separates is *relative*, another rule in the same
+chapter scoring much higher, and that is often coincidence. A check people learn to
+route around is worse than no check, and §4 needs none: a line rendered from the rule
+it names summarizes nothing, so it cannot cite the wrong rule.
 
-A title that no longer describes its own body was not built at all. The stale
-title scored 0.50 against its statement and the corrected one scored 0.50 too,
-while fourteen perfectly good titles scored 0.00 — for the same reason, a title
-and its statement deliberately do not repeat each other. That one is caught by
-reading, and saying so here is cheaper than the next person re-deriving it.
+A title that no longer describes its own body is not checked either. A stale title
+scores against its statement no lower than the corrected one, while good titles score
+nothing — for the same reason, a title and its statement deliberately do not repeat
+each other. That one is caught by reading, and saying so here is cheaper than the next
+person re-deriving it.
 
-A check that cannot fail looks exactly like a check that passes. An early zig
-probe reported all 375 symbols present, including a deliberately fake one,
-because it lived in a function Zig never analyzes. `clippy` was reported clean
-because half the shipped lint table is `warn` and clippy exits 0 on a warning.
-`zig` was reported absent because the probe ran `zig --version`, which is not how
-zig spells it.
+A check that cannot fail looks exactly like a check that passes. A zig probe in a
+function Zig never analyzes reports every symbol present, a fake one included;
+`clippy` reads clean over a lint table that is half `warn`, because clippy exits 0 on
+a warning; and a probe running `zig --version` reports `zig` absent, because that is
+not how zig spells it. So every branch has its control.
 
 ## The skill says nothing about how it was built
 

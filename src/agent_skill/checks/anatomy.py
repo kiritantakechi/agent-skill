@@ -536,7 +536,7 @@ def structural(skill: Skill) -> Iterator[Finding]:
 
 
 # ------------------------------------------------------------------
-# the normal form (normalize-the-standards, decisions 2, 3, 4 and 6)
+# the normal form
 
 
 def _normal_form(skill: Skill) -> Iterator[Finding]:
@@ -616,7 +616,7 @@ def _shaped(rule: Rule, where: Location) -> Iterator[Finding]:
 
     Out of order is `fmt`'s to fix and reported until it has; a stray
     block, a restated title and a second example of one side are a
-    person's (decision 2).
+    person's.
     """
     if restates(rule):
         yield fail(
@@ -670,7 +670,7 @@ _SEARCH = re.compile(
 
 
 def _checked(rule: Rule, where: Location) -> Iterator[Finding]:
-    """Hold a Check that names a pattern to running it (decision 4).
+    """Hold a Check that names a pattern to running it.
 
     A Check is judgment in prose, or `rg` commands and the finding
     each reports. "grep for `X`" is neither: it reads like a command,
@@ -687,7 +687,7 @@ def _checked(rule: Rule, where: Location) -> Iterator[Finding]:
 
 
 #: Titles that advise rather than command: a mandatory rule's title in
-#: the mood of a suggestion (decision 6).
+#: the mood of a suggestion.
 ADVICE = (
     "Prefer",
     "Consider",
@@ -705,7 +705,7 @@ def _one_predicate(rule: Rule, where: Location) -> Iterator[Finding]:
     """Check `[M!]`'s scope and that each mandatory title commands.
 
     A rule that says where `[M!]` applies redefines the tier for itself;
-    a condition on its subject belongs in its statement (decision 6).
+    a condition on its subject belongs in its statement.
     """
     prose = text_of(b for b in rule.body if not isinstance(b, Fence))
     if str(Tier.M_BANG) in prose:
@@ -726,7 +726,7 @@ def _one_predicate(rule: Rule, where: Location) -> Iterator[Finding]:
 
 
 def _cited_bare(skill: Skill) -> Iterator[Finding]:
-    """Check that every rule is cited by its bare ID (decision 3).
+    """Check that every rule is cited by its bare ID.
 
     Never quoted, never behind its chapter's path: section 6 maps each
     family to its file. An example's words are code, and a rename

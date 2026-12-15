@@ -278,9 +278,8 @@ DOCUMENTS = "a block documents the items its rule is about, not every item"
 #: entries a fragment cannot satisfy: `missing_docs` (blocks document
 #: items selectively) and `unsafe_code = "forbid"` (the unsafe-ffi
 #: chapter exists). Everything else is enforced verbatim, and
-#: checks/lints.py compares the two so they cannot drift —
-#: `undocumented_unsafe_blocks` was once dropped here with nothing
-#: saying so, which left `undocumented_unsafe_blocks` unverified.
+#: checks/lints.py compares the two so they cannot drift: an entry
+#: dropped here with nothing saying so would leave its lint unverified.
 RUST_STYLE = RustCrate(
     name="rust-style-verify",
     dependencies=('thiserror = "2"', 'log = "0.4"'),
@@ -952,8 +951,7 @@ def unrebase(text: str, crate: RustCrate, stem: str, mod: str) -> str:
     """Undo `rebase`: return the block's paths as the skill spells them.
 
     Writing the rebased form back would store the harness's own path in
-    the skill — the leak the old apparatus had, arriving by the other
-    door — so `restore` inverts it, in the reverse order.
+    the skill, so `restore` inverts it, in the reverse order.
     """
     for spelled, rebased in reversed(_rebasings(crate, stem, mod)):
         text = text.replace(rebased, spelled)

@@ -23,7 +23,6 @@ from agent_skill.ids import Version
 from agent_skill.lang import toolchain_for
 from agent_skill.lang.python import PythonSnippet, listed
 from agent_skill.lang.rust import RustCrate
-from agent_skill.lang.zig import ZigBuild
 from agent_skill.profiles import PROFILES
 lazy from agent_skill.model import Skill
 
@@ -32,7 +31,7 @@ PROFILED = list(PROFILES.values())
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
 def test_a_delta_is_on_a_standard_the_harness_knows(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
-    """Was `crossref.delta_declaration`: an anchor is a standard."""
+    """An anchor is another standard; the delta says how to read it."""
     if profile.delta is None:
         return
     assert profile.delta.anchor in PROFILES, profile.name
@@ -42,21 +41,21 @@ def test_a_delta_is_on_a_standard_the_harness_knows(profile) -> None:  # noqa: A
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
 def test_a_delta_names_the_language_its_anchor_sweeps(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
-    """Was `crossref.anchor_no_language`: what the sweep reads."""
+    """The anchor sweep reads a language the delta names."""
     if profile.delta is not None:
         assert profile.languages, profile.name
 
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
 def test_fixtures_are_prepared_as_a_language(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
-    """Was `sensitivity.no_language`: a fixture stands in a corpus."""
+    """A fixture stands in a corpus, so it is prepared as a language."""
     if profile.fires:
         assert profile.languages, profile.name
 
 
 @pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
 def test_every_rule_with_fixtures_has_one(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
-    """Was `sensitivity.no_fixture`: an empty entry proves nothing."""
+    """An entry with no fixture proves nothing."""
     empty = sorted(rid for rid, fixtures in profile.fires.items() if not fixtures)
     assert not empty, f"{profile.name} lists {empty} with no fixture"
 
@@ -69,11 +68,7 @@ def _configs[T](kind: type[T]) -> list[tuple[str, T]]:
 def test_an_interpreter_pin_is_a_release_uv_lists(
     name: str, snippet: PythonSnippet
 ) -> None:
-    """Was `pins.interpreter_id` and `pins.interpreter_unordered`.
-
-    The pin is compared with `uv python list`, whose lines it must read
-    as, at a release the comparison can order.
-    """
+    """The pin is a `uv python list` line, at a release it can order."""
     pin = snippet.interpreter
     key = f"{pin}-linux-x86_64-gnu"
     release = str(pin.version.public)
@@ -83,7 +78,7 @@ def test_an_interpreter_pin_is_a_release_uv_lists(
 
 @pytest.mark.parametrize(("name", "crate"), _configs(RustCrate))
 def test_a_crate_pins_rust_and_its_library_exactly(name: str, crate: RustCrate) -> None:
-    """Was `pins.rust_unreadable` and `pins.library_inexact`."""
+    """A crate pins Rust and its library exactly."""
     assert crate.rust.exact, name
     assert len(crate.rust.version.release) >= 2, name  # major.minor
     if crate.library is not None:
@@ -105,12 +100,6 @@ def test_each_unsafe_call_a_crate_gives_probes_a_gone_row(skills: list[Skill]) -
             if row.landed is not None and row.landed.edition
         }
         assert set(crate.unsafe_calls) <= edition, skill.name
-
-
-@pytest.mark.parametrize(("name", "build"), _configs(ZigBuild))
-def test_a_pin_that_follows_this_machine_says_why(name: str, build: ZigBuild) -> None:
-    """Was `pins.local_no_reason`."""
-    assert build.follows_local.strip(), name
 
 
 def test_every_profile_names_a_toolchain_the_harness_has() -> None:
@@ -236,10 +225,10 @@ def _compared(path: Path) -> Iterator[tuple[int, str]]:
 def test_no_module_branches_on_a_check_name() -> None:
     """A fact about one check is a field of its registration.
 
-    `documented` asked `if "controls" in rows`: the next check whose
-    README row states a scope would have been the one it forgot. A
-    check's name is spelled where it is registered and where a branch
-    is declared under it; nothing compares against it.
+    A module asking `if "controls" in rows` forgets the next check whose
+    README row states a scope. A check's name is spelled where it is
+    registered and where a branch is declared under it; nothing compares
+    against it.
     """
     names = {c.name for c in all_checks()}
     found = [

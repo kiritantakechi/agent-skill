@@ -604,10 +604,10 @@ class _Standard:
 def _reprojected(std: _Standard, writes: Mapping[Path, str]) -> str | None:
     """Return `SKILL.md`, section 4 rendered from the chapters as is.
 
-    As `fmt` renders it (normalize-the-standards, decision 7): the rules
-    section 4 lists, grouped by chapter in section 6's order, each line
-    its rule's. None when section 4 is no list to render, which
-    `skeleton` reports, or renders as it stands.
+    As `fmt` renders it: the rules section 4 lists, grouped by chapter
+    in section 6's order, each line its rule's. None when section 4 is
+    no list to render, which `skeleton` reports, or renders as it
+    stands.
     """
     path = std.skill.skill_md
     md = layer.SkillMd.read(Doc.parse(writes.get(path) or path.read_text()))
@@ -768,9 +768,9 @@ def _core_edited(
 
     A core rule merged into the chapter rule it abbreviated becomes that
     rule's line, `ID [T] title`, as section 4 lists a chapter rule once
-    it states none of its own (normalize-the-standards, decision 7); a
-    removed one goes. Written with the rule's ID before the revision,
-    which the rewrite then respells with every other citation.
+    it states none of its own; a removed one goes. Written with the
+    rule's ID before the revision, which the rewrite then respells with
+    every other citation.
     """
     lines: dict[RuleId, Item | None] = {}
     for rid, becomes in core.items():

@@ -193,7 +193,7 @@ def normal(doc: Doc, *, chapter: bool) -> Doc:
 
 
 # ------------------------------------------------------------------
-# section 4, a projection of the chapters (decision 7)
+# section 4, a projection of the chapters
 
 #: A chapter as section 4 groups its rules: its title, and each rule's
 #: ID, tier and title as its contents line states them.
@@ -248,7 +248,7 @@ def projection(ids: Iterable[RuleId], chapters: Sequence[Mapped]) -> tuple[Block
 
 
 # ------------------------------------------------------------------
-# the migration table's command (decision 9)
+# the migration table's command
 
 #: The info string of the fence holding the reader's command.
 SHELL = "sh"
@@ -332,7 +332,7 @@ def with_command(doc: Doc, header: Sequence[str]) -> Doc:
 
 
 # ------------------------------------------------------------------
-# sections 2.1 and 2.2, projections of the migration table (decision 9)
+# sections 2.1 and 2.2, projections of the migration table
 
 
 def landed(

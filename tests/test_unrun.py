@@ -1,22 +1,19 @@
 """A check that could not look must not report success.
 
 `UNRUN` exists because a missing tool and a clean tree produce the same
-silence. The guarantee is only worth what it covers, and the coverage
-used to be a three-entry list written by hand: it named `assets`,
-`citations` and `pins` while `crossref`, `self-application` and
-`sensitivity` had all become tool-dependent without anyone adding them,
-and `pins` was listed as needing `uv` alone after acquiring four more.
+silence. The guarantee is only worth what it covers, and a list written
+by hand covers what its author remembered: a check grows a tool and
+nobody adds it.
 
-So the list is not written any more. Each check declares what it needs,
-and this runs over the declarations. Two cross-checks keep them honest:
-one reads what the source visibly asks for, and one runs every check and
-records every tool it reaches for — through any module, by any route.
+So each check declares what it needs, and this runs over the
+declarations. Two cross-checks keep them honest: one reads what the
+source visibly asks for, and one runs every check and records every tool
+it reaches for — through any module, by any route.
 
 A tool is made absent the way it would be: `tool_path` cannot find it
-and a command naming it does not start. Replacing `tool_path` alone left
-every `run(["ruff", …])` running the real binary while the test called
-`ruff` absent, and answered every present tool with a path that does
-not exist.
+and a command naming it does not start. Replacing `tool_path` alone
+would leave every `run(["ruff", …])` running the real binary while the
+test called `ruff` absent.
 """
 
 import inspect
@@ -139,12 +136,9 @@ def test_the_declared_set_covers_the_floor() -> None:
 def source_of(check: Check) -> Path:
     """Return the file a check was defined in, asked of the function.
 
-    This used to search `checks/*.py` for the literal `@check("<name>"`,
-    and skip on a miss. Three of the six checks that declare a tool
-    spell the decorator across two lines, so `crossref`, `pins` and
-    `sensitivity` were all silently uncovered — `pins` included, which
-    is the case the docstring below names as the reason this cross-check
-    exists.
+    Not searched for as the literal `@check("<name>"`: a decorator
+    spelled across two lines would not match, and the check it
+    registers would go silently uncovered.
 
     A subject that cannot be located is a failure of the guarantee, not
     an omission from it: a check skipped here is indistinguishable from
@@ -177,10 +171,10 @@ def test_a_declaration_is_not_missing_a_tool(check: str) -> None:
 
 
 def test_every_declaring_check_is_actually_read() -> None:
-    """The cross-check is worth what it covers; it used to cover half.
+    """The cross-check is worth what it covers: every check.
 
-    Resolution by source text meant a subject's coverage depended on how
-    its decorator happened to be formatted. Asserted here rather than
+    Resolved by source text, a subject's coverage would depend on how
+    its decorator happens to be formatted. Asserted here rather than
     left implicit in the loop above, because a lookup that silently
     finds nothing makes every assertion over it pass.
     """

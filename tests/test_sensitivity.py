@@ -60,8 +60,8 @@ def test_a_full_cover_passes() -> None:
     assert messages(fake({"XX-Y-01": ("x = alpha_call()", "y = beta_call()")})) == []
 
 
-def test_one_fixture_no_longer_stands_for_every_pattern() -> None:
-    """The regression, stated as the defect it was: this once passed."""
+def test_one_fixture_does_not_stand_for_every_pattern() -> None:
+    """A fixture proves the patterns it matches, not its rule."""
     found = messages(fake({"XX-Y-01": ("x = alpha_call()",)}))
     assert len(found) == 1, found
     assert "/beta_call/ matches none of this rule's fixtures" in found[0]
@@ -128,7 +128,7 @@ def test_a_fixture_naming_an_unknown_rule_is_reported() -> None:
 
 
 def test_a_pattern_neither_proven_nor_listed_fails() -> None:
-    """The gap that used to be skipped without a word."""
+    """A pattern nothing proves or lists is said, not skipped."""
     [found] = messages(fake({}))
     assert found.startswith("XX-Y-01: ships an `rg` pattern that no fixture proves")
 

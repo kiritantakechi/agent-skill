@@ -2,8 +2,8 @@
 
 `self-application` proves **specificity**: a deciding pattern must not
 fire on the standard's own compliant examples, so tier 1 is required to
-be empty. Nothing proved **sensitivity**. A pattern that matches nothing
-anywhere passes that test perfectly, and in a report it is
+be empty. This proves **sensitivity**. A pattern that matches nothing
+anywhere passes the first test perfectly, and in a report it is
 indistinguishable from a pattern that ran and correctly found the code
 clean.
 
@@ -12,13 +12,12 @@ patterns are asserted to hit them. Declared per rule rather than
 derived, because what counts as the defect is the rule's claim and not
 something the harness can infer.
 
-**Every** pattern, which is what the title says and what the code did
-not do. It asserted `any`, so one pattern matching stood as evidence for
-the rest: a zig-style migration rule shipped four patterns over four
-disjoint families of dead API and its one fixture matched the first,
-leaving three counted as proven by a snippet none of them touched. Any
-of those three could have been narrowed until it matched nothing at all
-and this check would have kept reporting the rule covered.
+**Every** pattern, not any: one pattern matching is no evidence for the
+rest. A migration rule may ship several patterns over disjoint families
+of dead API, and a fixture matching the first would leave the others
+counted as proven by a snippet none of them touches; any of them could
+then be narrowed until it matched nothing at all, and the rule would
+still read as covered.
 
 The cover is asserted in both directions — every pattern hits some
 fixture, and every fixture is hit by some pattern. The second is what
@@ -26,11 +25,10 @@ keeps the first honest: without it, an uncovered pattern is "fixed" by
 adding a snippet nobody has related to the rule, which proves the
 snippet.
 
-A rule with no fixture was skipped, and said nothing — so the check
-read as proving every shipped pattern while most of them had no fixture
-at all. That gap is now stated per profile, in `unproven`, and held
+A rule with no fixture is stated per profile, in `unproven`, and held
 both ways: a rule that ships a pattern is proven or listed, and an entry
-that stopped being true fails.
+that stopped being true fails. Skipped without a word, it would let the
+check read as proving every shipped pattern.
 """
 
 lazy from collections.abc import Iterator
@@ -65,10 +63,9 @@ FIXTURE_UNCOVERED = declare("sensitivity", "fixture_uncovered", Level.FAIL)
 def sensitivity(skill: Skill) -> Iterator[Finding]:
     """Check each rule's patterns against its fixtures, both ways.
 
-    And every rule that ships a pattern either has fixtures or is
-    listed as unproven: a rule with neither used to be skipped without
-    a word, which is how most shipped patterns went unproven while this
-    check read as covering all of them.
+    And every rule that ships a pattern either has fixtures or is listed
+    as unproven, so the check never reads as covering a pattern nothing
+    proves.
     """
     yield from _accounted(skill)
     declared = skill.profile.fires

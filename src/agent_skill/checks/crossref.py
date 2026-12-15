@@ -110,7 +110,7 @@ def crossref(tree: Tree) -> Iterator[Finding]:
 
     for skill in tree:
         yield from _citations(skill, by_prefix, known)
-        # A delta's departures are one typed table (decision 10).
+        # A delta's departures are one typed table.
         if skill.profile.anchor:
             yield from _departures(skill, by_name.get(skill.profile.anchor))
         yield from _anchor_patterns(skill, by_name)
@@ -161,9 +161,9 @@ def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Findin
     anywhere: in the departures table, or in the prose that says why a
     rule is *not* on it. Either way the reader has been told.
 
-    The anchor is the one the profile declares. It used to be every
-    standard the override table cited, so deleting the table emptied
-    the set and the sweep returned having run nothing.
+    The anchor is the one the profile declares, never read off the
+    table: deleting the table must not empty the set and let the sweep
+    return having run nothing.
     """
     if not skill.profile.anchor:
         return
@@ -231,7 +231,7 @@ def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[F
 
 
 # ------------------------------------------------------------------
-# the delta map (normalize-the-standards, decision 10)
+# the delta map
 
 
 def _departures(skill: Skill, anchor: Skill | None) -> Iterator[Finding]:

@@ -18,10 +18,9 @@ lazy from agent_skill.model import Block, Skill
 def _stray_verdict() -> re.Pattern[str]:
     """Return a verdict on its own line, after any comment token.
 
-    It used to open a section inside a fence: one standard spelled the
-    two halves `// bad` / `// good` in one block, another `// BAD` /
-    `// GOOD`. Both are one fence per half now, so a verdict line that
-    is not the marker is a leftover.
+    A standard's example is one fence per half, its verdict the marker:
+    a `// bad` / `// good` or `// BAD` / `// GOOD` line opening a
+    section inside a fence is a leftover.
     """
     opens = "|".join(re.escape(c) for c in comments())
     return re.compile(rf"^(?:{opens}) (GOOD|BAD)( —|:|$)", re.IGNORECASE)

@@ -500,7 +500,7 @@ PROFILE = Profile(
         "cli": "a binary's command line: arguments, environment and signals",
     },
     # The eval suite's cases: two BAD examples to review, two spellings
-    # the target rejects (one-abstract-standard, decision 8).
+    # the target rejects.
     evals=Evals(
         review=listed("RS-OUT-02", "RS-OUT-03"),
         migrate=("#[no_mangle]", "gen"),

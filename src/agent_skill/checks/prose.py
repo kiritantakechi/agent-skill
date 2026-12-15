@@ -65,7 +65,7 @@ BROKEN_QUOTE = declare("prose", "broken_quote", Level.FAIL)
 POSITIONAL_REFERENCE = declare("prose", "positional", Level.FAIL)
 LEGEND_COUNT = declare("prose", "legend", Level.FAIL)
 
-# The branch of dated statements (normalize-the-standards, decision 13).
+# The branch of dated statements.
 DATED = declare("prose", "dated", Level.FAIL)
 
 #: Words that date a statement by its writing, or say how it was made:
@@ -110,7 +110,7 @@ def prose(skill: Skill) -> Iterator[Finding]:
 
 
 def dated(skill: Skill) -> Iterator[Finding]:
-    """Yield each statement dated by its writing (decision 13).
+    """Yield each statement dated by its writing.
 
     "currently", "not yet", "as of", "compiled against", "measured", or
     a date: what was true when the line was written and is false a

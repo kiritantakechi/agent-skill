@@ -5,12 +5,11 @@ it. Extraction is also the only place that can tell "no defects" from
 "no input": an empty crate builds, lints, tests and mutates clean.
 
 A toolchain supplies data and the maps between markdown and files
-(`lang.Toolchain`); this module is the only code that runs one. Each
-toolchain used to loop over its own steps and mutants, and the loops
-disagreed: a timeout was a failure in one and a pass in another, a
-surviving mutant failed a Rust run and was a note in Python and Zig, a
-Rust mutant was reported in the extracted file's lines, and each
-language drew its mutants with a grammar of its own.
+(`lang.Toolchain`); this module is the only code that runs one, so every
+language's steps and mutants run through one loop: a timeout is a
+failure in each, a surviving mutant is a note in each, a mutant is
+reported in the markdown's lines, and every language draws its mutants
+with one grammar.
 """
 
 import tempfile
@@ -48,7 +47,7 @@ TIMEOUT = declare("toolchain", "timeout", Level.FAIL)
 FAILED = declare("toolchain", "failed", Level.FAIL)
 UNFORMATTED = declare("toolchain", "unformatted", Level.FAIL)
 
-# The branches of the migration table's `gone` rows (decision 9).
+# The branches of the migration table's `gone` rows.
 GONE_LIVE = declare("toolchain", "gone_live", Level.FAIL)
 GONE_UNPROBED = declare("toolchain", "gone_unprobed", Level.NOTE)
 
@@ -238,9 +237,9 @@ def mutate(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
     units): a mutant of code whose tests already fail says nothing.
 
     A survivor is a note, in every language: an illustrative example's
-    test pins the case its name describes, and a guard outside that
-    case is expected to survive, so which survivor is a test that cannot
-    fail is a reader's judgment (design.md, decision 6).
+    test pins the case its name describes, and a guard outside that case
+    is expected to survive, so which survivor is a test that cannot fail
+    is a reader's judgment.
     """
     passed: dict[tuple[tuple[str, ...], Path], bool] = {}
     for unit in ex.units:

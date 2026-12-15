@@ -186,7 +186,7 @@ def test_rust_leaves_its_build_directory_at_the_dependencies(
     """Each run's own build of the crate goes before the next builds.
 
     Extraction is to a new directory every run, so Cargo hashes the
-    crate afresh and kept every earlier build beside the new one; the
+    crate afresh and keeps every earlier build beside the new one; the
     dependencies' files are the build worth keeping.
     """
     monkeypatch.setattr(rust, "CACHE", tmp_path)

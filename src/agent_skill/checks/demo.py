@@ -277,7 +277,7 @@ def _write(
 
 
 # ------------------------------------------------------------------
-# a delta on the demo, for the controls of the delta map (decision 10)
+# a delta on the demo, for the controls of the delta map
 
 #: A delta on the demo: Delta 1.2, which departs from one demo rule and
 #: defers to it for the rest. Its examples are `text`, the language the
@@ -368,7 +368,7 @@ PROFILES = {PROFILE.name: PROFILE, DELTA.name: DELTA}
 
 
 # ------------------------------------------------------------------
-# the abstract standard the demo realizes (one-abstract-standard)
+# the abstract standard the demo realizes
 
 #: The demo's abstract errors chapter: three entries, the demo's two
 #: rules and its one lint row each realizing one, in the template.

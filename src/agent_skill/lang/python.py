@@ -173,17 +173,16 @@ class PythonSnippet:
     This is deliberately *not* read from `assets/ruff.toml`. An asset
     that is also the configuration in force cannot be checked against
     anything — the comparison would have the asset on both sides.
-    `checks/lints.py` already works this way for Rust: the crate
-    declares its table, the asset ships one, and the check compares
-    them.
+    `checks/lints.py` works this way for Rust: the crate declares its
+    table, the asset ships one, and the check compares them.
 
-    `ruff` is the exception, decision 12 of normalize-the-standards:
-    the examples are linted with the `ruff.toml` the standard ships,
-    less `allowlist`, since a narrower selection would let an example
-    teach what the reader's build rejects. A fenced example has no
-    module docstring and no `__init__.py`, so the allowlist names the
-    rules about a project's shape, each with its reason. `select` and
-    `ignore` are the selection for a standard that ships no `ruff.toml`.
+    `ruff` is the exception: the examples are linted with the
+    `ruff.toml` the standard ships, less `allowlist`, since a narrower
+    selection would let an example teach what the reader's build
+    rejects. A fenced example has no module docstring and no
+    `__init__.py`, so the allowlist names the rules about a project's
+    shape, each with its reason. `select` and `ignore` are the selection
+    for a standard that ships no `ruff.toml`.
     """
 
     #: the build every example runs on
@@ -203,10 +202,9 @@ class PythonSnippet:
         "B008",  # a call in a default is the point of some examples
         "RUF001",  # the prose uses en-dashes deliberately
     )
-    #: What a standard's examples are excused from of the
-    #: configuration it ships, each with its reason: rules about the
-    #: shape of a project, which a fenced snippet cannot have
-    #: (normalize-the-standards, decision 12). Everything else the
+    #: What a standard's examples are excused from of the configuration
+    #: it ships, each with its reason: rules about the shape of a
+    #: project, which a fenced snippet cannot have. Everything else the
     #: shipped `ruff.toml` enables, the examples are linted with.
     allowlist: Mapping[str, str] = field(
         default_factory=lambda: MappingProxyType(
@@ -414,9 +412,9 @@ class Python:
         if not PYTHON.exists():
             absent.append(f"the pinned interpreter is not built — {rebuild}")
         elif (running := _running()) != (pinned := _pinned()):
-            # The venv outlives a pin move. Without this, moving the pin
-            # left the examples verified on the old build while the
-            # harness reported the new.
+            # The venv outlives a pin move: without this, the examples
+            # would be verified on the old build while the harness
+            # reported the new.
             absent.append(
                 f"the venv runs Python {running} and the pin is {pinned} — {rebuild}"
             )
@@ -624,13 +622,13 @@ def _codes_in(text: str, catalog: Mapping[str, str]) -> set[str]:
     """Return every token in `text` spelled as a code of a ruff family.
 
     A family is the letters a cataloged code starts with, read from
-    ruff's own catalog rather than written down here. The list that
-    used to be written here named linters by their prefix — `C4`, `T20`
-    — while a token is classified by stripping its digits, which turns
-    `C408` into `C` and `T201` into `T`: four families could never be
-    produced, and every citation of one was dropped as prose. Asked by
-    family rather than by code, a code ruff never had is still read as
-    a citation, and reported as one.
+    ruff's own catalog rather than written down here. A token is
+    classified by stripping its digits, which turns `C408` into `C` and
+    `T201` into `T`, so a list naming linters by their prefix — `C4`,
+    `T20` — would leave those families unproduced and drop every
+    citation of one as prose. Asked by family rather than by code, a
+    code ruff never had is still read as a citation, and reported as
+    one.
     """
     families = {code.rstrip(digits) for code in catalog}
     return {code for code in CODE.findall(text) if code.rstrip(digits) in families}

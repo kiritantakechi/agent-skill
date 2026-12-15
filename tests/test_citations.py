@@ -1,10 +1,11 @@
 """Which tokens in a rule are ruff codes, as ruff's catalog says.
 
-A token was classified by stripping its digits and looking the letters
-up in a list written by hand, which named four families by their
-prefix: `C4`, `C90`, `T10`, `T20`. Stripping the digits of `C408` leaves
-`C`, so those families could never be produced, and every citation of
-one was dropped as prose — read as enforced while nothing compared it.
+A token is classified by stripping its digits and looking the letters up
+among the families ruff's catalog holds. A list written by hand would
+name families by their prefix — `C4`, `C90`, `T10`, `T20` — and
+stripping the digits of `C408` leaves `C`, so every citation of those
+families would be dropped as prose, read as enforced while nothing
+compared it.
 """
 
 import pytest
