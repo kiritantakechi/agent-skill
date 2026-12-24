@@ -11,7 +11,7 @@
     "Set up ruff, ty and CI for this Python package the way python-style ships them"
   ],
   "author": {
-    "name": "kiritantakechi",
+    "name": "Takechi Kiritan",
     "url": "https://github.com/kiritantakechi"
   },
   "homepage": "https://github.com/kiritantakechi/agent-skill",
