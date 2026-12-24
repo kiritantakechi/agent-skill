@@ -13,7 +13,7 @@ from agent_skill.lang.rust import RustCrate, rebase, unrebase
 from agent_skill.lang.zig import ZigBuild
 from agent_skill.profiles import PROFILES, bevy_style, python_style, rust_style
 from agent_skill.report import Level
-from structure_fixture import DEMO, build, edit, reparse
+from support import DEMO, build, edit, reparse
 
 
 def test_rebasing_points_a_block_into_its_module_and_back() -> None:

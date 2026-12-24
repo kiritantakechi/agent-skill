@@ -19,7 +19,7 @@ from agent_skill.lang.zig import ZigBuild
 from agent_skill.proc import Ran
 from agent_skill.profiles import python_style, rust_style
 from agent_skill.report import Level
-from structure_fixture import DEMO, build, reparse
+from support import DEMO, build, reparse
 lazy from agent_skill.lang import Config, Toolchain
 lazy from agent_skill.report import Finding
 

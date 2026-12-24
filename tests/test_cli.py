@@ -15,7 +15,7 @@ from agent_skill.ids import Branch, Location
 from agent_skill.layout import SKILLS
 from agent_skill.model import Skill, Tree
 from agent_skill.report import note
-from structure_fixture import build
+from support import build, snapshot
 lazy from agent_skill.report import Finding
 
 
@@ -110,10 +110,6 @@ def repo(tmp_path: Path) -> Path:
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()
     return tmp_path
-
-
-def snapshot(root: Path) -> dict[Path, bytes]:
-    return {p: p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
 
 
 def test_demote_closes_its_own_gap_so_renumber_has_nothing_left(

@@ -31,14 +31,12 @@ from agent_skill.evals import (
     on_disk,
     write,
 )
-from agent_skill.layout import EVALS, RESULTS, SKILLS, root_of
+from agent_skill.layout import CHECKOUT, EVALS, RESULTS, SKILLS, root_of
 from agent_skill.model import Skill, Tree, discover
 from agent_skill.proc import have, run
 from agent_skill.profiles import PROFILES, Evals
 from agent_skill.profiles.record import listed
 from agent_skill.report import Level
-
-REPO = Path(__file__).resolve().parents[1]
 
 # The format as `claude plugin eval` documents it (Claude Code 2.1.269
 # and later): the keys a case's `prompt.md` may set, an unknown one
@@ -148,7 +146,7 @@ def test_every_case_is_tagged_with_its_standard_and_kind(suite: Suite) -> None:
 
 
 def test_the_shipped_suite_on_disk_is_the_generated_one(suite: Suite) -> None:
-    assert compare(REPO, suite) == ([], [])
+    assert compare(CHECKOUT, suite) == ([], [])
 
 
 def test_every_file_keeps_to_the_documented_format(suite: Suite) -> None:
@@ -260,9 +258,8 @@ def test_a_rust_standard_and_its_delta_take_no_negative_from_each_other(
 
 
 def test_a_review_prompt_sends_the_example_without_its_marker(
-    suite: Suite, skills: list[Skill]
+    suite: Suite, by_name: dict[str, Skill]
 ) -> None:
-    by_name = {s.name: s for s in skills}
     for case in suite.cases:
         if case.kind != Kind.REVIEW:
             continue
@@ -279,8 +276,8 @@ def test_a_review_prompt_sends_the_example_without_its_marker(
 # ------------------------------------------------------------------
 # the literals a grader seeks
 
-#: Each character `RegExp` reads as syntax, the spec's example, and
-#: what the shipped selections seek.
+#: Each character `RegExp` reads as syntax, and the shapes the shipped
+#: selections seek.
 LITERALS = (
     "Query::single()",
     r"a\b^c$d.e|f?g*h+i(j)k[l]m{n}o/p",
@@ -494,10 +491,10 @@ def test_a_package_holds_no_part_of_the_suite(
             with zipfile.ZipFile(archive) as package:
                 names = package.namelist()
             assert not [n for n in names if "evals" in Path(n).parts]
-    assert all(not s.root.is_relative_to(REPO / EVALS) for s in skills)
-    assert (REPO / SKILLS).parent == (REPO / EVALS).parent
+    assert all(not s.root.is_relative_to(CHECKOUT / EVALS) for s in skills)
+    assert (CHECKOUT / SKILLS).parent == (CHECKOUT / EVALS).parent
 
 
 def test_a_runs_results_are_ignored_by_git() -> None:
-    ignored = (REPO / ".gitignore").read_text().split("\n")
+    ignored = (CHECKOUT / ".gitignore").read_text().split("\n")
     assert f"{RESULTS.as_posix()}/" in ignored

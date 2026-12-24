@@ -5,7 +5,7 @@ and `principles.md`. The demo abstract standard (`checks.controls.demo`)
 holds every property, and is read here as the shipped one is.
 """
 
-from pathlib import Path
+lazy from pathlib import Path
 
 import pytest
 
@@ -21,11 +21,9 @@ from agent_skill.doc import Doc, canonical
 from agent_skill.doc.chapter import Chapter
 from agent_skill.fmt import format_abstract
 from agent_skill.ids import Relation, RuleId, Tier
-from agent_skill.layout import ABSTRACT
+from agent_skill.layout import ABSTRACT, CHECKOUT
 from agent_skill.model import Skill, Tree
-from structure_fixture import repository
-
-ROOT = Path(__file__).resolve().parents[1]
+from support import repository
 
 
 @pytest.fixture
@@ -101,7 +99,8 @@ TABLE = f"| {' | '.join(HEADER)} |\n|---|---|---|---|---|\n"
 )
 def test_an_entry_is_a_statement_then_one_realization_table(
     body: str,
-    shaped: bool,  # noqa: FBT001 — a column of the table above
+    *,
+    shaped: bool,
 ) -> None:
     text = f"# E\n\nScope: s.\n\n## S\n\n### AS-ERR-01 [M] Do it\n\n{body}"
     (rule,) = Chapter.read(Doc.parse(text)).rules
@@ -148,11 +147,11 @@ def test_formatting_prints_an_entry_canonically(abstract: Abstract, tree: Tree) 
 
 
 def test_the_shipped_abstract_standard_prints_as_it_is_read() -> None:
-    shipped = Abstract(ROOT / ABSTRACT)
+    shipped = Abstract(CHECKOUT / ABSTRACT)
     for path in shipped.markdown:
         text = path.read_text()
         assert canonical(text) == text, path
-    assert (ROOT / ABSTRACT / PRINCIPLES).exists() or shipped.principles is None
+    assert (CHECKOUT / ABSTRACT / PRINCIPLES).exists() or shipped.principles is None
 
 
 def test_formatting_renders_each_tier_cell_from_its_rule(

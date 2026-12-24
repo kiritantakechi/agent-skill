@@ -1,9 +1,8 @@
-r"""Whether a `\\|` is an operator or a literal.
+r"""Whether a `\|` is an operator or a literal.
 
 `outside_brackets` decides whether the `dialect` check reports a
-pattern. Wrong in the permissive direction, the check stops reporting
-the defect it exists for — and a `\\|` left in an `rg` pattern matches a
-literal pipe, finds nothing, and reads as clean.
+pattern. Were it too permissive, a `\|` left in an `rg` pattern would
+match a literal pipe, find nothing, and read as clean.
 """
 
 import pytest
@@ -14,7 +13,7 @@ from agent_skill.checks.dialect import outside_brackets
 @pytest.mark.parametrize(
     ("pattern", "found"),
     [
-        (r"Io.Threaded\|Io.Uring", True),  # the defect: BRE alternation left in place
+        (r"Io.Threaded\|Io.Uring", True),  # alternation as BRE spells it
         (r"a\|b\|c", True),
         (r"alpha|beta", False),  # already ERE, nothing to report
         (r"[a\|b]", False),  # inside a bracket expression nothing is an operator
@@ -32,10 +31,7 @@ def test_an_operator_is_told_from_a_literal(pattern: str, *, found: bool) -> Non
 
 
 def test_a_posix_class_does_not_swallow_the_rest_of_the_pattern() -> None:
-    r"""Stopping at the first `]` misreads the rest of the pattern.
-
-    It reads `]*\\|` as pattern text and accuses it.
-    """
+    """Its first `]` ends the class name, not the bracket."""
     assert outside_brackets(r"[[:alpha:]]x", "\\|") is False
     assert outside_brackets(r"[[:alpha:]]\|x", "\\|") is True
 

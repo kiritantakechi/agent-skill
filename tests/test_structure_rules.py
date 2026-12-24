@@ -19,7 +19,7 @@ from agent_skill.ids import DASH, Location, Pin, RuleId
 from agent_skill.lang.python import python_rows
 from agent_skill.lang.rust import rust_catalog, rust_rows
 from agent_skill.model import Tree
-from structure_fixture import DEMO, build, edit, reparse
+from support import DEMO, build, edit, reparse
 lazy from agent_skill.model import Skill, ToolRow
 
 #: The demo's errors chapter.
@@ -443,7 +443,6 @@ def test_rust_rows_against_the_shipped_lint_table() -> None:
 
 
 def test_the_rust_catalog_reads_the_toolchain() -> None:
-
     catalog = rust_catalog()
     if catalog is None:
         pytest.skip("clippy-driver or rustdoc is not installed")

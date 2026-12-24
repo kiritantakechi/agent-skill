@@ -44,11 +44,9 @@ def test_the_title_rendered_is_the_one_each_standard_ships(
 def test_no_template_cites_a_rule() -> None:
     """A rule a shared passage cites is cited in every standard.
 
-    `revise` refuses to remove or demote a cited rule, and `fmt` puts
-    the passage back, so the citation could never be resolved; and a
-    renaming of the chapter it names left it citing no rule. The
-    templates said `-ERR-03` and `-TEST-05` until a renaming of `errors`
-    failed `revise`'s inverse law on them.
+    `revise` refuses to take away a cited rule, and `fmt` puts the
+    passage back, so nobody could resolve the citation. A renaming of
+    the chapter it names would leave it citing no rule.
     """
     for passage in shared.PASSAGES:
         rendered = passage.text().replace("{prefix}", "XS")

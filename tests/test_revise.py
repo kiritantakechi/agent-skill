@@ -17,7 +17,7 @@ from agent_skill.layout import SKILLS
 from agent_skill.model import Skill, Tree
 from agent_skill.revise.chapters import COMPILER_LEAD, LEAD
 from agent_skill.revise.renames import TITLE, heading
-from structure_fixture import DEMO, build
+from support import DEMO, build, snapshot
 lazy from agent_skill.doc.chapter import Becomes, RenameTable
 
 #: A rule of the repositories built here, which no check reads whole.
@@ -119,10 +119,6 @@ def tools(skill: Skill) -> list[LintRow]:
 
 def text(repo: Path, name: str) -> str:
     return (repo / SKILLS / "demo-style/references" / name).read_text()
-
-
-def snapshot(root: Path) -> dict[Path, bytes]:
-    return {p: p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
 
 
 def rid(text: str) -> RuleId:

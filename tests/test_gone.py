@@ -52,13 +52,14 @@ def provides(step: Step | None) -> bool | None:
     ],
 )
 def test_python_imports_the_name_on_the_pinned_interpreter(
-    skills: list[Skill],
+    by_name: dict[str, Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrized expectation
+    *,
+    live: bool | None,
 ) -> None:
-    python = next(s for s in skills if s.name == "python-style")
-    assert provides(PYTHON_TOOLCHAIN.probe(python, spelling, tmp_path)) is live
+    step = PYTHON_TOOLCHAIN.probe(by_name["python-style"], spelling, tmp_path)
+    assert provides(step) is live
 
 
 @pytest.mark.skipif(not have("rg"), reason="`rg` is not on PATH")
@@ -85,13 +86,13 @@ def test_python_imports_the_name_on_the_pinned_interpreter(
     ],
 )
 def test_rust_searches_the_pinned_crates_source(
-    skills: list[Skill],
+    by_name: dict[str, Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrized expectation
+    *,
+    live: bool | None,
 ) -> None:
-    bevy = next(s for s in skills if s.name == "bevy-style")
-    step = RUST.probe(bevy, spelling, tmp_path)
+    step = RUST.probe(by_name["bevy-style"], spelling, tmp_path)
     if live is not None and step is None:
         pytest.skip("the pinned Bevy crates are not in Cargo's registry here")
     assert provides(step) is live
@@ -112,13 +113,13 @@ def test_rust_searches_the_pinned_crates_source(
     ],
 )
 def test_rust_looks_up_the_language_in_the_pinned_toolchain(
-    skills: list[Skill],
+    by_name: dict[str, Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrized expectation
+    *,
+    live: bool | None,
 ) -> None:
-    rust = next(s for s in skills if s.name == "rust-style")
-    step = RUST.probe(rust, spelling, tmp_path)
+    step = RUST.probe(by_name["rust-style"], spelling, tmp_path)
     if live is not None and step is None:
         pytest.skip("the pinned toolchain ships no standard-library source here")
     assert provides(step) is live
@@ -141,13 +142,13 @@ def test_rust_looks_up_the_language_in_the_pinned_toolchain(
     ],
 )
 def test_rust_compiles_a_row_the_edition_made_under_both_editions(
-    skills: list[Skill],
+    by_name: dict[str, Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrized expectation
+    *,
+    live: bool | None,
 ) -> None:
-    rust = next(s for s in skills if s.name == "rust-style")
-    step = RUST.probe(rust, spelling, tmp_path, Version.parse("2024"))
+    step = RUST.probe(by_name["rust-style"], spelling, tmp_path, Version.parse("2024"))
     assert provides(step) is live
 
 
@@ -172,10 +173,9 @@ def with_call(skill: Skill, spelling: str, call: str) -> Skill:
     ],
 )
 def test_rust_verifies_a_call_only_by_the_unsafe_call_error(
-    skills: list[Skill], tmp_path: Path, call: str, rc: int
+    by_name: dict[str, Skill], tmp_path: Path, call: str, rc: int
 ) -> None:
-    rust = next(s for s in skills if s.name == "rust-style")
-    probed = with_call(rust, "env::var", call)
+    probed = with_call(by_name["rust-style"], "env::var", call)
     step = RUST.probe(probed, "env::var", tmp_path, Version.parse("2024"))
     assert step is not None
     assert execute(step).rc == rc
@@ -201,11 +201,10 @@ def test_the_driver_fails_a_gone_call_the_edition_accepts(
 
 
 def test_rust_reads_an_attribute_no_edition_accepts_as_a_broken_probe(
-    skills: list[Skill], tmp_path: Path
+    by_name: dict[str, Skill], tmp_path: Path
 ) -> None:
     """Rejected by the older edition too, the probe proves nothing."""
-    rust = next(s for s in skills if s.name == "rust-style")
-    step = RUST.probe(rust, "#[export_name]", tmp_path)
+    step = RUST.probe(by_name["rust-style"], "#[export_name]", tmp_path)
     assert step is not None
     assert execute(step).rc == 2
 
@@ -221,13 +220,14 @@ def test_rust_reads_an_attribute_no_edition_accepts_as_a_broken_probe(
     ],
 )
 def test_zig_compiles_a_reference_to_the_name(
-    skills: list[Skill],
+    by_name: dict[str, Skill],
     tmp_path: Path,
     spelling: str,
-    live: bool | None,  # noqa: FBT001 — a parametrized expectation
+    *,
+    live: bool | None,
 ) -> None:
-    zig = next(s for s in skills if s.name == "zig-style")
-    assert provides(ZIG.probe(zig, spelling, tmp_path / "probes")) is live
+    step = ZIG.probe(by_name["zig-style"], spelling, tmp_path / "probes")
+    assert provides(step) is live
 
 
 @pytest.mark.skipif(not PYTHON.exists(), reason="the pinned interpreter is not built")

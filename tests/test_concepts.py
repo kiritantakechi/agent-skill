@@ -18,7 +18,7 @@ from agent_skill.checks.concepts import (
 )
 from agent_skill.layout import ABSTRACT, root_of
 from agent_skill.model import Tree, discover
-from structure_fixture import repository
+from support import repository
 lazy from agent_skill.model import Skill
 
 
@@ -67,7 +67,7 @@ def test_two_standards_neither_of_which_is_rust_style_are_compared(
 def test_an_entry_holding_two_rules_takes_their_pair_out_of_the_notes(
     scratch: Path,
 ) -> None:
-    """The spec's pair: two rules one entry names are one concept."""
+    """Two rules one entry names are one concept."""
     held = next(
         c
         for _, c in abstract_of(Tree.of(discover(scratch))).concepts
@@ -103,7 +103,7 @@ def test_no_delta_rule_restates_its_anchors_and_none_is_left_noted(
 
 
 def test_a_question_the_abstract_standard_asks_otherwise_fails(scratch: Path) -> None:
-    """The spec's scenario: zig's assertion question, third again."""
+    """zig-style's third question reworded, which it only repeats."""
     md = scratch / "zig-style" / "SKILL.md"
     text = md.read_text()
     third = "3. **What can be made a value instead of an effect?**"

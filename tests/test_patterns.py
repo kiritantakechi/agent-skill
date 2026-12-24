@@ -93,11 +93,12 @@ def test_a_filter_is_not_a_pattern_to_find() -> None:
     assert [p.text for p in filters] == [r"^src/lib\.rs"]
 
 
-def test_a_filtered_check_is_run_and_said(skills: list[Skill]) -> None:
+def test_a_filtered_check_is_run_and_said(by_name: dict[str, Skill]) -> None:
     """A Check filtered by `rg -v` is run, and what is left is said."""
-    rust = next(s for s in skills if s.name == "rust-style")
     said = [
-        f.message for f in own_patterns.each(rust) if f.message.startswith("RS-API-04")
+        f.message
+        for f in own_patterns.each(by_name["rust-style"])
+        if f.message.startswith("RS-API-04")
     ]
     assert said, "the only filtered Check in the standards is silent"
     assert "/pub use/" in said[0]

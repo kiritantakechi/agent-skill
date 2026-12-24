@@ -68,9 +68,8 @@ def test_code_only_preserves_line_count() -> None:
 def test_python_floor_division_is_not_a_comment() -> None:
     """`//` is an operator in Python, not the start of a comment.
 
-    Reading it as a comment truncated code: under the default syntax
-    this line becomes `q = total `, so any Check a pattern searching for
-    something after a floor division could not fire at all.
+    Read under the default syntax, the line ends at `q = total `, and a
+    pattern seeking what stands after a floor division matches nothing.
     """
     line = "q = total // count"
     assert language("rust").uncommented(line) == "q = total "

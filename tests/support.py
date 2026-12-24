@@ -1,10 +1,12 @@
-"""The demo standard, built for a test to try a check or a command on.
+"""What the tests share: the demo standard, seeded draws, a snapshot.
 
 There is one demo, `checks.controls.demo`: a standard of three rules in
-normal form, which the controls break one property at a time. This
-writes it under a test's directory, reads it back, and edits it.
+normal form, which the controls break one property at a time. `build`
+writes it under a test's directory, `edit` and `reparse` read it again,
+and `repository` lays it out with its delta and its abstract standard.
 """
 
+import random
 lazy from pathlib import Path
 
 from agent_skill import shared
@@ -48,10 +50,10 @@ def edit(skill: Skill, rel: str, old: str, new: str) -> Skill:
 def repository(root: Path) -> Tree:
     """Lay out the demo, its delta and the demo abstract standard.
 
-    Laid out as a repository is, under `root`: the skills where a plugin
-    keeps them, the abstract standard beside them at the root, so a
-    check that reads what sits beside the skills finds it. Each standard
-    is read with its own profile.
+    The skills go where a plugin keeps them under `root`, and the
+    abstract standard at the root, so a check that reads what sits
+    beside the skills finds it. Each standard is read with its own
+    profile.
     """
     skills = root / SKILLS
     skills.mkdir(parents=True)
@@ -59,3 +61,13 @@ def repository(root: Path) -> Tree:
     demo.build_delta(skills)
     demo.build_abstract(root)
     return Tree.of(Skill(skills / name, p) for name, p in demo.PROFILES.items())
+
+
+def seeded(seed: int) -> random.Random:
+    """Return a generator that draws the same cases on every run."""
+    return random.Random(seed)  # noqa: S311 — reproducible test cases, not secrets
+
+
+def snapshot(root: Path) -> dict[Path, bytes]:
+    """Return every file under `root`, by its path."""
+    return {p: p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}

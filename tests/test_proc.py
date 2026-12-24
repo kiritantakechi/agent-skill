@@ -1,16 +1,10 @@
 """Reading the pins, including where there is nothing to read.
 
-`pinned` resolves `pyproject.toml` relative to the package, three
-directories up. That is where the file is when the harness runs from its
-own source tree, and nowhere at all once the package is installed — `uv
-build --wheel` does not ship it. Reproduced: installing the built wheel
-into a clean 3.14 venv and calling `pinned('rg')` raised
-`FileNotFoundError`, out of `searcher_problem`, on the default path of
-`agent-skill check`. `[project.scripts]` declares that entry point, so
-running it installed is a supported thing to do.
-
-Unreadable pins are a complaint. Not a crash, and — the older bug one
-function away — not a pass.
+`pinned` reads `pyproject.toml` at the root of the checkout the package
+runs from. An installed package has no checkout and ships no
+`pyproject.toml`, and `[project.scripts]` declares an entry point that
+runs installed, so pins that cannot be read are a supported state: a
+complaint, never a crash and never a pass.
 """
 
 import sys

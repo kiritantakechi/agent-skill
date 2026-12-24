@@ -16,7 +16,7 @@ from agent_skill.checks.crossref import departs_from
 from agent_skill.doc import Doc
 from agent_skill.doc.chapter import Departure, Rule
 from agent_skill.ids import RuleId, Tier
-from structure_fixture import repository
+from support import repository
 lazy from agent_skill.model import Tree
 
 #: The checks a delta is read by, beside the ones the demo is held to.

@@ -4,10 +4,10 @@ Trees and texts are drawn from seeded generators, so a failure names a
 case that reproduces.
 """
 
-import random
 from itertools import pairwise
-from pathlib import Path
+lazy import random
 lazy from collections.abc import Callable
+lazy from pathlib import Path
 
 import pytest
 
@@ -28,10 +28,10 @@ from agent_skill.doc import (
     words,
     wrap,
 )
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CHECKOUT, SKILLS
+from support import seeded
 
-ROOT = Path(__file__).resolve().parents[1]
-SHIPPED = sorted((ROOT / SKILLS).rglob("*.md"))
+SHIPPED = sorted((CHECKOUT / SKILLS).rglob("*.md"))
 
 #: Words a paragraph may open with.
 PLAIN = (
@@ -77,11 +77,6 @@ REPEATABLE = tuple(lead for lead in LEADS if not lead.startswith("`"))
 
 #: A word no line can hold.
 LONG = "`rg -n '" + "x" * 120 + "'`"
-
-
-def seeded(seed: int) -> random.Random:
-    """Return a generator that draws the same cases on every run."""
-    return random.Random(seed)  # noqa: S311 — reproducible test cases, not secrets
 
 
 def _paragraph(rng: random.Random) -> Paragraph:
@@ -238,7 +233,7 @@ def test_formatting_any_text_twice_changes_nothing_the_first_did_not() -> None:
 
 
 @pytest.mark.parametrize(
-    "path", SHIPPED, ids=lambda p: str(p.relative_to(ROOT / SKILLS))
+    "path", SHIPPED, ids=lambda p: str(p.relative_to(CHECKOUT / SKILLS))
 )
 def test_every_shipped_file_survives_its_canonical_form(path: Path) -> None:
     doc = Doc.parse(path.read_text())

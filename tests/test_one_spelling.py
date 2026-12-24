@@ -18,14 +18,15 @@ citation grammar `anatomy` reads inside a block's text.
 import ast
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from typing import override
 lazy from collections.abc import Iterator
 
 import pytest
 
+from agent_skill.layout import CHECKOUT
+
 #: The harness's source.
-SRC = Path(__file__).resolve().parents[1] / "src" / "agent_skill"
+SRC = CHECKOUT / "src" / "agent_skill"
 
 #: The module that spells a rule ID and a version.
 IDS = "ids.py"

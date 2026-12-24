@@ -14,7 +14,6 @@ is uncovered until someone decides which it gets.
 
 import importlib
 import pkgutil
-from pathlib import Path
 
 import pytest
 
@@ -29,11 +28,11 @@ from agent_skill.checks.controls import (
 )
 from agent_skill.checks.controls.exempt import EXEMPT
 from agent_skill.ids import Location
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.report import DECLARED, Level, Result, fail
 lazy from agent_skill.ids import Branch
 
-SKILLS_DIR = Path(__file__).resolve().parents[1] / SKILLS
+SKILLS_DIR = CHECKOUT / SKILLS
 
 #: `fmt` reports through branches of its own: a command, not a check, so
 #: no run it is part of can fail.

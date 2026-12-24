@@ -32,7 +32,7 @@ from agent_skill.checks import all_checks, by_name, crossref, evals, pins
 from agent_skill.checks import toolchain as toolchain_check
 from agent_skill.checks.controls.record import UNEXERCISED
 from agent_skill.lang import python, rust, toolchain_for
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import Tree, discover
 from agent_skill.report import DECLARED, Level
 lazy from agent_skill.checks import Check
@@ -250,7 +250,7 @@ def withheld(check: str, tool: str) -> Result:
     """
     target = by_name(check)
     assert target is not None, f"{check} is registered"
-    skills = discover(Path(__file__).resolve().parents[1] / SKILLS)
+    skills = discover(CHECKOUT / SKILLS)
     with pytest.MonkeyPatch.context() as monkeypatch:
         absent(monkeypatch, lambda name: name == tool)
         try:

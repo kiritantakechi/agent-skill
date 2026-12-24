@@ -23,14 +23,14 @@ from agent_skill.lang import (
 )
 from agent_skill.lang.rust import rebase
 from agent_skill.lang.zig import SENTINEL, ZigBuild, throwaway
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import discover
 from agent_skill.profiles import python_style, rust_style
-from structure_fixture import DEMO, build, reparse
+from support import DEMO, build, reparse
 lazy from agent_skill.lang import Toolchain
 lazy from agent_skill.model import Skill
 
-SHIPPED = discover(Path(__file__).resolve().parents[1] / SKILLS)
+SHIPPED = discover(CHECKOUT / SKILLS)
 
 
 def _extracted(skill: Skill, out: Path) -> tuple[Toolchain, Extraction]:
@@ -76,7 +76,7 @@ def test_a_unit_is_a_file_of_one_block_line_for_line(
 def test_a_verified_block_in_skill_md_is_extracted(
     tmp_path: Path, config: object, fence: str, body: str
 ) -> None:
-    """In every language: Rust skipped one, naming modules by rule."""
+    """In every language, though no rule is there to name its file."""
     demo = build(tmp_path, replace(DEMO, languages=(fence,), toolchain=config))
     demo.skill_md.write_text(f"{demo.skill_md.read_text()}\n```{fence}\n{body}```\n")
     demo = reparse(demo)
@@ -253,7 +253,7 @@ def test_rust_tidies_only_once_cargo_lets_go_of_the_build(
     assert not own.exists()
 
 
-def test_zig_keeps_its_caches_in_the_run_s_directory(tmp_path: Path) -> None:
+def test_zig_keeps_its_caches_in_the_runs_directory(tmp_path: Path) -> None:
     """Both caches under the directory removed after the run, hidden.
 
     Hidden, so `zig fmt` over the extraction does not walk into them.
