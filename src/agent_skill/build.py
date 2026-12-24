@@ -89,7 +89,7 @@ def shipped(root: Path) -> Iterator[Path]:
     """Yield each file a package holds, as its path below `root`.
 
     Only the path below the skill is matched against `EXCLUDE`: matched
-    whole, a checkout under a directory named `dist` would have packaged
+    whole, a checkout under a directory named `dist` would package
     nothing.
     """
     for path in sorted(root.rglob("*")):
@@ -136,17 +136,15 @@ def identical(copy: Path, skill: Path) -> bool:
 def install(skill: Skill, target: Target) -> Installed:
     """Point `<target>/<name>` at the working copy.
 
-    A symlink rather than a copy, so there is no installed second copy
-    to drift from the source. A copy taken once differs from the source
-    a week later in every file it touched, which is the failure this
-    whole apparatus exists to prevent.
+    A symlink rather than a copy, so there is no second copy to drift
+    from the source.
 
     An existing real directory is moved aside rather than deleted, and
     never overwritten twice: when the place it would move to is taken,
-    it is left alone, which is a failed install unless it holds what
-    the skill holds. The link holds the skill's absolute path: a
-    relative `--skills` made a link that resolved against the agent's
-    skills directory, and pointed at nothing.
+    it is left alone, which is a failed install unless it holds what the
+    skill holds. The link holds the skill's absolute path: a relative
+    one would resolve against the agent's skills directory, and point at
+    nothing.
     """
     target.skills.mkdir(parents=True, exist_ok=True)
     link = target.skills / skill.name

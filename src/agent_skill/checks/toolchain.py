@@ -28,9 +28,9 @@ from agent_skill.lang import (
     toolchain_for,
 )
 from agent_skill.report import Finding, Level, declare, fail, note, unrun
-lazy from agent_skill.checks.skeleton import gone_rows
 lazy from agent_skill.lang import Extraction, Step, Toolchain, Unit
 lazy from agent_skill.model import Skill
+lazy from agent_skill.sections import gone_rows
 
 #: What every toolchain asks `have` for. Each declares it beside its
 #: `missing`, because a toolchain's `tool` does not say it — Python's is
@@ -145,8 +145,8 @@ def mutation(skill: Skill) -> Iterator[Finding]:
     tc = toolchain_for(skill.profile.toolchain)
     if tc is None:
         return
-    # Its own finding, not a pointer at `toolchain`'s. A note here let
-    # `--only mutation` report success having mutated nothing.
+    # Its own finding rather than a pointer at `toolchain`'s, so that
+    # `--only mutation` does not pass having mutated nothing.
     absent = tc.missing()
     if absent:
         for what in absent:
@@ -201,8 +201,8 @@ def verify(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
 def _unformatted(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
     """Yield each block its formatter would rewrite.
 
-    The formatter writes the extraction, and `restore` reads it back,
-    so a block is judged exactly as `fmt` would rewrite it: at its own
+    The formatter writes the extraction, and `restore` reads it back, so
+    a block is judged exactly as `fmt` would rewrite it: at its own
     column, with nothing the extractor wrapped around it.
     """
     step = tc.formatter(ex)

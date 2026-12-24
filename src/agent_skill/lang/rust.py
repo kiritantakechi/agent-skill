@@ -1,9 +1,9 @@
 """A skill's rust examples, as a crate of one module file per block.
 
-And everything else the harness knows about Rust: how a `Decided by
-tools` row is checked against the shipped `[workspace.lints]`, and how
-the `rust-version` and a library's pin are compared with what runs and
-what is released.
+Here too is everything else the harness knows about Rust: how a `Decided
+by tools` row is checked against the shipped `[workspace.lints]`, and
+how the `rust-version` and a library's pin are compared with what runs
+and what is released.
 """
 
 import fcntl
@@ -26,10 +26,9 @@ from agent_skill.layout import CHECKOUT
 from agent_skill.proc import have, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
 from agent_skill.text import group, unquoted
-lazy from agent_skill.checks.citations import Row, rows_of
 lazy from agent_skill.checks.lints import CARGO, table
 lazy from agent_skill.ids import Location
-lazy from agent_skill.model import Block, Skill
+lazy from agent_skill.model import Block, Skill, ToolRow
 
 # The branches of `citations` Rust's lint rows report through.
 TOOL_ABSENT = declare("citations", "rust_tool_absent", Level.UNRUN)
@@ -78,9 +77,6 @@ def inside_tests(body: str) -> set[int]:
     return inside
 
 
-#: `'` opens a lifetime (`&'a str`) rather than a string, so only `"`
-#: delimits one: as a delimiter it swallowed the rest of the line.
-#:
 #: A mutant deletes no binding or item declaration: removing one stops
 #: the build, so it could only be killed, at the cost of a build.
 LANGUAGE = Language(
@@ -109,6 +105,13 @@ CARGO_LOCK = ".cargo-lock"
 #: The Rust release a crate is compiled under unless it says otherwise.
 RUST_RELEASE = Pin.parse("rust==1.101")
 
+#: What no extracted crate can carry: a lint about the author's
+#: attributes, where the extractor puts one of its own (`INJECTED`) at
+#: the crate's root.
+ATTRIBUTE_LINTS = frozenset(
+    {"clippy.allow_attributes", "clippy.allow_attributes_without_reason"}
+)
+
 
 @dataclass(frozen=True, slots=True)
 class Library:
@@ -131,6 +134,11 @@ class Library:
             msg = f"a library is pinned as Cargo pins one release: {self.pin}"
             raise ValueError(msg)
 
+    @property
+    def family(self) -> str:
+        """What each crate it is split into is named from: `bevy_`."""
+        return f"{self.pin.tool}_"
+
     def dependency(self) -> str:
         """Return the library's line under `[dependencies]`."""
         features = ", ".join(f'"{f}"' for f in self.features)
@@ -144,11 +152,9 @@ class Library:
 class RustCrate:
     """The crate one skill's `// verified` blocks are compiled as.
 
-    Per **skill**, not per language. `bevy-style`'s examples need Bevy
-    on the dependency line and a lint table two entries looser than
-    `rust-style`'s, and a single shared manifest would have left one of
-    the two skills unverifiable — which is indistinguishable from
-    verified.
+    One per skill rather than one for the language: `bevy-style`'s
+    examples need Bevy on the dependency line, and a lint table two
+    entries looser than `rust-style`'s.
     """
 
     name: str
@@ -169,10 +175,9 @@ class RustCrate:
     #: table
     clippy: dict[str, object] = field(default_factory=dict)
     #: The Rust release the examples are verified against, at the
-    #: precision `rust-version` takes. `pins` compares it with
-    #: `rustc -V` and with the newest stable release, at that same
-    #: precision: a patch release is not a new target, a minor release
-    #: is.
+    #: precision `rust-version` takes. `pins` compares it with `rustc
+    #: -V` and with the newest stable release, at that same precision: a
+    #: patch release is not a new target, a minor release is.
     rust: Pin = RUST_RELEASE
     #: the crate the examples are written against, for a standard whose
     #: subject is a library rather than the language
@@ -204,11 +209,10 @@ class RustCrate:
         """A build directory that outlives the extraction, and no more.
 
         Extraction goes to a fresh temporary directory every run, so
-        without a shared directory every check rebuilds the dependency
-        tree from scratch — 47 seconds for Bevy, five times over (build,
-        clippy, test, doc, and again for the mutation pass). Keyed by
-        crate name so two skills with different dependency sets do not
-        evict each other.
+        without this one every run would build the dependency tree from
+        scratch, which takes Bevy the better part of a minute a step.
+        Keyed by crate name, so two skills with different dependency
+        sets do not evict each other.
 
         Incremental compilation is off: it keeps a session per build of
         this crate, and each run builds it afresh at a new path, so the
@@ -229,9 +233,9 @@ class RustCrate:
 
         Each run extracts the crate to a new temporary directory, so
         Cargo hashes it afresh and keeps every earlier build beside the
-        new one: 556 test binaries and libraries of `bevy-style-verify`
-        filled the disk. Its own files only — the dependencies' are the
-        build worth keeping, and the next run reuses them as they are.
+        new one, until they fill the disk. Its own files only: the
+        dependencies' are the build worth keeping, and the next run
+        reuses them as they are.
         """
         ident, name = self.ident, self.name
         for profile in self.profiles():
@@ -269,159 +273,6 @@ class RustCrate:
             f'rust-version = "{self.rust.version}"\n\n[dependencies]\n{deps}\n'
             "\n[workspace]\n\n" + lints + "\n"
         )
-
-
-#: Why an example is excused from `missing_docs`.
-DOCUMENTS = "a block documents the items its rule is about, not every item"
-
-#: The table `rust-style` ships (`assets/Cargo.toml`) minus the two
-#: entries a fragment cannot satisfy: `missing_docs` (blocks document
-#: items selectively) and `unsafe_code = "forbid"` (the unsafe-ffi
-#: chapter exists). Everything else is enforced verbatim, and
-#: checks/lints.py compares the two so they cannot drift: an entry
-#: dropped here with nothing saying so would leave its lint unverified.
-RUST_STYLE = RustCrate(
-    name="rust-style-verify",
-    dependencies=('thiserror = "2"', 'log = "0.4"'),
-    clippy={
-        "avoid-breaking-exported-api": False,
-        "allow-unwrap-in-tests": True,
-        "allow-expect-in-tests": True,
-        "upper-case-acronyms-aggressive": True,
-    },
-    #: `allow_attributes*` join the two above for the same reason they
-    #: are unverifiable in `BEVY_STYLE`: the extractor puts a bare
-    #: `#![allow(dead_code, unused_imports)]` at the crate's root, and a
-    #: lint about the author's attributes cannot be judged on the
-    #: harness's.
-    unverifiable=frozenset(
-        {
-            "rust.missing_docs",
-            "rust.unsafe_code",
-            "clippy.allow_attributes",
-            "clippy.allow_attributes_without_reason",
-        }
-    ),
-    excused=MappingProxyType(
-        {
-            "missing_docs": DOCUMENTS,
-            "unsafe_code": "the `unsafe` chapter's examples are the code it is about",
-        }
-    ),
-    lints={
-        "rust": {
-            "missing_debug_implementations": '"deny"',
-            "unreachable_pub": '"warn"',
-            "unused_qualifications": '"warn"',
-            "elided_lifetimes_in_paths": '"warn"',
-            "explicit_outlives_requirements": '"warn"',
-        },
-        "clippy": {
-            "pedantic": '{ level = "warn", priority = -1 }',
-            "unwrap_used": '"deny"',
-            "expect_used": '"deny"',
-            "panic": '"deny"',
-            "todo": '"deny"',
-            "unimplemented": '"deny"',
-            "indexing_slicing": '"deny"',
-            "dbg_macro": '"deny"',
-            "undocumented_unsafe_blocks": '"deny"',
-            "multiple_unsafe_ops_per_block": '"deny"',
-            "mem_forget": '"deny"',
-            "exit": '"deny"',
-            "deprecated_attributes_without_note": '"warn"',
-            "redundant_test_prefix": '"warn"',
-            "mod_module_files": '"warn"',
-            "wildcard_enum_match_arm": '"warn"',
-            "redundant_pub_crate": '"allow"',
-        },
-        "rustdoc": {
-            "broken_intra_doc_links": '"deny"',
-        },
-    },
-)
-
-
-#: Bevy, as `bevy-style`'s examples use it. The features are the
-#: `*_api` collections plus `scene`: every type a game names, without
-#: `bevy_render`, winit or wgpu. A standard talks about the API surface,
-#: and the backends cost minutes of build time to compile examples that
-#: never run. `scene` is there for one example —
-#: `bsn!` is the newest surface in Bevy and the only one whose grammar
-#: is not Rust, so it is the one that most needs a compiler behind it.
-#: `bevy_ui_widgets` is there because 0.20's text input is a widget: the
-#: `ui` collection a game uses includes it, `ui_api` does not.
-BEVY = Library(
-    Pin.parse("bevy=0.20.1"),
-    features=("std", "2d_api", "3d_api", "ui_api", "scene", "bevy_ui_widgets"),
-)
-
-#: `bevy-style`'s crate. Two entries are looser than `rust-style`'s, and
-#: both were measured rather than assumed:
-#:
-#:   * `elided_lifetimes_in_paths` fires on **every** system parameter —
-#:     fourteen hits in one five-system plugin. Writing
-#:     `Query<'_, '_, …>` and `Res<'_, T>` does satisfy it and does stay
-#:     a valid system, so this is a noise judgment, not an
-#:     impossibility (BV-BUILD-12).
-#:   * `needless_pass_by_value` fires on every `Res<T>`, and its
-#:     suggestion does not compile: `&Res<'_, T>` is not a `SystemParam`
-#:     (E0277). This one has no compliant form (BV-BUILD-12).
-#:
-#: `type_complexity` and `too_many_arguments` also fire on ordinary Bevy
-#: code and are deliberately **not** here: a `type` alias and
-#: `#[derive(SystemParam)]` silence them, and both are the better code
-#: (BV-ECS-19, BV-SCHED-10).
-BEVY_STYLE = RustCrate(
-    name="bevy-style-verify",
-    library=BEVY,
-    #: `missing_docs` because a block documents items selectively;
-    #: `allow_attributes*` because the extractor itself puts a bare
-    #: `#![allow(dead_code, unused_imports)]` at the crate's root, and a
-    #: lint about the author's attributes cannot be judged on the
-    #: harness's.
-    unverifiable=frozenset(
-        {
-            "rust.missing_docs",
-            "clippy.allow_attributes",
-            "clippy.allow_attributes_without_reason",
-        }
-    ),
-    excused=MappingProxyType({"missing_docs": DOCUMENTS}),
-    lints={
-        "rust": {
-            "unsafe_code": '"forbid"',
-            "missing_debug_implementations": '"deny"',
-            "unreachable_pub": '"warn"',
-            "unused_qualifications": '"warn"',
-            "explicit_outlives_requirements": '"warn"',
-            "elided_lifetimes_in_paths": '"allow"',
-        },
-        "clippy": {
-            "pedantic": '{ level = "warn", priority = -1 }',
-            "unwrap_used": '"deny"',
-            "expect_used": '"deny"',
-            "panic": '"deny"',
-            "todo": '"deny"',
-            "unimplemented": '"deny"',
-            "indexing_slicing": '"deny"',
-            "dbg_macro": '"deny"',
-            "undocumented_unsafe_blocks": '"deny"',
-            "multiple_unsafe_ops_per_block": '"deny"',
-            "mem_forget": '"deny"',
-            "exit": '"deny"',
-            "deprecated_attributes_without_note": '"warn"',
-            "redundant_test_prefix": '"warn"',
-            "mod_module_files": '"warn"',
-            "wildcard_enum_match_arm": '"warn"',
-            "redundant_pub_crate": '"allow"',
-            "needless_pass_by_value": '"allow"',
-        },
-        "rustdoc": {
-            "broken_intra_doc_links": '"deny"',
-        },
-    },
-)
 
 
 class Rust:
@@ -462,9 +313,8 @@ class Rust:
         _tidy(crate)
         out = out.resolve()
         src = out / "src"
-        # A renamed chapter otherwise leaves a module lib.rs never
-        # declares: deleting a line in a file nothing compiles can
-        # never change a test result, so every statement survives.
+        # A module of a chapter since renamed would be one lib.rs does
+        # not declare, whose every mutant survives: nothing compiles it.
         shutil.rmtree(src, ignore_errors=True)
         src.mkdir(parents=True)
 
@@ -514,9 +364,8 @@ class Rust:
     def steps(self, ex: Extraction) -> Iterator[Step]:
         """Build, lint, test and document the crate."""
         yield self._cargo(ex, "compiles", "build", diagnostics=True)
-        # `-D warnings` so the whole shipped table binds. Half of it is
-        # `warn`, and clippy exits 0 on a warning — so without this the
-        # check could only ever fail on the `deny` half.
+        # `-D warnings`, so the whole shipped table binds: clippy exits
+        # 0 on a warning, and half of the table is `warn`.
         yield self._cargo(
             ex, "clippy", "clippy", "--all-targets", diagnostics=True, then=DENY
         )
@@ -567,9 +416,8 @@ class Rust:
 
     def cite(self, skill: Skill) -> Iterator[Finding]:
         """Check the Rust rows against the shipped workspace lints."""
-        # Asked before looking for rows: a check that declares a tool
-        # and returns early without it reports clean while it could not
-        # have looked.
+        # Asked before looking for rows, so a skill with none is not
+        # reported clean by a check that could not have looked.
         for tool in self.cites_with:
             if not have(tool):
                 yield unrun(
@@ -578,7 +426,7 @@ class Rust:
                     TOOL_ABSENT,
                 )
                 return
-        rows = [(where, row) for where, row in rows_of(skill) if row.tool in SECTION]
+        rows = [(where, row) for where, row in skill.tool_rows if row.tool in SECTION]
         manifest = skill.root / CARGO
         if not rows:
             return
@@ -624,15 +472,15 @@ class Rust:
         An attribute is no item to find, so it is compiled; so is a
         spelling whose row the edition made (`since`), since the edition
         is what rejects it (`_compiled`): a function the edition made
-        `unsafe` as the call the crate gives for it (`unsafe_calls`),
-        in a function body. Any other is searched for in
-        the source of the release: the library's crates as the registry
-        holds them at its pin — `bevy-0.20.1` and every `bevy_*-0.20.1`
-        — or, for a standard about the language, the standard library's
-        source when the toolchain ships it. A path is looked up by its
-        last segment: `despawn_recursive` by a public `fn` of that name.
-        A method of a type is looked up where the type is implemented:
-        `App::observe` in the files holding an `impl` of `App`, so that
+        `unsafe` as the call the crate gives for it (`unsafe_calls`), in
+        a function body. Any other is searched for in the source of the
+        release: the library's crates as the registry holds them at its
+        pin — `bevy-0.20.1` and every `bevy_*-0.20.1` — or, for a
+        standard about the language, the standard library's source when
+        the toolchain ships it. A path is looked up by its last segment:
+        `despawn_recursive` by a public `fn` of that name. A method of a
+        type is looked up where the type is implemented: `App::observe`
+        in the files holding an `impl` of `App`, so that
         `EntityCommands::observe` does not keep it. A path that opens
         with one of those crates' names is looked up in that crate
         alone, as the compiler resolves it: `bevy_math::primitives`
@@ -651,7 +499,7 @@ class Rust:
             source = _edition_source(spelling)
             return None if source is None else _compiled(source, out)
         name = spelling.removesuffix("()").removesuffix("!")
-        sources = _within(name, _sources(skill))
+        sources = _within(name, _sources(skill), _crate(skill).library)
         if not PATH.fullmatch(name) or not sources:
             return None
         *_, owner, last = ("", *name.split("::"))
@@ -701,14 +549,14 @@ UNSAFE_CALL = "E0133"
 def _tidy(crate: RustCrate) -> None:
     """Remove what earlier builds of `crate` left, before this builds.
 
-    So the shared build directory holds the dependencies and at most
-    one build of the crate itself, however many runs came before.
+    So the shared build directory holds the dependencies and at most one
+    build of the crate itself, however many runs came before.
 
     Under Cargo's own lock on each profile directory, held exclusively:
     a Cargo building there, for another run over the same skill,
-    finishes before anything is removed, and one that starts waits
-    until the removal is done. No Cargo sees a build half removed.
-    Taken in one order, so two runs tidying at once cannot deadlock.
+    finishes before anything is removed, and one that starts waits until
+    the removal is done. No Cargo sees a build half removed. Taken in
+    one order, so two runs tidying at once cannot deadlock.
     """
     if not crate.target.is_dir():
         return
@@ -742,9 +590,9 @@ def _edition_source(spelling: str) -> str | None:
     """Return `spelling` as a crate root an edition can reject, or None.
 
     An item with its body left out, `extern "C" { … }`, with the body
-    empty; a name, as a function's. Any other spelling — a call, a
-    path — has no source the harness can write for it alone: a call
-    needs its arguments, which `RustCrate.unsafe_calls` gives.
+    empty; a name, as a function's. Any other spelling — a call, a path
+    — has no source the harness can write for it alone: a call needs its
+    arguments, which `RustCrate.unsafe_calls` gives.
     """
     if spelling.endswith(f"{{ {ELIDED} }}"):
         return spelling.replace(ELIDED, "") + "\n"
@@ -759,11 +607,11 @@ def _compiled(source: str, out: Path, error: str | None = None) -> Step:
     The crate root is compiled under the edition before the target's,
     then under the target's: 1 when only the older edition accepts it,
     which is what `gone` claims, and 2 when neither does — the probe
-    itself is wrong, and the driver says so rather than reading a
-    broken probe as a verified row. With `error`, the target's
-    rejection is 1 only when it reports that error code, and 2, its
-    diagnostics on stderr, when it reports another: a probe the target
-    rejects for another reason says nothing about the row.
+    itself is wrong, and the driver says so rather than reading a broken
+    probe as a verified row. With `error`, the target's rejection is 1
+    only when it reports that error code, and 2, its diagnostics on
+    stderr, when it reports another: a probe the target rejects for
+    another reason says nothing about the row.
     """
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"probe_{len(list(out.glob('probe_*.rs'))):03d}.rs"
@@ -805,15 +653,15 @@ def _implements(owner: str) -> str:
 
 #: Searches the files that implement a type for its method: `$1` the
 #: `impl` line, `$2` the method's definition, then the directories.
-#: Exits as `rg` does — 1 when no file implements the type, or none
-#: of them defines the method.
+#: Exits as `rg` does — 1 when no file implements the type, or none of
+#: them defines the method.
 _METHOD = (
     'impl=$1; def=$2; shift 2; files=$(rg -l -t rust -e "$impl" -- "$@") || exit $?; '
     'exec rg -n -m1 --no-heading -e "$def" -- $files'
 )
 
 
-def _within(name: str, sources: list[Path]) -> list[Path]:
+def _within(name: str, sources: list[Path], library: Library | None) -> list[Path]:
     """Return where `name` can be defined: its crate, if it names one.
 
     A crate's directory is `<crate>-<version>`; a path whose first
@@ -822,7 +670,7 @@ def _within(name: str, sources: list[Path]) -> list[Path]:
     in nothing when the registry does not hold it.
     """
     first = name.split("::", 1)[0]
-    if "::" not in name or not first.startswith(("bevy_",)):
+    if library is None or "::" not in name or not first.startswith(library.family):
         return sources
     return [p for p in sources if p.name.rpartition("-")[0] == first]
 
@@ -844,7 +692,7 @@ def _sources(skill: Skill) -> list[Path]:
     return sorted(
         p
         for p in found
-        if p.name == f"{name}-{version}" or p.name.startswith(f"{name}_")
+        if p.name == f"{name}-{version}" or p.name.startswith(library.family)
     )
 
 
@@ -965,7 +813,7 @@ INJECTED = "#![allow(dead_code, unused_imports)]"
 
 
 def rust_rows(
-    rows: Iterable[Row],
+    rows: Iterable[ToolRow],
     shipped: dict[str, str],
     catalog: dict[str, tuple[str, set[str]]],
 ) -> Iterator[Finding]:
@@ -1009,6 +857,7 @@ def rust_rows(
 
 
 def _level(value: str) -> str:
+    """Return the level a `[lints]` value sets, or "" for none."""
     return group(re.search(r'"(allow|warn|deny|forbid)"', value))
 
 
@@ -1102,7 +951,7 @@ def rust_pin(
     elif (there := _series(newest)) is not None and there > want:
         yield fail(
             f"the Rust pin is {pinned} and {newest} is stable — move "
-            "`rust` in `lang/rust.py` and the assets, re-read the "
+            "`RUST_RELEASE` in `lang/rust.py` and the assets, re-read the "
             "release notes, and re-run the suite",
             where,
             RUST_STALE,
@@ -1120,6 +969,7 @@ def _series(answer: str) -> Version | None:
 
 
 def _rustc() -> str:
+    """Return the release `rustc -V` reports, or "" if it cannot."""
     if not have("rustc"):
         return ""
     answered = run(["rustc", "-V"], timeout=30)
@@ -1128,11 +978,10 @@ def _rustc() -> str:
 
 @cache
 def _stable() -> str:
-    """Return what the stable channel names, asked once a run.
+    """Return the release the stable channel names, or "" if silent.
 
-    `pins` reads every skill even when a control broke one of them, so
-    two Rust skills and four pin controls would otherwise ask the
-    network the same question ten times.
+    Asked once a run: every Rust skill, and every control that runs
+    `pins`, has the same question for the network.
     """
     try:
         with urllib.request.urlopen(STABLE, timeout=30) as response:
@@ -1167,7 +1016,7 @@ def library_pin(pin: Pin, newest: str, where: Location) -> Iterator[Finding]:
     elif there > here:
         yield fail(
             f"`{name}` is pinned to {pinned} and {newest} is released — move "
-            "the pin in `lang/rust.py` and the assets, read the migration "
+            "the pin in its profile and the assets, read the migration "
             "guide, and re-run the suite",
             where,
             LIBRARY_STALE,
@@ -1176,7 +1025,10 @@ def library_pin(pin: Pin, newest: str, where: Location) -> Iterator[Finding]:
 
 @cache
 def _crates_io(name: str) -> str:
-    """Return the newest release of crate `name`, asked once a run."""
+    """Return the newest release of crate `name`, or "" if silent.
+
+    Asked once a run, as `_stable` is.
+    """
     try:
         with urllib.request.urlopen(
             urllib.request.Request(

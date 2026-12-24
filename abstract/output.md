@@ -14,7 +14,7 @@ the errors chapter's.
   - AS-OUT-05 [M] Color output only for a terminal, and honor the conventional variables
 - **Logging**
   - AS-OUT-06 [M] Report diagnostics through the logging facade, never by printing
-  - AS-OUT-07 [M] A library logs under a name of its own and leaves the configuration to the application
+  - AS-OUT-07 [M] Log from a library under its own name, and leave the configuration to the application
 - **Failure and exit status**
   - AS-OUT-08 [M] Report a failure to the user as a message, not a dump
   - AS-OUT-09 [M] Exit non-zero on failure, with a code of its own for each class a caller must tell apart
@@ -106,7 +106,7 @@ reaches a shipped program.
 | rust-style | RS-OUT-06 | realizes | [M] | |
 | zig-style | ZS-OUT-24 | realizes | [M] | |
 
-### AS-OUT-07 [M] A library logs under a name of its own and leaves the configuration to the application
+### AS-OUT-07 [M] Log from a library under its own name, and leave the configuration to the application
 
 A library emits its records under a name that identifies it, so the application can raise or silence
 that one component, and never configures the logging system: no handler, no level, no destination.

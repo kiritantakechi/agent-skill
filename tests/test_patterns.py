@@ -5,8 +5,6 @@ cannot fire, a pattern that is dropped, and a pattern read in the wrong
 dialect.
 """
 
-import re
-
 import pytest
 
 from agent_skill.checks.patterns import (
@@ -29,13 +27,6 @@ lazy from agent_skill.model import Skill
     ],
 )
 def test_a_command_is_a_regex_unless_it_says_fixed(command: str, mode: str) -> None:
-    """Two values, not three.
-
-    Basic and extended expressions held at once, chosen by whether a
-    command happens to carry `-E`, would let a pattern read in the wrong
-    one match nothing while reporting clean. What is left is a real
-    distinction: a regex, or literal text.
-    """
     assert dialect_of(command) == mode
 
 
@@ -66,48 +57,31 @@ def test_a_prose_span_is_a_fixed_string() -> None:
     As a regex it is an alternation with an empty branch, so one Check
     would report a hit on every line of every example.
     """
-    patterns = patterns_of("**Check:** search for `|x| f(x)` at every call site.")
+    patterns = patterns_of("**Check:** look for `|x| f(x)` at every call site.")
     assert [(p.text, p.mode, p.kind) for p in patterns] == [("|x| f(x)", "-F", "prose")]
 
 
-def test_a_prose_check_phrased_as_grep_is_read() -> None:
-    """A Check that names a search in prose, with no command, is read.
+@pytest.mark.parametrize(
+    "check",
+    [
+        "read the function and judge it.",
+        "read each `#[derive(Debug)]` and judge it.",
+        "is `git ls-files | scan 'x'` empty?",
+    ],
+)
+def test_a_check_that_names_no_pattern_yields_none(check: str) -> None:
+    """A word inside a code span is code, not an order to look."""
+    assert patterns_of(f"**Check:** {check}") == []
 
-    The trigger recognizes the word, though a verb in prose is not a
-    tool invocation: the span it names is the pattern.
-    """
-    [p] = patterns_of("**Check:** grep for `weak_handle!` in every plugin.")
-    assert (p.text, p.kind) == ("weak_handle!", "prose")
 
-
-def test_a_check_that_names_no_pattern_yields_none() -> None:
-    assert patterns_of("**Check:** read the function and judge it.") == []
-
-
-def test_the_prose_fallback_has_something_to_fall_back_on(
-    skills: list[Skill],
-) -> None:
-    """The branch for a prose Check is dead code if nothing reaches it.
-
-    `patterns_of` only looks for a backticked span when the Check names
-    a search without shipping a command. That population shrinks every
-    time a Check is promoted, and the day it reaches zero the branch
-    stops being exercised while every test still passes. Asserted rather
-    than counted in a comment: a number in a comment is a claim nothing
-    checks, and it goes stale the first time a Check is promoted.
-    """
-    trigger = re.compile(
-        r"\bgrep\b|\brg\b|\bscan\b|\bsearch for\b|\blook for\b", re.IGNORECASE
+def test_some_check_names_what_to_look_for_in_prose(skills: list[Skill]) -> None:
+    """Were every Check a command, reading prose would be dead code."""
+    assert any(
+        pattern.kind == "prose"
+        for skill in skills
+        for rule in skill.chapter_rules
+        for pattern in patterns_of(check_text(rule))
     )
-    reaching = [
-        r.id
-        for s in skills
-        for r in s.chapter_rules
-        if (check := " ".join(check_text(r).split()))
-        and not re.search(r"`rg\s", check)
-        and trigger.search(check)
-    ]
-    assert reaching, "no Check reaches the prose fallback — the branch is dead code"
 
 
 def test_a_filter_is_not_a_pattern_to_find() -> None:
@@ -119,11 +93,12 @@ def test_a_filter_is_not_a_pattern_to_find() -> None:
     assert [p.text for p in filters] == [r"^src/lib\.rs"]
 
 
-def test_a_filtered_check_is_run_and_said(skills: list[Skill]) -> None:
+def test_a_filtered_check_is_run_and_said(by_name: dict[str, Skill]) -> None:
     """A Check filtered by `rg -v` is run, and what is left is said."""
-    rust = next(s for s in skills if s.name == "rust-style")
     said = [
-        f.message for f in own_patterns.each(rust) if f.message.startswith("RS-API-04")
+        f.message
+        for f in own_patterns.each(by_name["rust-style"])
+        if f.message.startswith("RS-API-04")
     ]
     assert said, "the only filtered Check in the standards is silent"
     assert "/pub use/" in said[0]

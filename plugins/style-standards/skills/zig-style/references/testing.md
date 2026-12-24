@@ -1,63 +1,62 @@
-# Tests, fuzzing, and deterministic simulation
+# Testing: Unit Tests, Negative Space, Simulation, and Fuzzing
 
-Scope: how tests are written, named, located, and wired into `build.zig`; the `std.testing` surface
-in Zig 0.17 (`testing.allocator`, `testing.io`, the `expect*` family, `tmpDir`,
-`checkAllAllocationFailures`); coverage-guided fuzzing with `std.testing.fuzz` and
-`std.testing.Smith`; and the discipline layer — negative-space testing, seeded determinism,
-model-based swarm tests, deterministic simulation, and snapshot tests. Assertions in production code
-live in the assertions chapter; allocator selection and lifetime rules live in the memory chapter;
-`Io.Reader`/`Io.Writer` mechanics live in the concurrency chapter; the general `build.zig` shape
-lives in the build chapter (only test-step wiring appears here).
+Scope: how tests are written, named, and located; the `std.testing` surface in Zig 0.17
+(`testing.allocator`, `testing.io`, the `expect*` family, `tmpDir`, `checkAllAllocationFailures`);
+coverage-guided fuzzing with `std.testing.fuzz` and `std.testing.Smith`; and the discipline layer —
+negative-space testing, seeded determinism, model-based swarm tests, deterministic simulation, and
+snapshot tests. Assertions in production code are the assertions chapter's; allocator selection and
+lifetime rules the memory chapter's; `Io.Reader`/`Io.Writer` mechanics the concurrency chapter's;
+the shape of `build.zig`, the wiring of a test step included, the build chapter's.
 
 Every snippet assumes the preamble `const std = @import("std");`, and `...` stands for the body the
 rule is not about.
 
 ## Contents
 
-- **Part 1 — Where tests live and what they are called**
+- **Where tests live and what they are called**
   - ZS-TEST-01 [M] Put unit tests at the bottom of the file that contains the code under test
   - ZS-TEST-02 [M] Use the decltest form `test declName` when a test targets exactly one declaration
   - ZS-TEST-03 [M] Name a scenario test with a claim that can be true or false
-- **Part 2 — Writing a unit test**
+- **Writing a unit test**
   - ZS-TEST-04 [M] Allocate from `std.testing.allocator`; a leak fails the run
   - ZS-TEST-05 [M] Call `expectEqual(expected, actual)` in that order, and drop the `@as` wrapper
   - ZS-TEST-06 [M] Never compare slice or string *contents* with `expectEqual`
   - ZS-TEST-07 [M] Use the narrowest matcher `std.testing` offers, and never `assert` inside a test
-  - ZS-TEST-08 [M] Tests that perform I/O must use `std.testing.io`
-  - ZS-TEST-09 [M] Filesystem tests use `testing.tmpDir(.{})` with `defer tmp.cleanup()`
-  - ZS-TEST-10 [M] A passing test writes nothing to stderr; diagnostics go in `errdefer`
+  - ZS-TEST-08 [M] Perform a test's I/O through `std.testing.io`
+  - ZS-TEST-09 [M] Touch files in a test only through `testing.tmpDir(.{})`, with `defer tmp.cleanup()`
+  - ZS-TEST-10 [M] Write nothing to stderr from a passing test; put diagnostics in `errdefer`
   - ZS-TEST-11 [M] Test what a declaration does, never how it stores it
   - ZS-TEST-12 [M] Assert one claim per test
   - ZS-TEST-13 [S] Arrange, act, assert, with a blank line between the phases
   - ZS-TEST-14 [S] Drive a family of similar cases from one table
   - ZS-TEST-15 [M] Name the error a failure path returns with `expectError`, never only that it failed
   - ZS-TEST-16 [M] Never sleep in a test to wait for another task; wait on what it signals
-- **Part 3 — Negative space and allocation failure**
+- **Negative space and allocation failure**
   - ZS-TEST-17 [M] Test the negative space, not just the happy path
-  - ZS-TEST-18 [M!] Every allocating API gets a `checkAllAllocationFailures` test
+  - ZS-TEST-18 [M!] Test every allocating API with `checkAllAllocationFailures`
   - ZS-TEST-19 [S] Use `failing_allocator` or `FailingAllocator` for one targeted OOM path
-- **Part 4 — Randomized, model-based, and simulation testing**
+- **Randomized, model-based, and simulation testing**
   - ZS-TEST-20 [M] Seed randomized tests from `std.testing.random_seed`; print the seed on failure
-  - ZS-TEST-21 [M] A seeded test must be a pure function of its seed
+  - ZS-TEST-21 [M] Make a seeded test a pure function of its seed
   - ZS-TEST-22 [S] Give every container and state machine a model-based swarm test
   - ZS-TEST-23 [M!] Test stateful systems by deterministic simulation with injected faults
   - ZS-TEST-24 [S] Snapshot-test complex output against an inline multiline literal
-- **Part 5 — Fuzzing with `Smith`**
+- **Fuzzing with `Smith`**
   - ZS-TEST-25 [M] Write fuzz targets with `std.testing.fuzz` and `*std.testing.Smith`
   - ZS-TEST-26 [M] Pin every fuzz-found failure into the target's `.corpus`
   - ZS-TEST-27 [M] Ask `Smith.value` for a fixed-width integer, and draw an index with `Smith.index`
   - ZS-TEST-28 [S] Steer `Smith` with ranges and weights instead of generating-then-rejecting
-- **Part 6 — Running and maintaining the suite**
-  - ZS-TEST-29 [M] `refAllDecls` is a compile smoke test, not coverage
-  - ZS-TEST-30 [S] `error.SkipZigTest` marks inapplicable tests, never known-failing ones
+- **Running and maintaining the suite**
+  - ZS-TEST-29 [M] Use `refAllDecls` as a compile smoke test, never as coverage
+  - ZS-TEST-30 [S] Return `error.SkipZigTest` from an inapplicable test, never from a known-failing one
   - ZS-TEST-31 [S] Set `std.testing.log_level` only around the test that needs it, and restore it
   - ZS-TEST-32 [M] Run the whole suite in `safe` as well as `debug`
-  - ZS-TEST-33 [M] Every bug fix ships with the test that would have caught it
+  - ZS-TEST-33 [M] Ship every bug fix with the test that would have caught it
 - Decided by tools
 
 ---
 
-## Part 1 — Where tests live and what they are called
+## Where tests live and what they are called
 
 ### ZS-TEST-01 [M] Put unit tests at the bottom of the file that contains the code under test
 
@@ -162,7 +161,7 @@ test "decode rejects a frame whose length prefix exceeds the remaining bytes" { 
 test "flush after crash recovers exactly the durable prefix" { ... }
 ```
 
-## Part 2 — Writing a unit test
+## Writing a unit test
 
 ### ZS-TEST-04 [M] Allocate from `std.testing.allocator`; a leak fails the run
 
@@ -295,8 +294,7 @@ its test, counted, and the run continues. The same applies to `unreachable`, `@p
 `std.debug.panic` written in test code. In a `fast` or `small` test build it is worse: the check is
 gone (ZS-ASSERT-02), and `std.debug.assert`'s own doc comment says it "may not detect a test failure
 in fast and small mode". Assertions in *production* code are the assertions chapter's subject and
-are unaffected — the ban is on assertions written in the test itself. The one documented deviation
-is the simulation loop below, where stopping the process at the first divergence is the point.
+are unaffected — the ban is on assertions written in the test itself.
 
 TigerBeetle's model tests use bare `assert(a == b)` inside `test` blocks, because in that codebase
 the test binary crashing *is* the desired signal. Elsewhere `try testing.expect*` keeps the
@@ -326,7 +324,7 @@ try std.testing.expectStringEndsWith("hello world", "world");
 try std.testing.expectError(error.Overflow, parsePort("65536"));
 ```
 
-### ZS-TEST-08 [M] Tests that perform I/O must use `std.testing.io`
+### ZS-TEST-08 [M] Perform a test's I/O through `std.testing.io`
 
 `std.testing.io` is the `Io` a test names. Pass it wherever an `Io` is required —
 `tmp.dir.writeFile(io, …)`, `Io.Timestamp.now(io, …)`, `io.async(…)`. To reach an error path, pass
@@ -380,12 +378,11 @@ test "std.Io.failing reaches the error path with no filesystem" {
 }
 ```
 
-### ZS-TEST-09 [M] Filesystem tests use `testing.tmpDir(.{})` with `defer tmp.cleanup()`
+### ZS-TEST-09 [M] Touch files in a test only through `testing.tmpDir(.{})`, with `defer tmp.cleanup()`
 
-`pub fn tmpDir(opts: Io.Dir.OpenOptions) TmpDir` — the parameter is `Io.Dir.OpenOptions` in 0.17
-(fields `access_sub_paths`, `iterate`, `follow_symlinks`), not the old `std.fs` options. Never touch
-the real cwd, `/tmp`, or a hardcoded path. `cleanup()` closes the dir, `deleteTree`s it, and sets
-the struct to `undefined`.
+`pub fn tmpDir(opts: Io.Dir.OpenOptions) TmpDir` — the parameter's fields are `access_sub_paths`,
+`iterate` and `follow_symlinks`. Never touch the real cwd, `/tmp`, or a hardcoded path. `cleanup()`
+closes the dir, `deleteTree`s it, and sets the struct to `undefined`.
 
 **Why:** `tmpDir` creates `.zig-cache/tmp/<12 random bytes, base64url>` using `io.random`, so
 parallel test binaries and reruns cannot collide, and a use-after-cleanup trips safety checks
@@ -411,7 +408,7 @@ test "config round-trips through the filesystem" {
 }
 ```
 
-### ZS-TEST-10 [M] A passing test writes nothing to stderr; diagnostics go in `errdefer`
+### ZS-TEST-10 [M] Write nothing to stderr from a passing test; put diagnostics in `errdefer`
 
 No unconditional `std.debug.print` in a test. Put the diagnostic behind `errdefer` so it fires only
 on the failure path. Under `zig build test` the test binary runs with `--listen=-`, so the build
@@ -654,7 +651,7 @@ test "the worker's write is visible once the event it sets is waited on" {
 }
 ```
 
-## Part 3 — Negative space and allocation failure
+## Negative space and allocation failure
 
 ### ZS-TEST-17 [M] Test the negative space, not just the happy path
 
@@ -691,7 +688,7 @@ test parsePort {
 }
 ```
 
-### ZS-TEST-18 [M!] Every allocating API gets a `checkAllAllocationFailures` test
+### ZS-TEST-18 [M!] Test every allocating API with `checkAllAllocationFailures`
 
 `checkAllAllocationFailures(backing_allocator, test_fn, extra_args)` runs `test_fn` once to count
 its allocations, then re-runs it N times failing allocation *i* each time, asserting each run
@@ -806,7 +803,7 @@ test "joinAlloc reports OutOfMemory when its second allocation fails" {
 }
 ```
 
-## Part 4 — Randomized, model-based, and simulation testing
+## Randomized, model-based, and simulation testing
 
 ### ZS-TEST-20 [M] Seed randomized tests from `std.testing.random_seed`; print the seed on failure
 
@@ -852,7 +849,7 @@ test "addition commutes for random operands drawn from the reported seed" {
 }
 ```
 
-### ZS-TEST-21 [M] A seeded test must be a pure function of its seed
+### ZS-TEST-21 [M] Make a seeded test a pure function of its seed
 
 Given the same seed, a test must take the same path every time. That forbids, inside the tested
 region: wall-clock or monotonic time, thread scheduling, address-order iteration (`HashMap`
@@ -1082,7 +1079,7 @@ test "dump indents each child two spaces under its parent" {
 }
 ```
 
-## Part 5 — Fuzzing with `Smith`
+## Fuzzing with `Smith`
 
 ### ZS-TEST-25 [M] Write fuzz targets with `std.testing.fuzz` and `*std.testing.Smith`
 
@@ -1211,9 +1208,9 @@ var name: [16]u8 = undefined;
 smith.bytesWeighted(&name, letters);
 ```
 
-## Part 6 — Running and maintaining the suite
+## Running and maintaining the suite
 
-### ZS-TEST-29 [M] `refAllDecls` is a compile smoke test, not coverage
+### ZS-TEST-29 [M] Use `refAllDecls` as a compile smoke test, never as coverage
 
 `std.testing.refAllDecls(@This())` forces semantic analysis of every declaration in a container. Use
 it at most once per module root, and never count it as testing. It is also shallow — it references
@@ -1246,13 +1243,13 @@ test add {
 }
 ```
 
-### ZS-TEST-30 [S] `error.SkipZigTest` marks inapplicable tests, never known-failing ones
+### ZS-TEST-30 [S] Return `error.SkipZigTest` from an inapplicable test, never from a known-failing one
 
-Return `error.SkipZigTest` when the test cannot meaningfully run here — wrong OS, missing hardware
-feature, unsupported backend. Never use it to park a failing test. `std.testing.fuzz`'s `testOne`
-also honors `error.SkipZigTest`: in fuzz mode, returning it means "this input is uninteresting" and
-the fuzzer moves on instead of recording a failure — but in ordinary corpus mode it propagates and
-skips the whole test, so do not use it as a per-input filter for logic you actually want covered.
+A test is inapplicable when it cannot meaningfully run here — wrong OS, missing hardware feature,
+unsupported backend. `std.testing.fuzz`'s `testOne` also honors `error.SkipZigTest`: in fuzz mode,
+returning it means "this input is uninteresting" and the fuzzer moves on instead of recording a
+failure — but in ordinary corpus mode it propagates and skips the whole test, so do not use it as a
+per-input filter for logic you actually want covered.
 
 **Why:** the runner counts skips separately from passes, so the signal is honest only if "skipped"
 means "not applicable" and not "broken". A skipped failing test is a deleted failing test with extra
@@ -1279,7 +1276,7 @@ observe or suppress log output, save the old value and restore it with `defer`.
 `.debug` and does not restore it floods the output of every test that runs afterwards, replayed
 under a misleading `failed command:` line (ZS-TEST-10).
 
-**Check:** every assignment to `std.testing.log_level` must be preceded by a saved `prev` and a
+**Check:** every assignment to `std.testing.log_level` must be preceded by a saved `previous` and a
 `defer std.testing.log_level = previous;`. An assignment at file scope, outside any `test` block, is
 the worse form of the same finding.
 
@@ -1345,7 +1342,7 @@ for ([_]std.lang.Optimize{ .debug, .safe }) |mode| {
 }
 ```
 
-### ZS-TEST-33 [M] Every bug fix ships with the test that would have caught it
+### ZS-TEST-33 [M] Ship every bug fix with the test that would have caught it
 
 A fix commit contains both the change and a test that fails before it and passes after. If the bug
 came from a fuzzer, the failing input goes into `.corpus` (ZS-TEST-26); if from production, the

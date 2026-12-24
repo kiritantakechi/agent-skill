@@ -33,8 +33,8 @@ lazy from agent_skill.report import Finding
 lazy from agent_skill.workflow import Step
 
 #: One pattern's surviving hits: the rule whose Check it is, the
-#: pattern, how it was searched, and the spans it matched.
-type Row = tuple[Rule, Pattern, str, list[Span]]
+#: pattern, and the spans it matched.
+type Row = tuple[Rule, Pattern, list[Span]]
 
 #: Tier 1 decides, tier 2 narrows for a person, tier 3 enumerates.
 type Tiers = tuple[list[Row], list[Row], list[Row]]
@@ -78,6 +78,7 @@ def own_patterns(skill: Skill) -> Iterator[Finding]:
 
 
 def _run(skill: Skill, lang: str) -> Iterator[Finding]:
+    """Run every rule's patterns, then report what each tier holds."""
     profile = skill.profile
     corpus = corpus_for(skill, lang)
     rules = skill.chapter_rules
@@ -97,10 +98,8 @@ def _run(skill: Skill, lang: str) -> Iterator[Finding]:
         check = check_text(rule)
         if not check:
             continue
-        # An entry suppresses this rule's pattern, so it has to keep
-        # quoting words the rule still says. Claimed before the
-        # path-scoped branch below, or a `rg -v` rule with an entry
-        # would look like a rule that vanished.
+        # An entry suppresses this rule's pattern, so the words it
+        # quotes have to be ones the rule still says.
         if entry := profile.not_decisive.get(rule.id):
             claimed.add(rule.id)
             if entry.anchor not in " ".join(check.split()):
@@ -141,7 +140,7 @@ def _filtered(
     found, filters = filtered_of(check)
     hits: list[str] = []
     for pattern in found:
-        lines, _ = find(corpus, pattern)
+        lines = find(corpus, pattern)
         if lines is None:
             yield fail(
                 f"{rule.id}: the search gave no answer for its own Check pattern "
@@ -168,7 +167,7 @@ def _search(
     """Run one rule's patterns, filing what survives into its tier."""
     profile = skill.profile
     for pattern in patterns_of(check):
-        lines, used = find(corpus, pattern)
+        lines = find(corpus, pattern)
         if lines is None:
             yield fail(
                 f"{rule.id}: the search gave no answer for its own Check pattern "
@@ -186,7 +185,7 @@ def _search(
         ]
         if not kept:
             continue
-        row = (rule, pattern, used, kept)
+        row = (rule, pattern, kept)
         if len(kept) > profile.judgment:
             tiers[2].append(row)
         elif pattern.kind == "command" and rule.id not in profile.not_decisive:
@@ -198,9 +197,9 @@ def _search(
 def _report(skill: Skill, corpus: Corpus, tiers: Tiers) -> Iterator[Finding]:
     """Report each tier as findings, rows with the most hits first."""
     tier1, tier2, tier3 = tiers
-    for row in sorted(tier1, key=lambda r: -len(r[3])):
+    for row in sorted(tier1, key=_hits):
         yield fail(_render(corpus, row), skill.at(), DECIDES)
-    for row in sorted(tier2, key=lambda r: -len(r[3])):
+    for row in sorted(tier2, key=_hits):
         entry = skill.profile.not_decisive.get(row[0].id)
         why = (
             entry.reason
@@ -208,7 +207,7 @@ def _report(skill: Skill, corpus: Corpus, tiers: Tiers) -> Iterator[Finding]:
             else "prose span: the pattern narrows, a person decides"
         )
         yield note(_render(corpus, row, limit=3) + f"  ({why})", skill.at(), NARROWS)
-    for row in sorted(tier3, key=lambda r: -len(r[3])):
+    for row in sorted(tier3, key=_hits):
         yield note(
             _render(corpus, row, limit=0) + "  (enumerates rather than accuses)",
             skill.at(),
@@ -216,9 +215,16 @@ def _report(skill: Skill, corpus: Corpus, tiers: Tiers) -> Iterator[Finding]:
         )
 
 
+def _hits(row: Row) -> int:
+    """Return what sorts the row with the most hits first."""
+    return -len(row[2])
+
+
 def _render(corpus: Corpus, row: Row, *, limit: int = 8) -> str:
-    rule, pattern, used, hits = row
-    head = f"{rule.id} {used} /{pattern.text}/ — {len(hits)} hit(s) — {rule.title}"
+    """Return a row for a reader, with its first `limit` hits."""
+    rule, pattern, hits = row
+    ran = f"{pattern.mode} /{pattern.text}/"
+    head = f"{rule.id} {ran} — {len(hits)} hit(s) — {rule.title}"
     for h in hits[:limit]:
         where, snippet = corpus.origin(h.start)
         across = f" (+{len(h) - 1} lines)" if len(h) > 1 else ""

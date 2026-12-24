@@ -3,12 +3,12 @@
 The harness reads the part of YAML a step is written in, and nothing
 more, so these hold that reader to what a step says: its action, its
 `with:` in either form, its `run:` on its line or under it. Then the
-repository's workflow is held to python-style's, step by shared step,
-as `self-application` holds it.
+repository's workflow is held to python-style's, step by shared step, as
+`self-application` holds it.
 """
 
 import re
-from pathlib import Path
+lazy from pathlib import Path
 
 import pytest
 
@@ -16,11 +16,9 @@ from agent_skill import workflow
 from agent_skill.checks.pins import _actions
 from agent_skill.checks.self_application import _workflows
 from agent_skill.lang.python import INTERPRETER
-from agent_skill.layout import SKILLS, root_of
+from agent_skill.layout import CHECKOUT, SKILLS, root_of
 from agent_skill.model import Tree, discover
 from agent_skill.profiles import PROFILES
-
-REPO = Path(__file__).resolve().parents[1]
 
 COMMIT = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 
@@ -83,9 +81,9 @@ def test_a_command_is_the_same_step_up_to_what_it_pins(run: str, identity: str) 
 def test_the_repository_runs_a_workflow_python_style_ships_one_for() -> None:
     """What `self-application` compares is there to compare."""
     [standard] = [p.name for p in PROFILES.values() if p.harness]
-    ours = [workflow.steps(p.read_text()) for p in workflow.run_by(REPO)]
+    ours = [workflow.steps(p.read_text()) for p in workflow.run_by(CHECKOUT)]
     assert ours, "the repository runs no workflow"
-    skill = REPO / SKILLS / standard
+    skill = CHECKOUT / SKILLS / standard
     shipped = {
         s.identity
         for p in workflow.shipped(sorted((skill / "assets").iterdir()))

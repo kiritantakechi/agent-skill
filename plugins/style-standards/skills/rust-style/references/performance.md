@@ -21,13 +21,11 @@ follow.
   - RS-PERF-04 [S] Document complexity and allocation where users would guess
   - RS-PERF-05 [S] Optimize for the realistic input distribution
   - RS-PERF-06 [M] Measure in release mode with the profile you ship
-
 - **Allocation**
-  - RS-PERF-07 [S] Know when `collect()` can pre-size and when it cannot
+  - RS-PERF-07 [S] Size a collection yourself where `collect()` cannot
   - RS-PERF-08 [S] Hoist allocations out of loops, and write into a reused buffer
   - RS-PERF-09 [S] Reach for `SmallVec`/`ArrayVec` only on profiler evidence
   - RS-PERF-10 [S] Use an arena for arena-shaped workloads
-
 - **Data structures and layout**
   - RS-PERF-11 [M] Pick the collection for the access pattern
   - RS-PERF-12 [S] Swap SipHash for a faster hasher only when keys are trusted
@@ -37,13 +35,11 @@ follow.
   - RS-PERF-16 [S] Escalate bounds-check removal in order, `unsafe` last
   - RS-PERF-17 [M] Choose the right sort: unstable, by-key, cached-key, or select-nth
   - RS-PERF-18 [S] Binary-search a sorted `Vec` for build-once, query-many data
-
 - **I/O and syscalls**
   - RS-PERF-19 [M] Always buffer, read in large chunks, and batch syscalls
   - RS-PERF-20 [S] Treat memory maps as a per-file runtime choice, not a default
   - RS-PERF-21 [M] Work on `&[u8]` and validate UTF-8 only where required
   - RS-PERF-22 [M] Keep iterators lazy as far up the stack as you can
-
 - **Codegen and the compiler**
   - RS-PERF-23 [M] Use `#[inline]` for small cross-crate non-generic functions only
   - RS-PERF-24 [S] Keep the generic wrapper thin and put the work in a non-generic inner fn
@@ -51,7 +47,6 @@ follow.
   - RS-PERF-26 [M] Hoist loop invariants the compiler cannot
   - RS-PERF-27 [S] Avoid `Rc`/`Arc` clone traffic in hot loops
   - RS-PERF-28 [M] Write SIMD only beside a scalar fallback and a differential test
-
 - **Benchmarking**
   - RS-PERF-29 [M] Benchmark with `criterion` or `divan`, and wrap inputs and results in `black_box`
   - RS-PERF-30 [M] Keep benchmarks in `benches/` with fixed inputs, built in CI
@@ -60,7 +55,6 @@ follow.
   - RS-PERF-33 [M] Pin CI benchmark comparisons to one machine class, or distrust them
   - RS-PERF-34 [S] Track binary size and compile time alongside runtime
   - RS-PERF-35 [S] Record every optimization attempt, including the failures
-
 - Decided by tools
 
 ---
@@ -137,9 +131,8 @@ benchmark is quoted? Prose that says only "should be fast" is the finding.
 
 ### RS-PERF-04 [S] Document complexity and allocation where users would guess
 
-Document complexity and allocation behavior where users would otherwise guess: "runs in O(n log n)
-and allocates once", "does not allocate if the input is already normalized". This is what makes a
-library usable in a hot loop with confidence.
+"Runs in O(n log n) and allocates once", "does not allocate if the input is already normalized":
+such a line is what makes a library usable in a hot loop with confidence.
 
 **Why:** without it, the careful user benchmarks your function to learn what one sentence could have
 told them, and the careless user calls it in a loop. Documenting it also pins the behavior as
@@ -193,7 +186,7 @@ that ship (RS-BUILD-40)?
 
 ## Allocation
 
-### RS-PERF-07 [S] Know when `collect()` can pre-size and when it cannot
+### RS-PERF-07 [S] Size a collection yourself where `collect()` cannot
 
 `collect()` uses the iterator's `size_hint`, so it pre-sizes correctly for slices, ranges, and `map`
 over them — but not after `filter`, `flat_map`, or `chars`. Where the count is known independently
@@ -221,8 +214,7 @@ fn concat(words: &[&str]) -> Vec<u8> {
 
 ### RS-PERF-08 [S] Hoist allocations out of loops, and write into a reused buffer
 
-Do not allocate inside a hot loop when the allocation can be hoisted. This is the highest-frequency
-performance defect in otherwise good Rust.
+An allocation per iteration is the highest-frequency performance defect in otherwise good Rust.
 
 For line input, hoist one `String` or `Vec<u8>` and `clear()` it before each `read_line` or
 `read_until`: the pattern behind ripgrep and every fast line-oriented tool. `format!` allocates on
@@ -276,11 +268,11 @@ Without one, the dependency is not earning its place (RS-BUILD-18).
 
 ### RS-PERF-10 [S] Use an arena for arena-shaped workloads
 
-For arena-shaped workloads (a parser producing a tree, a graph built once and read many times), an
-arena (`bumpalo`, or a `Vec` plus index newtypes) turns thousands of allocations into one and
-improves locality (RS-DATA-04). An arena that implements `alloc::Allocator` serves the standard
-collections directly — `Vec::new_in(&arena)`, `Box::new_in(node, &arena)` — so the tree keeps its
-ordinary types, and the borrow of the arena proves that nothing outlives it.
+A parser producing a tree and a graph built once and read many times are such. An arena (`bumpalo`,
+or a `Vec` plus index newtypes) turns thousands of allocations into one and improves locality
+(RS-DATA-04). An arena that implements `alloc::Allocator` serves the standard collections directly —
+`Vec::new_in(&arena)`, `Box::new_in(node, &arena)` — so the tree keeps its ordinary types, and the
+borrow of the arena proves that nothing outlives it.
 
 **Why:** when everything dies at the same time, individual allocation and freeing is entirely wasted
 bookkeeping. An arena replaces it with a pointer bump and one free, and the resulting contiguity
@@ -364,8 +356,7 @@ is a vulnerability.
 
 ### RS-PERF-13 [S] Prefer struct-of-arrays when you iterate one field over many elements
 
-Prefer struct-of-arrays over array-of-structs when you iterate one field over many elements. Cache
-lines carry data you actually use.
+With one array per field, the cache lines a loop fetches carry only data it uses.
 
 **Why:** a cache line is 64 bytes regardless of how much of it you read. Iterating one 4-byte field
 of a 64-byte struct wastes fifteen sixteenths of every line fetched, and the fix is purely a layout
@@ -431,8 +422,7 @@ const _: () = assert!(size_of::<Token>() <= 24);
 
 ### RS-PERF-15 [M] Watch enum size — it is the largest variant plus a discriminant
 
-Enum size is the largest variant plus a discriminant. Check with `size_of` in a test if it matters;
-a `Result<(), BigError>` returned from a hot function moves `BigError`-many bytes on every success.
+A `Result<(), BigError>` returned from a hot function moves `BigError`-many bytes on every success.
 Box the fat variant: `Parse(Box<ParseError>)`.
 
 **Why:** the success path pays for the error path's size on every call, which is exactly backwards —
@@ -443,7 +433,7 @@ growth fails the build. clippy's `large_enum_variant` and `result_large_err` cat
 
 ```rust
 // verified
-// The enum's size is pinned by a test, so growth fails the build.
+// The enum's size is pinned at compile time, so growth fails the build.
 /// A token of the source. Closed: the grammar has these three kinds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Token {
@@ -491,7 +481,7 @@ fn sum_pairs(values: &[u32]) -> u64 {
 
 ### RS-PERF-17 [M] Choose the right sort: unstable, by-key, cached-key, or select-nth
 
-Sorting: `sort_unstable` unless stability is required (it is faster and allocation-free),
+`sort_unstable` unless stability is required (it is faster and allocation-free),
 `sort_unstable_by_key` for projections, `sort_by_cached_key` when the key is expensive to compute,
 `select_nth_unstable` when you need only the top k.
 
@@ -513,8 +503,7 @@ fn sort_by_len(items: &mut [String]) {
 
 ### RS-PERF-18 [S] Binary-search a sorted `Vec` for build-once, query-many data
 
-Binary search a sorted `Vec` rather than maintaining a `BTreeMap` when the data is built once and
-queried many times: better locality, less memory, and `partition_point` reads well.
+`binary_search` answers membership, and `partition_point` finds where a range begins and ends.
 
 **Why:** a `BTreeMap` pays for incremental insertion you are not doing. A sorted `Vec` is
 contiguous, so each probe touches fewer cache lines, and it has no per-node overhead.
@@ -637,9 +626,8 @@ fn non_empty(lines: &[String]) -> impl Iterator<Item = &str> {
 
 ### RS-PERF-23 [M] Use `#[inline]` for small cross-crate non-generic functions only
 
-`#[inline]` is for small functions that must inline *across crate boundaries* — non-generic
-functions in a library. Generic functions are already available for inlining. Applying it everywhere
-bloats the binary and slows compilation without helping.
+Generic functions are already available for inlining. Applying the attribute everywhere bloats the
+binary and slows compilation without helping.
 
 **Why:** rustc already makes the smallest non-generic functions inlinable downstream, and generic
 ones are instantiated in the caller's crate. Anything larger needs `#[inline]` to cross the crate
@@ -680,9 +668,8 @@ fn read_config(path: impl AsRef<Path>) -> std::io::Result<String> {
 
 ### RS-PERF-25 [S] Do not assume static dispatch beats dynamic
 
-Static dispatch is not automatically faster than dynamic: a vtable call is a predictable indirect
-branch, while twenty monomorphized copies can evict the i-cache. Measure before converting `dyn` to
-generics for speed (RS-TRAIT-11).
+A vtable call is a predictable indirect branch, while twenty monomorphized copies can evict the
+i-cache. Measure before converting `dyn` to generics for speed (RS-TRAIT-11).
 
 **Why:** modern branch predictors handle a monomorphic indirect call well, so the vtable cost is
 often near zero. The code-size cost of monomorphization, by contrast, is paid in cache misses across
@@ -693,9 +680,8 @@ is faster?
 
 ### RS-PERF-26 [M] Hoist loop invariants the compiler cannot
 
-Hoist invariants out of loops explicitly when the compiler cannot: a regex compiled once outside the
-loop rather than per iteration, a `LazyLock` for an expensive computed global, a `const` for data
-known at compile time, a length computed once.
+A regex compiled once outside the loop rather than per iteration, a `LazyLock` for an expensive
+computed global, a `const` for data known at compile time, a length computed once.
 
 **Why:** LLVM can only hoist what it can prove has no side effects and does not change. `Regex::new`
 does both allocation and compilation, so it is never hoisted automatically — and compiling a regex
@@ -748,10 +734,10 @@ path has no oracle; the comparison is RS-TEST-22's differential test.
 
 ### RS-PERF-29 [M] Benchmark with `criterion` or `divan`, and wrap inputs and results in `black_box`
 
-Benchmark with `criterion` or `divan`, not `std::time::Instant` in a loop. They handle warmup,
-outlier detection, and statistical comparison — without which small differences are
-indistinguishable from noise. Use `std::hint::black_box` around inputs and results so the optimizer
-cannot delete the work the benchmark times: a benchmark that got 1000× faster deleted itself.
+They handle warmup, outlier detection, and statistical comparison, without which small differences
+are indistinguishable from noise; `std::time::Instant` in a loop does none of it.
+`std::hint::black_box` keeps the optimizer from deleting the work the benchmark times: a benchmark
+that got 1000× faster deleted itself.
 
 **Why:** a hand-rolled timing loop measures the first iterations cold, includes scheduler noise, and
 reports one number with no interval. And the compiler, seeing the result unused and the input
@@ -779,8 +765,8 @@ fn bench_once(input: &[u8]) -> u32 {
 
 ### RS-PERF-30 [M] Keep benchmarks in `benches/` with fixed inputs, built in CI
 
-Keep benchmarks in `benches/` with fixed inputs, checked in or generated from a seed, so results are
-comparable across commits. Build them in CI even if you do not time them there.
+The inputs are checked in or generated from a seed, so results are comparable across commits. CI
+builds the benchmarks even where it does not time them.
 
 **Why:** comparability requires the input to be identical; a benchmark that downloads a corpus or
 reads the developer's home directory measures the network and the filesystem. Benchmarks are left
@@ -803,8 +789,7 @@ difference.
 
 ### RS-PERF-32 [S] Report throughput rather than latency for data-processing code
 
-Report throughput (`Throughput::Bytes`) rather than latency for data-processing code, so results are
-comparable across input sizes.
+`Throughput::Bytes` makes results comparable across input sizes.
 
 **Why:** raw times are only comparable at identical input size, so changing the corpus invalidates
 the history. Bytes per second normalizes that and makes the number meaningful on its own.
@@ -813,8 +798,8 @@ the history. Bytes per second normalizes that and makes the number meaningful on
 
 ### RS-PERF-33 [M] Pin CI benchmark comparisons to one machine class, or distrust them
 
-Pin CI benchmark comparisons to the same machine class, or do not trust them. Cross-runner
-comparisons are noise, and treating them as signal produces a permanent stream of false regressions.
+Cross-runner comparisons are noise, and treating them as signal produces a permanent stream of false
+regressions.
 
 **Why:** shared CI runners vary in CPU model, frequency scaling, and neighbors, which swamps the
 differences worth detecting. A regression alert that is usually wrong gets ignored, including when
@@ -835,8 +820,7 @@ the same dashboard.
 
 ### RS-PERF-35 [S] Record every optimization attempt, including the failures
 
-Record the result of every optimization attempt, including the ones that did not work, in the commit
-message or a comment. The next person will otherwise try the same thing.
+The commit message or a comment holds the result. The next person will otherwise try the same thing.
 
 **Why:** a failed optimization is real information — it says the bottleneck is elsewhere — and it is
 completely lost unless written down. Without the record, the same experiment gets repeated every

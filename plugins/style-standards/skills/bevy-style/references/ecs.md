@@ -2,9 +2,9 @@
 
 Scope: what a component is and what belongs in one, how "an X always has a Y" is expressed, how a
 query is written and read, how change detection is kept meaningful, and when a structural change
-goes through `Commands` rather than `&mut World`. Resources and states are in the state chapter;
-when a system runs is in the scheduling chapter; reacting to a component appearing is in the events
-chapter.
+goes through `Commands` rather than `&mut World`. Resources and states are the state chapter's; when
+a system runs is the scheduling chapter's; reacting to a component appearing is the events
+chapter's.
 
 ## Contents
 
@@ -22,7 +22,6 @@ chapter.
   - BV-ECS-11 [M] Model a link between entities as a relationship
   - BV-ECS-12 [M] Register each instantiation of a generic reflected type
   - BV-ECS-13 [M] Give an asset handle a component of its own
-
 - **Queries**
   - BV-ECS-14 [M] Query the narrowest data that answers the question
   - BV-ECS-15 [M] Ask for `&mut` and `ResMut` only where the system writes
@@ -34,13 +33,11 @@ chapter.
   - BV-ECS-21 [M] Never nest a query inside itself
   - BV-ECS-22 [M] Parallelize a query only against a measurement
   - BV-ECS-23 [M] Reach for `contiguous_iter` only for a loop a profile names
-
 - **Change detection**
   - BV-ECS-24 [M] Write with `set_if_neq` wherever a `Changed` filter is watching
   - BV-ECS-25 [M] Put `Changed<T>` in the filter so the system can be skipped
   - BV-ECS-26 [M] Do not use `Changed<T>` to mean `Added<T>`
   - BV-ECS-27 [S] Bypass change detection only where the write is bookkeeping
-
 - **Structural change**
   - BV-ECS-28 [M] Do not read back what a command has not applied yet
   - BV-ECS-29 [M] Reach for an exclusive system last, and say what forced it
@@ -129,8 +126,8 @@ fn regenerate_shields(mut stats: Query<&mut Stats>) {
 
 ### BV-ECS-03 [M] Derive `Debug` and `Reflect` on every component
 
-Departs from RS-OUT-10. `#[derive(Component, Debug, Reflect)]`, plus `#[reflect(Component)]`, on
-every component, public or not. Add `Clone`, `Copy`, `PartialEq` and `Default` where each of them
+Departs from RS-OUT-10. `#[derive(Component, Debug, Reflect)]`, plus `#[reflect(Component)]`,
+whether or not the type is public. Add `Clone`, `Copy`, `PartialEq` and `Default` where each of them
 means something for the type; `PartialEq` is what `set_if_neq` (BV-ECS-24) needs.
 
 **Why:** every panic, `info!` and test failure prints a component, whoever can name its type.
@@ -547,10 +544,9 @@ different jobs that have been written as one.
 has. Two systems split by `With<A>` and `Without<A>` say which case each is for, visit only the
 entities in that case, and can be scheduled independently.
 
-**Check:** count the `Option<&T>` in the query, which is what the rule is about — the branching they
-force is just as reachable through `map_or`, `zip` or one `match`, so counting `if let Some` in the
-body misses the functional spellings this standard's sibling actively prefers. Three or more is the
-signal; split by `With`/`Without` instead.
+**Check:** count the `Option<&T>` in the query, not the `if let Some` in the body: `map_or`, `zip`
+and one `match` branch as much and would go uncounted. At three or more, split by `With` and
+`Without`.
 
 ### BV-ECS-18 [S] Iterate a query with `for` where the body writes, not `for_each`
 

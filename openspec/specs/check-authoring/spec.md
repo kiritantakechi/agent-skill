@@ -1,9 +1,10 @@
 # check-authoring Specification
 
 ## Purpose
-What a rule's Check must be: when a predicate has to be written as a runnable command rather than a
-sentence, what a newly authored pattern must ship with before it is allowed to accuse, and how a
-Check that only narrows the search records that it does.
+
+What a rule's Check must be: when a predicate is written as a runnable command rather than a
+sentence, how a Check that only narrows the search records that it does, and what a pattern ships
+with before it is allowed to accuse.
 
 ## Requirements
 
@@ -32,27 +33,51 @@ predicate SHALL be spelled the same way regardless of which skill they belong to
 - **THEN** the Check stays prose, and the reason is recorded rather than left to be inferred from
   the absence of a command
 
+### Requirement: A Check is runnable as printed
+
+The command a Check shows the reader SHALL be accepted by the pinned tool when invoked the way the
+reader would invoke it. A Check SHALL NOT depend for its validity on a flag the harness supplies and
+the printed command does not.
+
+The harness runs every pattern with multi-line matching enabled. A pattern the reader's invocation
+rejects therefore compiles here, so the standard can ship a command that nobody outside this
+repository can run while every check reports clean.
+
+#### Scenario: A command is wrapped across lines in the source
+
+- **WHEN** a Check's command is broken across a line in the markdown, so the quoted pattern contains
+  a literal newline
+- **THEN** it is reported, because the pinned tool rejects a raw newline in a pattern unless
+  multi-line matching is requested, and the printed command does not request it
+
+#### Scenario: A pattern is valid only under a harness flag
+
+- **WHEN** a pattern depends on an option the harness adds and the Check does not print
+- **THEN** the standard is non-conforming, whether or not the pattern currently matches anything
+  here
+
+#### Scenario: A harness flag changes what a pattern means
+
+- **WHEN** an option the harness supplies makes a pattern match text the printed command could not
+  match
+- **THEN** the two are not the same search, and what the reader was told to run is not what the
+  standard verified
+
 ### Requirement: A Check that narrows rather than decides says so explicitly
 
 A Check whose search produces candidates rather than defects SHALL be marked as such, and the mark
 SHALL carry the reason the search cannot decide. The absence of a command SHALL NOT be the only
 signal that a Check does not decide.
 
-The recorded reason SHALL name what decides. It SHALL NOT consist of a measurement that nothing
-re-measures: a count of how many examples a pattern once hit is true of the corpus on the day it was
-taken and is reported to a reader as though it were current.
+The recorded reason SHALL name what decides. It SHALL NOT give a count of what a pattern hits: a
+count is true of the corpus on the day it was taken, and is reported to a reader as though it still
+were.
 
 #### Scenario: A search finds a shape whose defectiveness depends on context
 
 - **WHEN** a pattern reliably finds a construct but something outside the match decides whether that
   construct is wrong
 - **THEN** the rule records that, naming what decides, and hits are reported as candidates
-
-#### Scenario: A recorded reason states a measurement
-
-- **WHEN** the reason a Check does not decide is given as a number of examples it was observed to hit
-- **THEN** that number is derived at the time it is reported, or omitted, because a figure carried in
-  a string is a claim nothing checks and this one is printed to the reader
 
 #### Scenario: A recorded reason no longer matches its rule
 
@@ -89,10 +114,9 @@ accuse — a pattern that matches nothing anywhere satisfies that test perfectly
 ### Requirement: A pattern that reports candidates needs no fixture
 
 A pattern whose hits are reported as candidates for a person to judge SHALL NOT require a fixture.
-The reader is already being asked to look; the cost of a false candidate is a glance, and requiring
-a fixture for every one of them was measured to demand 233 hand-written fixtures against 14 existing
-defect examples — which would produce fixtures reverse-engineered from patterns, evidence that
-proves the fixture rather than the pattern.
+The reader is already being asked to look, so a false candidate costs a glance. A fixture demanded
+of every one of them would be written from its pattern, and would prove the fixture and not the
+pattern.
 
 #### Scenario: A Check is promoted from candidates to accusations
 
@@ -116,32 +140,3 @@ SHALL NOT be applied across a set of rules on the strength of their sharing a sy
 - **WHEN** a Check promoted to decide matches an example the standard presents as correct
 - **THEN** the promotion was wrong: either the pattern does not decide, or the example is defective,
   and the run fails until which one is settled
-
-### Requirement: A Check is runnable as printed
-
-The command a Check shows the reader SHALL be accepted by the pinned tool when invoked the way the
-reader would invoke it. A Check SHALL NOT depend for its validity on a flag the harness supplies and
-the printed command does not.
-
-The harness runs every pattern with multi-line matching enabled. A pattern the reader's invocation
-rejects therefore compiles here, so the standard can ship a command that nobody outside this
-repository can run while every check reports clean.
-
-#### Scenario: A command is wrapped across lines in the source
-
-- **WHEN** a Check's command is broken across a line in the markdown, so the quoted pattern contains
-  a literal newline
-- **THEN** it is reported, because the pinned tool rejects a raw newline in a pattern unless
-  multi-line matching is requested, and the printed command does not request it
-
-#### Scenario: A pattern is valid only under a harness flag
-
-- **WHEN** a pattern depends on an option the harness adds and the Check does not print
-- **THEN** the standard is non-conforming, whether or not the pattern currently matches anything here
-
-#### Scenario: A harness flag changes what a pattern means
-
-- **WHEN** an option the harness supplies makes a pattern match text the printed command could not
-  match
-- **THEN** the two are not the same search, and what the reader was told to run is not what the
-  standard verified

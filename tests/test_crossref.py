@@ -1,11 +1,10 @@
 """The anchor sweep: that it runs, and what it does with no answer.
 
-Neither defect shows in a run. A sweep left unreachable — a `return`
-above it and the loop indented into its branch — reports nothing, and
-its negative control still passes through another branch of the same
-check. A call site that reads `find`'s `None` as an empty hit set
-reports a pass, which is the failure the `UNRUN` level exists to make
-impossible.
+A run shows neither failure. A sweep no path reaches — a `return` above
+it, the loop indented into that branch — reports nothing, and its
+negative control still passes through another branch of the same check.
+A caller that reads `find`'s `None` as no hits reports a pass over a
+search that never ran.
 """
 
 import ast
@@ -14,7 +13,8 @@ from pathlib import Path
 import pytest
 
 from agent_skill.checks import crossref
-from agent_skill.checks.controls import APPARATUS_CITED, CONTROLS
+from agent_skill.checks.controls import CONTROLS
+from agent_skill.checks.controls.crossref import APPARATUS_CITED
 from agent_skill.checks.patterns import patterns_of
 from agent_skill.doc import Table, text_of, walk
 from agent_skill.doc.chapter import departures, departures_header
@@ -31,18 +31,17 @@ type Bevy = tuple[Skill, dict[str, Skill]]
 
 
 @pytest.fixture
-def bevy(skills: list[Skill]) -> Bevy:
+def bevy(by_name: dict[str, Skill]) -> Bevy:
     """Return `bevy-style`, and every skill by name."""
-    by_name = {s.name: s for s in skills}
     return by_name["bevy-style"], by_name
 
 
 def test_the_sweep_is_reachable() -> None:
-    """Asserted on the syntax tree; it reads correct everywhere else.
+    """Asserted on the syntax tree, the one place it shows.
 
-    An unreachable loop is indented, spelled and typed exactly as one
-    that runs. Only asking where it sits relative to the `return` above
-    it can tell the difference.
+    An unreachable loop is spelled and typed exactly as one that runs;
+    only where it sits, after a `return` in its own block, tells them
+    apart.
     """
     tree = ast.parse(SOURCE.read_text())
     fn = next(
@@ -70,9 +69,9 @@ def test_the_sweep_is_reachable() -> None:
 def test_a_search_that_cannot_answer_is_not_an_accounted_for_delta(
     bevy: Bevy, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`None` and `[]` are both falsy; this caller collapsed the two."""
+    """`None` is no answer, and as falsy as an answer of nothing."""
     delta, by_name = bevy
-    monkeypatch.setattr(crossref, "find", lambda _corpus, pattern: (None, pattern.mode))
+    monkeypatch.setattr(crossref, "find", lambda _corpus, _pattern: None)
 
     findings = list(crossref._anchor_patterns(delta, by_name))
 
@@ -84,9 +83,9 @@ def test_a_search_that_cannot_answer_is_not_an_accounted_for_delta(
 def test_a_search_that_answers_nothing_is_a_clean_result(
     bevy: Bevy, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The other half: an empty answer is an answer and stays silent."""
+    """An empty answer is an answer, and stays silent."""
     delta, by_name = bevy
-    monkeypatch.setattr(crossref, "find", lambda _corpus, pattern: ([], pattern.mode))
+    monkeypatch.setattr(crossref, "find", lambda _corpus, _pattern: [])
 
     assert list(crossref._anchor_patterns(delta, by_name)) == []
 
@@ -143,11 +142,11 @@ def test_an_anchor_missing_from_the_tree_is_unrun(bevy: Bevy) -> None:
 def test_an_apparatus_citation_is_reported_at_its_line(scratch: Path) -> None:
     """The control's finding names the README line it wrote.
 
-    A finding with no line sends its reader searching the whole README
-    for an ID that is, by the finding, not there to search for.
+    A finding with no line sends its reader through the whole README for
+    one ID.
     """
     (control,) = (c for c in CONTROLS if c.branch == crossref.APPARATUS_CITATION)
-    control.inject(scratch)
+    control.inject(root_of(scratch))
     readme = (root_of(scratch) / "README.md").read_text().split("\n")
     line = readme.index(APPARATUS_CITED.strip()) + 1
     found = [

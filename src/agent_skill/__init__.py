@@ -1,4 +1,4 @@
-"""Build and verify Claude Code skills."""
+"""Check, format, revise and package the standards kept here."""
 
 from agent_skill.model import Skill, discover, load
 from agent_skill.report import Finding, Level, Result

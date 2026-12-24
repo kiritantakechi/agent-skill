@@ -2,8 +2,8 @@
 
 Scope: global data that is not attached to an entity, the state machine that decides which parts of
 the game are running, and how things are cleaned up when it moves. `Resource` is a subtrait of
-`Component`, which shapes what a resource may be. Components are in the ECS chapter; gating a system
-on a state is in the scheduling chapter.
+`Component`, which shapes what a resource may be. Components are the ECS chapter's; gating a system
+on a state is the scheduling chapter's.
 
 ## Contents
 
@@ -17,13 +17,11 @@ on a state is in the scheduling chapter.
   - BV-STATE-07 [M] Take `Option<Res<T>>` or `If<Res<T>>` where absence is expected
   - BV-STATE-08 [S] Keep configuration and progress in separate resources
   - BV-STATE-09 [S] Persist a settings resource with `#[derive(SettingsGroup)]`
-
 - **States**
   - BV-STATE-10 [M] Model the phases of the game as a `States` enum
   - BV-STATE-11 [M] Derive a dependent state rather than keeping two in step
   - BV-STATE-12 [S] Use `SubStates` for a phase that only exists inside another
   - BV-STATE-13 [M] Register every state exactly once
-
 - **Transitions**
   - BV-STATE-14 [M] Put setup in `OnEnter` and teardown in `OnExit`
   - BV-STATE-15 [M] Scope an entity to a state with `DespawnOnExit`
@@ -138,8 +136,8 @@ resource is a newtype over one domain type and no system reaches inside it.
 
 ### BV-STATE-06 [S] Make a read-only resource immutable
 
-A resource written once at startup and only read afterwards can be `#[component(immutable)]`, which
-makes `ResMut` unavailable for it.
+One written once at startup can be `#[component(immutable)]`, which makes `ResMut` unavailable for
+it.
 
 **Why:** the type then states its own contract, and the compiler enforces it — a system that tries
 to write gets an error rather than a review comment. It also removes the scheduling constraint: with

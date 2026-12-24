@@ -1,17 +1,15 @@
 """python-style's examples, one file each, run on the pinned build.
 
 Rust compiles its blocks as modules of one crate; Python, like Zig, has
-no such container, so each block becomes a file — the stronger claim,
-and the one `# verified` should mean: this text runs as written.
+no such container, so each block becomes a standalone file, which is
+also the stronger claim: this text runs as written.
 
-Two tools are needed rather than one, and for a reason worth stating.
-Running a block exercises only the lines it reaches, and Python reaches
-none of an unexercised branch: a block whose error is inside
-`if never():` runs clean. A type checker analyzes every declaration
-whether or not it executes. Execution covers what runs; `ty` covers what
-does not. Neither alone is enough.
+Two tools verify it, because neither alone is enough. Running a block
+covers only the lines it reaches, so an error in a branch not taken goes
+unseen. A type checker analyzes every declaration whether or not it
+executes, and says nothing of what it does when it runs.
 
-And everything else the harness knows about Python: how a rule's
+Here too is everything else the harness knows about Python: how a rule's
 citation of a ruff code and a `Decided by tools` row are checked against
 the shipped `ruff.toml` and `ty.toml`, and how the interpreter pin is
 held against the assets that install it and against `uv`'s releases.
@@ -21,25 +19,24 @@ import ast
 import json
 import re
 import tomllib
-from collections import Counter
 from dataclasses import dataclass, field
 from functools import cache
-from pathlib import Path
 from string import digits
 from types import MappingProxyType
 from typing import Any
 lazy from collections.abc import Iterable, Iterator, Mapping
+lazy from pathlib import Path
 
 from agent_skill.harness import HARNESS, pinned
 from agent_skill.ids import Pin, Version
-from agent_skill.lang import Extraction, Language, Step, Unit, extracted
+from agent_skill.lang import Extraction, Language, Step, standalone
 from agent_skill.layout import CHECKOUT
 from agent_skill.proc import have, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
-lazy from agent_skill.checks.citations import Row, rows_of
 lazy from agent_skill.doc import text_of
 lazy from agent_skill.ids import Location
-lazy from agent_skill.model import Block, Skill
+lazy from agent_skill.lang import Unit
+lazy from agent_skill.model import Block, Skill, ToolRow
 lazy from agent_skill.proc import Ran
 
 # The branches of `citations` Python's citations and rows report
@@ -93,7 +90,8 @@ def inside_tests(body: str) -> set[int]:
                 inside.add(i)
                 continue
         if re.match(r"^\s*(?:async\s+)?def\s+test_", line):
-            depth, _ = indent, inside.add(i)
+            depth = indent
+            inside.add(i)
     return inside
 
 
@@ -133,11 +131,8 @@ def _inert(node: ast.stmt) -> bool:
             return False
 
 
-#: Python's comment is `#`, and `//` is floor division: reading it as a
-#: comment truncated every line after one. Both quotes open a string.
-#:
-#: A mutant deletes no declaration or import, which only stops the
-#: block running, and no assertion.
+#: A mutant deletes no declaration or import, which only stops the block
+#: running, and no assertion.
 LANGUAGE = Language(
     "python",
     comment="#",
@@ -153,36 +148,30 @@ LANGUAGE = Language(
 )
 
 #: The interpreter the examples are written for, resolved through `uv`
-#: rather than through PATH. PATH here is a GIL build, and verifying
-#: free-threading rules against one is the shape of failure the README
-#: records for `zig --version`: a probe that cannot fail reports
-#: success.
+#: rather than through PATH: what PATH holds is as a rule a GIL build,
+#: where the race a free-threading rule is about does not show.
 INTERPRETER = Pin.parse("cpython-3.15.3+freethreaded")
 
-#: A venv on that interpreter, holding the pinned `pytest`. Persistent
-#: for the same reason `.cache/target` is: resolving it per run costs
-#: more than it saves.
+#: A venv on that interpreter, holding `pytest`. It outlives the run, as
+#: the Rust build directory does: making one costs more than a run
+#: takes.
 VENV = CHECKOUT / ".cache" / "python315t"
 PYTHON = VENV / "bin" / "python"
 
 
 @dataclass(frozen=True, slots=True)
 class PythonSnippet:
-    """How the examples are checked: declared here, compared to assets.
+    """How one skill's python examples are run, typed and linted.
 
-    This is deliberately *not* read from `assets/ruff.toml`. An asset
-    that is also the configuration in force cannot be checked against
-    anything — the comparison would have the asset on both sides.
-    `checks/lints.py` works this way for Rust: the crate declares its
-    table, the asset ships one, and the check compares them.
+    `ty_rules` is declared here and compared with the shipped `ty.toml`:
+    an asset that is also the configuration in force would stand on both
+    sides of the comparison, and be checked against nothing. The Rust
+    crate's lint table is declared for the same reason.
 
-    `ruff` is the exception: the examples are linted with the
-    `ruff.toml` the standard ships, less `allowlist`, since a narrower
-    selection would let an example teach what the reader's build
-    rejects. A fenced example has no module docstring and no
-    `__init__.py`, so the allowlist names the rules about a project's
-    shape, each with its reason. `select` and `ignore` are the selection
-    for a standard that ships no `ruff.toml`.
+    `ruff` reads the shipped `ruff.toml` itself, less `allowlist`, since
+    a narrower selection would let an example teach what the reader's
+    build rejects. `select` and `ignore` serve a standard that ships
+    none.
     """
 
     #: the build every example runs on
@@ -202,64 +191,11 @@ class PythonSnippet:
         "B008",  # a call in a default is the point of some examples
         "RUF001",  # the prose uses en-dashes deliberately
     )
-    #: What a standard's examples are excused from of the configuration
-    #: it ships, each with its reason: rules about the shape of a
-    #: project, which a fenced snippet cannot have. Everything else the
-    #: shipped `ruff.toml` enables, the examples are linted with.
-    allowlist: Mapping[str, str] = field(
-        default_factory=lambda: MappingProxyType(
-            {
-                "D100": "a snippet is not a module, so it has no module docstring",
-                "D103": (
-                    "a snippet's function shows one rule, and the chapter around it "
-                    "is its documentation"
-                ),
-                "INP001": (
-                    "a snippet is a file of its own, in no package, with no "
-                    "`__init__.py` beside it"
-                ),
-                "N999": (
-                    "a snippet's file is named by the harness, so its module name "
-                    "says nothing a reader chose"
-                ),
-                "S101": (
-                    "a snippet's tests assert as pytest's do, in a file no test "
-                    "path exempts"
-                ),
-                "PLR2004": (
-                    "a snippet's literals are its example's values, and naming each "
-                    "would bury the line the rule is about"
-                ),
-            }
-        )
-    )
-    #: `ty` rule levels: every rule that is off by default and that the
-    #: asset enables, named one at a time for the reason
-    #: `assets/ty.toml` gives.
-    ty_rules: dict[str, str] = field(
-        default_factory=lambda: {
-            "blanket-ignore-comment": "error",
-            "dynamic-function-decorator-return": "error",
-            "missing-override-decorator": "error",
-            "missing-type-argument": "error",
-            "unsound-assignment": "error",
-            "unsound-return": "error",
-            "unsound-yield": "error",
-            "unsupported-dynamic-base": "error",
-            "disjoint-cast": "error",
-            "mismatched-sentinel-name": "error",
-            "mismatched-enum-name": "error",
-            "mismatched-namedtuple-name": "error",
-            "non-exhaustive-match": "error",
-            "invalid-legacy-positional-parameter": "warn",
-            "division-by-zero": "warn",
-            "possibly-missing-attribute": "warn",
-            "possibly-missing-import": "warn",
-            "possibly-unresolved-reference": "warn",
-            "redundant-condition-strict": "warn",
-            "truthiness-test-of-none-union": "warn",
-        }
-    )
+    #: What the examples are excused from of the shipped `ruff.toml`,
+    #: each code with its reason.
+    allowlist: Mapping[str, str] = field(default_factory=dict)
+    #: The `ty` rules the examples are checked under, each at its level.
+    ty_rules: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def pin(self) -> Pin:
@@ -269,9 +205,8 @@ class PythonSnippet:
     def ruff_args(self, shipped: Path | None = None) -> list[str]:
         """Return the `ruff check` arguments that apply this selection.
 
-        Given the configuration a standard ships, that configuration
-        less the allowlist; for one that ships none, the narrower
-        selection declared here.
+        `shipped` is the configuration the standard ships, if it ships
+        one.
         """
         if shipped is not None:
             return [
@@ -302,8 +237,6 @@ class PythonSnippet:
         )
 
 
-PYTHON_STYLE = PythonSnippet()
-
 #: A name a probe can look up: a module, then its attributes.
 DOTTED = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
 
@@ -313,10 +246,9 @@ DOTTED = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
 #: A C API name, `Py_GetPath` as well as `PyWeakref_GetObject`, is
 #: looked up in the interpreter's headers, not its library: CPython
 #: removes a C API by dropping its declaration and keeps the symbol
-#: exported for the stable ABI, so every removed function still
-#: resolves through `ctypes`. The headers are what an extension
-#: compiles against — the question the Rust toolchain asks of the
-#: pinned crates' sources.
+#: exported for the stable ABI, so every removed function still resolves
+#: through `ctypes`. The headers are what an extension compiles against
+#: — the question the Rust toolchain asks of the pinned crates' sources.
 PROBE = """\
 import builtins, importlib, re, sys, sysconfig
 from pathlib import Path
@@ -365,14 +297,12 @@ def _last_line(ran: Ran) -> str:
 
 
 def _pinned() -> str:
+    """Return the pin's release, as `python --version` spells one."""
     return str(INTERPRETER.version.public)
 
 
 def _running() -> str:
-    """Return the version the venv's interpreter reports.
-
-    Spelled `3.15.0` or `3.15.0rc1`.
-    """
+    """Return the version the venv's interpreter reports."""
     answered = run([str(PYTHON), "--version"], timeout=30)
     return answered.out.strip().removeprefix("Python ") if answered.ok else "unknown"
 
@@ -395,10 +325,8 @@ class Python:
     assets_with: tuple[str, ...] = ()
     mutant_timeout: float = 60
     #: What a sealed temporary directory cannot give a block: the
-    #: network, the clock, stdin. Such a block is not eligible to be
-    #: `# verified`; the rule that shows it marks it `# fragment`.
-    #: Checked rather than trusted, because "it worked on my machine"
-    #: is exactly the claim `# verified` is supposed to replace.
+    #: network, the clock, stdin. Such a block is not eligible to be `#
+    #: verified`; the rule that shows it marks it `# fragment`.
     outside: re.Pattern[str] | None = re.compile(
         r"\b(urlopen|requests\.|socket\.|time\.sleep|input\()"
     )
@@ -425,25 +353,9 @@ class Python:
         return absent
 
     def extract(self, skill: Skill, out: Path) -> Extraction:
-        """Write each verified block to a file, and `ty.toml`.
-
-        The type checker's configuration is the skill's own snippet's,
-        written beside the blocks it judges.
-        """
-        out = out.resolve()
-        out.mkdir(parents=True, exist_ok=True)
-        for stale in out.glob("*.py"):
-            stale.unlink()
-        (out / TY_CONFIG).write_text(_snippet(skill).ty_config())
-
-        ex = Extraction(out, skill)
-        seen: Counter[str] = Counter()
-        for b in extracted(skill, LANGUAGE):
-            stem = Path(b.file).stem.replace("-", "_")
-            path = out / f"{stem}_{seen[stem]:03d}{LANGUAGE.suffix}"
-            seen[stem] += 1
-            path.write_text(b.body)
-            ex.units.append(Unit(path, b))
+        """Write each verified block to a file, and `ty.toml` beside."""
+        ex = standalone(skill, LANGUAGE, out)
+        (ex.root / TY_CONFIG).write_text(_snippet(skill).ty_config())
         return ex
 
     def restore(self, ex: Extraction) -> dict[Block, str]:
@@ -451,10 +363,7 @@ class Python:
         return {u.block: u.path.read_text() for u in ex.units}
 
     def steps(self, ex: Extraction) -> Iterator[Step]:
-        """Run each block, then type-check and lint them all.
-
-        Execution covers what runs; `ty` covers what does not.
-        """
+        """Run each block, then type-check and lint them all."""
         for unit in ex.units:
             if LANGUAGE.tests(unit.block.body):
                 yield self.tests(ex, unit)
@@ -607,9 +516,7 @@ def _snippet(skill: Skill) -> PythonSnippet:
     return config
 
 
-#: `PS-CONC-02` and `3.15` are not ruff codes; `ANN401` and `B008` are.
-#: `ASYNC251` is five letters, and a cap of four hid every citation of
-#: that family — including one to a code that does not exist.
+#: A ruff code: `B008`, `ASYNC251`. Not `PS-CONC-02`, nor `3.15`.
 CODE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{1,5}[0-9]{3,4})(?![0-9])")
 
 #: The asset that enables ruff's rules.
@@ -708,7 +615,7 @@ def _catalog() -> dict[str, str] | None:
 
 
 def python_rows(
-    rows: Iterable[Row], enabled: set[str], ty_levels: dict[str, str]
+    rows: Iterable[ToolRow], enabled: set[str], ty_levels: dict[str, str]
 ) -> Iterator[Finding]:
     """Yield each python row not enforced as the row states.
 
@@ -756,7 +663,7 @@ def _rows_and_codes(skill: Skill, ruff_toml: Path, ty_toml: Path) -> Iterator[Fi
             TY_RULES_UNREAD,
         )
         ty_levels = {}
-    yield from python_rows(rows_of(skill), enabled, ty_levels)
+    yield from python_rows(skill.tool_rows, enabled, ty_levels)
 
     catalog = _catalog()
     if catalog is None:
@@ -839,8 +746,8 @@ def listed(key: str) -> tuple[str, str, str] | None:
 
     `cpython-3.15.0rc1+freethreaded-macos-aarch64-none` is (`cpython`,
     `3.15.0rc1`, `freethreaded`): the request an interpreter pin is
-    spelled as, then the platform. None for a key not of that shape.
-    The release is left as text, because one that is not a version is
+    spelled as, then the platform. None for a key not of that shape. The
+    release is left as text, because one that is not a version is
     reported rather than passed over.
     """
     request, *platform = key.rsplit("-", _PLATFORM)
@@ -853,20 +760,15 @@ def listed(key: str) -> tuple[str, str, str] | None:
 
 def _asset_pins(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
     """Check what the assets install against what the harness checks."""
-    # Two declarations, compared — the harness verifies against one and
-    # the reader copies the other, so an asset that installs a different
-    # build than the one these examples were verified on is the defect
-    # this half exists to catch.
+    # The harness verifies against its own pins and the reader installs
+    # the assets', so an asset naming another version hands the reader a
+    # build these examples were never checked on.
     workflow = skill.root / WORKFLOW
     if workflow.exists():
         yield from workflow_pins(
             workflow.read_text(), str(interpreter), skill.at(WORKFLOW)
         )
 
-    # Two declarations, compared — the same reason the interpreter half
-    # exists. The harness verifies against one pin and the reader
-    # installs the other, so an asset naming a different version hands
-    # them a build these examples were never checked on.
     shipped = skill.root / PROJECT
     if shipped.exists():
         try:
@@ -892,8 +794,8 @@ def cooldown(project: dict[str, Any], where: Location) -> Iterator[Finding]:
     Nothing is locked younger than `exclude-newer`, except by name the
     dependencies pinned with `==`: an exact pin is a review written
     down. So the exempt names and the exact pins are one set, and a
-    difference either way is the finding — an exact pin left waiting,
-    or a floating requirement let through. The shipped template and the
+    difference either way is the finding — an exact pin left waiting, or
+    a floating requirement let through. The shipped template and the
     harness's own project are both held to it.
     """
     uv = project.get("tool", {}).get("uv", {})
@@ -1040,7 +942,7 @@ def _interpreter_pin(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
     here = Version.released(str(pinned))
     if here is None:
         # `tests/test_profiles.py` holds every interpreter pin to a
-        # release this orders, so this is the harness misdeclared.
+        # release this can order, so the harness itself is misdeclared.
         msg = f"the interpreter pin {pinned} is not a release this can order"
         raise ValueError(msg)
 
@@ -1091,9 +993,6 @@ def _releases(
             continue
         if not version.startswith(within):
             continue
-        # Scoped to the pinned series, so this reports what it could not
-        # rule out rather than every oddity in a list of every CPython
-        # ever built.
         order = Version.released(version)
         if order is None:
             unreadable.add(version)

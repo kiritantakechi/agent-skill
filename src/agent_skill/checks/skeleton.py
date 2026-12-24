@@ -32,23 +32,31 @@ from agent_skill.doc.chapter import (
     DECIDED,
     PROJECTED,
     RENAMED,
+    SCOPE,
+    SECTION_LEVEL,
     STATUSES,
     Demoted,
-    Entry,
     Removed,
     history,
+    is_scope,
     migration_header,
     migrations,
-    reality_header,
 )
-from agent_skill.doc.normal import generated, listed, projection, reality, stated
+from agent_skill.doc.normal import generated, listed, projection, stated
 from agent_skill.ids import RuleId, Version, cited, leading
 from agent_skill.model import REFERENCES, RENAMES_MD, SKILL_MD
 from agent_skill.report import Level, declare, fail
+from agent_skill.sections import (
+    CHAPTER_FILE,
+    numbered,
+    reality_rendered,
+    reality_titles,
+    rules_mapped,
+    subsections,
+    target,
+)
 lazy from agent_skill.doc import Block, Doc
 lazy from agent_skill.doc.chapter import Migration, RenameTable, Section
-lazy from agent_skill.doc.normal import Mapped
-lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Chapter, Skill
 lazy from agent_skill.report import Finding
 
@@ -155,7 +163,7 @@ def _home(skill: Skill) -> Iterator[Finding]:
             skill.at(SKILL_MD),
             RENAME_ELSEWHERE,
         )
-    migration = next((c for c in skill.chapters if c.name == MIGRATION), None)
+    migration = skill.chapter(vocabulary.MIGRATION)
     named = migration.text.count(RENAMES_MD) if migration is not None else 1
     if skill.renames_md.is_file() and named != 1:
         yield fail(
@@ -284,7 +292,8 @@ def _skill_md(skill: Skill) -> Iterator[Finding]:
             EXTRA_SECTION,
         )
 
-    table = next(_tables(_section(md.sections, shared.MAP)), None)
+    mapping = md.section(shared.MAP)
+    table = next(iter(mapping.tables), None) if mapping is not None else None
     if table is not None and table.header != MAP_HEADER:
         yield fail(
             f"the reference map's columns are `{printed(table)[0]}`, "
@@ -293,9 +302,9 @@ def _skill_md(skill: Skill) -> Iterator[Finding]:
             MAP_COLUMNS,
         )
 
-    if (review := _protocol(skill)) is not None:
-        stages = _items(_section(review.typed.sections, "Review order"))
-        listed = _items(_section(md.sections, "5. Review checklist"))
+    if (review := skill.chapter(vocabulary.REVIEW)) is not None:
+        stages = _items(review.typed.section("Review order"))
+        listed = _items(numbered(md, skill, 5))
         if stages != listed:
             yield fail(
                 f"section 5 lists {listed} and the protocol's review order is "
@@ -346,7 +355,7 @@ def _chapters(skill: Skill) -> Iterator[Finding]:
 
 def _review(skill: Skill) -> Iterator[Finding]:
     """Check the review protocol's title, sections, severity model."""
-    if (review := _protocol(skill)) is None:
+    if (review := skill.chapter(vocabulary.REVIEW)) is None:
         return
     protocol = review.typed
     where = skill.at(shared.REVIEW)
@@ -366,7 +375,7 @@ def _review(skill: Skill) -> Iterator[Finding]:
             where,
             REVIEW_SECTIONS,
         )
-    rows = _severity_rows(_section(protocol.sections, "Severity model"))
+    rows = _severity_rows(protocol.section("Severity model"))
     if rows != list(shared.SEVERITIES):
         yield fail(
             "the severity model is "
@@ -383,28 +392,11 @@ def _h1(title: str) -> str:
     return printed(Heading(1, title))[0] if title else ""
 
 
-def _protocol(skill: Skill) -> Chapter | None:
-    """Return the skill's review protocol, if it ships one."""
-    path = skill.root / shared.REVIEW
-    return next((c for c in skill.chapters if c.path == path), None)
-
-
-def _section(sections: Iterable[Section], title: str) -> Section | None:
-    """Return the section titled `title`, if there is one."""
-    return next((s for s in sections if s.title == title), None)
-
-
-def _tables(section: Section | None) -> Iterator[Table]:
-    """Yield each table a section holds before its first rule."""
-    if section is not None:
-        yield from (b for b in section.lead if isinstance(b, Table))
-
-
 def _severity_rows(section: Section | None) -> list[tuple[str, str]]:
     """Return each severity a table states: bold label and meaning."""
     return [
         (m.group(1), row[1])
-        for table in _tables(section)
+        for table in (section.tables if section is not None else ())
         for row in table.rows
         if len(row) > 1 and (m := re.fullmatch(r"\*\*(\w+)\*\*", row[0]))
     ]
@@ -447,10 +439,6 @@ def _normal_form(skill: Skill) -> Iterator[Finding]:
         )
 
 
-#: What a chapter's scope opens with.
-SCOPE = "Scope:"
-
-
 def _template(skill: Skill) -> Iterator[Finding]:
     """Check each chapter opens with its concept and scope.
 
@@ -466,7 +454,7 @@ def _template(skill: Skill) -> Iterator[Finding]:
         if not code or chapter.refused is not None:
             continue
         typed = chapter.typed
-        if coded(typed.title, skill.prefix):
+        if vocabulary.coded(typed.title, skill.prefix):
             yield fail(
                 f"`{chapter.name}` opens `{_h1(typed.title)}`; a title names the "
                 f"chapter's concept, and `{skill.prefix}-{code}` is the file's",
@@ -490,24 +478,6 @@ def _template(skill: Skill) -> Iterator[Finding]:
             )
 
 
-def coded(title: str, prefix: str) -> bool:
-    """Return whether `title` opens with a code: `RS-BUILD — Cargo`."""
-    first = title.split(maxsplit=1)[0] if title else ""
-    standard, dash, family = first.partition("-")
-    codes = {*vocabulary.CHAPTERS.values(), vocabulary.CORE}
-    return bool(dash) and standard == prefix and family in codes
-
-
-def is_scope(block: Block) -> bool:
-    """Return whether `block` is the paragraph that scopes a chapter."""
-    return isinstance(block, Paragraph) and block.text.startswith(SCOPE)
-
-
-#: A chapter named by its file: `` `references/errors.md` ``, or
-#: `` `errors.md` ``. Which stems are chapters is the vocabulary's.
-_FILE = re.compile(r"`(?:references/)?(?P<stem>[a-z0-9-]+)\.md`")
-
-
 def _named(skill: Skill) -> Iterator[Finding]:
     """Check a chapter is named only in section 6 and a `Scope:` line.
 
@@ -521,7 +491,7 @@ def _named(skill: Skill) -> Iterator[Finding]:
     for path, doc in skill.docs.items():
         for block in _naming(doc, skill_md=path == skill.skill_md):
             text = text_of((block,))
-            for m in _FILE.finditer(text):
+            for m in CHAPTER_FILE.finditer(text):
                 cites = leading(text[m.end() :].lstrip().removeprefix("`"))
                 if vocabulary.code_for(m["stem"]) and cites is None:
                     line = block.line + text.count("\n", 0, m.start())
@@ -550,24 +520,6 @@ def _naming(doc: Doc, *, skill_md: bool) -> Iterator[Block]:
         yield block
 
 
-#: The level of a section's heading, and of a subsection's.
-SECTION_LEVEL, SUBSECTION_LEVEL = 2, 3
-
-
-def target(skill: Skill) -> str:
-    """Return what the standard is for, as section 2 names it.
-
-    The language and the series its pin belongs to: `Python 3.15`.
-    """
-    return f"{skill.profile.language} {skill.profile.target}"
-
-
-def reality_titles(skill: Skill) -> tuple[str, str, str]:
-    """Return section 2's three subsections, in order."""
-    changed, gone = skill.profile.reality
-    return (f"2.1 {changed}", f"2.2 {gone}", f"2.3 What {target(skill)} gained")
-
-
 def _reality(skill: Skill) -> Iterator[Finding]:
     """Check section 2 is three subsections and indexes the chapters.
 
@@ -580,12 +532,11 @@ def _reality(skill: Skill) -> Iterator[Finding]:
     whichever subsection or none, so a section still to be laid out is
     read too.
     """
-    title = shared.skill_sections(skill)[2]
-    section = next((s for s in skill.typed.sections if s.title == title), None)
+    section = numbered(skill.typed, skill, 2)
     if section is None:
         return  # `section` reports a missing or misnamed section 2
     where = skill.at(SKILL_MD, section.line)
-    before, parts = subsections(section.lead)
+    before, parts = subsections(section)
     want = reality_titles(skill)
     found = [heading.text for heading, _ in parts]
     if before or found != list(want):
@@ -609,28 +560,6 @@ def _reality(skill: Skill) -> Iterator[Finding]:
     yield from _owned(skill, (*before, *written))
 
 
-def reality_rendered(skill: Skill) -> dict[str, tuple[Block, ...]] | None:
-    """Return sections 2.1 and 2.2, as the migration table renders them.
-
-    Each by its title: the rows of the status it projects (`PROJECTED`)
-    whose Since is the target's — the series its pin belongs to, or its
-    edition (`Profile.since`) — under the migration table's columns
-    less Status and Since, then the line saying where the rest are.
-    None while the migration chapter holds no one table to render from,
-    which `migration_table` reports.
-    """
-    found = _migration_rows(skill)
-    if found is None:
-        return None
-    family = f"{skill.prefix}-{vocabulary.code_for(MIGRATION_STEM)}"
-    header = reality_header(target(skill))
-    since = skill.profile.since
-    return {
-        title: reality(found[1], since, header, family, status)
-        for title, status in zip(reality_titles(skill), PROJECTED, strict=False)
-    }
-
-
 #: The branch each projected subsection drifts through, by its status.
 _DRIFT = {"changed": CHANGED_DRIFT, "gone": GONE_DRIFT}
 
@@ -646,14 +575,13 @@ def _drifted(
     rows = {tuple(r) for b in held if isinstance(b, Table) for r in b.rows}
     want = {tuple(r) for b in rendered if isinstance(b, Table) for r in b.rows}
     extra, missing = sorted(rows - want), sorted(want - rows)
-    row = f"a `{status}` migration row whose Since is the target's"
-    said = (
-        f"lists {extra[0][0]}, which is no {row.removeprefix('a ')}"
-        if extra
-        else f"leaves out {missing[0][0]}, {row}"
-        if missing
-        else "differs from its rendering in its header, its order or its closing line"
-    )
+    row = f"`{status}` migration row whose Since is the target's"
+    if extra:
+        said = f"lists {extra[0][0]}, which is no {row}"
+    elif missing:
+        said = f"leaves out {missing[0][0]}, a {row}"
+    else:
+        said = "differs from its rendering in its header, its order or its closing line"
     since = ", ".join(sorted(map(str, skill.profile.since)))
     return fail(
         f"section {heading.text.split()[0]} {said}; it is the migration table's "
@@ -662,25 +590,6 @@ def _drifted(
         skill.at(SKILL_MD, heading.line),
         _DRIFT[status],
     )
-
-
-def subsections(
-    lead: Sequence[Block],
-) -> tuple[tuple[Block, ...], list[tuple[Heading, tuple[Block, ...]]]]:
-    """Return a section's lead, all before its first `###`, then each.
-
-    Each subsection is its heading and the blocks under it.
-    """
-    before: list[Block] = []
-    parts: list[tuple[Heading, tuple[Block, ...]]] = []
-    for block in lead:
-        if isinstance(block, Heading) and block.level == SUBSECTION_LEVEL:
-            parts.append((block, ()))
-        elif parts:
-            parts[-1] = (parts[-1][0], (*parts[-1][1], block))
-        else:
-            before.append(block)
-    return tuple(before), parts
 
 
 def _owned(skill: Skill, blocks: Sequence[Block]) -> Iterator[Finding]:
@@ -725,48 +634,17 @@ def _stated(block: Paragraph | ListBlock | Table) -> Iterator[tuple[int, str]]:
                 yield line + 2 + k, " | ".join(row)
 
 
-def core_section(skill: Skill) -> Section | None:
-    """Return `SKILL.md`'s section 4, if it has one."""
-    title = shared.skill_sections(skill)[4]
-    return next((s for s in skill.typed.sections if s.title == title), None)
-
-
-def mapped(skill: Skill) -> tuple[Chapter, ...]:
-    """Return the coded chapters section 6 maps, in the order it does.
-
-    A row names its chapter's file, `` `references/errors.md` ``; a file
-    no chapter of the skill is, or one with no family code, maps no
-    rules.
-    """
-    by_stem = {c.path.stem: c for c in skill.chapters}
-    table = next(_tables(_section(skill.typed.sections, shared.MAP)), None)
-    rows = table.rows if table is not None else ()
-    stems = (m["stem"] for row in rows if row and (m := _FILE.fullmatch(row[0])))
-    return tuple(
-        by_stem[stem] for stem in stems if stem in by_stem and vocabulary.code_for(stem)
-    )
-
-
-def chapters_mapped(skill: Skill) -> tuple[Mapped, ...]:
-    """Return each chapter section 6 maps: title, and rules' lines."""
-    return tuple(
-        (c.typed.title, tuple(Entry(r.id, r.tier, r.title) for r in c.typed.rules))
-        for c in mapped(skill)
-    )
-
-
 def _core(skill: Skill) -> Iterator[Finding]:
     """Check section 4 is a projection of the chapters.
 
     It lists chapter rules by ID, grouped by chapter in section 6's
     order, each line's tier and title its chapter rule's, so the two
-    cannot drift and a line's tier is its rule's by construction. A
-    rule of its own — the `CORE` family — is a second statement of a
-    chapter rule, and `revise` maps it to that rule. While section 4
-    states one, it is not a list to project, so only the rule is
-    reported.
+    cannot drift and a line's tier is its rule's by construction. A rule
+    of its own — the `CORE` family — is a second statement of a chapter
+    rule, and `revise` maps it to that rule. While section 4 states one,
+    it is not a list to project, so only the rule is reported.
     """
-    section = core_section(skill)
+    section = numbered(skill.typed, skill, 4)
     if section is None:
         return  # `section` reports a missing or misnamed section 4
     where = skill.at(SKILL_MD, section.line)
@@ -781,64 +659,23 @@ def _core(skill: Skill) -> Iterator[Finding]:
         return
     held = section.blocks()[1:]
     ids = listed(held)
-    chapters = chapters_mapped(skill)
+    chapters = rules_mapped(skill)
     if held == projection(ids or (), chapters):
         return
     known = {e.id for _, entries in chapters for e in entries}
-    unknown = sorted(rid for rid in ids or () if rid not in known)
-    said = (
-        f"lists {', '.join(map(str, unknown))}, which no chapter section 6 maps holds"
-        if unknown
-        else "is not one list of chapter rules"
-        if ids is None
-        else "differs from its chapters' tiers, titles or order"
-    )
+    unknown = [str(rid) for rid in sorted(set(ids or ()) - known)]
+    if ids is None:
+        said = "is not one list of chapter rules"
+    elif unknown:
+        said = f"lists {', '.join(unknown)}, which no chapter section 6 maps holds"
+    else:
+        said = "differs from its chapters' tiers, titles or order"
     yield fail(
         f"section 4 {said}; it is the projection of the chapter rules it lists — "
         "`agent-skill fmt` renders it",
         where,
         CORE_DRIFT,
     )
-
-
-#: The migration chapter's stem.
-MIGRATION_STEM = vocabulary.MIGRATION
-
-
-def migration_chapter(skill: Skill) -> Chapter | None:
-    """Return the skill's migration chapter, if it ships one."""
-    return next((c for c in skill.chapters if c.path.stem == MIGRATION_STEM), None)
-
-
-def _migration_rows(skill: Skill) -> tuple[Chapter, tuple[Migration, ...]] | None:
-    """Return the migration chapter and the rows of its one table.
-
-    None when it holds no table headed as a migration table, or more
-    than one: `migration_table` reports which.
-    """
-    chapter = migration_chapter(skill)
-    if chapter is None:
-        return None
-    header = migration_header(target(skill))
-    tables = [
-        b for b in chapter.doc.blocks if isinstance(b, Table) and b.header == header
-    ]
-    return (chapter, migrations(tables[0])) if len(tables) == 1 else None
-
-
-def gone_rows(skill: Skill) -> Iterator[tuple[Migration, Location]]:
-    """Yield each `gone` row of the migration table, where it stands.
-
-    What each toolchain verifies against its pinned release: a row
-    whose old spelling the release still provides is not gone.
-    """
-    found = _migration_rows(skill)
-    if found is None:
-        return
-    chapter, rows = found
-    for row in rows:
-        if row.status == "gone" and row.spelling is not None:
-            yield row, chapter.where(row.line)
 
 
 def _migration(skill: Skill) -> Iterator[Finding]:
@@ -851,7 +688,7 @@ def _migration(skill: Skill) -> Iterator[Finding]:
     and `alias` rows. Any other table mapping old spellings is a second
     map, and fails with it.
     """
-    chapter = migration_chapter(skill)
+    chapter = skill.chapter(vocabulary.MIGRATION)
     if chapter is None:
         return  # `required_chapter` reports it
     header = migration_header(target(skill))
@@ -905,29 +742,27 @@ def _rows_read(
 ) -> Iterator[Finding]:
     """Yield each row whose spelling, status, since or rule is bad."""
     for row in rows:
-        owner = row.owner
-        wrong = (
-            f"its old spelling `{row.old}` is not one code span"
-            if row.spelling is None
-            else f"its status `{row.status}` is not one of {', '.join(STATUSES)}"
-            if row.status not in STATUSES
-            else _since_wrong(skill, row)
-            or (
-                f"its rule `{row.rule}` is not one rule ID of this standard"
-                if owner is None or owner.standard != skill.prefix
-                else ""
-            )
-        )
-        if wrong:
+        if (wrong := _row_wrong(skill, row)) is not None:
             yield fail(
-                f"a migration row's {wrong.removeprefix('its ')}",
-                chapter.where(row.line),
-                MIGRATION_ROW,
+                f"a migration row's {wrong}", chapter.where(row.line), MIGRATION_ROW
             )
 
 
-def _since_wrong(skill: Skill, row: Migration) -> str:
-    """Return what is wrong with `row`'s Since, or "" when nothing is.
+def _row_wrong(skill: Skill, row: Migration) -> str | None:
+    """Return the first thing wrong with `row`, or None."""
+    if row.spelling is None:
+        return f"old spelling `{row.old}` is not one code span"
+    if row.status not in STATUSES:
+        return f"status `{row.status}` is not one of {', '.join(STATUSES)}"
+    if (wrong := _since_wrong(skill, row)) is not None:
+        return f"Since `{row.since}` is {wrong}"
+    if row.owner is None or row.owner.standard != skill.prefix:
+        return f"rule `{row.rule}` is not one rule ID of this standard"
+    return None
+
+
+def _since_wrong(skill: Skill, row: Migration) -> str | None:
+    """Return what `row`'s Since is instead of one, or None.
 
     One form per standard: a release as its series, `3.15`, or, in a
     standard whose profile names an edition, an edition, `2024`. A
@@ -935,15 +770,11 @@ def _since_wrong(skill: Skill, row: Migration) -> str:
     """
     landed = row.landed
     edition = skill.profile.edition
-    series = Version.try_parse(skill.profile.target)
-    reached = edition if landed is not None and landed.edition else series
-    return (
-        f"its Since `{row.since}` is no release"
-        f"{' or edition' if edition is not None else ''}"
-        if landed is None or (landed.edition and edition is None)
-        else f"its Since `{row.since}` is not a release's series, `{landed.series}`"
-        if landed != landed.series
-        else f"its Since `{row.since}` is after the target's, `{reached}`"
-        if reached is not None and landed > reached
-        else ""
-    )
+    if landed is None or (landed.edition and edition is None):
+        return "no release" if edition is None else "no release or edition"
+    if landed != landed.series:
+        return f"not a release's series, `{landed.series}`"
+    reached = edition if landed.edition else Version.try_parse(skill.profile.target)
+    if reached is not None and landed > reached:
+        return f"after the target's, `{reached}`"
+    return None

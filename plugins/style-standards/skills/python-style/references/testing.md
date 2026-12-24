@@ -2,7 +2,8 @@
 
 Scope: configuring pytest 9, what a test should assert and how it should be shaped, fixture
 discipline, and the particular difficulty of testing code that runs in parallel. What to document
-about a function is the documentation chapter; the interpreter and tool pins are the build chapter.
+about a function is the documentation chapter's; the interpreter and tool pins are the build
+chapter's.
 
 Unless a block shows its own imports, it assumes `import pytest`.
 
@@ -32,7 +33,7 @@ Unless a block shows its own imports, it assumes `import pytest`.
   - PS-TEST-18 [M] Use `tmp_path` and `monkeypatch`, never the real filesystem or environment
   - PS-TEST-19 [M] Never let a fixture assert
   - PS-TEST-20 [S] Prefer a factory fixture to a fixture per variation
-- **Failures and time**
+- **Time**
   - PS-TEST-21 [M] Never sleep in a test
   - PS-TEST-22 [M] Inject the clock rather than reading it
 - **Generated inputs and recorded output**
@@ -349,7 +350,7 @@ and puts the variation at the call site where it is visible in the test that nee
 
 **Check:** three or more fixtures differing only in their arguments.
 
-## Failures and time
+## Time
 
 ### PS-TEST-21 [M] Never sleep in a test
 

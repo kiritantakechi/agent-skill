@@ -1,9 +1,9 @@
 # Concurrency
 
 Scope: work that runs at the same time: who starts and owns a task, how a task is stopped and how
-long it may wait, what must not block the thread that runs other tasks, and how state is shared
-between threads or tasks, how a lazily built value is made once, and how a file other processes read
-is replaced. How a test waits for a task is the testing chapter's; what concurrency costs is the
+long it may wait, what must not block the thread that runs other tasks, how state is shared between
+threads or tasks, how a lazily built value is made once, and how a file other processes read is
+replaced. How a test waits for a task is the testing chapter's; what concurrency costs is the
 performance chapter's; where a task's output goes is the output chapter's.
 
 ## Contents

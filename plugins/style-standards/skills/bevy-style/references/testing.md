@@ -2,7 +2,7 @@
 
 Scope: how a Bevy project is tested — what can be tested without the engine at all, how to build the
 smallest `App` that exercises a plugin, and how to drive it so the test is deterministic. General
-test practice is unchanged and lives in the other standard; this chapter is the part Bevy shapes.
+test practice is `rust-style`'s and holds unchanged; this chapter is the part Bevy shapes.
 
 The most important rule here is the one about not needing this chapter: the boundary of BV-ARCH-01
 exists so that most of a game's logic is tested by ordinary Rust unit tests, in microseconds, with
@@ -17,12 +17,10 @@ where emitting it is the plugin's interface, as it is for a plugin whose job is 
 - **What to test where**
   - BV-TEST-01 [S] Test a plugin through its own type
   - BV-TEST-02 [M] Build the smallest `App` the test needs, with no window and no renderer
-
 - **Driving the app**
   - BV-TEST-03 [M] Advance the app with `update`, never with `run`
   - BV-TEST-04 [M] Run a schedule directly when only that schedule is under test
   - BV-TEST-05 [M] Give a fixed-timestep test a known number of steps
-
 - **What to assert**
   - BV-TEST-06 [M] Assert on the world, not on the log
   - BV-TEST-07 [M] Do not assert by counting entities

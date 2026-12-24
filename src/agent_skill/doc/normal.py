@@ -9,8 +9,8 @@ canonical text, and `normal` is idempotent on every tree. A citation
 inside an example, or in a rename table's history, is left as written:
 the first is code, the second names IDs that no longer exist.
 
-A block the rule shape has no place for (`Element.STRAY`) moves with
-the element before it, because only someone reading it can say where it
+A block the rule shape has no place for (`Element.STRAY`) moves with the
+element before it, because only someone reading it can say where it
 belongs; `anatomy` reports it until they have.
 """
 
@@ -206,9 +206,9 @@ def listed(blocks: Sequence[Block]) -> tuple[RuleId, ...] | None:
     Section 4 is one list of chapter titles over contents lines, or
     nothing at all; the IDs the lines name are what it lists, and what
     it is rendered from again. A flat list of lines is read too, as is
-    any grouping of them. None when it holds anything else — a core
-    rule of its own, a label over no line, a paragraph, a heading —
-    which rendering would drop.
+    any grouping of them. None when it holds anything else — a core rule
+    of its own, a label over no line, a paragraph, a heading — which
+    rendering would drop.
     """
     match tuple(blocks):
         case ():
@@ -258,17 +258,17 @@ def sought(rows: Sequence[Migration]) -> tuple[str, ...]:
     """Return the old spellings a reader searches for, in row order.
 
     Each `gone` or `alias` row's: a spelling to rewrite wherever it
-    stands. One that changed behavior, or is deprecated and still
-    works, is a rule's to judge, not a hit; so is a shape, which no
-    fixed string finds (`Migration.shape`).
+    stands. One that changed behavior, or is deprecated and still works,
+    is a rule's to judge, not a hit; so is a shape, which no fixed
+    string finds (`Migration.shape`).
 
     A spelling is found where the code writes it out. A member keyed by
     its type, `Timer::finished`, is not there when the code calls it on
     a value, `timer.finished()`, which names no type a fixed string can
     see; and a bare `.finished(` cannot fail a build, since a live
     member may share the name (`EntityCommands::observe`). The type
-    checker finds that call: `ty` as `unresolved-attribute`, `rustc`
-    and `zig` as an error, on code they analyze.
+    checker finds that call: `ty` as `unresolved-attribute`, `rustc` and
+    `zig` as an error, on code they analyze.
     """
     found = (r.spelling for r in rows if r.status in SOUGHT and not r.shape)
     return tuple(dict.fromkeys(s for s in found if s is not None))
@@ -278,10 +278,10 @@ def command(spellings: Sequence[str]) -> Fence | None:
     """Return the reader's command: each spelling, as a word; or None.
 
     One pattern a line, so a row added is a line added. Generated from
-    the table rather than kept beside it, so the two cannot disagree.
-    A fixed string, matched where no word character runs on either
-    side of it (`-w`): `Style` is not `TextStyle`, and `gen`, the name
-    edition 2024 reserved, is not `generic`.
+    the table rather than kept beside it, so the two cannot disagree. A
+    fixed string, matched where no word character runs on either side of
+    it (`-w`): `Style` is not `TextStyle`, and `gen`, the name edition
+    2024 reserved, is not `generic`.
     """
     if not spellings:
         return None
@@ -389,8 +389,8 @@ def reality(
     spelling and rule, in the table's order, so the subsection is a
     function of the table alone; then the line saying where the other
     rows are. No table when no row landed in the target: a header over
-    no row says nothing. A row's cells are read with each escaped pipe
-    a pipe (`errdefer |err|`), so each is escaped again to be a cell.
+    no row says nothing. A row's cells are read with each escaped pipe a
+    pipe (`errdefer |err|`), so each is escaped again to be a cell.
     """
     kept = landed(rows, since, status)
     cells = tuple(

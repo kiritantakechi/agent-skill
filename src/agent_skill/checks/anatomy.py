@@ -8,6 +8,7 @@ lazy from collections.abc import Iterable, Iterator
 from agent_skill import shared, vocabulary
 from agent_skill.checks import check, per_skill
 from agent_skill.doc import (
+    CODE_SPAN,
     Divider,
     Fence,
     Heading,
@@ -18,7 +19,7 @@ from agent_skill.doc import (
     printed,
     text_of,
 )
-from agent_skill.doc.chapter import LABEL, ORDER, WHY, Element, citing
+from agent_skill.doc.chapter import LABEL, ORDER, RELAXED, WHY, Element, citing
 from agent_skill.doc.normal import qualified, quoted, runs
 from agent_skill.ids import (
     DASH,
@@ -170,7 +171,8 @@ def anatomy(skill: Skill) -> Iterator[Finding]:
     yield from structural(skill)
     yield from _contents_order(skill)
     yield from _unique_titles(skill, titles)
-    yield from _references(skill, seen)
+    yield from _dangling(skill)
+    yield from _paths(skill, seen)
     yield from _abbreviated(skill)
     yield from _counts(skill)
     yield from _near_duplicates(skill, parts)
@@ -207,11 +209,10 @@ def _opens_bold_id(text: str, prefix: str) -> bool:
     return rid is not None and rid.standard == prefix
 
 
-#: How a rule states what an `[M!]` relaxes to: one label, in the
-#: statement, so a reader meets the relaxed reading before the reason.
-#: It may open a paragraph or sit inside one, so it is looked for in
-#: the text of each block.
-RELAXED = "*Relaxed form:*"
+#: How a rule states what an `[M!]` relaxes to, in any spelling. The one
+#: right is `RELAXED`, in the statement, so a reader meets the relaxed
+#: reading before the reason. It may open a paragraph or sit inside one,
+#: so it is looked for in the text of each block.
 _RELAXED = re.compile(r"\*{1,2}Relaxed\s+form:?\*{1,2}:?")
 
 
@@ -284,10 +285,7 @@ def _contents_order(skill: Skill) -> Iterator[Finding]:
 
 
 def _unique_titles(skill: Skill, titles: dict[str, list[RuleId]]) -> Iterator[Finding]:
-    """Check that each title is unique: a title is an anchor.
-
-    `titles[title] = rid` silently kept whichever chapter sorted last.
-    """
+    """Check that each title is unique: a title is an anchor."""
     for title, ids in sorted(titles.items()):
         if len(ids) > 1:
             named = ", ".join(str(rid) for rid in ids)
@@ -311,17 +309,11 @@ def _shape(rule: Rule, where: Location) -> Iterator[Finding]:
         yield fail(f"{rule.id} states no {which}", where, UNSTATED)
 
 
-def _references(skill: Skill, seen: dict[RuleId, str]) -> Iterator[Finding]:
-    """Check that each cited id resolves in the chapter cited."""
-    yield from _dangling(skill)
-    yield from _paths(skill, dict(seen.items()))
-
-
 #: A rule ID followed by a bare number that leans on it: `ZS-ASSERT-03,
-#: -07 and -20`, or the range `ZS-PERF-09..23`. `renumber` rewrites
-#: whole IDs only, so a bare one would keep its old number and name
-#: another rule. Matched in a block's text, which the document model
-#: keeps whole.
+#: -07 and -20`, or the range `ZS-PERF-09..23`. `revise` rewrites whole
+#: IDs only, so a bare one would keep its old number and name another
+#: rule. Matched in a block's text, which the document model keeps
+#: whole.
 _ABBREVIATED = re.compile(
     rf"\b{rule_id()}"
     rf"(?:(?:,\s*|\s+(?:and|or)\s+|\s*/\s*)-{NUMBER}\b|(?:\.\.|{DASH}){NUMBER}\b)+"
@@ -393,7 +385,7 @@ def _counts(skill: Skill) -> Iterator[Finding]:
     """
     pre = skill.prefix
     total = len(skill.chapter_rules)
-    section = next((s for s in skill.typed.sections if s.title == shared.MAP), None)
+    section = skill.typed.section(shared.MAP)
     text = "\n".join(_prose(section.lead)) if section is not None else ""
     found = re.findall(rf"`{re.escape(pre)}-({FAMILY})` \((\d+)\)", text)
     per = [int(n) for _, n in found]
@@ -438,13 +430,6 @@ def _near_duplicates(
 WHY_LINES = 3
 
 
-#: An inline code span, which is content rather than prose: `"1.2"` as
-#: a caret requirement, `from_secs_f32(0.5)` as a literal. Filling keeps
-#: a span on one line. A run of backticks closes only on a run of the
-#: same length, as in CommonMark, so a ``x`y`` span holds a backtick.
-_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
-
-
 def _prose(blocks: Iterable[Block]) -> Iterator[str]:
     """Yield the running text of `blocks`, every example left out.
 
@@ -487,7 +472,7 @@ def _below_target(skill: Skill) -> Iterator[Finding]:
     for rule, where in rules:
         prose = "\n".join([rule.title, *_prose(rule.body)])
         older = sorted(
-            {v for v in releases(_SPAN.sub(" ", prose), major) if v < target}
+            {v for v in releases(CODE_SPAN.sub(" ", prose), major) if v < target}
         )
         if older:
             yield fail(
@@ -503,10 +488,7 @@ def structural(skill: Skill) -> Iterator[Finding]:
     """Check the rule-shape half of standard-structure.
 
     Dense numbering, a short Why, and no release older than the target
-    in a rule's prose. Appending a rule in the middle passes every other
-    check — the contents list agrees, because it was edited too — and
-    leaves a reader scanning 01..08, 25, 09; so these are judged once,
-    here.
+    in a rule's prose.
     """
     yield from _below_target(skill)
     for chapter in skill.chapters:
@@ -671,11 +653,11 @@ _SEARCH = re.compile(
 def _checked(rule: Rule, where: Location) -> Iterator[Finding]:
     """Hold a Check that names a pattern to running it.
 
-    A Check is judgment in prose, or `rg` commands and the finding
-    each reports. "grep for `X`" is neither: it reads like a command,
-    and no one runs it, `self-application` included.
+    A Check is judgment in prose, or `rg` commands and the finding each
+    reports. "grep for `X`" is neither: it reads like a command, and no
+    one runs it, `self-application` included.
     """
-    said = _SPAN.sub(" ", text_of(rule.check))
+    said = CODE_SPAN.sub(" ", text_of(rule.check))
     if (m := _SEARCH.search(said)) is not None:
         yield fail(
             f"{rule.id}'s Check says `{m.group(0)}` and runs nothing; give the "

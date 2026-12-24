@@ -12,38 +12,28 @@ lazy from collections.abc import Callable, Iterator
 
 from agent_skill.checks import check, per_skill
 from agent_skill.checks.lines import prose as own_rules
-from agent_skill.doc import Fence, ListBlock, Quote, Table, text_of, walk
+from agent_skill.doc import CODE_SPAN, Fence, ListBlock, Quote, Table, text_of, walk
 from agent_skill.doc.chapter import citing, migration_header
 from agent_skill.ids import cited_at
 from agent_skill.report import Finding, Level, declare, fail
-lazy from agent_skill.checks.skeleton import target
+from agent_skill.sections import target
 lazy from agent_skill.doc import Doc
 lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Skill
 
+#: What narrates how a standard was built, and what is wrong with it.
 PROVENANCE = [
     (
-        r"on this (machine|install|toolchain)",
-        "provenance about the machine it was written on",
+        r"\bon this (?:machine|install|toolchain)\b|\bunverified on\b",
+        "says which machine it was written on",
     ),
     (
-        r"[Vv]erified \d{4}-\d{2}-\d{2}",
+        r"\b[Vv]erified \d{4}-\d{2}-\d{2}\b",
         "dated as of a run; say which version it is about",
     ),
-    (r"unverified on", "provenance about the machine it was written on"),
-    (r"\btwice, two different ways\b", "how many times it was run"),
-    (r"Blocks marked `// verified`", "the marker legend; SKILL.md states it once"),
     (
-        r"marks a deliberately incomplete snippet",
-        "the marker legend; SKILL.md states it once",
-    ),
-    (
-        r"was (compiled and )?run against the local toolchain",
-        "the marker legend; SKILL.md states it once",
-    ),
-    (
-        r"were compiled against that toolchain",
-        "the marker legend; SKILL.md states it once",
+        r"\b[Bb]locks marked `|\bmarks a deliberately incomplete snippet\b",
+        "restates the marker legend; SKILL.md states it once",
     ),
 ]
 
@@ -80,15 +70,16 @@ DATE = re.compile(
     r"August|September|October|November|December)\s+\d{4}\b"
 )
 
-#: An inline code span, which is content rather than prose. A run of
-#: backticks closes only on a run of the same length, as in CommonMark.
-_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
-
 
 @check("prose", "no build provenance, one legend, unbroken quotes")
 @per_skill
 def prose(skill: Skill) -> Iterator[Finding]:
-    """Build provenance, broken quotes, and references by position."""
+    """Check what the text around the rules and examples says.
+
+    No build provenance, no quote broken across a line, no reference by
+    position and no statement dated by its writing; one marker legend;
+    and the standard's own rules for prose.
+    """
     for path, doc in skill.docs.items():
         text = path.read_text()
         at = partial(skill.at, path)
@@ -124,7 +115,7 @@ def dated(skill: Skill) -> Iterator[Finding]:
             for block in walk((top,)):
                 if isinstance(block, (Fence, ListBlock, Quote)):
                     continue  # code; or blocks walked on their own
-                text = _SPAN.sub(" ", text_of((block,)))
+                text = CODE_SPAN.sub(" ", text_of((block,)))
                 found = DATING.search(text)
                 keyed = isinstance(block, Table) and block.header == migration
                 if found is None and not keyed:
@@ -153,8 +144,8 @@ def _broken_quotes(doc: Doc, at: At) -> Iterator[Finding]:
     """Yield each blockquote continuation that lost its `>`.
 
     Whether a renderer reads such a line into the quote or out of it
-    differs between renderers, and the parser records it on the quote
-    it follows (`Quote.lazy`). Read from the tree, a `>` line inside an
+    differs between renderers, and the parser records it on the quote it
+    follows (`Quote.lazy`). Read from the tree, a `>` line inside an
     example is code, not a quote.
     """
     for quote in walk(doc.blocks):

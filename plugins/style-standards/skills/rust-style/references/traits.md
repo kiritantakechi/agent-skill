@@ -4,9 +4,9 @@ Scope: how to shape a trait so implementors and callers both benefit, the static
 dispatch decision, coherence and sealing, where to put bounds, and the type-level tools — associated
 types, GATs, const generics, typestate. Whether a seam gets a trait at all, the closed set that is
 an enum instead, a trait's documented contract and how far a parameter is generic are the types
-chapter's. Naming of traits and their parameters is in the naming chapter; the semver consequences
-of trait changes are in the API chapter; the code-size consequences of monomorphization are in the
-performance chapter.
+chapter's. Naming traits and their parameters is the naming chapter's; the semver consequences of
+trait changes are the API chapter's; the code-size consequences of monomorphization are the
+performance chapter's.
 
 Traits are Rust's only abstraction mechanism. This chapter shapes the ones that exist: the
 trait-first discipline that says where one is written is RS-TYPE-01, and RS-TRAIT-41 and RS-TRAIT-01
@@ -25,7 +25,6 @@ impl.
   - RS-TRAIT-07 [S] Do not require `Sized` when you do not need it
   - RS-TRAIT-08 [S] Mark description-shaped traits `#[must_use]`
   - RS-TRAIT-09 [S] Use `#[diagnostic::on_unimplemented]` where the error would be cryptic
-
 - **Static versus dynamic dispatch**
   - RS-TRAIT-10 [S] Default to static dispatch
   - RS-TRAIT-11 [S] Choose `dyn` for open sets, heterogeneous storage, or code bloat the binary shows
@@ -35,7 +34,6 @@ impl.
   - RS-TRAIT-15 [S] Write the lifetime on a borrowing trait object
   - RS-TRAIT-16 [S] Do not mix dispatch strategies for one abstraction
   - RS-TRAIT-17 [S] Do not nest generics three deep in a public signature
-
 - **Coherence, blanket impls, sealing**
   - RS-TRAIT-18 [M] Work with the orphan rule, not around it
   - RS-TRAIT-19 [M] Newtype to implement a foreign trait on a foreign type
@@ -45,7 +43,6 @@ impl.
   - RS-TRAIT-23 [M] Document that a trait is sealed and why
   - RS-TRAIT-24 [M] Do not seal a trait users are meant to implement
   - RS-TRAIT-25 [M] Do not design around specialization
-
 - **Bounds, where clauses, inference**
   - RS-TRAIT-26 [S] Put simple bounds inline and anything longer in a `where` clause
   - RS-TRAIT-27 [S] Bound at the point of use, not on the struct
@@ -54,9 +51,8 @@ impl.
   - RS-TRAIT-30 [S] Use type aliases to tame long generic types
   - RS-TRAIT-31 [S] Comment a type alias that hides genuine complexity
   - RS-TRAIT-32 [S] Use `where Self: Sized` on methods rather than losing dyn compatibility
-
 - **Associated types, GATs, const generics**
-  - RS-TRAIT-33 [M] Associated type for one-per-implementor, parameter for many
+  - RS-TRAIT-33 [M] Choose an associated type for one answer per implementor, a parameter for many
   - RS-TRAIT-34 [S] Bound associated types at their declaration
   - RS-TRAIT-35 [S] Reach for a GAT only after a plain associated type has failed
   - RS-TRAIT-36 [S] Use const generics where the size is genuinely compile-time
@@ -64,7 +60,6 @@ impl.
   - RS-TRAIT-38 [S] Use typestate where misuse is costly and the states are few
   - RS-TRAIT-39 [S] Do not build a typestate machine with many states
   - RS-TRAIT-40 [M] Make marker traits zero-method and documented
-
 - **Totality and symmetry of impls**
   - RS-TRAIT-41 [M] Make every impl total — no `unimplemented!()` arms
   - RS-TRAIT-42 [S] Keep the impl set symmetric across a family of types
@@ -772,7 +767,7 @@ trait from `dyn` (RS-TRAIT-14).
 
 ## Associated types, GATs, const generics
 
-### RS-TRAIT-33 [M] Associated type for one-per-implementor, parameter for many
+### RS-TRAIT-33 [M] Choose an associated type for one answer per implementor, a parameter for many
 
 `Iterator` has one `Item`; `From<T>` has many `T`. Were `Item` a parameter, every use site would
 write `fn f<I: Iterator<Item = T>, T>` where `fn f<I: Iterator>` does.

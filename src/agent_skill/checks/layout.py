@@ -5,13 +5,13 @@ checks: a second check repeating them at another severity would make one
 defect two findings.
 
 A file is in shape when it is canonical: the text `fmt` prints from the
-tree the file parses to. That one comparison owns everything the
-printer decides — paragraph width, trailing whitespace, blank lines,
-list numbering, the final newline — so none of it is scanned for here
-a second way. A branch of its own is kept only for what the printer
-leaves as written: an example's body (its tabs, CRs and width), a line
-no fill can shorten, a table row's cells, and a fence the file never
-closes, which is a file that does not parse as written.
+tree the file parses to. That one comparison owns everything the printer
+decides — paragraph width, trailing whitespace, blank lines, list
+numbering, the final newline — so none of it is scanned for here a
+second way. A branch of its own is kept only for what the printer leaves
+as written: an example's body (its tabs, CRs and width), a line no fill
+can shorten, a table row's cells, and a fence the file never closes,
+which is a file that does not parse as written.
 """
 
 import re
@@ -62,11 +62,11 @@ TABLE_CELLS = declare("layout", "table_cells", Level.FAIL)
 def layout(skill: Skill) -> Iterator[Finding]:
     """Check the physical shape of every markdown file in the skill.
 
-    The file is read as it is on disk, newlines untranslated: read the
-    usual way, every CR became a line break before anything could see
+    The file is read as it is on disk, newlines untranslated, since the
+    usual way turns every CR into a line break before anything can see
     it. Everything after the canonical comparison is measured on the
-    canonical text, so a defect the printer removes is reported once,
-    by that comparison, and a line number is the one the file has once
+    canonical text, so a defect the printer removes is reported once, by
+    that comparison, and a line number is the one the file has once
     `fmt` has run.
     """
     for path in skill.markdown:
@@ -143,8 +143,8 @@ def _titles(blocks: tuple[Block, ...]) -> Iterator[int]:
     """Yield each line a rule's heading or contents entry is on.
 
     Each names its rule by ID, tier and title, and is one line by
-    construction, so a long one is a title that is long: a note, not
-    a line to wrap.
+    construction, so a long one is a title that is long: a note, not a
+    line to wrap.
     """
     for block in blocks:
         match block:
@@ -223,8 +223,8 @@ def _table_cells(tree: Doc, at: At) -> Iterator[Finding]:
     r"""Check that every row of a table has as many cells as its header.
 
     A `|` inside a code span in a cell, `X | None`, splits that cell on
-    GitHub, and nothing else measured it. The printer keeps the cells it
-    read, so a row split that way is canonical and only this sees it.
+    GitHub. The printer keeps the cells it read, so a row split that way
+    is canonical, and only this sees it.
     """
     for table in (b for b in walk(tree.blocks) if isinstance(b, Table)):
         for k, row in enumerate(table.rows):

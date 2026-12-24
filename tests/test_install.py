@@ -9,11 +9,9 @@ import pytest
 
 from agent_skill import build, cli
 from agent_skill.build import EXCLUDE, TARGETS, install, package
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import Skill
 lazy from agent_skill.build import Target
-
-REPO = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
@@ -158,7 +156,9 @@ def test_the_exclusions_cover_everything_the_repository_ignores() -> None:
     A path ignored in one place, as the eval suite's results are, lies
     outside every skill, where no package reaches.
     """
-    ignored = [line.rstrip("/") for line in (REPO / ".gitignore").read_text().split()]
+    ignored = [
+        line.rstrip("/") for line in (CHECKOUT / ".gitignore").read_text().split()
+    ]
     assert {line for line in ignored if "/" not in line} <= set(EXCLUDE)
     paths = [Path(line) for line in ignored if "/" in line]
     assert not [p for p in paths if p.is_relative_to(SKILLS)]

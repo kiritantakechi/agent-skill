@@ -9,8 +9,8 @@ twice, or a manifest naming a path that moved. So each is held to the
 layout and the skills.
 
 Claude Code's validator runs over its manifest and the marketplace.
-Antigravity's, `agy`, has no build this repository's CI can install,
-so its manifest is held here instead: to the closed schema Antigravity
+Antigravity's, `agy`, has no build this repository's CI can install, so
+its manifest is held here instead: to the closed schema Antigravity
 publishes, and to Claude Code's on every field the two share, so a
 release cannot move one version and not the other.
 """
@@ -210,10 +210,9 @@ def _icon(icon: object, home: Path) -> str:
     """Return why Claude Code's `icon` reaches no listing, or nothing.
 
     A listing reads the icon from `icon` alone: a picture beside the
-    manifest that it does not name is shipped and shown nowhere, which
-    is how this plugin's first icon went. `.claude-plugin/` holds the
-    manifest and nothing else, so the picture lies in the plugin, named
-    by a `./` path from its root.
+    manifest that it does not name is shipped and shown nowhere.
+    `.claude-plugin/` holds the manifest and nothing else, so the
+    picture lies in the plugin, named by a `./` path from its root.
     """
     if not isinstance(icon, str) or not icon:
         return "names no `icon`, so no listing shows one"
@@ -339,8 +338,8 @@ def _unfit(rel: Path, home: Path) -> str:
 def _png_size(path: Path) -> tuple[int, int] | None:
     """Return a PNG's width and height from its header, or None.
 
-    None when the file does not begin as a PNG does: no size can be
-    read from it, so none is claimed.
+    None when the file does not begin as a PNG does: no size can be read
+    from it, so none is claimed.
     """
     with path.open("rb") as f:
         head = f.read(PNG_HEAD)

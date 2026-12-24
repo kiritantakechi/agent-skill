@@ -235,11 +235,11 @@ name it costs.
 - **API: The Public Surface, Signatures, and Evolution**
   - PS-API-02 [M] Re-export through `__all__`, never by a bare import
   - PS-API-07 [M] Annotate every parameter and every return of a public function
-- **Documentation: Docstrings, Comments in Public Places, and What Ships**
+- **Documentation: Docstrings, Comments, and the Documents beside the Code**
   - PS-DOC-13 [M] Say why, not what
 - **Build: Metadata, Dependencies, Locking, Publishing, and the Free-Threaded Wheel**
   - PS-BUILD-19 [M] Run `ruff format`; it is not a suggestion
-  - PS-BUILD-21 [M] A free-threaded wheel tag is not a declaration of thread safety
+  - PS-BUILD-21 [M] Never take a free-threaded wheel tag for a declaration of thread safety
 
 ## 5. Review checklist
 

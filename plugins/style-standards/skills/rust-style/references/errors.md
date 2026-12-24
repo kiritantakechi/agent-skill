@@ -5,11 +5,10 @@ what it must carry, how errors propagate and accumulate context, the panic rules
 `panic = "abort"`, what a binary uses for its errors and how a run over independent inputs reports
 every failure, how a resource is released on every path out (RAII, and a `Drop` that must not fail),
 the shape of a function body around a failure (`match` over a chain, a bounded recursion), and an
-error that cannot happen, spelled `!`. A panic at the FFI boundary is RS-UNSAFE-24. Naming of error
-types is in the naming chapter (RS-NAME-30); the `# Errors` and `# Panics` rustdoc sections are in
-the documentation chapter; the deny rows that mechanically enforce this chapter are in the build
-chapter's table. How a failure is printed and which exit code a run chooses are in the output
-chapter.
+error that cannot happen, spelled `!`. A panic at the FFI boundary is RS-UNSAFE-24. What an error
+type is called is the naming chapter's (RS-NAME-30); the `# Errors` and `# Panics` rustdoc sections
+are the documentation chapter's; how a failure is printed and which exit code a run chooses are the
+output chapter's.
 
 The dividing line that organizes everything here: **libraries** must hand callers structured,
 matchable, non-lossy errors, because the caller knows things the library does not. **Binaries** are
@@ -21,14 +20,13 @@ and an exit code.
 - **Fundamentals**
   - RS-ERR-01 [M] Split failures into recoverable, caller-bug, and self-bug
   - RS-ERR-02 [M] Never discard a `Result` silently
-  - RS-ERR-03 [M!] No `unwrap`, `expect`, or `panic!` on a recoverable path
+  - RS-ERR-03 [M!] Never `unwrap`, `expect`, or `panic!` on a recoverable path
   - RS-ERR-04 [M] Make an `expect` message state the invariant, not the symptom
   - RS-ERR-05 [M] Implement `Error` with a correct `source()`
   - RS-ERR-06 [M] Make `Display` describe this layer only
   - RS-ERR-07 [M!] Keep error types `Send + Sync + 'static`
   - RS-ERR-08 [M] Never throw away an error's information
   - RS-ERR-09 [M] Handle or propagate — never both
-
 - **Designing error types**
   - RS-ERR-10 [M] Define one error type per library, one variant per branchable failure
   - RS-ERR-11 [S] Derive the boilerplate with `thiserror`
@@ -38,7 +36,6 @@ and an exit code.
   - RS-ERR-15 [S] Prefer a struct with a private `kind` to an enum whose variants will grow
   - RS-ERR-16 [S] Implement `Clone` on an error only when it is genuinely free
   - RS-ERR-17 [S] Keep foreign protocol codes as data, not as prose
-
 - **Propagation and context**
   - RS-ERR-18 [M] Propagate with `?`; a re-wrapping `match` means a missing `From`
   - RS-ERR-19 [S] Add context at layer boundaries, not at every frame
@@ -46,25 +43,20 @@ and an exit code.
   - RS-ERR-21 [S] Choose the lazy combinator when constructing the error costs anything
   - RS-ERR-22 [S] Put retry policy above the error type, not inside it
   - RS-ERR-23 [M] Do not use `Option` as an error channel
-
 - **Panics**
   - RS-ERR-24 [S] Prefer restructuring, then `unreachable!`, then `panic!`
   - RS-ERR-25 [M] Choose `assert!` or `debug_assert!` by what a release build relies on
   - RS-ERR-26 [M] Do not choose `panic = "abort"` on a library's behalf
-
 - **Binaries and reports**
   - RS-ERR-27 [S] Use `anyhow` inside binaries and only there
   - RS-ERR-28 [M] Report every failure of a run over independent inputs, and finish the run
-
 - **Cleanup**
   - RS-ERR-29 [M] Acquire in the constructor, release in `Drop`
   - RS-ERR-30 [M] Make `Drop` infallible and offer an explicit `finish`
-
 - **The shape of a function**
   - RS-ERR-31 [S] Prefer a `match` to an `if`/`else if` chain on one value
   - RS-ERR-32 [M!] Use an explicit worklist where recursion depth is unbounded
   - RS-ERR-33 [M] State a branch condition as the invariant that holds
-
 - **Errors that cannot happen**
   - RS-ERR-34 [M] Spell an error that cannot happen `!`, and bind its result with `let Ok`
 
@@ -134,7 +126,7 @@ let _ = writeln!(stderr, "{err}");
 let _ = writeln!(stderr, "{err}");
 ```
 
-### RS-ERR-03 [M!] No `unwrap`, `expect`, or `panic!` on a recoverable path
+### RS-ERR-03 [M!] Never `unwrap`, `expect`, or `panic!` on a recoverable path
 
 Also `todo!`, `unimplemented!`, fallible indexing (`v[i]`), and slicing (`&s[a..b]`).
 
@@ -178,9 +170,9 @@ nonsense; "regex was validated at construction, but it was not" names the bug.
 
 ### RS-ERR-05 [M] Implement `Error` with a correct `source()`
 
-Public error types implement `std::error::Error` — or `core::error::Error` in no-std — and return
-the underlying cause from `source()`. The type can be named from outside the crate: it is in every
-fallible signature, so it is public API whether it was documented or not.
+Every public error type does, through `core::error::Error` in no-std, and `source()` returns the
+underlying cause. The type can be named from outside the crate: it is in every fallible signature,
+so it is public API whether it was documented or not.
 
 **Why:** `source()` is how every reporter walks the chain — `anyhow`'s `{:#}`, `eyre`'s handlers,
 `tracing`'s error fields. Omitting it truncates the diagnostics of every downstream user, and they
@@ -767,8 +759,8 @@ impl Report {
 ### RS-ERR-31 [S] Prefer a `match` to an `if`/`else if` chain on one value
 
 **Why:** a `match` reads as a table rather than as a sequence of tests, which is what the dispatch
-is. Its exhaustiveness checking, so that a new enum variant breaks the build instead of falling
-through to the `else`, is the types chapter's: the `wildcard_enum_match_arm` lint decides it.
+is. Over an enum it is exhaustive too, so a new variant breaks the build instead of falling through
+to the `else`; the `wildcard_enum_match_arm` lint keeps a `_` arm from undoing that.
 
 **Check:** do two or more `else if` arms test the same subject? If so, write them as one `match`.
 

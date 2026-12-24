@@ -17,7 +17,6 @@ use case from `docs.rs` alone, without reading the source.
   - RS-DOC-03 [S] Document a crate-wide fact once and link to it
   - RS-DOC-04 [S] Position the crate against its obvious alternatives
   - RS-DOC-05 [S] Keep the crate root example runnable and one screen long
-
 - **Item documentation**
   - RS-DOC-06 [M] Give every non-trivial public item an example that runs as a test
   - RS-DOC-07 [M] Make the first line one third-person sentence, then leave a blank line
@@ -29,7 +28,6 @@ use case from `docs.rs` alone, without reading the source.
   - RS-DOC-13 [S] Document surprising lifetime and borrowing implications
   - RS-DOC-14 [S] Comment private items where the *why* is non-obvious
   - RS-DOC-15 [M] Keep an implementation's reasons out of its doc comment
-
 - **Prose and style**
   - RS-DOC-16 [S] Write for someone competent but unfamiliar
   - RS-DOC-17 [M] Explain *why*, not *what*
@@ -42,7 +40,6 @@ use case from `docs.rs` alone, without reading the source.
   - RS-DOC-24 [S] Hide setup noise, never the part that makes the example correct
   - RS-DOC-25 [S] Give a surviving TODO an owner and an issue link
   - RS-DOC-26 [S] Keep a changelog with a line per user-visible change, written for the user
-
 - **Linking, rendering, README**
   - RS-DOC-27 [M] Use intra-doc links everywhere
   - RS-DOC-28 [S] Link the first mention, not every mention
@@ -52,7 +49,6 @@ use case from `docs.rs` alone, without reading the source.
   - RS-DOC-32 [S] Add a diagram or walkthrough for non-obvious data flow
   - RS-DOC-33 [M] Document supported platforms, MSRV, and semver policy
   - RS-DOC-34 [M!] Write the documentation before finalizing the API
-
 - Decided by tools
 
 ---
@@ -61,9 +57,9 @@ use case from `docs.rs` alone, without reading the source.
 
 ### RS-DOC-01 [M] Answer four questions, in order, in the crate root
 
-The crate root `//!` block answers, in order: what this crate is for, the smallest complete working
-example (RS-DOC-05), the two or three types to read first, and any crate-wide concepts (feature
-flags, error type, threading model). This is the single most-read page you will write.
+In order: what this crate is for, the smallest complete working example (RS-DOC-05), the two or
+three types to read first, and any crate-wide concepts (feature flags, error type, threading model).
+This is the single most-read page you will write.
 
 **Why:** it is the page every user lands on from crates.io and docs.rs, and the only one most of
 them read. The order matters because a reader who does not get "is this the right crate?" answered
@@ -74,8 +70,8 @@ under a minute, the block is not doing its job.
 
 ### RS-DOC-02 [M] Document every feature flag with what it enables and its cost
 
-Document feature flags in the crate root, with what each enables and its cost. Users choosing
-`--no-default-features` need this and cannot get it from the item list.
+The place is the crate root. Users choosing `--no-default-features` need this and cannot get it from
+the item list.
 
 **Why:** features are the part of the API that does not appear in the API. A user auditing
 dependencies or building for a constrained target is making a decision with real consequences, and
@@ -86,9 +82,9 @@ turning it on adds and what it costs. A missing sentence is a violation (RS-BUIL
 
 ### RS-DOC-03 [S] Document a crate-wide fact once and link to it
 
-State each fact once, where it belongs — thread-safety guarantees, allocation behavior, Unicode
-handling and platform differences in the crate root, the error taxonomy on the error type — and link
-to it with an intra-doc link from every item it constrains, each `# Errors` section included.
+Thread-safety guarantees, allocation behavior, Unicode handling and platform differences belong in
+the crate root, the error taxonomy on the error type. Every item a fact constrains links to it with
+an intra-doc link, each `# Errors` section included.
 
 **Why:** restating a fact at every item guarantees the copies drift, and drifted documentation is
 worse than none because readers trust it. One statement plus links keeps them in sync by
@@ -118,8 +114,8 @@ pub enum Error {
 
 ### RS-DOC-04 [S] Position the crate against its obvious alternatives
 
-Include a "Comparison" or "When to use this" section when the crate competes with obvious
-alternatives. Honest positioning saves users an evaluation cycle and earns more trust than omission.
+A "Comparison" or "When to use this" section does it. Honest positioning saves users an evaluation
+cycle and earns more trust than omission.
 
 **Why:** the user is going to make the comparison anyway, using worse information than you have.
 Making it for them costs a paragraph and buys credibility — including from the users you send
@@ -130,8 +126,7 @@ them, the section is missing.
 
 ### RS-DOC-05 [S] Keep the crate root example runnable and one screen long
 
-Keep the crate root example runnable and small enough to read in one screen. If the primary use case
-cannot fit, the API surface is the problem, not the example.
+If the primary use case cannot fit, the API surface is the problem, not the example.
 
 **Why:** the example is a proxy for the API's ergonomics. Needing thirty lines of setup to do the
 common thing is a design finding that the example surfaced for free.
@@ -276,8 +271,8 @@ impl FromStr for Timeout {
 
 ### RS-DOC-09 [M] Give every `Result`-returning function an `# Errors` section
 
-Every function returning `Result` has an `# Errors` section stating the conditions under which each
-error variant is produced. "Returns an error if the operation fails" is not documentation.
+It states the conditions under which each error variant is produced. "Returns an error if the
+operation fails" is not documentation.
 
 **Why:** the error type tells the caller what *shape* the failure has; only prose tells them what
 *causes* it, and that is what they need to decide whether to retry, report, or abort. A caller who
@@ -338,9 +333,9 @@ pub enum Error {
 
 ### RS-DOC-10 [M] Give every panicking function a `# Panics` section
 
-Every function that can panic has a `# Panics` section naming the exact condition — index out of
-bounds, capacity overflow, a violated precondition. An undocumented panic is an undocumented API
-contract. Mark a function that panics on caller error `#[track_caller]` (RS-API-32).
+It names the exact condition — index out of bounds, capacity overflow, a violated precondition. An
+undocumented panic is an undocumented API contract. Mark a function that panics on caller error
+`#[track_caller]` (RS-API-32).
 
 **Why:** a panic is part of the signature that the type system does not express. A caller in a
 server or a plugin needs to know which calls can take the process down, and the docs are the only
@@ -383,8 +378,7 @@ impl Samples {
 
 ### RS-DOC-11 [M] Put trait contracts on the trait, impl behavior on the impl
 
-Document trait contracts on the trait, and implementation-specific behavior on the impl. An
-implementor reads the trait; a caller of a concrete type reads the impl.
+An implementor reads the trait; a caller of a concrete type reads the impl.
 
 **Why:** the two audiences are different and read different pages. A contract written only on the
 impl is invisible to the person writing the next implementation, which is exactly how
@@ -449,8 +443,7 @@ impl SortedNames {
 
 ### RS-DOC-13 [S] Document surprising lifetime and borrowing implications
 
-Document lifetime and borrowing implications when they are surprising: "the returned iterator
-borrows `self`; drop it before calling `insert`".
+"The returned iterator borrows `self`; drop it before calling `insert`" is such a line.
 
 **Why:** the compiler will enforce it, but a borrow error thirty lines from its cause is a bad way
 to learn an API's shape. One sentence turns a confusing rejection into an expected one.
@@ -484,8 +477,8 @@ impl Index {
 
 ### RS-DOC-14 [S] Comment private items where the *why* is non-obvious
 
-Private items deserve comments when the *why* is non-obvious (RS-DOC-17). Rustdoc will not publish
-them, but the next maintainer will read them — and the next maintainer is usually you.
+Rustdoc will not publish the comment, but the next maintainer will read it — and the next maintainer
+is usually you (RS-DOC-17).
 
 **Why:** the reasoning behind a non-obvious private implementation is the thing that gets lost
 first, and it is exactly what a future change needs in order to be safe.
@@ -593,8 +586,7 @@ never gets updated with the code around it.
 
 ### RS-DOC-20 [M] Update comments in the same edit as the code they describe
 
-No stale comments. A comment that contradicts the code is worse than no comment, because readers
-trust it. Update comments in the same edit as the code they describe.
+A comment that contradicts the code is worse than no comment, because readers trust it.
 
 **Why:** a wrong comment actively causes bugs — the reader believes it and skips reading the code.
 Correctness of comments is not a tidiness concern; it is the same category as correctness of code.
@@ -614,8 +606,7 @@ passive construction with a shorter active form.
 
 ### RS-DOC-22 [M] Backtick every identifier, type, and literal
 
-Use `` `backticks` `` for every identifier, type, and literal. Unformatted identifiers in prose are
-invisible when scanning.
+Unformatted identifiers in prose are invisible when scanning.
 
 **Why:** readers skim documentation looking for the name they care about, and monospace is what
 makes a name findable in a paragraph. It also disambiguates ordinary English words used as
@@ -671,8 +662,8 @@ hidden `main` and a `?` (RS-DOC-24).
 
 ### RS-DOC-24 [S] Hide setup noise, never the part that makes the example correct
 
-Hide setup noise in doc tests with `#` prefixes, but never hide the part that makes the example
-correct. A hidden `?` context is fine; a hidden initialization the reader must replicate is a trap.
+A `#` prefix hides a line of a doc test. A hidden `?` context is fine; a hidden initialization the
+reader must replicate is a trap.
 
 **Why:** hiding exists so the example shows the idea rather than the ceremony. Hiding a step the
 reader actually needs produces an example that compiles for you and fails for them — the worst
@@ -757,8 +748,7 @@ pub struct Error;
 
 ### RS-DOC-28 [S] Link the first mention, not every mention
 
-Link the first mention of each significant type in a doc block, not every mention. Over-linking
-makes prose unreadable.
+In each doc block, for each significant type. Over-linking makes prose unreadable.
 
 **Why:** links are visually loud. When every noun is a link the reader loses the ability to skim,
 and the useful links stop standing out.
@@ -767,8 +757,8 @@ and the useful links stop standing out.
 
 ### RS-DOC-29 [S] Add `#[doc(alias)]` for names users will search for
 
-Use `#[doc(alias = "…")]` for names users will search for but that you did not choose:
-`#[doc(alias = "grep")]` on a search function, `#[doc(alias = "sizeof")]` on `size_of`.
+They are the names you did not choose: `#[doc(alias = "grep")]` on a search function,
+`#[doc(alias = "sizeof")]` on `size_of`.
 
 **Why:** users search with the vocabulary of the tool or language they came from, not yours. An
 alias costs one line and connects them to the item they were looking for, and rustc's "no method
@@ -822,9 +812,8 @@ twice.
 
 ### RS-DOC-32 [S] Add a diagram or walkthrough for non-obvious data flow
 
-Include a diagram or a worked walkthrough for anything with non-obvious data flow — a search
-pipeline, a state machine, a plugin protocol. An `ARCHITECTURE.md` at the repository root is the
-highest-leverage document for attracting contributors.
+A search pipeline, a state machine, and a plugin protocol each want one. An `ARCHITECTURE.md` at the
+repository root is the highest-leverage document for attracting contributors.
 
 **Why:** the shape of a system is the most expensive thing for a newcomer to reconstruct and the
 cheapest for a maintainer to describe, because they already hold it. That asymmetry is why the
@@ -835,8 +824,8 @@ reading the repository's docs? If only the source answers that, the document is 
 
 ### RS-DOC-33 [M] Document supported platforms, MSRV, and semver policy
 
-Document the supported platforms, the MSRV, and the semver policy explicitly. Users make purchasing
-decisions on these and should not have to infer them from CI configuration.
+Users decide whether to adopt the crate on these, and should not have to infer them from CI
+configuration.
 
 **Why:** these three facts determine whether the crate can be adopted at all in a given environment.
 Leaving them implicit means the answer is discovered during integration instead of during

@@ -22,10 +22,11 @@ A check asks the toolchain the skill's profile names, through
 """
 
 import re
+from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 lazy from collections.abc import Callable, Iterable, Iterator, Mapping
-lazy from pathlib import Path
 
 from agent_skill.model import Block, located
 from agent_skill.proc import run
@@ -61,13 +62,13 @@ class Language:
 
     Declared beside the toolchain that compiles it, because each is a
     fact about the language. Python's comment is `#`, and `//` is floor
-    division there; in Rust `'` opens a lifetime rather than a string;
-    a Python test is a `def test_*` by indentation and a Zig test a
-    `test` block by its braces. A language no toolchain declares is
-    read with the defaults.
+    division there; in Rust `'` opens a lifetime rather than a string; a
+    Python test is a `def test_*` by indentation and a Zig test a `test`
+    block by its braces. A language no toolchain declares is read with
+    the defaults.
 
-    The last four fields are the vocabulary of the one grammar a
-    mutant is drawn from (`deletable`).
+    The last four fields are the vocabulary of the one grammar a mutant
+    is drawn from (`deletable`).
     """
 
     fence: str
@@ -218,8 +219,8 @@ def first_error(ran: Ran) -> str:
     """Return the line of a failed run's output saying what went wrong.
 
     The first line that names an error or a formatting diff, else the
-    start of the output, and the exit status when there was no output
-    at all.
+    start of the output, and the exit status when there was no output at
+    all.
     """
     said = (ran.err or ran.out).strip()
     lines = said.split("\n")
@@ -233,8 +234,8 @@ def first_error(ran: Ran) -> str:
 class Step:
     """One command a toolchain runs over its extraction.
 
-    Data, so the policy of running one is stated once, in the driver:
-    a step that times out or fails is a failure naming the step.
+    Data, so the policy of running one is stated once, in the driver: a
+    step that times out or fails is a failure naming the step.
     """
 
     #: what the step is called in a finding: `clippy`, `tests`
@@ -246,8 +247,8 @@ class Step:
     #: The unit the step runs, or None for one over the whole
     #: extraction: a failure it cannot place lies there.
     unit: Unit | None = None
-    #: whether the tool prints `file:line:col: message`, so a failure
-    #: is placed at each line it names
+    #: whether the tool prints `file:line:col: message`, so a failure is
+    #: placed at each line it names
     diagnostics: bool = False
     #: what the tool said, read from a failed run's output
     said: Callable[[Ran], str] = first_error
@@ -344,11 +345,9 @@ class Toolchain(Protocol):
     def missing(self) -> list[str]:
         """Return what this toolchain needs and cannot find.
 
-        A `shutil.which` on one name answered for Rust and Zig, where
-        one binary does everything. It cannot answer for a toolchain
-        that needs an exact interpreter build plus two separate tools,
-        and it cannot see an interpreter that is deliberately resolved
-        through a version manager rather than through PATH.
+        Each toolchain answers for itself, because looking one name up
+        on PATH does not: Python needs an exact interpreter build, which
+        no PATH names, and two tools beside it.
         """
         ...
 
@@ -428,6 +427,29 @@ def extracted(skill: Skill, language: Language) -> list[Block]:
     language.
     """
     return skill.blocks(language.fence, verified=True)
+
+
+def standalone(skill: Skill, language: Language, root: Path) -> Extraction:
+    """Write each block `skill` verifies as a file of its own in `root`.
+
+    `interop_003.zig`: the chapter, and the block's place in it. A file
+    an earlier extraction left there is removed, since a tool run over
+    the directory would judge it too.
+    """
+    root = root.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    for stale in root.glob(f"*{language.suffix}"):
+        stale.unlink()
+
+    ex = Extraction(root, skill)
+    seen: Counter[str] = Counter()
+    for block in extracted(skill, language):
+        stem = Path(block.file).stem.replace("-", "_")
+        path = root / f"{stem}_{seen[stem]:03d}{language.suffix}"
+        seen[stem] += 1
+        path.write_text(block.body)
+        ex.units.append(Unit(path, block))
+    return ex
 
 
 def toolchains() -> tuple[Toolchain, ...]:

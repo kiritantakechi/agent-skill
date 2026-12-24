@@ -2,24 +2,23 @@ r"""Reading the check table, including cells holding its own separator.
 
 A check that asks whether a field is present has to read the field. A
 scan of the reason column as `[^|]*` stops at the first `|`, including
-the `\\|` a GFM table requires for a literal pipe, so the `dialect`
-row's reason, which describes what `\\|` means in two grammars, would
-read back as the two characters `` ` \\ `` and satisfy "every row
-carries a reason" on them.
+the `\|` a GFM table requires for a literal pipe. The `dialect` row's
+reason, which says what `\|` means in two grammars, would read back as
+its first two characters, and "every row carries a reason" would pass
+on them.
 """
-
-from pathlib import Path
 
 import pytest
 
 from agent_skill.checks import all_checks
 from agent_skill.checks.documented import documented_rows
+from agent_skill.layout import CHECKOUT
 
-README = Path(__file__).resolve().parents[1] / "README.md"
+README = CHECKOUT / "README.md"
 
 
 #: The README table's header, which makes the lines under it a table.
-HEADER = "| Check | Catches | Added because |\n|---|---|---|\n"
+HEADER = "| Check | Catches | Why |\n|---|---|---|\n"
 
 
 def row(name: str, catches: str, why: str) -> str:
@@ -50,9 +49,9 @@ def test_every_shipped_row_carries_a_reason() -> None:
         # opens with the escape
         r"`\|` is alternation to `grep` and a literal pipe to `rg`.",
         # mid-cell
-        r"the shape `a\|b` shipped in twenty patterns and matched nothing.",
+        r"the shape `a\|b` in an `rg` pattern matches nothing.",
         # twice
-        r"both `\|` and `\(` were carried across, and neither fired.",
+        r"neither `\|` nor `\(` means to `rg` what it means to `grep`.",
     ],
 )
 def test_an_escaped_pipe_does_not_end_the_cell(why: str) -> None:
@@ -73,7 +72,7 @@ def test_an_unescaped_pipe_still_separates_cells() -> None:
 
 
 def test_an_empty_reason_is_still_empty() -> None:
-    """The fix reads more of the cell; it must not invent content."""
+    """An empty cell reads as empty, never as the cell beside it."""
     assert documented_rows(row("dialect", "catches", ""))["dialect"][1] == ""
     assert documented_rows(row("dialect", "catches", "   "))["dialect"][1] == ""
 
@@ -83,6 +82,12 @@ def test_a_row_that_is_not_a_check_row_is_not_read_as_one() -> None:
     assert documented_rows(f"{HEADER}| `Dialect` | a | b |\n") == {}, (
         "the name column is lowercase"
     )
+
+
+def test_only_the_table_of_checks_names_checks() -> None:
+    """Another table may open its rows with a code span too."""
+    table = "| Relation | Tier | Reason |\n|---|---|---|\n| `realizes` | same | |\n"
+    assert documented_rows(table) == {}
 
 
 def test_a_row_inside_an_example_is_not_a_row() -> None:

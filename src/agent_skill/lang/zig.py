@@ -1,30 +1,28 @@
 """zig-style's examples, one standalone file each.
 
 Zig has no container to compile blocks in, so each block becomes a
-standalone file — which is also the stronger claim, and the one
-`// verified` should mean: this text compiles as written.
+standalone file, which is also the stronger claim: this text compiles as
+written.
 
-And everything else the harness knows about Zig: that a compiler row is
-proved by a probe the compiler rejects, that the pin follows this
+Here too is everything else the harness knows about Zig: that a compiler
+row is proved by a probe the compiler rejects, that the pin follows this
 machine's `zig`, and that a shipped `build.zig` is `zig fmt` clean and
 parses.
 """
 
 import re
 import tempfile
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 lazy from collections.abc import Callable, Iterable, Iterator, Mapping
 
 from agent_skill.ids import Pin
-from agent_skill.lang import Extraction, Language, Step, Unit, extracted
+from agent_skill.lang import Extraction, Language, Step, Unit, standalone
 from agent_skill.proc import have, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
-lazy from agent_skill.checks.citations import Row, rows_of
 lazy from agent_skill.ids import Location, Version
-lazy from agent_skill.model import Block, Skill
+lazy from agent_skill.model import Block, Skill, ToolRow
 lazy from agent_skill.proc import Ran
 
 # The branches of `citations` a compiler row reports through.
@@ -91,11 +89,14 @@ _EXTERN_FN = re.compile(r'\bextern\s+(?:"[^"]*"\s+)?fn\b')
 def needs_c_object(source: str) -> bool:
     """Return whether this block needs a symbol only a C object has.
 
-    `extern struct` and `extern union` are layout qualifiers and link
-    fine. Testing for the substring `extern ` excluded two blocks whose
-    four tests pass.
+    Only an `extern fn` does: `extern struct` and `extern union` are
+    layout qualifiers, and link fine.
     """
     return bool(_EXTERN_FN.search(LANGUAGE.code(source)))
+
+
+#: The Zig release a build uses unless it says otherwise.
+ZIG_RELEASE = Pin.parse("zig==0.17.1")
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +108,7 @@ class ZigBuild:
     moves when the compiler here does.
     """
 
-    compiler: Pin
+    compiler: Pin = ZIG_RELEASE
 
     @property
     def pin(self) -> Pin:
@@ -117,8 +118,6 @@ class ZigBuild:
 
 #: A name a probe can look up: a declaration reached from `std`.
 STD_PATH = re.compile(r"std(?:\.[A-Za-z_]\w*)+")
-
-ZIG_STYLE = ZigBuild(Pin.parse("zig==0.17.1"))
 
 #: What a block names that only libc supplies. macOS links libc into
 #: everything and Linux into nothing, so a block calling `std.c`
@@ -151,10 +150,9 @@ def force_analysis(body: str) -> str:
     it Zig never analyzes the body of a function nobody calls, and a
     block with a type error in it reports success.
 
-    Each declaration is named rather than listed through `@typeInfo`:
-    the type-info decl list holds only `pub` declarations, so a private
-    function stayed unanalyzed, and it is laid out differently in each
-    release. Naming keeps every declaration's visibility as written.
+    Each declaration is named rather than listed through `@typeInfo`,
+    whose decl list holds only the `pub` ones and is laid out
+    differently in each release.
     """
     names = _DECL.findall(body)
     if not names:
@@ -199,19 +197,10 @@ class Zig:
         The block as written, then `SENTINEL`, then the analysis it
         forces: after the body, so the file's line `i` is the body's.
         """
-        out = out.resolve()
-        out.mkdir(parents=True, exist_ok=True)
-        for stale in out.glob(f"*{LANGUAGE.suffix}"):
-            stale.unlink()
-
-        ex = Extraction(out, skill)
-        seen: Counter[str] = Counter()
-        for b in extracted(skill, LANGUAGE):
-            stem = Path(b.file).stem.replace("-", "_")
-            path = out / f"{stem}_{seen[stem]:03d}{LANGUAGE.suffix}"
-            seen[stem] += 1
-            path.write_text(f"{b.body}\n{SENTINEL}\n{force_analysis(b.body)}")
-            ex.units.append(Unit(path, b))
+        ex = standalone(skill, LANGUAGE, out)
+        for unit in ex.units:
+            body = unit.block.body
+            unit.path.write_text(f"{body}\n{SENTINEL}\n{force_analysis(body)}")
         return ex
 
     def restore(self, ex: Extraction) -> dict[Block, str]:
@@ -229,8 +218,8 @@ class Zig:
     def steps(self, ex: Extraction) -> Iterator[Step]:
         """Analyze each block, then run the tests it ships."""
         for unit in ex.units:
-            # semantic analysis of every declaration, without linking or
-            # running
+            # Semantic analysis of every declaration, without linking or
+            # running.
             yield Step(
                 "build-obj",
                 (
@@ -250,20 +239,14 @@ class Zig:
                 yield t
 
     def formatter(self, ex: Extraction) -> Step:
-        """Return `zig fmt`, over the whole directory.
-
-        One invocation: spawning it per block cost 215 process launches
-        for a step that names each file anyway.
-        """
+        """Return `zig fmt`, over the whole directory at once."""
         return Step("zig fmt", ("zig", "fmt", str(ex.root)), ex.root, 180)
 
     def tests(self, ex: Extraction, unit: Unit) -> Step | None:
         """Return `zig test` on the unit's file; None if it cannot link.
 
-        A block that declares an `extern fn` needs a C object to link
-        against. `extern struct` is a layout qualifier and links fine;
-        testing for the substring `extern ` excluded two blocks whose
-        four tests pass.
+        A block that calls into C needs an object the block does not
+        hold (`needs_c_object`).
         """
         if needs_c_object(unit.block.body):
             return None
@@ -287,7 +270,7 @@ class Zig:
                 ROWS_ABSENT,
             )
             return
-        rows = [(where, row) for where, row in rows_of(skill) if row.tool in self.rows]
+        rows = [(where, row) for where, row in skill.tool_rows if row.tool in self.rows]
         yield from zig_rows(rows, skill.profile.probes, compile_errors, skill.at())
 
     def pins(self, skill: Skill) -> Iterator[Finding]:
@@ -322,9 +305,8 @@ class Zig:
     def asset(self, path: Path, where: Location) -> Iterator[Finding]:
         """Check a zig asset passes `zig fmt` and `zig ast-check`."""
         if not have("zig"):
-            # Silence is not success, and a `NOTE` is silence: it does
-            # not withhold the pass. A shipped `build.zig` that nothing
-            # parsed is exactly the case this check exists for.
+            # Not a note, which would let the check pass: a shipped
+            # `build.zig` that nothing parsed is what it exists for.
             yield unrun(
                 "`zig` is not on PATH, so nothing parsed this file",
                 where,
@@ -338,8 +320,8 @@ class Zig:
             first = next(
                 (ln for ln in r.err.split("\n") if ": error:" in ln), r.err[:80]
             )
-            # the absolute path is noise; the line and the message are
-            # not
+            # The absolute path is noise; the line and the message are
+            # not.
             yield fail(first.split(f"{path}:")[-1].strip()[:84], where, ASSET_AST)
 
     def probe(
@@ -396,16 +378,15 @@ def phrase(lint: str) -> re.Pattern[str]:
     """Return the `error:` line a compiler row's phrase stands for.
 
     A phrase is the message from its start, with `…` for each
-    identifier, type or literal in it. The match is anchored at
-    `error: `, so `unreachable code` does not match `reached unreachable
-    code`.
+    identifier, type or literal in it. The match is anchored at `error:
+    `, so `unreachable code` does not match `reached unreachable code`.
     """
     parts = (re.escape(part) for part in lint.split("…"))
     return re.compile("error: " + ".+?".join(parts))
 
 
 def zig_rows(
-    rows: Iterable[Row],
+    rows: Iterable[ToolRow],
     probes: Mapping[str, str],
     compile_errors: Callable[[str], list[str] | None],
     profile: Location,

@@ -7,7 +7,7 @@ import pytest
 from agent_skill.checks.layout import WIDTH, layout
 from agent_skill.model import Skill
 from agent_skill.report import Finding, Level
-from structure_fixture import DEMO
+from support import DEMO
 
 TABLE = "| Stale | Current |\n|---|---|\n"
 

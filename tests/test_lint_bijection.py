@@ -16,17 +16,13 @@ from agent_skill.ids import RuleId, Tier
 lazy from agent_skill.model import Skill
 
 
-def by_name(skills: list[Skill], name: str) -> Skill:
-    return next(s for s in skills if s.name == name)
-
-
-def test_a_delta_owes_rows_only_where_it_departs(skills: list[Skill]) -> None:
+def test_a_delta_owes_rows_only_where_it_departs(by_name: dict[str, Skill]) -> None:
     """bevy-style repeats rust-style's lint table but for two entries.
 
     What it sets as its anchor does is the anchor's to row, and the two
     entries it relaxes to `allow` forbid nothing, so it owes no row.
     """
-    bevy, rust = by_name(skills, "bevy-style"), by_name(skills, "rust-style")
+    bevy, rust = by_name["bevy-style"], by_name["rust-style"]
     due, anchors = owed(bevy)
     assert due == {}
     assert ("clippy", "unwrap_used") in anchors
@@ -47,7 +43,8 @@ def test_a_delta_owes_rows_only_where_it_departs(skills: list[Skill]) -> None:
 )
 def test_a_row_says_why_it_is_listed_after_what_it_forbids(
     forbids: str,
-    reasoned: bool,  # noqa: FBT001 — a parametrized expectation
+    *,
+    reasoned: bool,
 ) -> None:
     assert _reasoned(LintRow("clippy", "needless_return", "warn", forbids)) is reasoned
 
@@ -64,7 +61,8 @@ def test_a_row_says_why_it_is_listed_after_what_it_forbids(
 )
 def test_a_check_that_is_only_a_lint_is_that_lints_row(
     check: str,
-    only: bool,  # noqa: FBT001 — a parametrized expectation
+    *,
+    only: bool,
 ) -> None:
     body = Doc.parse(f"Says it.\n\n**Why:** w.\n\n{check}").blocks
     assert only_lint(Rule(RuleId("PS", "TYPE", 1), Tier.M, "Use it", body)) is only

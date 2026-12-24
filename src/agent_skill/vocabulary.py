@@ -85,6 +85,13 @@ def code_for(stem: str) -> str:
     return CHAPTERS.get(stem, "")
 
 
+def coded(title: str, prefix: str) -> bool:
+    """Return whether `title` opens with a code: `RS-BUILD — Cargo`."""
+    first = title.split(maxsplit=1)[0] if title else ""
+    standard, dash, family = first.partition("-")
+    return bool(dash) and standard == prefix and family in {*CHAPTERS.values(), CORE}
+
+
 def allowed(stem: str) -> bool:
     """Return whether a file under `references/` may be called this."""
     return stem in CHAPTERS or stem in UNCODED

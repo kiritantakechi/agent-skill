@@ -15,7 +15,7 @@ from agent_skill.ids import Branch, Location
 from agent_skill.layout import SKILLS
 from agent_skill.model import Skill, Tree
 from agent_skill.report import note
-from structure_fixture import build
+from support import build, snapshot
 lazy from agent_skill.report import Finding
 
 
@@ -25,21 +25,22 @@ def help_text(capsys: pytest.CaptureFixture[str], *argv: str) -> str:
     return " ".join(capsys.readouterr().out.split())
 
 
-def test_the_description_names_every_subcommand(
+def test_every_subcommand_says_what_it_does(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     usage = help_text(capsys)
     commands = re.search(r"\{([a-z,]+)\}", usage)
     assert commands is not None
     for command in commands.group(1).split(","):
-        assert re.search(rf"\b{command}\b", cli.DESCRIPTION), command
+        said = help_text(capsys, command)
+        assert re.search(r"\w\. (?:positional arguments|options):", said), command
 
 
-def test_every_option_and_rewrite_is_described(
+def test_the_formatter_says_everything_it_rewrites(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert "directory the packages are written to" in help_text(capsys, "build")
     rewrites = help_text(capsys, "fmt")
+    assert "verified example as its formatter would have it" in rewrites
     assert "shared passage from its template" in rewrites
     assert "prose to the line limit" in rewrites
 
@@ -109,10 +110,6 @@ def repo(tmp_path: Path) -> Path:
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()
     return tmp_path
-
-
-def snapshot(root: Path) -> dict[Path, bytes]:
-    return {p: p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
 
 
 def test_demote_closes_its_own_gap_so_renumber_has_nothing_left(

@@ -2,8 +2,8 @@
 
 Scope: when a macro is the right tool and when it is not, `macro_rules!` mechanics — fragment
 specifiers, hygiene, `$crate`, trailing commas, diagnostics — and procedural macros: their build
-cost, crate split, `syn`/`quote` discipline, spans, and testing expansion. `trybuild` and snapshot
-testing in general are in the testing chapter.
+cost, crate split, `syn`/`quote` discipline, spans, and testing expansion. Snapshot testing in
+general is the testing chapter's.
 
 Macros are the abstraction of last resort. They defeat type inference, produce poor error messages,
 resist `go to definition`, slow compilation, and are invisible to most refactoring tools. Reach for
@@ -13,12 +13,11 @@ them only when generics, traits, and functions genuinely cannot express the patt
 
 - **When to use a macro**
   - RS-MACRO-01 [M] Exhaust functions, generics, and traits first
-  - RS-MACRO-02 [S] Know the legitimate reasons for a macro
+  - RS-MACRO-02 [S] Write a macro only for one of five reasons
   - RS-MACRO-03 [M] Do not write a macro to save typing at one call site
   - RS-MACRO-04 [M] Hold macro-generated public API to the same documentation standard
   - RS-MACRO-05 [S] Expand to a call into a normal function
   - RS-MACRO-06 [S] Consider committed generated source instead of a proc macro
-
 - **`macro_rules!`**
   - RS-MACRO-07 [S] Export a macro with `#[macro_export]` and give it no second path
   - RS-MACRO-08 [M] Refer to items by absolute path in every expansion
@@ -30,7 +29,6 @@ them only when generics, traits, and functions genuinely cannot express the patt
   - RS-MACRO-14 [S] Emit a helpful `compile_error!` from a catch-all arm
   - RS-MACRO-15 [S] Test macros with `trybuild`, unit tests, and an expansion snapshot
   - RS-MACRO-16 [M] Do not rely on hygiene to protect you from caller identifiers
-
 - **Procedural macros**
   - RS-MACRO-17 [M] Reserve proc macros for derives and genuine syntax extensions
   - RS-MACRO-18 [M] Split the proc-macro crate from the crate that re-exports it
@@ -64,7 +62,7 @@ fn kib(count: u64) -> Option<u64> {
 }
 ```
 
-### RS-MACRO-02 [S] Know the legitimate reasons for a macro
+### RS-MACRO-02 [S] Write a macro only for one of five reasons
 
 Variadic arguments (`vec!`, `format!`); implementing a trait across many concrete types; generating
 code from a declarative table; capturing an expression unevaluated (`assert!`, `matches!`, lazy

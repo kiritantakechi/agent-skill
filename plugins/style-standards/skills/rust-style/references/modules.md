@@ -2,8 +2,8 @@
 
 Scope: where code goes on disk. Module boundaries and naming, the `foo.rs` + `foo/` layout,
 workspace shape and facade crates, import grouping, and the order of declarations inside a file.
-Visibility, the `pub use` surface and what the public surface should *be* are in the API chapter;
-the manifest side of a workspace is in the build chapter.
+Visibility, the `pub use` surface and what the public surface should *be* are the API chapter's; the
+manifest side of a workspace is the build chapter's.
 
 The reference implementation is ripgrep: a workspace of narrow crates (`grep-matcher`, `grep-regex`,
 `grep-searcher`, `grep-printer`, `globset`, `ignore`) with a thin facade and a binary that is mostly
@@ -20,9 +20,8 @@ wiring. Structure is what keeps a codebase comprehensible past ten thousand line
   - RS-MOD-06 [S] Nest modules as deeply as is useful
   - RS-MOD-07 [M] Confine platform differences to a `sys` module
   - RS-MOD-08 [S] Isolate generated code in its own module
-
 - **Crate and workspace layout**
-  - RS-MOD-09 [M] One crate, one purpose
+  - RS-MOD-09 [M] Give each crate one purpose
   - RS-MOD-10 [S] Follow the canonical workspace layout
   - RS-MOD-11 [M] Split the binary from the library
   - RS-MOD-12 [S] Give workspace members a shared prefix matching the facade
@@ -39,7 +38,6 @@ wiring. Structure is what keeps a codebase comprehensible past ten thousand line
   - RS-MOD-23 [S] Give the directory and the crate the same name
   - RS-MOD-24 [S] Keep `crates/` flat
   - RS-MOD-25 [M] Point every dependency edge away from the facade
-
 - **Imports and in-file order**
   - RS-MOD-26 [S] Group imports std / external / crate
   - RS-MOD-27 [S] Merge imports from the same crate
@@ -49,12 +47,10 @@ wiring. Structure is what keeps a codebase comprehensible past ten thousand line
   - RS-MOD-31 [S] Order a file: docs, modules, imports, public items, private items, tests
   - RS-MOD-32 [S] Keep `impl` blocks in a predictable order
   - RS-MOD-33 [S] Order struct fields for the reader
-
 - **Orthogonality**
-  - RS-MOD-34 [M] One concept, one mechanism
+  - RS-MOD-34 [M] Give one concept one mechanism
   - RS-MOD-35 [M] Absorb a special case into the general path, or give it its own type
   - RS-MOD-36 [S] Keep sibling modules structurally parallel
-
 - Decided by tools
 
 ---
@@ -203,7 +199,7 @@ silently discards the fix. The comment and the isolation are what prevent it.
 
 ## Crate and workspace layout
 
-### RS-MOD-09 [M] One crate, one purpose
+### RS-MOD-09 [M] Give each crate one purpose
 
 Split into a workspace when a piece is independently useful, has a different dependency footprint,
 or must be versioned separately.
@@ -533,7 +529,7 @@ communication decision — use it to tell the reader what the type is about (RS-
 
 ## Orthogonality
 
-### RS-MOD-34 [M] One concept, one mechanism
+### RS-MOD-34 [M] Give one concept one mechanism
 
 A crate configures itself one way, reports progress one way, and spawns work one way. Two mechanisms
 for one concept means every future feature must choose, and every reader must learn both.

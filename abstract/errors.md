@@ -13,14 +13,14 @@ output chapter's.
   - AS-ERR-03 [M] Report a failure as a failure, never as an absent or sentinel value
   - AS-ERR-04 [M] Never discard an error silently
   - AS-ERR-05 [M] Handle a failure where it can be repaired, and otherwise pass it to the caller
-  - AS-ERR-06 [M] A failure translated from a layer below keeps that failure as its cause
-  - AS-ERR-07 [M] A failure carries the facts that tell this occurrence from another
+  - AS-ERR-06 [M] Keep the failure of a layer below as the cause of the one it becomes
+  - AS-ERR-07 [M] Give a failure the facts that tell this occurrence from another
 - **Designing the failures a package reports**
-  - AS-ERR-08 [M] A package gives its callers one name for every failure it reports
+  - AS-ERR-08 [M] Give callers one name for every failure a package reports
   - AS-ERR-09 [M] Never report a public failure as a catch-all
 - **Cleanup**
   - AS-ERR-10 [M] Release a resource by a construct that runs on every path out
-  - AS-ERR-11 [M] A cleanup path does not itself fail
+  - AS-ERR-11 [M] Never let a cleanup path fail
 - **The shape of a function**
   - AS-ERR-12 [M] State a branch condition as the invariant that holds
   - AS-ERR-13 [S] Dispatch on one value with a multi-way branch, not a chain of tests
@@ -94,7 +94,7 @@ from traveling is a place its information is lost.
 | rust-style | RS-ERR-09 | realizes | [M] | |
 | zig-style | ZS-ERR-06 | realizes | [M] | |
 
-### AS-ERR-06 [M] A failure translated from a layer below keeps that failure as its cause
+### AS-ERR-06 [M] Keep the failure of a layer below as the cause of the one it becomes
 
 When a unit turns a failure of a lower layer into one of its own, the new failure keeps the original
 as its cause, so that a reporter can show the whole chain. Dropping the cause discards the message
@@ -106,7 +106,7 @@ that was usually the whole diagnostic, and nothing downstream can recover it.
 | rust-style | RS-ERR-08 | realizes | [M] | |
 | zig-style | | absent | | An error is a code in an error set with no payload and no cause field, so there is nothing to chain; the context travels in a diagnostics out-parameter |
 
-### AS-ERR-07 [M] A failure carries the facts that tell this occurrence from another
+### AS-ERR-07 [M] Give a failure the facts that tell this occurrence from another
 
 The path, the key, the offset or the address that distinguishes this failure from the forty others
 is carried as data a handler can read, not only as prose in a message. The facts are free where the
@@ -120,7 +120,7 @@ failure is found and unrecoverable afterwards, because the code that knew them h
 
 ## Designing the failures a package reports
 
-### AS-ERR-08 [M] A package gives its callers one name for every failure it reports
+### AS-ERR-08 [M] Give callers one name for every failure a package reports
 
 A caller can handle everything a package reports without listing its parts, and a part added later
 does not break that handler. Beneath the one name, failures are told apart by what a caller does
@@ -158,7 +158,7 @@ must remember at each exit is missed on the exit nobody tested.
 | rust-style | RS-ERR-29 | realizes | [M] | |
 | zig-style | ZS-ERR-10 | realizes | [M] | |
 
-### AS-ERR-11 [M] A cleanup path does not itself fail
+### AS-ERR-11 [M] Never let a cleanup path fail
 
 Cleanup runs where a failure may already be in flight, and a second failure there replaces or aborts
 the first. It therefore performs no fallible work, and where releasing can fail in a way the caller

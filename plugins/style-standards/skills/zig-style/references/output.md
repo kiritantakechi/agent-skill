@@ -1,4 +1,4 @@
-# Formatting values and program output
+# Output: Formatting Values, Program Output, and Logging
 
 Scope: turning values into bytes (`{f}` and the custom `format` method, the complete 0.17 specifier
 set, width/fill/alignment/precision, the `std.fmt` API, `parseInt`/`parseFloat`), and where those
@@ -17,41 +17,41 @@ union declared beside the test.
 
 ## Contents
 
-- **1. `{}` versus `{f}`**
+- **`{}` versus `{f}`**
   - ZS-OUT-01 [M] Use `{f}` for any type that defines `format`; `{}` silently ignores it
   - ZS-OUT-02 [M] Write the `format` signature exactly: value, writer, `Writer.Error!void`
   - ZS-OUT-03 [S] Express a second rendering with `std.fmt.alt`, not a second `format` method
-- **2. The specifier set**
+- **The specifier set**
   - ZS-OUT-04 [M] Choose the specifier deliberately; this is the complete 0.17 set
   - ZS-OUT-05 [M] Print an enum, union tag, or error name with `{t}`
   - ZS-OUT-06 [M] Give `{?}` and `{!}` an inner specifier for the payload
   - ZS-OUT-07 [M] Never use `{any}` as an output format: it is a debugging dump
-  - ZS-OUT-08 [S] `{*}` prints an address; keep addresses out of anything compared or persisted
-- **3. Width, fill, alignment, precision**
-  - ZS-OUT-09 [M] Width is counted in bytes, so it does not align non-ASCII text
-  - ZS-OUT-10 [M] Width and precision are for numbers and strings; on an enum they panic
-- **4. The `std.fmt` API**
+  - ZS-OUT-08 [S] Keep `{*}`, which prints an address, out of anything compared or persisted
+- **Width, fill, alignment, precision**
+  - ZS-OUT-09 [M] Never align non-ASCII text by width, which counts bytes
+  - ZS-OUT-10 [M] Give width and precision to numbers and strings only; on an enum they panic
+- **The `std.fmt` API**
   - ZS-OUT-11 [M] Use the 0.17 names: `Options`, `Alt`/`alt`, `std.mem.printSentinel`
   - ZS-OUT-12 [M!] Use `std.mem.print`, not `gpa.print`, when a constant bounds the size
   - ZS-OUT-13 [S] Use `comptimePrint` for compile-time strings and `count` for exact sizing
   - ZS-OUT-14 [M] Parse with `parseInt`/`parseFloat` and handle both failure modes by name
   - ZS-OUT-15 [M] Round-trip every format you persist or transmit, in a test
-- **5. Where the bytes go**
-  - ZS-OUT-16 [M] `std.debug.print` is a debugging tool, never program output
+- **Where the bytes go**
+  - ZS-OUT-16 [M] Never use `std.debug.print` for program output; it is a debugging tool
   - ZS-OUT-17 [M] Write application stderr through `io.lockStderr`
   - ZS-OUT-18 [M] Flush every buffered writer before it goes out of scope
-  - ZS-OUT-19 [M] A library never ends the process and never prints
+  - ZS-OUT-19 [M] Never end the process or print from a library
   - ZS-OUT-20 [M] Decide color with `Io.Terminal`, not with your own `isatty` check
   - ZS-OUT-21 [M] Pick the failure channel by who needs to read it
   - ZS-OUT-22 [M] Exit non-zero on failure, with a code of its own for each class a caller must tell apart
-- **6. Logging**
-  - ZS-OUT-23 [M] A library logs through a scoped `std.log` namespace
+- **Logging**
+  - ZS-OUT-23 [M] Log from a library through a scoped `std.log` namespace
   - ZS-OUT-24 [M] Use std's four log levels, configured from the root file
-  - ZS-OUT-25 [S] A custom `std.options.logFn` is the only route to timestamps or a sink
+  - ZS-OUT-25 [S] Override `std.options.logFn` for timestamps or a sink; it is the only route
 
 ---
 
-## 1. `{}` versus `{f}`
+## `{}` versus `{f}`
 
 ### ZS-OUT-01 [M] Use `{f}` for any type that defines `format`; `{}` silently ignores it
 
@@ -194,7 +194,7 @@ test "alt selects a second rendering" {
 }
 ```
 
-## 2. The specifier set
+## The specifier set
 
 ### ZS-OUT-04 [M] Choose the specifier deliberately; this is the complete 0.17 set
 
@@ -325,7 +325,7 @@ test "optionals and error unions carry an inner specifier" {
 bisecting a bug.
 
 **Why:** the output is silently *truncated* rather than wrong-but-complete, and its exact shape is a
-compiler implementation detail that has already changed twice. Anything a machine will read, a user
+compiler implementation detail that changes between releases. Anything a machine will read, a user
 will see, or a test will compare needs a `format` method and `{f}`.
 
 **Check:** `{any}` in a format string that is not the argument of `log.debug` — specifically inside
@@ -345,7 +345,7 @@ test "{any} is depth limited" {
 }
 ```
 
-### ZS-OUT-08 [S] `{*}` prints an address; keep addresses out of anything compared or persisted
+### ZS-OUT-08 [S] Keep `{*}`, which prints an address, out of anything compared or persisted
 
 `{*}` renders `Child@hexaddress`. A single-item pointer to a non-container type renders the same way
 under a bare `{}`. Deviate when identity is exactly what you are debugging — a use-after-free, an
@@ -363,9 +363,9 @@ which renders the same address.
 std.log.debug("node {*} reparented under {*}", .{ child, parent }); // identity is the point
 ```
 
-## 3. Width, fill, alignment, precision
+## Width, fill, alignment, precision
 
-### ZS-OUT-09 [M] Width is counted in bytes, so it does not align non-ASCII text
+### ZS-OUT-09 [M] Never align non-ASCII text by width, which counts bytes
 
 `{s:>6}` pads to six *bytes*. The `Io.Writer.print` doc comment says it outright: "Alignment is not
 Unicode-aware; appropriate only when used with raw bytes or ASCII."
@@ -393,7 +393,7 @@ test "width counts bytes, not codepoints" {
 }
 ```
 
-### ZS-OUT-10 [M] Width and precision are for numbers and strings; on an enum they panic
+### ZS-OUT-10 [M] Give width and precision to numbers and strings only; on an enum they panic
 
 `fill`, `alignment`, and `width` apply to numbers and to string-like renderings (`{s}`, `{t}`,
 bools). `precision` applies to floats. Applying width to a value that renders through the "options
@@ -437,7 +437,7 @@ test "fill and alignment pad to the width, and precision rounds" {
 try w.print("[{:>8}]", .{Level.warn});
 ```
 
-## 4. The `std.fmt` API
+## The `std.fmt` API
 
 ### ZS-OUT-11 [M] Use the 0.17 names: `Options`, `Alt`/`alt`, `std.mem.printSentinel`
 
@@ -661,9 +661,9 @@ test "format and parse are checked against each other" {
 }
 ```
 
-## 5. Where the bytes go
+## Where the bytes go
 
-### ZS-OUT-16 [M] `std.debug.print` is a debugging tool, never program output
+### ZS-OUT-16 [M] Never use `std.debug.print` for program output; it is a debugging tool
 
 Its own doc comment describes it as "a low-level debugging primitive that bypasses the `Io`
 interface": it formats through a 64-byte stack buffer that is flushed on every call, writes with the
@@ -780,7 +780,7 @@ fn writeRows(stdout: *Io.Writer) Io.Writer.Error!void {
 }
 ```
 
-### ZS-OUT-19 [M] A library never ends the process and never prints
+### ZS-OUT-19 [M] Never end the process or print from a library
 
 A reusable module returns errors. This governs *operating* errors: a library must never convert a
 recoverable condition into a process abort. `@panic`, `std.process.exit`, `std.process.fatal`,
@@ -950,9 +950,9 @@ pub fn main(init: std.process.Init) !u8 {
 }
 ```
 
-## 6. Logging
+## Logging
 
-### ZS-OUT-23 [M] A library logs through a scoped `std.log` namespace
+### ZS-OUT-23 [M] Log from a library through a scoped `std.log` namespace
 
 `const log = std.log.scoped(.mylib);` at the top of the file, then `log.warn(…)`. One scope per
 module, named for the module. std itself logs rarely: the bar is high. Program *output* is not
@@ -1006,7 +1006,7 @@ pub const std_options: std.Options = .{
 };
 ```
 
-### ZS-OUT-25 [S] A custom `std.options.logFn` is the only route to timestamps or a sink
+### ZS-OUT-25 [S] Override `std.options.logFn` for timestamps or a sink; it is the only route
 
 `std.log.defaultLog` writes `level(scope): message` to stderr with color and nothing else — no
 timestamp, no key/value structure, no destination choice. Overriding `logFn` in the root source file

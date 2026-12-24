@@ -10,7 +10,7 @@ from agent_skill.model import Skill
 from agent_skill.proc import have
 
 #: A private function with a type error that no test reaches: the
-#: case a `pub`-only declaration list let through.
+#: compiler analyzes neither it nor a list of the `pub` declarations.
 PRIVATE_DEFECT = """const std = @import("std");
 
 fn private() u32 {

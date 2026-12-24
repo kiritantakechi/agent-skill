@@ -25,10 +25,9 @@ keeps the first honest: without it, an uncovered pattern is "fixed" by
 adding a snippet nobody has related to the rule, which proves the
 snippet.
 
-A rule with no fixture is stated per profile, in `unproven`, and held
+A rule with no fixture is stated in its profile, in `unproven`, and held
 both ways: a rule that ships a pattern is proven or listed, and an entry
-that stopped being true fails. Skipped without a word, it would let the
-check read as proving every shipped pattern.
+that is no longer true fails.
 """
 
 lazy from collections.abc import Iterator

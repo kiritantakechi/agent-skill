@@ -1,10 +1,10 @@
 # Concurrency: Threads, Channels, Locks, and Async
 
 Scope: choosing a concurrency model and living with it — threads and scoped threads, channels,
-shared state and lock discipline, atomics, async fundamentals and cancellation safety, structured
-concurrency, data parallelism with `rayon`, and testing concurrent code deterministically. Interior
-mutability within one thread is the ownership chapter's; `unsafe impl Send` and `Sync` are the
-unsafe chapter's; concurrency as a speed-up to measure is the performance chapter's.
+shared state and lock discipline, atomics, async fundamentals and cancellation safety, data
+parallelism with `rayon`, testing concurrent code deterministically, and files that processes share.
+Interior mutability within one thread is the ownership chapter's; `unsafe impl Send` and `Sync` are
+the unsafe chapter's; concurrency as a speed-up to measure is the performance chapter's.
 
 Rust removes data races, not concurrency bugs. Deadlocks, livelocks, lost wakeups, unbounded queues,
 and cancellation-safety violations are all still yours to avoid. The best defense is choosing the
@@ -24,7 +24,6 @@ concurrent".
   - RS-CONC-08 [M] Decide the parallelism model before writing the data structures
   - RS-CONC-09 [M] Bound every queue an open-ended producer feeds
   - RS-CONC-10 [M] Design shutdown at the start
-
 - **Threads**
   - RS-CONC-11 [M] Use `std::thread::scope` for threads that borrow local data
   - RS-CONC-12 [M] Always handle `JoinHandle::join`'s result
@@ -34,7 +33,6 @@ concurrent".
   - RS-CONC-16 [S] Choose `mpsc` for simple fan-in and `crossbeam-channel` for the rest
   - RS-CONC-17 [M] Close channels deliberately
   - RS-CONC-18 [S] Prefer `park`/`unpark` and condvars to sleep-polling
-
 - **Shared state**
   - RS-CONC-19 [M] Ask three questions before reaching for `Arc<Mutex<…>>`
   - RS-CONC-20 [M] Hold locks briefly, and never across an `.await` or a blocking call
@@ -45,7 +43,6 @@ concurrent".
   - RS-CONC-25 [M] Reserve atomics for counters, flags, and provable algorithms
   - RS-CONC-26 [M] Do not hand-build lock-free data structures
   - RS-CONC-27 [M] Use `OnceLock`/`LazyLock` for lazily initialized globals
-
 - **Async fundamentals**
   - RS-CONC-28 [M] Await, spawn or join every future you create
   - RS-CONC-29 [M] Do not block in async
@@ -54,25 +51,22 @@ concurrent".
   - RS-CONC-32 [M] Make a future that can be dropped mid-flight correct at every `.await`
   - RS-CONC-33 [M] Do not `select!` over branches that lose data on cancellation
   - RS-CONC-34 [M] Apply a caller-supplied timeout at every boundary that can hang
-
 - **Data parallelism**
   - RS-CONC-35 [S] Reach for `rayon` — it is the highest return-on-effort parallelism in Rust
   - RS-CONC-36 [M] Parallelize at a coarse granularity
   - RS-CONC-37 [M] Keep the closure passed to a parallel iterator pure
   - RS-CONC-38 [M] Reorder or serialize parallel output deliberately
-
 - **Testing and debugging**
   - RS-CONC-39 [M] Test a hand-written synchronization algorithm with `loom`
   - RS-CONC-40 [M] Run code with `unsafe` sharing under ThreadSanitizer before every release
   - RS-CONC-41 [S] Stress-test beyond core count, behind `#[ignore]`
   - RS-CONC-42 [M] Log with a task or thread identifier
   - RS-CONC-43 [S] Reproduce deadlocks by capturing backtraces, not by reasoning
+- **Structure and contract**
   - RS-CONC-44 [M] Give every task a parent that outlives it and joins it
   - RS-CONC-45 [M] Document the threading contract of every public type
-
 - **Files shared between processes**
-  - RS-CONC-46 [M] Write output that cannot be regenerated atomically
-
+  - RS-CONC-46 [M] Write atomically any output the tool cannot regenerate
 - Decided by tools
 
 ---
@@ -418,9 +412,8 @@ impl From<Box<dyn Any + Send>> for Error {
 
 ### RS-CONC-13 [M] Clone what a spawned closure needs *before* the closure
 
-When spawning in a loop, clone what the closure needs *before* the closure and move the clones in.
-Relying on `move` to capture the right thing from a surrounding scope is how loop variables get
-shared or dropped early.
+Move the clones in. Relying on `move` to capture the right thing from a surrounding scope is how
+loop variables get shared or dropped early.
 
 **Why:** `move` captures whatever the body names, so a body that names the outer binding moves the
 original on the first iteration and fails to compile — or, with an `Arc`, captures the wrong one.
@@ -455,8 +448,7 @@ fn spawn_lengths(names: &Arc<[String]>, workers: NonZeroUsize) -> Vec<thread::Jo
 
 ### RS-CONC-14 [S] Size the pool from `available_parallelism()`, and let the user override
 
-Size the pool from `std::thread::available_parallelism()`, not a hard-coded number, and let the user
-override it with a flag or environment variable.
+The override is a flag or an environment variable.
 
 **Why:** a hard-coded count is wrong on every machine except the author's, and it ignores cgroup
 limits in containers. `available_parallelism` respects those limits; the override handles the cases
@@ -528,7 +520,7 @@ usually gets the lost-wakeup case wrong. The channel types have solved all three
 ### RS-CONC-17 [M] Close channels deliberately
 
 A receiver loop ends when all senders drop; a forgotten clone of the sender in the parent scope is
-the classic "program hangs at the end" bug (see the `drop(tx)` above).
+the classic "program hangs at the end" bug (the `drop(tx)` below).
 
 **Why:** the channel's closure signal *is* the drop of the last sender, so an extra live sender
 means the receiver waits forever. The bug appears only at shutdown, after all the real work
@@ -557,7 +549,6 @@ fn drain(values: Vec<u32>) -> Vec<u32> {
 
 ### RS-CONC-18 [S] Prefer `park`/`unpark` and condvars to sleep-polling
 
-Prefer `park`/`unpark` and condition variables to sleep-polling.
 `thread::sleep(Duration::from_millis(10))` in a loop is both slow to react and wasteful.
 
 **Why:** polling trades latency against CPU with no good setting — short intervals burn cycles, long
@@ -583,8 +574,7 @@ without answering them is the finding.
 
 ### RS-CONC-20 [M] Hold locks briefly, and never across an `.await` or a blocking call
 
-Hold locks for the shortest possible span: never across an `.await`, I/O, a channel send, or a
-second lock. Compute outside, mutate inside.
+Nor across I/O, a channel send, or a second lock. Compute outside, mutate inside.
 
 **Why:** the critical section's length is every other thread's wait, and I/O and `.await` are
 unbounded; a `std::sync` guard held across an `.await` blocks the executor thread too. Blocking on a
@@ -653,8 +643,7 @@ impl Server {
 
 ### RS-CONC-22 [S] Use `RwLock` only for read-dominated, long critical sections
 
-`RwLock` helps only when reads vastly outnumber writes and the critical sections are long. Otherwise
-its extra bookkeeping loses to a plain `Mutex`, and writer starvation becomes a real risk.
+Otherwise its extra bookkeeping loses to a plain `Mutex`, and writer starvation becomes a real risk.
 
 **Why:** an `RwLock` does more atomic work per acquisition than a `Mutex`, so for short critical
 sections the bookkeeping exceeds the parallelism gained. Depending on the implementation, continuous
@@ -691,11 +680,11 @@ finds work skipped on poison; each hit is the finding.
 
 ### RS-CONC-25 [M] Reserve atomics for counters, flags, and provable algorithms
 
-Atomics are for counters, flags, and lock-free algorithms written by people who can prove them
-correct. Use `Relaxed` for statistics, `Acquire`/`Release` for handoff, and `SeqCst` when you are
-not sure — then learn why you were not sure. For a read-modify-write no single `fetch_*` method
-covers, call `update` or `try_update` rather than writing a `compare_exchange` loop; `fetch_update`
-is deprecated, and its warning fails a build that denies warnings.
+An algorithm is provable when its author has written the proof. Use `Relaxed` for statistics,
+`Acquire`/`Release` for handoff, and `SeqCst` when you are not sure — then learn why you were not
+sure. For a read-modify-write no single `fetch_*` method covers, call `update` or `try_update`
+rather than writing a `compare_exchange` loop; `fetch_update` is deprecated, and its warning fails a
+build that denies warnings.
 
 **Why:** memory orderings are a formal contract about what other threads observe, and the failure
 mode of getting one wrong is a bug that appears only on weakly-ordered hardware. `SeqCst` is the
@@ -731,8 +720,8 @@ impl Metrics {
 
 ### RS-CONC-26 [M] Do not hand-build lock-free data structures
 
-Do not build lock-free data structures by hand. Use `crossbeam`, `dashmap`, or an actor with a
-channel. The literature is full of published algorithms that turned out to be wrong.
+Use `crossbeam`, `dashmap`, or an actor with a channel. The literature is full of published
+algorithms that turned out to be wrong.
 
 **Why:** lock-free correctness depends on reclamation and ordering interactions that ordinary
 testing cannot observe, and peer-reviewed algorithms have shipped with bugs found years later. The
@@ -835,12 +824,11 @@ Test one without a runtime: `pin!` it and poll it with `Context::from_waker(Wake
 
 ### RS-CONC-31 [M] Decide explicitly whether your trait needs `Send` futures
 
-`async fn` in traits does not produce a `Send` future automatically, and is not dyn-compatible.
-Decide explicitly whether your trait needs `Send` futures — `trait_variant`, an explicit
-`-> impl Future<Output = _> + Send`, or `Pin<Box<dyn Future + Send>>` — and say which in the
-rustdoc. The same decision governs an async callback: take an `AsyncFn` bound rather than
-`F: Fn() -> Fut, Fut: Future`, unless the callback's future must be `Send` — Rust 1.101 cannot state
-that of an `AsyncFn`.
+`async fn` in traits does not produce a `Send` future automatically, and is not dyn-compatible. A
+trait that needs them takes `trait_variant`, an explicit `-> impl Future<Output = _> + Send`, or
+`Pin<Box<dyn Future + Send>>`, and its rustdoc says which. The same decision governs an async
+callback: take an `AsyncFn` bound rather than `F: Fn() -> Fut, Fut: Future`, unless the callback's
+future must be `Send` — Rust 1.101 cannot state that of an `AsyncFn`.
 
 **Why:** a multi-threaded runtime requires `Send` futures to spawn them, and the bound cannot be
 added by the caller afterwards. Discovering this after publishing means a breaking change.
@@ -874,9 +862,8 @@ there. Is the state still consistent?
 
 ### RS-CONC-33 [M] Do not `select!` over branches that lose data on cancellation
 
-Do not use `select!` with branches that lose data on cancellation (a partially consumed read, a
-half-sent message) unless the future is documented as cancel-safe (RS-CONC-32). Prefer a loop over a
-channel with an explicit shutdown signal.
+A partially consumed read and a half-sent message are such branches, unless the future is documented
+as cancel-safe (RS-CONC-32). Prefer a loop over a channel with an explicit shutdown signal.
 
 **Why:** `select!` drops the losing branches, so any partial progress inside them is discarded. With
 a buffered read that means silently dropped bytes, which shows up much later as a corrupt stream.
@@ -886,8 +873,8 @@ this per-method; anything undocumented should be assumed unsafe to cancel.
 
 ### RS-CONC-34 [M] Apply a caller-supplied timeout at every boundary that can hang
 
-Apply timeouts at the boundary of any operation that can hang — network, IPC, subprocess — and make
-the timeout a parameter, not a constant buried in the implementation.
+Network, IPC, and subprocess calls all can. The timeout is a parameter, never a constant buried in
+the implementation.
 
 **Why:** a hung operation with no timeout consumes a task or a connection forever, and enough of
 them exhaust the pool. Making the value a parameter is what lets the caller — who knows the latency
@@ -937,9 +924,8 @@ parallelism.
 
 ### RS-CONC-38 [M] Reorder or serialize parallel output deliberately
 
-Parallel output must be reordered or serialized deliberately. Either collect in order
-(`par_iter().map(..).collect::<Vec<_>>()` preserves order) or funnel through a single writer —
-ripgrep does the latter so that output for each file stays contiguous.
+Either collect in order (`par_iter().map(..).collect::<Vec<_>>()` preserves order) or funnel through
+a single writer — ripgrep does the latter so that output for each file stays contiguous.
 
 **Why:** parallel writes to a shared stream interleave at arbitrary boundaries, producing output
 that is unusable and non-reproducible. Deciding the strategy up front is what keeps results
@@ -978,10 +964,9 @@ fn lengths(inputs: &[String], workers: NonZeroUsize) -> Vec<usize> {
 
 ### RS-CONC-39 [M] Test a hand-written synchronization algorithm with `loom`
 
-A lock-free structure or synchronization primitive you write yourself, rather than assemble from
-`std` and `crossbeam` used in the obvious way, has `loom` tests: `loom` explores interleavings
-exhaustively for small models, and ordinary tests pass on broken lock-free code essentially every
-time.
+That is a lock-free structure or a primitive you write yourself, rather than assemble from `std` and
+`crossbeam` used in the obvious way. `loom` explores interleavings exhaustively for small models,
+where ordinary tests pass on broken lock-free code essentially every time.
 
 **Why:** a race needs a specific interleaving, and the scheduler will not produce it in a normal
 test run — so a broken structure passes indefinitely and fails in production. `loom` enumerates the
@@ -1003,10 +988,9 @@ happens-before relation rather than the outcome. That is a categorically stronge
 
 ### RS-CONC-41 [S] Stress-test beyond core count, behind `#[ignore]`
 
-Stress-test with more threads than cores and with a loop count high enough to shake out races, but
-keep that test behind `#[ignore = "stress test: run with --ignored"]` or a feature so the fast suite
-stays fast (RS-TEST-33). The reason is not optional: clippy's `ignore_without_reason` (pedantic)
-rejects a bare `#[ignore]`.
+Loop often enough to shake out races, and keep the fast suite fast with
+`#[ignore = "stress test: run with --ignored"]` or a feature (RS-TEST-33). The reason is not
+optional: clippy's `ignore_without_reason` (pedantic) rejects a bare `#[ignore]`.
 
 **Why:** oversubscription forces preemption at points a well-behaved run never reaches, which is
 what makes rare interleavings appear. It is also slow, so it belongs outside the inner loop.
@@ -1026,8 +1010,8 @@ read.
 
 ### RS-CONC-43 [S] Reproduce deadlocks by capturing backtraces, not by reasoning
 
-Reproduce deadlocks by capturing all thread backtraces (`gdb -p`, `rust-gdb`, `tokio-console` for
-async) rather than by reasoning. The stacks name the two locks.
+Capture every thread's, with `gdb -p`, `rust-gdb`, or `tokio-console` for async. The stacks name the
+two locks.
 
 **Why:** a deadlocked process is frozen with the entire evidence intact — each thread's stack shows
 exactly which lock it holds and which it wants. That is a direct answer, whereas reasoning about
@@ -1035,6 +1019,8 @@ possible orderings is a search.
 
 **Check:** when a hang occurs, was a backtrace captured before restarting? Restarting destroys the
 evidence.
+
+## Structure and contract
 
 ### RS-CONC-44 [M] Give every task a parent that outlives it and joins it
 
@@ -1121,9 +1107,9 @@ impl Registry {
 
 ## Files shared between processes
 
-### RS-CONC-46 [M] Write output that cannot be regenerated atomically
+### RS-CONC-46 [M] Write atomically any output the tool cannot regenerate
 
-An output the tool cannot regenerate from inputs it leaves alone — every in-place edit among them —
+That is an output not derived from inputs the tool leaves alone, every in-place edit among them. It
 is written to a temporary file in the same directory, then renamed: a crash mid-write must not
 destroy the user's input. Open the temporary with `File::create_new`, which fails rather than
 truncate a file that is already there, and `sync_all` it before the rename, or a power loss can keep

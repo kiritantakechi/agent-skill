@@ -144,9 +144,48 @@ not worth the name it costs.
 
 - **Naming: Casing, Conversions, Word Order, and Generics**
   - RS-NAME-01 [M] Capitalize acronyms as ordinary English words
-  - RS-NAME-11 [M] `as_` is a free borrowed view
-  - RS-NAME-15 [M] Getters omit `get_`
+  - RS-NAME-11 [M] Reserve `as_` for a free borrowed view
+  - RS-NAME-15 [M] Name a getter without `get_`
   - RS-NAME-25 [M] Spell names out; abbreviate only where the abbreviation is the standard word
+- **Types: Capabilities, Closed Sets, Contracts, and Generality**
+  - RS-TYPE-01 [M] Name the capability as a trait before writing the type that provides it
+  - RS-TYPE-02 [M] Model a closed set of implementations as an enum, not a trait object
+- **Traits: Generics, Dispatch, and Type-Level Design**
+  - RS-TRAIT-05 [S] Prefer composition to supertrait hierarchies
+- **Data: States, Validity, Equality, and Numbers**
+  - RS-DATA-01 [M] Model a finite set of states as an enum that lists all of them
+  - RS-DATA-04 [S] Prefer indices to references for graph-shaped data
+  - RS-DATA-05 [M] Make a bad value unrepresentable, else rejected at construction, else checked
+- **Functional: Expressions, Iterators, Immutability, and Purity**
+  - RS-FUNC-01 [M] Make everything that can be an expression one
+  - RS-FUNC-02 [S] Write a `for` loop that only pushes as a `collect`
+  - RS-FUNC-03 [S] Write a `for` loop that only accumulates a scalar as a fold
+  - RS-FUNC-04 [S] Write a `for` loop that searches and breaks as `find`, `any`, or `position`
+  - RS-FUNC-05 [S] Keep `for` for the three things it is actually better at
+  - RS-FUNC-20 [S] Treat every `let mut` as a proof obligation
+  - RS-FUNC-21 [S] Prefer shadowing to mutation for stepwise refinement
+  - RS-FUNC-35 [M] Parse, don't validate
+- **Ownership: Borrowing, Lifetimes, and Resources**
+  - RS-OWN-04 [M] Do not put a lifetime on a struct unless the borrow is the point
+  - RS-OWN-06 [M] Split borrows by destructuring instead of fighting them
+  - RS-OWN-08 [M] Never clone to silence the borrow checker
+  - RS-OWN-23 [M] Justify every use of interior mutability in a comment
+- **Errors: `Result`, Panics, and Cleanup**
+  - RS-ERR-01 [M] Split failures into recoverable, caller-bug, and self-bug
+  - RS-ERR-03 [M!] Never `unwrap`, `expect`, or `panic!` on a recoverable path
+  - RS-ERR-04 [M] Make an `expect` message state the invariant, not the symptom
+  - RS-ERR-05 [M] Implement `Error` with a correct `source()`
+  - RS-ERR-08 [M] Never throw away an error's information
+  - RS-ERR-10 [M] Define one error type per library, one variant per branchable failure
+  - RS-ERR-13 [M] Never expose a catch-all error from a library
+  - RS-ERR-15 [S] Prefer a struct with a private `kind` to an enum whose variants will grow
+- **Unsafe: Soundness, Undefined Behavior, Layout, and FFI**
+  - RS-UNSAFE-01 [M] Forbid `unsafe` unless it is the crate's point, and justify each use
+  - RS-UNSAFE-02 [M] Confine `unsafe` to the smallest module behind a safe API
+  - RS-UNSAFE-03 [M] Give every `unsafe` block a `// SAFETY:` comment that says why it holds *here*
+  - RS-UNSAFE-30 [M] Run the suite under Miri before every release of a crate with `unsafe`
+- **Output: Streams, Logging, Exit Status, and Rendering**
+  - RS-OUT-10 [M] Implement `Debug` on every public type
 - **API: The Public Surface, Signatures, Invariants, and Evolution**
   - RS-API-01 [M] Keep everything private until proven public
   - RS-API-04 [M] Keep every module private and re-export each public item once, from the root
@@ -158,51 +197,12 @@ not worth the name it costs.
   - RS-API-21 [M] Replace a `bool` parameter: split the function, or name the flag
   - RS-API-23 [M] Do not build stringly-typed APIs
   - RS-API-46 [M] Decide `#[non_exhaustive]` for every published enum and struct
-- **Errors: `Result`, Panics, and Cleanup**
-  - RS-ERR-01 [M] Split failures into recoverable, caller-bug, and self-bug
-  - RS-ERR-03 [M!] No `unwrap`, `expect`, or `panic!` on a recoverable path
-  - RS-ERR-04 [M] Make an `expect` message state the invariant, not the symptom
-  - RS-ERR-05 [M] Implement `Error` with a correct `source()`
-  - RS-ERR-08 [M] Never throw away an error's information
-  - RS-ERR-10 [M] Define one error type per library, one variant per branchable failure
-  - RS-ERR-13 [M] Never expose a catch-all error from a library
-  - RS-ERR-15 [S] Prefer a struct with a private `kind` to an enum whose variants will grow
-- **Functional: Expressions, Iterators, Immutability, and Purity**
-  - RS-FUNC-01 [M] Make everything that can be an expression one
-  - RS-FUNC-02 [S] A `for` loop that only pushes is a `collect`
-  - RS-FUNC-03 [S] A `for` loop that only accumulates a scalar is a fold
-  - RS-FUNC-04 [S] A `for` loop that searches and breaks is `find`, `any`, or `position`
-  - RS-FUNC-05 [S] Keep `for` for the three things it is actually better at
-  - RS-FUNC-20 [S] Treat every `let mut` as a proof obligation
-  - RS-FUNC-21 [S] Prefer shadowing to mutation for stepwise refinement
-  - RS-FUNC-35 [M] Parse, don't validate
-- **Ownership: Borrowing, Lifetimes, and Resources**
-  - RS-OWN-04 [M] Do not put a lifetime on a struct unless the borrow is the point
-  - RS-OWN-06 [M] Split borrows by destructuring instead of fighting them
-  - RS-OWN-08 [M] Never clone to silence the borrow checker
-  - RS-OWN-23 [M] Justify every use of interior mutability in a comment
-- **Traits: Generics, Dispatch, and Type-Level Design**
-  - RS-TRAIT-05 [S] Prefer composition to supertrait hierarchies
-- **Build: Manifest, Features, Dependencies, Lints, Toolchain, and CI**
-  - RS-BUILD-18 [M] Justify every dependency by more than an hour of saved work
-  - RS-BUILD-26 [M] Enforce `cargo fmt --check` in CI and keep `rustfmt.toml` minimal
 - **Documentation: Rustdoc, Sections, Examples, and the README**
   - RS-DOC-06 [M] Give every non-trivial public item an example that runs as a test
   - RS-DOC-10 [M] Give every panicking function a `# Panics` section
-- **Unsafe: Soundness, Undefined Behavior, Layout, and FFI**
-  - RS-UNSAFE-01 [M] Forbid `unsafe` unless it is the crate's point, and justify each use
-  - RS-UNSAFE-02 [M] Confine `unsafe` to the smallest module behind a safe API
-  - RS-UNSAFE-03 [M] Give every `unsafe` block a `// SAFETY:` comment that says why it holds *here*
-  - RS-UNSAFE-30 [M] Run the suite under Miri before every release of a crate with `unsafe`
-- **Data: States, Validity, Equality, and Numbers**
-  - RS-DATA-01 [M] Model a finite set of states as an enum that lists all of them
-  - RS-DATA-04 [S] Prefer indices to references for graph-shaped data
-  - RS-DATA-05 [M] Make a bad value unrepresentable, else rejected at construction, else checked
-- **Types: Capabilities, Closed Sets, Contracts, and Generality**
-  - RS-TYPE-01 [M] Name the capability as a trait before writing the type that provides it
-  - RS-TYPE-02 [M] Model a closed set of implementations as an enum, not a trait object
-- **Output: Streams, Logging, Exit Status, and Rendering**
-  - RS-OUT-10 [M] Implement `Debug` on every public type
+- **Build: Manifest, Features, Dependencies, Lints, Toolchain, and CI**
+  - RS-BUILD-18 [M] Justify every dependency by more than an hour of saved work
+  - RS-BUILD-26 [M] Enforce `cargo fmt --check` in CI and keep `rustfmt.toml` minimal
 
 ## 5. Review checklist
 
@@ -239,24 +239,24 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | File | Rule IDs | Covers |
 |---|---|---|
 | `references/naming.md` | `RS-NAME` (35) | Casing, conversion prefixes (`as_`/`to_`/`into_`), getters, predicates, iterator names, word order, generic parameters and lifetimes |
-| `references/api.md` | `RS-API` (54) | Public surface shape and visibility, parameters and returns, encapsulation, type safety, `#[must_use]`/`#[non_exhaustive]`, the std trait impl set, constructors and builders, semver evolution |
-| `references/errors.md` | `RS-ERR` (34) | One error type per library and its variants, `thiserror` vs `anyhow`, `source()` chains, context, `?` discipline, panics, reporting every failure of a run |
+| `references/types.md` | `RS-TYPE` (4) | The capability named as a trait before the type that provides it, a closed set kept an enum, a trait's contract written down, and how far a parameter is generic |
+| `references/traits.md` | `RS-TRAIT` (42) | Trait design and contracts, static vs dynamic dispatch, dyn compatibility, coherence and blanket impls, sealing, bounds, associated types, GATs, const generics, typestate |
+| `references/data.md` | `RS-DATA` (10) | Enums and sum types, records over tuples, indices over references, unrepresentable and rejected values, views over containers, equality and hashing, integer widths and explicit overflow |
 | `references/functional.md` | `RS-FUNC` (44) | Expression orientation, the iterator adapter set, immutability and shadowing, closures and bounds, purity, parse-don't-validate, when to stop |
 | `references/ownership.md` | `RS-OWN` (36) | Borrow-vs-own signatures, clone discipline, `Cow`, lifetimes and elision, arenas, smart pointers, interior mutability, `Drop` and RAII |
-| `references/traits.md` | `RS-TRAIT` (42) | Trait design and contracts, static vs dynamic dispatch, dyn compatibility, coherence and blanket impls, sealing, bounds, associated types, GATs, const generics, typestate |
-| `references/modules.md` | `RS-MOD` (36) | Module boundaries and crate names, `foo.rs` + `foo/`, the library/binary split, workspace layout and facades, imports and in-file declaration order |
-| `references/build.md` | `RS-BUILD` (48) | Manifest and metadata, docs.rs, additive features, dependency discipline, the `[lints]` table, supply chain and semver, toolchain, profiles, CI |
-| `references/testing.md` | `RS-TEST` (35) | Unit/integration/doc test split, table-driven tests, property and differential testing, fuzzing, snapshots, CLI end-to-end, flakes |
-| `references/documentation.md` | `RS-DOC` (34) | Crate and module docs, the section order, `# Errors`/`# Panics`/`# Safety`, prose style, the changelog, intra-doc links, README |
-| `references/performance.md` | `RS-PERF` (35) | Measure-first discipline, allocation and buffer reuse, collection choice and layout, buffered I/O and syscalls, monomorphization and `#[inline]`, SIMD, benchmarking |
+| `references/errors.md` | `RS-ERR` (34) | One error type per library and its variants, `thiserror` vs `anyhow`, `source()` chains, context, `?` discipline, panics, reporting every failure of a run |
 | `references/concurrency.md` | `RS-CONC` (46) | Choosing a model, scoped threads and channels, shared state and lock discipline, async fundamentals and cancellation safety, `rayon`, `loom` and determinism |
 | `references/unsafe.md` | `RS-UNSAFE` (33) | `// SAFETY:` discipline, the UB list, layout and `repr`, `PhantomData` and variance, `unsafe trait`, C interop and `catch_unwind`, Miri and sanitizers |
-| `references/cli.md` | `RS-CLI` (28) | The `LowArgs`→`HiArgs` two-stage model, the flag table, `BrokenPipe`, presentation that adapts to a terminal, progress, signals, config precedence |
-| `references/data.md` | `RS-DATA` (10) | Enums and sum types, records over tuples, indices over references, unrepresentable and rejected values, views over containers, equality and hashing, integer widths and explicit overflow |
-| `references/types.md` | `RS-TYPE` (4) | The capability named as a trait before the type that provides it, a closed set kept an enum, a trait's contract written down, and how far a parameter is generic |
 | `references/output.md` | `RS-OUT` (12) | Results to stdout and diagnostics to stderr, one record per write, the flush before exit, color, logging from a binary and from a library, printing a failure and the exit status, `Debug` and `Display` |
-| `references/migration.md` | `RS-MIG` (5) | Every old spelling the 2024 edition and the releases through 1.101 left behind, with its status and owning rule; the command the table generates; when each API arrived; and what changed silently by release |
+| `references/cli.md` | `RS-CLI` (28) | The `LowArgs`→`HiArgs` two-stage model, the flag table, `BrokenPipe`, presentation that adapts to a terminal, progress, signals, config precedence |
+| `references/performance.md` | `RS-PERF` (35) | Measure-first discipline, allocation and buffer reuse, collection choice and layout, buffered I/O and syscalls, monomorphization and `#[inline]`, SIMD, benchmarking |
+| `references/api.md` | `RS-API` (54) | Public surface shape and visibility, parameters and returns, encapsulation, type safety, `#[must_use]`/`#[non_exhaustive]`, the std trait impl set, constructors and builders, semver evolution |
+| `references/modules.md` | `RS-MOD` (36) | Module boundaries and crate names, `foo.rs` + `foo/`, the library/binary split, workspace layout and facades, imports and in-file declaration order |
 | `references/macros.md` | `RS-MACRO` (22) | When not to write a macro, `macro_rules!` hygiene and fragment specifiers, proc-macro crate split, spans and diagnostics, `trybuild` |
+| `references/documentation.md` | `RS-DOC` (34) | Crate and module docs, the section order, `# Errors`/`# Panics`/`# Safety`, prose style, the changelog, intra-doc links, README |
+| `references/testing.md` | `RS-TEST` (35) | Unit/integration/doc test split, table-driven tests, property and differential testing, fuzzing, snapshots, CLI end-to-end, flakes |
+| `references/build.md` | `RS-BUILD` (48) | Manifest and metadata, docs.rs, additive features, dependency discipline, the `[lints]` table, supply chain and semver, toolchain, profiles, CI |
+| `references/migration.md` | `RS-MIG` (5) | Every old spelling the 2024 edition and the releases through 1.101 left behind, with its status and owning rule; the command the table generates; when each API arrived; and what changed silently by release |
 | `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, mechanical greps, output format, and the order in which to refactor an existing codebase |
 
 ## 7. Bundled assets

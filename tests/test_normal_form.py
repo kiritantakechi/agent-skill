@@ -1,23 +1,25 @@
 """The normal form every standard is held to, and printed in.
 
 The properties are tried on the demo standard their controls break
-(`checks.demo`), and the normalizer's laws on every shipped file, in
-memory: `fmt` is a map that loses no example and that a second run
-leaves alone.
+(`checks.controls.demo`), and the normalizer's laws on every shipped
+file, in memory: `fmt` is a map that loses no example and that a second
+run leaves alone.
 """
 
 lazy from pathlib import Path
 
 import pytest
 
-from agent_skill.checks import by_name, demo
+from agent_skill.checks import by_name
 from agent_skill.checks.anatomy import disorder, restates
 from agent_skill.doc import Doc, Fence, text_of, walk, words
 from agent_skill.doc.chapter import Element, Rule
 from agent_skill.doc.normal import bare, in_order, normal
 from agent_skill.fmt import format_skill
 from agent_skill.ids import RuleId, Tier
-from agent_skill.model import Skill, Tree
+from agent_skill.model import Tree
+from support import build, edit, reparse
+lazy from agent_skill.model import Skill
 
 #: The checks the demo is held to whole, so that each control of the
 #: normal form breaks it in one place: the two the controls target, its
@@ -39,17 +41,7 @@ ERRORS = "references/errors.md"
 @pytest.fixture
 def built(tmp_path: Path) -> Skill:
     """Return the demo standard, written and read by its own profile."""
-    demo.build(tmp_path)
-    return Skill(tmp_path / demo.PROFILE.name, demo.PROFILE)
-
-
-def edit(skill: Skill, rel: str, old: str, new: str) -> Skill:
-    """Return `skill` with one edit to `rel`, read again."""
-    path = skill.root / rel
-    text = path.read_text()
-    assert old in text, f"{rel}: {old!r}"
-    path.write_text(text.replace(old, new, 1))
-    return Skill(skill.root, skill.profile)
+    return build(tmp_path)
 
 
 def fired(skill: Skill, name: str) -> list[str]:
@@ -152,7 +144,8 @@ def test_a_stray_block_moves_with_what_it_follows() -> None:
 )
 def test_a_statement_that_opens_with_its_title_restates_it(
     statement: str,
-    restated: bool,  # noqa: FBT001 — a parametrized expectation
+    *,
+    restated: bool,
 ) -> None:
     title = "Never use features for mutually exclusive choices"
     assert restates(rule(f"{statement}\n\n**Why:** w.", title)) is restated
@@ -189,7 +182,7 @@ def test_fmt_prints_a_standard_in_normal_form(built: Skill) -> None:
     )
     assert fails(broken, "anatomy")
     format_skill(broken)
-    fixed = Skill(built.root, built.profile)
+    fixed = reparse(built)
     assert fails(fixed, "anatomy") == []
     assert "as DS-ERR-01 says" in (fixed.root / ERRORS).read_text()
 
@@ -241,9 +234,9 @@ def test_section_4_is_rendered_from_the_ids_it_lists(built: Skill) -> None:
     format_skill(flat)
     once = (built.root / "SKILL.md").read_text()
     assert CORE in once
-    format_skill(Skill(built.root, built.profile))
+    format_skill(reparse(built))
     assert (built.root / "SKILL.md").read_text() == once
-    assert fails(Skill(built.root, built.profile), "skeleton") == []
+    assert fails(reparse(built), "skeleton") == []
 
 
 def test_fmt_leaves_a_section_4_it_cannot_project_as_it_is(built: Skill) -> None:
@@ -279,7 +272,7 @@ def test_fmt_writes_the_command_the_migration_table_generates(built: Skill) -> N
     )
     assert fired(added, "skeleton") == ["skeleton.migration_command"]
     format_skill(added)
-    fixed = Skill(built.root, built.profile)
+    fixed = reparse(built)
     assert fired(fixed, "skeleton") == []
     text = (fixed.root / MIGRATION).read_text()
     assert "  -e 'old_flag' \\\n  -e 'it'\\''s' \\\n  .\n" in text
@@ -300,8 +293,8 @@ CHANGED, GONE = "2.1 Compiles, and behaves differently", "2.2 No longer compiles
 def test_fmt_renders_each_row_of_the_target_under_its_status(built: Skill) -> None:
     """A `changed` row of 1.2 is in 2.1, a `gone` one in 2.2.
 
-    The status is the partition: a row the target made is in exactly
-    the subsection its status names, and a row of an older release in
+    The status is the partition: a row the target made is in exactly the
+    subsection its status names, and a row of an older release in
     neither, whatever its status: 1.1 is in none.
     """
     edited = edit(
@@ -318,7 +311,7 @@ def test_fmt_renders_each_row_of_the_target_under_its_status(built: Skill) -> No
         "skeleton.migration_command",
     ]
     format_skill(edited)
-    fixed = Skill(built.root, built.profile)
+    fixed = reparse(built)
     assert fired(fixed, "skeleton") == []
     changed, gone = _subsection(fixed, CHANGED), _subsection(fixed, GONE)
     assert "| `old_mode` | `new_mode` | DS-MIG-01 |" in changed
@@ -332,7 +325,7 @@ def test_fmt_renders_each_row_of_the_target_under_its_status(built: Skill) -> No
         "the type checker finds each `gone` member the code reaches through a value."
     )
     format_skill(fixed)
-    again = Skill(built.root, built.profile)
+    again = reparse(built)
     assert (_subsection(again, CHANGED), _subsection(again, GONE)) == (changed, gone)
 
 
@@ -351,7 +344,7 @@ def test_a_cell_holding_a_pipe_is_rendered_as_one_cell(built: Skill) -> None:
         "| gone | 1.2 | DS-MIG-01 |\n",
     )
     format_skill(edited)
-    fixed = Skill(built.root, built.profile)
+    fixed = reparse(built)
     assert fired(fixed, "skeleton") == []
     row = "| `errdefer \\|err\\|` | `inner() catch \\|err\\|` | DS-MIG-01 |"
     assert row in _subsection(fixed, GONE)
@@ -363,10 +356,10 @@ def test_a_row_that_still_means_what_it_did_is_in_no_subsection(
 ) -> None:
     """An `alias` or `deprecated` row of 1.2 is the table's alone.
 
-    The demo's one alias turned `deprecated` leaves the command
-    stale, and the sentence under section 2.2 too: with no alias row
-    left, the command finds `gone` spellings only, and that sentence
-    says what the command finds.
+    The demo's one alias turned `deprecated` leaves the command stale,
+    and the sentence under section 2.2 too: with no alias row left, the
+    command finds `gone` spellings only, and that sentence says what the
+    command finds.
     """
     edited = edit(
         built,
@@ -379,7 +372,7 @@ def test_a_row_that_still_means_what_it_did_is_in_no_subsection(
         [] if sought else ["skeleton.gone_drift", "skeleton.migration_command"]
     )
     format_skill(edited)
-    fixed = Skill(built.root, built.profile)
+    fixed = reparse(built)
     assert "old_flag" not in _subsection(fixed, CHANGED) + _subsection(fixed, GONE)
 
 
@@ -399,7 +392,7 @@ def test_a_subsection_with_no_row_of_the_target_is_its_closing_line(
     )
     edited = edit(built, MIGRATION, row.format("1.2"), row.format("1.1"))
     format_skill(edited)
-    fixed = Skill(built.root, built.profile)
+    fixed = reparse(built)
     assert fired(fixed, "skeleton") == []
     section = _subsection(fixed, title)
     assert "|" not in section

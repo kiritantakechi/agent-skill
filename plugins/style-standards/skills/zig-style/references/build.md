@@ -1,4 +1,4 @@
-# build.zig, build.zig.zon, project layout, CI
+# Build: `build.zig`, the Manifest, Layout, Modes, and CI
 
 Scope: how a Zig 0.17 project is *assembled* — the build graph (`build.zig`), the package manifest
 (`build.zig.zon`), where files go on disk, how a build selects its optimize mode, what CI must run,
@@ -18,54 +18,54 @@ in a scratch directory and diff.
 ## Contents
 
 - **Canonical build.zig**
-  - ZS-BUILD-01 [M] Every project exposes install, run, test, fmt, and check steps
-  - ZS-BUILD-02 [M] `b.addModule` for the public API, `b.createModule` for everything else
+  - ZS-BUILD-01 [M] Expose install, run, test, fmt, and check steps in every project
+  - ZS-BUILD-02 [M] Use `b.addModule` for the public API and `b.createModule` for everything else
   - ZS-BUILD-03 [M] Give any module you intend to `addTest` an explicit `.target`
-  - ZS-BUILD-04 [M] One `addTest` per module — a lib+exe project needs at least two
-  - ZS-BUILD-05 [M] Linking, C sources, and include paths are `Module` methods
+  - ZS-BUILD-04 [M] Call `addTest` once per module; a lib+exe project needs at least two
+  - ZS-BUILD-05 [M] Set linking, C sources, and include paths on the `Module`, not the artifact
   - ZS-BUILD-06 [M] State `.linkage` in every `b.addLibrary`
   - ZS-BUILD-07 [S] Forward the `--` arguments with `addPassthruArgs()` on every runnable step
-  - ZS-BUILD-08 [S] `installArtifact` only what ships; use `addInstallArtifact` for on-demand builds
+  - ZS-BUILD-08 [S] Use `installArtifact` only for what ships, and `addInstallArtifact` for on-demand builds
 - **build.zig.zon**
-  - ZS-BUILD-09 [M] `.name` is an enum literal, not a string
+  - ZS-BUILD-09 [M] Write `.name` as an enum literal, not a string
   - ZS-BUILD-10 [M] Never hand-write, copy, or edit `.fingerprint`
-  - ZS-BUILD-11 [M] `.paths` lists exactly what ships, because it defines the package hash
+  - ZS-BUILD-11 [M] List in `.paths` exactly what ships; it defines the package hash
   - ZS-BUILD-12 [M] Add dependencies with `zig fetch --save`; never type a hash by hand
   - ZS-BUILD-13 [S] Mark optional dependencies `.lazy = true`; `b.dependency` fetches them
   - ZS-BUILD-14 [M] Consume a dependency as `b.dependency(...).module(...)` and fetch it in CI
   - ZS-BUILD-15 [M] Commit `build.zig.zon` with a `.hash` on every fetched dependency, and add no second lock
 - **Project layout**
   - ZS-BUILD-16 [M] Reference every source file from the module root, or its tests never run
-  - ZS-BUILD-17 [M!] The limits file is `src/constants.zig`, at the module root, in `.paths`
-  - ZS-BUILD-18 [M] Build tools and scripts target `b.graph.host`, never `target`
+  - ZS-BUILD-17 [M!] Keep the limits in `src/constants.zig`, at the module root and in `.paths`
+  - ZS-BUILD-18 [M] Target `b.graph.host` for build tools and scripts, never `target`
   - ZS-BUILD-19 [M] Gitignore `.zig-cache/`, `zig-out/`, and `zig-pkg/`
 - **Build modes**
-  - ZS-BUILD-20 [S] Know what `.preferred_optimize_mode` takes away before you set it
+  - ZS-BUILD-20 [S] Leave `.preferred_optimize_mode` unset, unless you mean to give up `-Doptimize=`
 - **Options and cross-compilation**
   - ZS-BUILD-21 [S] Inject build-time configuration as one generated `build_options` module
   - ZS-BUILD-22 [S] Declare every knob with `b.option`, and whitelist targets when the set is fixed
 - **Tooling and CI**
-  - ZS-BUILD-23 [M] `zig fmt --check` gates CI, and `--ast-check` rides along
+  - ZS-BUILD-23 [M] Gate CI on `zig fmt --check --ast-check`
   - ZS-BUILD-24 [S] Add a `check` step whose artifacts are never installed or run
-  - ZS-BUILD-25 [M] Cross-compiled test steps set `skip_foreign_checks`
+  - ZS-BUILD-25 [M] Set `skip_foreign_checks` on every cross-compiled test step
   - ZS-BUILD-26 [M] Pin the Zig version in CI; gate on fmt, two optimize modes, and a cross matrix
   - ZS-BUILD-27 [S] Write automation as `scripts/*.zig`, wired into `build.zig`
   - ZS-BUILD-28 [M] Justify every dependency; default to none
   - ZS-BUILD-29 [M] Pin every third-party CI action to a full commit, with its release as a comment
 - **Strictness, toolchain pinning, and backends**
-  - ZS-BUILD-30 [M] There is no `-Wall`; the strictest-setting rule translates to six concrete gates
+  - ZS-BUILD-30 [M] Translate "the strictest setting" into six concrete gates; there is no `-Wall`
   - ZS-BUILD-31 [S] Hard-error on a toolchain mismatch with a `comptime builtin.zig_version` guard
   - ZS-BUILD-32 [S] Leave the codegen backend and linker alone; know what the three flags cost
 - **The program's own interfaces: CLI and config files**
   - ZS-BUILD-33 [M] Hand-roll CLI parsing; std has no argument parser
-  - ZS-BUILD-34 [S] `.zon` is a usable project config format, not just `build.zig.zon`
+  - ZS-BUILD-34 [S] Write a config file you own as `.zon`, and ship and format it like source
 - Decided by tools
 
 ---
 
 ## Canonical build.zig
 
-### ZS-BUILD-01 [M] Every project exposes install, run, test, fmt, and check steps
+### ZS-BUILD-01 [M] Expose install, run, test, fmt, and check steps in every project
 
 A `build.zig` is the project's user interface. `zig build`, `zig build test`, `zig build fmt`, and
 `zig build check` must work in every repository, with no README-only incantations. `check` is the
@@ -180,7 +180,7 @@ pub fn build(b: *std.Build) void {
 }
 ```
 
-### ZS-BUILD-02 [M] `b.addModule` for the public API, `b.createModule` for everything else
+### ZS-BUILD-02 [M] Use `b.addModule` for the public API and `b.createModule` for everything else
 
 `b.addModule(name, opts)` registers a module under `name` so downstream packages can reach it with
 `dep.module(name)`. `b.createModule(opts)` produces an anonymous module that never escapes this
@@ -221,7 +221,7 @@ and a root module must know its target.
 literal contains `.target =`. A module reached only through `.imports` may omit it; a module that is
 ever a root may not.
 
-### ZS-BUILD-04 [M] One `addTest` per module — a lib+exe project needs at least two
+### ZS-BUILD-04 [M] Call `addTest` once per module; a lib+exe project needs at least two
 
 A test binary collects `test` blocks from exactly **one** module: the one passed as `.root_module`.
 There is no aggregate "test everything" artifact and no way to add a second root to a `Step.Compile`
@@ -260,11 +260,11 @@ test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = lib_mod })).ste
 test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = exe_mod })).step);
 ```
 
-### ZS-BUILD-05 [M] Linking, C sources, and include paths are `Module` methods
+### ZS-BUILD-05 [M] Set linking, C sources, and include paths on the `Module`, not the artifact
 
 `Step.Compile` has no `linkLibC`, `linkLibrary`, `linkSystemLibrary`, `addIncludePath`,
 `addCSourceFile(s)`, `addObjectFile`, `addLibraryPath`, `addRPath`, `addFrameworkPath`, `addCMacro`,
-or `addModule`. All of these moved to `Module`. Calling one on the artifact is a hard error:
+or `addModule`. All of these are `Module` methods, and calling one on the artifact is a hard error:
 `error: no field or member function named 'linkLibC' in 'Build.Step.Compile'`.
 
 **Why:** linking is a property of the translation unit that needs the symbols, and the module is
@@ -320,7 +320,7 @@ position-dependent.
 **Check:** every `b.addRunArtifact` whose step a user invokes by name — `run`, `bench`, `script:*` —
 has an `.addPassthruArgs()` call beside it.
 
-### ZS-BUILD-08 [S] `installArtifact` only what ships; use `addInstallArtifact` for on-demand builds
+### ZS-BUILD-08 [S] Use `installArtifact` only for what ships, and `addInstallArtifact` for on-demand builds
 
 `b.installArtifact(x)` attaches `x` to the default step, so a bare `zig build` produces it.
 Examples, benchmarks, and fuzz drivers should hang off their own step via
@@ -342,7 +342,7 @@ examples_step.dependOn(&b.addInstallArtifact(example_exe, .{}).step);
 
 ## build.zig.zon
 
-### ZS-BUILD-09 [M] `.name` is an enum literal, not a string
+### ZS-BUILD-09 [M] Write `.name` as an enum literal, not a string
 
 `.name = .myproj`. A string is `error: expected enum literal`.
 
@@ -401,7 +401,7 @@ is an *updated version of* package A. Copying another project's fingerprint into
 value the compiler suggested after a fork or a rename and say so in the commit message, and the
 `// Changing this has security and trust implications.` comment survives the edit.
 
-### ZS-BUILD-11 [M] `.paths` lists exactly what ships, because it defines the package hash
+### ZS-BUILD-11 [M] List in `.paths` exactly what ships; it defines the package hash
 
 Only files and directories listed in `.paths` are hashed, and only those remain on disk when a
 consumer fetches your package. `.paths` is mandatory. A consumer's build resolves only the paths
@@ -430,7 +430,7 @@ no manifest and writes nothing under `zig-pkg/`. `zig fetch --save` also validat
 package's own manifest, so a dependency with a bad fingerprint is rejected at add time rather than
 at build time.
 
-The hash format, unchanged in 0.17, is `<package-name>-<semver>-<base64url-multihash-digest>` (e.g.
+The hash format is `<package-name>-<semver>-<base64url-multihash-digest>` (e.g.
 `greet-1.0.0-DIWASNwRAAAiYiTzYBauCrU29xQHKjJV4iCRwITHgElY`), computed over the fetched tree *after
 applying that package's own `.paths`*.
 
@@ -575,7 +575,7 @@ comptime {
 }
 ```
 
-### ZS-BUILD-17 [M!] The limits file is `src/constants.zig`, at the module root, in `.paths`
+### ZS-BUILD-17 [M!] Keep the limits in `src/constants.zig`, at the module root and in `.paths`
 
 The *placement* half of the centralized-limits rule: one file named `constants.zig`, directly under
 `src/`, re-exported from `root.zig` as `pub const constants = @import("constants.zig");`, listed in
@@ -603,7 +603,7 @@ comptime {
 }
 ```
 
-### ZS-BUILD-18 [M] Build tools and scripts target `b.graph.host`, never `target`
+### ZS-BUILD-18 [M] Target `b.graph.host` for build tools and scripts, never `target`
 
 Anything the build itself executes — code generators, asset packers, release scripts — must be built
 for the host.
@@ -649,7 +649,7 @@ zig-pkg/
 
 ## Build modes
 
-### ZS-BUILD-20 [S] Know what `.preferred_optimize_mode` takes away before you set it
+### ZS-BUILD-20 [S] Leave `.preferred_optimize_mode` unset, unless you mean to give up `-Doptimize=`
 
 `b.standardOptimizeOption(.{ .preferred_optimize_mode = .safe })` **removes `-Doptimize=` entirely**
 and replaces it with a `-Drelease=[bool]` flag: `zig build -Doptimize=safe` then fails with
@@ -738,11 +738,11 @@ const target = b.standardTargetOptions(.{ .whitelist = &.{
 
 ## Tooling and CI
 
-### ZS-BUILD-23 [M] `zig fmt --check` gates CI, and `--ast-check` rides along
+### ZS-BUILD-23 [M] Gate CI on `zig fmt --check --ast-check`
 
-Non-negotiable. Run `zig fmt --check --ast-check` over your own sources, excluding generated and
-fetched directories. A file containing `var x: u8 = 1; _ = x;` passes `zig fmt --check` (exit 0) and
-fails `zig ast-check` with `error: local variable is never mutated / note: consider using 'const'`.
+Run `zig fmt --check --ast-check` over your own sources, excluding generated and fetched
+directories. A file containing `var x: u8 = 1; _ = x;` passes `zig fmt --check` (exit 0) and fails
+`zig ast-check` with `error: local variable is never mutated / note: consider using 'const'`.
 
 Two traps:
 
@@ -789,7 +789,7 @@ check_step.dependOn(&b.addExecutable(.{ .name = "myproj-check", .root_module = e
 check_step.dependOn(&b.addTest(.{ .root_module = lib_mod }).step);
 ```
 
-### ZS-BUILD-25 [M] Cross-compiled test steps set `skip_foreign_checks`
+### ZS-BUILD-25 [M] Set `skip_foreign_checks` on every cross-compiled test step
 
 `zig build test -Dtarget=<foreign>` fails by default with
 `error: the host system ... is unable to execute binaries from the target ...`. Set
@@ -912,7 +912,7 @@ is a ref that is not a full commit, or a commit with no release comment.
 
 ## Strictness, toolchain pinning, and backends
 
-### ZS-BUILD-30 [M] There is no `-Wall`; the strictest-setting rule translates to six concrete gates
+### ZS-BUILD-30 [M] Translate "the strictest setting" into six concrete gates; there is no `-Wall`
 
 TigerStyle says to appreciate, from day one, all compiler warnings at the compiler's strictest
 setting. Zig has **no warnings and no warning flags** for Zig code — a diagnostic is either a
@@ -1198,7 +1198,7 @@ test "a usage error names the argument and why" {
 }
 ```
 
-### ZS-BUILD-34 [S] `.zon` is a usable project config format, not just `build.zig.zon`
+### ZS-BUILD-34 [S] Write a config file you own as `.zon`, and ship and format it like source
 
 A config file you control is ZON before it is JSON, TOML, or YAML; ZS-DATA-39 owns reading it, with
 `@import("config.zon")` at comptime or `std.zon.parse` at runtime. Prefer the comptime form for

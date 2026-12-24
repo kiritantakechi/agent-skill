@@ -9,20 +9,19 @@ from agent_skill import shared
 from agent_skill.doc import canonical
 from agent_skill.fmt import format_skill, put_back
 from agent_skill.lang import toolchain_for
-from agent_skill.lang.python import PYTHON_STYLE
-from agent_skill.lang.rust import BEVY_STYLE, RUST_STYLE, RustCrate, rebase, unrebase
-from agent_skill.lang.zig import ZIG_STYLE
-from agent_skill.profiles import PROFILES
+from agent_skill.lang.rust import RustCrate, rebase, unrebase
+from agent_skill.lang.zig import ZigBuild
+from agent_skill.profiles import PROFILES, bevy_style, python_style, rust_style
 from agent_skill.report import Level
-from structure_fixture import DEMO, build, edit, reparse
+from support import DEMO, build, edit, reparse
 
 
 def test_rebasing_points_a_block_into_its_module_and_back() -> None:
     """`fmt` writes bodies back, so it must not store harness paths.
 
     `rebase` rewrites `crate::` and `mycrate::` to reach the block's
-    module file. Storing that rewrite is how the apparatus leaks its
-    own crate name into an example a reader copies.
+    module file. Storing that rewrite is how the apparatus leaks its own
+    crate name into an example a reader copies.
     """
     body = (
         "// verified\n"
@@ -34,11 +33,11 @@ def test_rebasing_points_a_block_into_its_module_and_back() -> None:
         "    };\n"
         "}\n"
     )
-    rebased = rebase(body, RUST_STYLE, "structure", "rs_str_15")
+    rebased = rebase(body, rust_style.CRATE, "structure", "rs_str_15")
     assert "use crate::structure::rs_str_15::util::Interner;" in rebased
     assert "use rust_style_verify::structure::rs_str_15::parse;" in rebased
     assert "$crate::structure::rs_str_15::thing" in rebased
-    assert unrebase(rebased, RUST_STYLE, "structure", "rs_str_15") == body
+    assert unrebase(rebased, rust_style.CRATE, "structure", "rs_str_15") == body
 
 
 def test_a_block_is_put_back_by_its_line(tmp_path: Path) -> None:
@@ -78,11 +77,11 @@ def test_a_block_that_moved_is_skipped(tmp_path: Path) -> None:
 
 def test_each_skill_compiles_as_its_own_crate() -> None:
     """One shared manifest would leave one of the two unverifiable."""
-    assert RUST_STYLE.name != BEVY_STYLE.name
-    assert BEVY_STYLE.library is not None
-    assert "bevy" in BEVY_STYLE.manifest()
-    assert RUST_STYLE.library is None
-    assert "bevy" not in RUST_STYLE.manifest()
+    assert rust_style.CRATE.name != bevy_style.CRATE.name
+    assert bevy_style.CRATE.library is not None
+    assert "bevy" in bevy_style.CRATE.manifest()
+    assert rust_style.CRATE.library is None
+    assert "bevy" not in rust_style.CRATE.manifest()
 
 
 def test_the_two_bevy_relaxations_are_the_only_ones() -> None:
@@ -96,12 +95,12 @@ def test_the_two_bevy_relaxations_are_the_only_ones() -> None:
             if level == '"allow"'
         }
 
-    assert allowed(BEVY_STYLE) - allowed(RUST_STYLE) == {
+    assert allowed(bevy_style.CRATE) - allowed(rust_style.CRATE) == {
         "rust.elided_lifetimes_in_paths",
         "clippy.needless_pass_by_value",
     }
     for kept in ("type_complexity", "too_many_arguments"):
-        assert kept not in BEVY_STYLE.lints["clippy"]
+        assert kept not in bevy_style.CRATE.lints["clippy"]
 
 
 def test_every_profile_that_compiles_rust_names_a_crate() -> None:
@@ -179,9 +178,17 @@ def test_how_a_shared_passage_is_filled_is_never_a_finding(tmp_path: Path) -> No
 #: Each toolchain's settings, a block its formatter rewrites, and what
 #: it rewrites the block to.
 UNFORMATTED = {
-    "python": (PYTHON_STYLE, "# verified\nx=1\n", "# verified\nx = 1\n"),
-    "rust": (RUST_STYLE, "// verified\nfn  a( ) {}\n", "// verified\nfn a() {}\n"),
-    "zig": (ZIG_STYLE, "// verified\nfn a() void{}\n", "// verified\nfn a() void {}\n"),
+    "python": (python_style.SNIPPET, "# verified\nx=1\n", "# verified\nx = 1\n"),
+    "rust": (
+        rust_style.CRATE,
+        "// verified\nfn  a( ) {}\n",
+        "// verified\nfn a() {}\n",
+    ),
+    "zig": (
+        ZigBuild(),
+        "// verified\nfn a() void{}\n",
+        "// verified\nfn a() void {}\n",
+    ),
 }
 
 

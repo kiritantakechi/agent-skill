@@ -1,32 +1,42 @@
 """A small standard in normal form, for the controls and the tests.
 
-It keeps every property `anatomy` and `skeleton` hold a standard to,
-the normal form's among them, so one edit breaks one: a control on it
-fires its branch alone, where an edit to a shipped standard of hundreds
-of rules could reach a branch beside its own. A test builds it to try a
+It keeps every property `anatomy` and `skeleton` hold a standard to, the
+normal form's among them, so one edit breaks one: a control on it fires
+its branch alone, where an edit to a shipped standard of hundreds of
+rules could reach a branch beside its own. A test builds it to try a
 check or a command on a standard small enough to read whole.
 
-It is written into a throwaway tree and read with `PROFILE`, which no
-skill ships with. Its shared passages are filled by `shared.rewrite`, as
-`fmt` fills a shipped standard's, and every file is printed canonically.
+There are three parts: the standard, a delta on it, and the abstract
+standard it realizes. Each is written into a throwaway tree and read
+with a profile no skill ships with. Its shared passages are filled by
+`shared.rewrite`, as `fmt` fills a shipped standard's, and every file is
+printed canonically.
 """
 
 import shutil
+lazy from collections.abc import Mapping
 lazy from pathlib import Path
 
 from agent_skill import shared
 from agent_skill.abstract import PRINCIPLES
+from agent_skill.checks.controls.record import Control
+from agent_skill.checks.controls.scratch import each
 from agent_skill.doc import canonical
 from agent_skill.doc.normal import older
 from agent_skill.ids import Pin
 from agent_skill.lang.python import PythonSnippet
-from agent_skill.layout import ABSTRACT
+from agent_skill.layout import ABSTRACT, SKILLS
 from agent_skill.model import REFERENCES, SKILL_MD, Skill
 from agent_skill.profiles import Delta, Evals, Profile
 from agent_skill.profiles.record import listed, rules
+lazy from agent_skill.checks.controls.record import Defect, Edited
+lazy from agent_skill.ids import Branch
 
-#: The demo's profile: Demo 1.2. It names no language, so no example
-#: is compiled or searched; its `text` examples carry markers, which is
+# ------------------------------------------------------------------
+# the standard
+
+#: The demo's profile: Demo 1.2. It names no language, so no example is
+#: compiled or searched; its `text` examples carry markers, which is
 #: what its eval selection reads a BAD example by. Its two `rg` patterns
 #: are listed unproven, as a shipped standard's are. Its lint
 #: configuration is a `ty.toml`, read as Python's toolchain reads one,
@@ -212,8 +222,10 @@ release stops at it.
 **Check:** `rg -n 'old_name' src/` — every hit is the finding.
 """
 
-#: The shared severity model, label and meaning.
-_SEVERITY = shared.SEVERITIES
+#: The shared severity model's rows, each with an example of its own.
+_SEVERITIES = "\n".join(
+    f"| **{label}** | {said} | an example |" for label, said in shared.SEVERITIES
+)
 
 _REVIEW = f"""# Review protocol
 
@@ -221,7 +233,7 @@ _REVIEW = f"""# Review protocol
 
 | Severity | Meaning | Examples |
 |---|---|---|
-{"".join(f"| **{label}** | {said} | an example |\n" for label, said in _SEVERITY)}
+{_SEVERITIES}
 ## Review order
 
 {_STAGES}
@@ -246,24 +258,22 @@ FILES = {
     shared.REVIEW: _REVIEW,
 }
 
-
 #: The configuration the demo ships, by its path in the skill: one lint,
 #: set to fail a run, and listed by the errors chapter.
 ASSETS = {"assets/ty.toml": '[rules]\ndivision-by-zero = "error"\n'}
 
 
-def build(tree: Path) -> tuple[str, ...]:
+def build(tree: Path) -> Edited:
     """Write the demo under `tree`, and say which files it wrote.
 
-    Each path is relative to `tree`, as a control's edits are, so a
-    per-skill check reads the demo and nothing else.
+    `tree` is a skills directory, and each path is relative to it.
     """
     return _write(tree, PROFILE, FILES, ASSETS)
 
 
 def _write(
-    tree: Path, profile: Profile, files: dict[str, str], assets: dict[str, str]
-) -> tuple[str, ...]:
+    tree: Path, profile: Profile, files: Mapping[str, str], assets: Mapping[str, str]
+) -> Edited:
     """Write one demo standard under `tree`, and say which files."""
     root = tree / profile.name
     (root / REFERENCES).mkdir(parents=True)
@@ -277,7 +287,7 @@ def _write(
 
 
 # ------------------------------------------------------------------
-# a delta on the demo, for the controls of the delta map
+# the delta
 
 #: A delta on the demo: Delta 1.2, which departs from one demo rule and
 #: defers to it for the rest. Its examples are `text`, the language the
@@ -358,7 +368,7 @@ DELTA_ASSETS = {
 }
 
 
-def build_delta(tree: Path) -> tuple[str, ...]:
+def build_delta(tree: Path) -> Edited:
     """Write the delta beside the demo, and say which files it wrote."""
     return _write(tree, DELTA, _delta_files(), DELTA_ASSETS)
 
@@ -368,7 +378,7 @@ PROFILES = {PROFILE.name: PROFILE, DELTA.name: DELTA}
 
 
 # ------------------------------------------------------------------
-# the abstract standard the demo realizes
+# the abstract standard
 
 #: The demo's abstract errors chapter: three entries, the demo's two
 #: rules and its one lint row each realizing one, in the template.
@@ -443,7 +453,7 @@ ABSTRACT_FILES = {
 }
 
 
-def build_abstract(root: Path) -> tuple[str, ...]:
+def build_abstract(root: Path) -> Edited:
     """Write the demo abstract standard at `root`, in place of any.
 
     `root` is the repository the demo's skills sit in, and the paths
@@ -457,3 +467,62 @@ def build_abstract(root: Path) -> tuple[str, ...]:
     for rel, text in ABSTRACT_FILES.items():
         (target / rel).write_text(canonical(text))
     return tuple(f"{ABSTRACT}/{rel}" for rel in ABSTRACT_FILES)
+
+
+# ------------------------------------------------------------------
+# a control on the demo
+
+# The demo's files and the delta's, each by its path from the root.
+DEMO = (SKILLS / PROFILE.name).as_posix()
+DEMO_MD = f"{DEMO}/{SKILL_MD}"
+DEMO_ERRORS = f"{DEMO}/{REFERENCES}/errors.md"
+DEMO_MIGRATION = f"{DEMO}/{REFERENCES}/migration.md"
+DELTA_MD = f"{SKILLS / DELTA.name}/{SKILL_MD}"
+DELTA_ERRORS = f"{SKILLS / DELTA.name}/{REFERENCES}/errors.md"
+
+#: The Check of the demo's DS-ERR-02.
+EXIT_CHECK = (
+    "**Check:** `rg -n 'process::exit' src/` — every hit in library code is the "
+    "finding."
+)
+
+#: The one row of the demo's `Decided by tools`.
+DECIDED_ROW = (
+    "| ty | `division-by-zero` | error | a division the checker proves is by zero |\n"
+)
+
+
+def built(root: Path) -> Edited:
+    """Write the demo among the skills of a copy rooted at `root`."""
+    return _from_root(build(root / SKILLS))
+
+
+def built_delta(root: Path) -> Edited:
+    """Write the delta among the skills of a copy rooted at `root`."""
+    return _from_root(build_delta(root / SKILLS))
+
+
+def _from_root(edited: Edited) -> Edited:
+    """Return paths under the skills directory, from the root."""
+    return tuple((SKILLS / rel).as_posix() for rel in edited)
+
+
+def on_demo(
+    branch: Branch,
+    inject: Defect,
+    also: Mapping[Branch, str] | None = None,
+    profiles: Mapping[str, Profile] | None = None,
+) -> Control:
+    """Return a control that breaks the demo, written into the copy.
+
+    `profiles` reads a standard of it with a profile other than its own.
+    """
+    read = {**PROFILES, **(profiles or {})}
+    return Control(branch, each(built, inject), also or {}, read)
+
+
+def on_delta(
+    branch: Branch, inject: Defect, also: Mapping[Branch, str] | None = None
+) -> Control:
+    """Return a control that breaks the demo's delta."""
+    return on_demo(branch, each(built_delta, inject), also)

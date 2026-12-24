@@ -41,8 +41,8 @@ Section 6 maps each family to its chapter, so cite the ID when justifying a chan
 can find the full rule and its rationale. When two rules appear to conflict, sections 1 and 3 govern
 how to break the tie.
 
-Rules from the other standard keep their own prefix, so an `RS-` citation is always a pointer out of
-this document.
+A `rust-style` rule keeps its own prefix, so an `RS-` citation is always a pointer out of this
+document.
 
 A chapter ends with **Decided by tools** when a tool settles part of its subject on its own: each
 lint or compiler error, the level it fails a build at, and what it forbids. Those are not rules —
@@ -268,12 +268,12 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/scheduling.md` | `BV-SCHED` (24) | Schedules and the fixed timestep, system sets and ordering, run conditions, time, and input |
 | `references/events.md` | `BV-EVENT` (18) | Messages, events and entity events, observers and propagation, and the lifecycle events |
 | `references/state.md` | `BV-STATE` (19) | Resources, `States` and their transitions, and what a state scopes |
-| `references/errors.md` | `BV-ERR` (10) | Fallible systems, observers and commands, the fallback error handler, and the APIs that panic |
 | `references/assets.md` | `BV-ASSET` (10) | Handles and loading, hot reload, asset events, and asset lifetime |
+| `references/view.md` | `BV-VIEW` (20) | UI nodes and layout, text, cameras, materials and shaders, post-processing, and gizmos |
+| `references/errors.md` | `BV-ERR` (10) | Fallible systems, observers and commands, the fallback error handler, and the APIs that panic |
+| `references/testing.md` | `BV-TEST` (9) | Headless apps, deterministic fixed steps, and what a test asserts |
 | `references/build.md` | `BV-BUILD` (14) | Feature collections, the exact Bevy pin, the lint divergences from rust-style, and CI |
 | `references/migration.md` | `BV-MIG` (3) | Every old spelling Bevy 0.15 through 0.20 left behind, with its status and owning rule, and the command the table generates |
-| `references/view.md` | `BV-VIEW` (20) | UI nodes and layout, text, cameras, materials and shaders, post-processing, and gizmos |
-| `references/testing.md` | `BV-TEST` (9) | Headless apps, deterministic fixed steps, and what a test asserts |
 | `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, mechanical pass, output format, and the order in which to refactor an existing game |
 
 ## 7. Bundled assets

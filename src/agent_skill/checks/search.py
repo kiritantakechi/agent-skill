@@ -14,6 +14,7 @@ from agent_skill.proc import have, run, tool_path
 lazy from agent_skill.checks.corpus import Corpus
 lazy from agent_skill.checks.patterns import Pattern
 lazy from agent_skill.lang import language
+lazy from agent_skill.proc import Ran
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -49,119 +50,76 @@ def searcher_problem() -> str:
     return version_mismatch("rg", answered.out)
 
 
-def find(corpus: Corpus, pattern: Pattern) -> tuple[list[Span] | None, str]:
-    """Return the spans this pattern matched, and the dialect it ran in.
+#: What every search is run with, so that the answer depends on the
+#: pattern, the corpus and the pinned binary alone.
+#:
+#: No configuration file and no ignore file: one on the host would
+#: decide what is searched, and how. One thread, since a corpus is a few
+#: hundred tiny files, which a pool costs more to start than to search.
+#: Multi-line but not dotall, so `^` and `$` keep to their line and a
+#: pattern spans several only when it says so, with `(?s)` or a class
+#: that matches a newline.
+ALONE = ("--no-config", "--no-ignore", "--threads", "1", "--multiline")
 
-    The spans are None when the search did not answer.
 
-    `rg` exits 0 for a match, 1 for none, and 2 when it rejects the
-    pattern. A rejected pattern is a defect in the pattern and is
-    reported as one — there is no retry as a fixed string. With one
-    grammar there is nothing to guess, and turning a broken regex into a
-    literal is how a check stops being able to fire while still
-    reporting.
+def _searched(pattern: Pattern, target: Path, output: str) -> Ran | None:
+    """Return `rg`'s run of `pattern` over `target`, if it answered.
 
-    Anything outside 0/1/2 is not an answer at all: a timeout gives
-    `rc is None` and a missing binary gives 127, and both carry an empty
-    stdout. Reading that as zero hits would report a Check as clean on
-    the strength of a run that never happened.
+    `rg` exits 0 for a match and 1 for none, and anything else is no
+    answer: 2 for a pattern it rejects, 127 for a missing binary, and no
+    code at all for a run that timed out. Each leaves the output empty,
+    so read as zero hits it would report a Check as clean on the
+    strength of a search that never happened.
+
+    A rejected pattern is not retried as a fixed string: turning a
+    broken regex into a literal is how a check stops being able to fire
+    while still reporting.
     """
-    target = corpus.raw_dir if pattern.over_comments(corpus.lang) else corpus.code_dir
-    command = [
-        tool_path("rg") or "rg",
-        "--json",
-        # The result must depend on the pattern, the corpus, and the
-        # pinned binary — nothing else. Measured: a personal `-i` in a
-        # user's RIPGREP_CONFIG_PATH turned a non-matching pattern into
-        # a match.
-        "--no-config",
-        # The corpus is a synthesized directory with no ignore files in
-        # it, so looking for one in every directory is pure overhead —
-        # and, like `--no-config`, it stops a stray file on the host
-        # from deciding what gets searched. Measured, with `-j1`, at
-        # 3.5x faster: the corpus is a few hundred tiny files, which is
-        # far below the size where a thread pool pays for its own setup.
-        "--no-ignore",
-        "--threads",
-        "1",
-        # Multi-line, but not dotall: `^`/`$` keep line anchoring and
-        # `.` still stops at a newline, so a pattern spans lines only
-        # when it says `(?s)` or uses a class that matches one.
-        "--multiline",
-        *(["--fixed-strings"] if pattern.mode == "-F" else []),
-        "--regexp",
-        pattern.text,
-        str(target),
-    ]
-    r = run(command, timeout=30)
-    # 0 is a match and 1 is none. Everything else is not an answer, by
-    # one route or another: 2 is a rejected pattern, a timeout gives
-    # `rc is None`, and a missing binary gives 127. One branch, because
-    # they mean one thing to the caller.
-    if r.timed_out or r.rc not in (0, 1):
-        return None, pattern.mode
+    fixed = ("--fixed-strings",) if pattern.mode == "-F" else ()
+    rg = tool_path("rg") or "rg"
+    ran = run(
+        [rg, *ALONE, output, *fixed, "--regexp", pattern.text, str(target)], timeout=30
+    )
+    return ran if not ran.timed_out and ran.rc in (0, 1) else None
 
+
+def find(corpus: Corpus, pattern: Pattern) -> list[Span] | None:
+    """Return the spans this pattern matched, or None for no answer."""
+    target = corpus.raw_dir if pattern.over_comments(corpus.lang) else corpus.code_dir
+    ran = _searched(pattern, target, "--json")
+    if ran is None:
+        return None
     found: list[Span] = []
-    for line in r.out.splitlines():
-        try:
-            event = json.loads(line)
-        except ValueError:
-            continue
-        if event.get("type") != "match":
+    for event in map(json.loads, ran.out.splitlines()):
+        if event["type"] != "match":
             continue
         data = event["data"]
-        base = corpus.starts[int(Path(data["path"]["text"]).stem)]
-        start = base + data["line_number"]
-        text = data["lines"].get("text", "")
-        # Under --multiline one match covers a region, and `line_number`
-        # is only where it began.
-        spanned = max(
-            1, text.count("\n") if text.endswith("\n") else text.count("\n") + 1
-        )
-        found.append(Span(start, start + spanned - 1))
-    return sorted(found, key=lambda s: s.start), pattern.mode
+        # The file is named by its unit's place in the corpus. A match
+        # may cover several lines, and `line_number` is where it began.
+        unit = int(Path(data["path"]["text"]).stem)
+        start = corpus.starts[unit] + data["line_number"]
+        covered = data["lines"]["text"].removesuffix("\n").count("\n")
+        found.append(Span(start, start + covered))
+    return sorted(found)
 
 
 def matches(snippet: str, pattern: Pattern, lang: str) -> bool | None:
-    """Return whether this pattern fires on this text.
+    """Return whether `pattern` fires on `snippet`; None for no answer.
 
-    None when the search did not answer.
+    The other half of `find`: that asks what a pattern hits in the
+    corpus of compliant examples, where the answer must be nothing, and
+    this whether it hits a snippet holding the defect, where it must be
+    something. A pattern that fails either is not a check.
 
-    The other half of `find`. `find` asks what a pattern hits in the
-    corpus of compliant examples, where the answer must be nothing; this
-    asks whether it hits a snippet that does contain the defect, where
-    the answer must be something. A pattern that cannot answer either
-    question is not a check.
-
-    Prepared the way the corpus is, which is why `lang` is here. `find`
-    searches the comment-stripped copy unless the pattern names a
-    comment, and a fixture written verbatim is a different input: the
-    two halves would then answer about two different texts, and a
-    fixture whose match depends on comment content could certify a
-    pattern the corpus path can never fire on.
+    The snippet is prepared as the corpus is, its comments stripped
+    unless the pattern names one: as written, a fixture whose match
+    depends on its comment would certify a pattern the corpus can never
+    fire on.
     """
     if not pattern.over_comments(lang):
         snippet = language(lang).code(snippet)
-
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         target = Path(work) / "fixture.txt"
-        target.write_text(snippet if snippet.endswith("\n") else snippet + "\n")
-        answered = run(
-            [
-                tool_path("rg") or "rg",
-                "--no-config",
-                "--no-ignore",
-                "--threads",
-                "1",
-                "--multiline",
-                "--quiet",
-                *(["--fixed-strings"] if pattern.mode == "-F" else []),
-                "--regexp",
-                pattern.text,
-                str(target),
-            ],
-            timeout=30,
-        )
-    if answered.timed_out or answered.rc not in (0, 1):
-        return None
-    return answered.rc == 0
+        target.write_text(snippet if snippet.endswith("\n") else f"{snippet}\n")
+        ran = _searched(pattern, target, "--quiet")
+    return None if ran is None else ran.rc == 0

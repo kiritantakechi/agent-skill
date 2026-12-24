@@ -22,8 +22,7 @@ from agent_skill.doc.chapter import CHECK
 from agent_skill.lang import needs, toolchain_for, toolchains
 from agent_skill.report import Level, declare, fail
 lazy from agent_skill.doc.chapter import LintRow, Rule
-lazy from agent_skill.ids import Location
-lazy from agent_skill.model import Skill
+lazy from agent_skill.model import Skill, ToolRow
 lazy from agent_skill.report import Finding
 
 # The branches a finding of this check comes from. Each toolchain
@@ -39,19 +38,6 @@ ONLY_LINT = declare("citations", "only_lint", Level.FAIL)
 ALLOW_REASON = declare("citations", "allow_reason", Level.FAIL)
 
 
-#: A row of a chapter's `Decided by tools` table, and where it is.
-type Row = tuple[Location, LintRow]
-
-
-def rows_of(skill: Skill) -> list[Row]:
-    """Return each `Decided by tools` row, and where, by chapter."""
-    return [
-        (chapter.where(row.line), row)
-        for chapter in skill.chapters
-        for row in chapter.typed.tools
-    ]
-
-
 def levels() -> dict[str, frozenset[str]]:
     """Return the levels a row may state per tool: those failing a run.
 
@@ -62,7 +48,7 @@ def levels() -> dict[str, frozenset[str]]:
     return {tool: lv for tc in toolchains() for tool, lv in tc.rows.items()}
 
 
-def row_shape(rows: Iterable[Row], tools: tuple[str, ...]) -> Iterator[Finding]:
+def row_shape(rows: Iterable[ToolRow], tools: tuple[str, ...]) -> Iterator[Finding]:
     """Yield each row whose tool or level enforces nothing.
 
     Such a row names a tool the standard does not require, or a level at
@@ -93,7 +79,7 @@ def row_shape(rows: Iterable[Row], tools: tuple[str, ...]) -> Iterator[Finding]:
 @per_skill
 def citations(skill: Skill) -> Iterator[Finding]:
     """Check each lint row and cited code against the shipped config."""
-    yield from row_shape(rows_of(skill), skill.profile.tools)
+    yield from row_shape(skill.tool_rows, skill.profile.tools)
     yield from bijection(skill)
     yield from _excused(skill)
     if (toolchain := toolchain_for(skill.profile.toolchain)) is not None:
@@ -173,9 +159,9 @@ def owed(skill: Skill) -> tuple[dict[Lint, str], frozenset[Lint]]:
 def bijection(skill: Skill) -> Iterator[Finding]:
     """Require one row per configured lint, and a reason in each row.
 
-    A lint the configuration sets one by one has exactly one row, in
-    the chapter that owns its subject — which chapter that is, is a
-    reader's to judge; one row is the harness's. A row for a lint the
+    A lint the configuration sets one by one has exactly one row, in the
+    chapter that owns its subject — which chapter that is, is a reader's
+    to judge; one row is the harness's. A row for a lint the
     configuration does not set one by one — on by default, or through a
     group — says why it is listed, since a reader learns what the build
     forbids from the configuration, and a row adds only its reason. A
@@ -184,7 +170,7 @@ def bijection(skill: Skill) -> Iterator[Finding]:
     lint's row.
     """
     due, anchors = owed(skill)
-    rows = rows_of(skill)
+    rows = skill.tool_rows
     seen = Counter((row.tool, row.lint) for _, row in rows)
     for tool, lint in sorted(set(due) - set(seen)):
         yield fail(
@@ -238,8 +224,8 @@ def _reasoned(row: LintRow) -> bool:
     return bool(said.strip() and listed and reason.strip(" :—-"))
 
 
-#: What a Check that is only a lint says beside its lint: the words
-#: that join a tool's name to a code.
+#: What a Check that is only a lint says beside its lint: the words that
+#: join a tool's name to a code.
 _JOINING = frozenset({"and", "or", "the", "its", "by", "lint", "lints", "decides"})
 
 #: A lint as a Check names one in a code span: `UP006`, `unwrap_used`.
@@ -269,5 +255,5 @@ def only_lint(rule: Rule) -> bool:
 def unrowed(skill: Skill) -> tuple[int, int]:
     """Count the lints owed a row that have none, and those owed."""
     due, _ = owed(skill)
-    rows = {(row.tool, row.lint) for _, row in rows_of(skill)}
+    rows = {(row.tool, row.lint) for _, row in skill.tool_rows}
     return len(set(due) - rows), len(due)

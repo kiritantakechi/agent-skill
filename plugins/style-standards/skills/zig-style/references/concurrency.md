@@ -1,4 +1,4 @@
-# std.Io: streams, filesystem, and structured concurrency
+# Concurrency: `std.Io`, Streams, Files, Tasks, and Subprocesses
 
 Scope: everything in Zig 0.17 that can block, fail nondeterministically, or touch the outside world,
 all of which goes through one value, `std.Io` — obtaining and threading that value, the
@@ -24,7 +24,7 @@ Every example assumes a file opening with
   - ZS-CONC-03 [S] Default to `Io.Threaded`; treat `Io.Evented` as experimental
 - **Writing: buffer, then flush**
   - ZS-CONC-04 [M] Stream to stdout; keep the positional `writer` for files you opened
-  - ZS-CONC-05 [M] Reusable code takes `*Io.Writer` and returns `Io.Writer.Error!void`
+  - ZS-CONC-05 [M] Take `*Io.Writer` in reusable code, and return `Io.Writer.Error!void`
   - ZS-CONC-06 [S] Build in-memory strings with `Io.Writer.Allocating`
   - ZS-CONC-07 [M] Recover the real error from the concrete writer/reader
 - **Reading**
@@ -34,15 +34,15 @@ Every example assumes a file opening with
   - ZS-CONC-11 [M] Give every read-all API an explicit `Io.Limit`
 - **Authoring custom streams**
   - ZS-CONC-12 [M] Implement `drain` to the full contract
-  - ZS-CONC-13 [M] A custom `Reader` signals end of stream with `error.EndOfStream`, never `0`
+  - ZS-CONC-13 [M] Signal a custom `Reader`'s end of stream with `error.EndOfStream`, never `0`
   - ZS-CONC-14 [M] Pair `writableSliceGreedy` with `advance`; never `advance` after `writableSlice`
 - **Filesystem**
   - ZS-CONC-15 [M] Pair every open with `defer close(io)`, and iterate with the iterator's own buffer
-  - ZS-CONC-16 [M] Replace a file another reader depends on atomically, with `createFileAtomic`
+  - ZS-CONC-16 [M] Replace a file another reader depends on with `createFileAtomic`, never in place
   - ZS-CONC-17 [S] Pick the traversal API by who decides to descend
   - ZS-CONC-18 [M] Say which race you mean: `rename`, `renamePreserve` or `hardLink`
 - **Structured concurrency**
-  - ZS-CONC-19 [M] Every started `Future` is awaited or canceled exactly once, on every path
+  - ZS-CONC-19 [M] Await or cancel every started `Future` exactly once, on every path
   - ZS-CONC-20 [S] Prefer `io.async`; use `io.concurrent` only for simultaneous progress
   - ZS-CONC-21 [S] Pick the right aggregate: `Group`, `Select`, or `Queue`
   - ZS-CONC-22 [M] Never ignore `error.Canceled`
@@ -52,7 +52,7 @@ Every example assumes a file opening with
   - ZS-CONC-26 [M] Synchronize with the `Io` primitives, never OS primitives
   - ZS-CONC-27 [M] Write colorless code: never branch on which backend you were handed
   - ZS-CONC-28 [S] Use raw `std.Thread` only for dedicated, long-lived OS threads
-  - ZS-CONC-29 [M] Time is `Io`: `Io.Timestamp`, `Io.Duration`, `Io.Clock`, `io.sleep`
+  - ZS-CONC-29 [M] Take time from `Io`: `Io.Timestamp`, `Io.Duration`, `Io.Clock`, `io.sleep`
   - ZS-CONC-30 [S] Express a multi-step timeout as one shared deadline, not a duration per call
   - ZS-CONC-31 [M] Give every wait on an outside party a timeout
 - **Sharing state between tasks**
@@ -60,19 +60,19 @@ Every example assumes a file opening with
   - ZS-CONC-33 [M] Hand work between tasks through an `Io.Queue`, not a structure behind a lock
   - ZS-CONC-34 [S] Give each task its own accumulator, and merge once at the end
   - ZS-CONC-35 [M] Hold an `Io.Mutex` for the shortest span, never across a call that suspends
-- **TigerStyle, re-derived for `std.Io`**
   - ZS-CONC-36 [M] Build a lazily created shared value once, under an `Io.Mutex`
+- **TigerStyle, re-derived for `std.Io`**
   - ZS-CONC-37 [M] Drain a batch of what a peer sends; do not wake once per event
-  - ZS-CONC-38 [M!] A suspension point invalidates every entry-time assertion about shared state
+  - ZS-CONC-38 [M!] Re-establish every assertion about shared state after a suspension point
   - ZS-CONC-39 [M] Replace completion callbacks with `io.async` and `await`
   - ZS-CONC-40 [M] Bound every stream buffer and queue with a named compile-time constant
 - **Networking**
   - ZS-CONC-41 [M] Build the address first; `listen`, `bind`, and `connect` are methods on it
-  - ZS-CONC-42 [M] A socket is an ordinary stream source — and `.limited` is not optional on one
-  - ZS-CONC-43 [M] Close every socket on every path; `shutdown` is how you unblock a blocked peer
+  - ZS-CONC-42 [M] Read a socket as an ordinary stream, always under a `.limited`
+  - ZS-CONC-43 [M] Close every socket on every path, and unblock a blocked peer with `shutdown`
 - **Subprocesses**
-  - ZS-CONC-44 [M] `std.process.run` for the output; `std.process.spawn` for the stream
-  - ZS-CONC-45 [M] `child.wait(io)` closes the pipes; never close `child.stdout`/`stderr` yourself
+  - ZS-CONC-44 [M] Use `std.process.run` for the output and `std.process.spawn` for the stream
+  - ZS-CONC-45 [M] Let `child.wait(io)` close the pipes; never close `child.stdout`/`stderr` yourself
 - **Progress**
   - ZS-CONC-46 [S] Report long work through `std.Progress`, and pass the node to children
 
@@ -242,7 +242,7 @@ var log_writer = log_file.writer(io, &log_buffer); // a file we opened: position
 var stdout_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
 ```
 
-### ZS-CONC-05 [M] Reusable code takes `*Io.Writer` and returns `Io.Writer.Error!void`
+### ZS-CONC-05 [M] Take `*Io.Writer` in reusable code, and return `Io.Writer.Error!void`
 
 `Io.Writer` is already type-erased and non-generic. Never take a `File`, never take an `Io` just to
 write, never make the function generic over a writer type.
@@ -390,8 +390,6 @@ the first line and then an infinite stream of zero-length slices — a hang, not
 **Check:** `takeDelimiterExclusive` appearing anywhere inside a `while` — the loop is the bug, not
 the call. A single call followed by an explicit discard of the delimiter is the only correct use,
 and it needs a comment saying so.
-
-On 0.17.1:
 
 ```zig
 // fragment — BAD: infinite loop after the first line
@@ -545,7 +543,7 @@ const UpperWriter = struct {
 };
 ```
 
-### ZS-CONC-13 [M] A custom `Reader` signals end of stream with `error.EndOfStream`, never `0`
+### ZS-CONC-13 [M] Signal a custom `Reader`'s end of stream with `error.EndOfStream`, never `0`
 
 Only `stream` is required. A `0` return means "no progress this call", typically because the
 implementation filled `r.buffer` and bumped `seek`/`end` instead of writing to `w`.
@@ -664,7 +662,7 @@ test "iterating a directory visits each file once" {
 }
 ```
 
-### ZS-CONC-16 [M] Replace a file another reader depends on atomically, with `createFileAtomic`
+### ZS-CONC-16 [M] Replace a file another reader depends on with `createFileAtomic`, never in place
 
 `dir.createFileAtomic(io, sub_path, .{ .replace = true })` returns a `File.Atomic` holding an
 unnamed ephemeral file. Write, flush, then `af.replace(io)`. `af.link(io)` is the create-if-absent
@@ -823,7 +821,7 @@ test "renamePreserve refuses to clobber; rename replaces" {
 
 ## Structured concurrency
 
-### ZS-CONC-19 [M] Every started `Future` is awaited or canceled exactly once, on every path
+### ZS-CONC-19 [M] Await or cancel every started `Future` exactly once, on every path
 
 `io.async(f, args)` returns a `Future(R)` — `await` and `cancel` are idempotent but **not**
 threadsafe. An early `return` that skips remaining futures abandons them. The correct fan-out shape
@@ -1063,13 +1061,9 @@ fn grind(io: Io, iterations: usize) Io.Cancelable!u64 {
 `Mutex.lockUncancelable`, `RwLock.lockUncancelable`, `RwLock.lockSharedUncancelable`,
 `Condition.waitUncancelable`, `Event.waitUncancelable`, `Semaphore.waitUncancelable`,
 `Queue.putUncancelable` / `putOneUncancelable` / `getUncancelable` / `getOneUncancelable`, and
-`io.futexWaitUncancelable`. Those 11 names are the whole callable surface for 0.17. A grep counts 14
-`pub fn *Uncancelable` — the other three are `TypeErasedQueue.putUncancelable`/`getUncancelable`,
-which are the untyped layer `Queue` forwards into rather than separate APIs, and
-`noFutexWaitUncancelable`, an internal vtable stub taking `userdata: ?*anyopaque` — from `Io.zig`,
-`Io/RwLock.zig`, and `Io/Semaphore.zig`. 0.17 adds `Semaphore.waitTimeout(io, timeout)`, which is
-cancelable and has no uncancelable timed form, so it never belongs in a `defer`. The `Uncancelable`
-variants return `void` (or drop `Cancelable` from the set, as the `Queue` pair do).
+`io.futexWaitUncancelable` are the whole surface in 0.17. Each returns `void`, or drops `Cancelable`
+from its error set, as the `Queue` functions do. `Semaphore.waitTimeout(io, timeout)` is cancelable
+and has no uncancelable form, so it never belongs in a `defer`.
 
 **Why:** a `defer` body cannot propagate an error, so a cancelable blocking call inside one — a lock
 acquisition, a queue hand-off, an event wait — has no correct failure handling; you would have to
@@ -1081,9 +1075,8 @@ list above — `m.lock(io)`, `rw.lock(io)`, `rw.lockShared(io)`, `c.wait(io, …
 `catch unreachable` or `catch {}` wrapped around one of those calls. Both are the same finding
 wearing different clothes: the `catch` is there only to paper over the wrong spelling.
 
-Scope: this rule is about primitives that *have* a correct uncancelable form. A `defer` cleanup with
-no such twin — `dir.deleteFile(io, path)`, which has no `deleteFileUncancelable` — is governed by
-ZS-CONC-22's already-leaving exemption instead, not by this rule. Do not report it here.
+The rule covers primitives that *have* an uncancelable form. A `defer` cleanup with no such twin,
+such as `dir.deleteFile(io, path)`, falls under ZS-CONC-22's already-leaving exemption instead.
 
 ### ZS-CONC-25 [M] Leave shared state consistent at every cancellation point
 
@@ -1196,7 +1189,7 @@ be `io.async`/`Group`, so it stays substitutable.
 is `io.async`. A legitimate use spawns once during startup and either `detach`es or joins during
 shutdown, and the entry function's body is a `while (true)` owning one resource.
 
-### ZS-CONC-29 [M] Time is `Io`: `Io.Timestamp`, `Io.Duration`, `Io.Clock`, `io.sleep`
+### ZS-CONC-29 [M] Take time from `Io`: `Io.Timestamp`, `Io.Duration`, `Io.Clock`, `io.sleep`
 
 `std.time` is unit constants plus `std.time.epoch` and nothing else — no `Timer`, no `Instant`, no
 `timestamp()`, no `sleep()`. `Io.Clock` variants are exactly `real`, `awake`, `boot`, `cpu_process`,
@@ -1352,8 +1345,8 @@ queue says that the stream has ended.
 shutdown (`close`); a list or map behind a mutex gives all three up and leaves a graph of who may
 touch what.
 
-**Check:** an `Io.Mutex` guarding a container that tasks append to and another task drains. Read it
-as a queue written by hand.
+**Check:** an `Io.Mutex` guarding a container that tasks append to and another task drains: a queue
+written by hand.
 
 ```zig
 // fragment — BAD: a mutex and a list, rebuilding what Io.Queue already is
@@ -1438,8 +1431,7 @@ test "each task writes its own slot and one step merges them" {
 ### ZS-CONC-35 [M] Hold an `Io.Mutex` for the shortest span, never across a call that suspends
 
 Take the lock, change the shared value, release it, and only then call the function that waits. Copy
-what the later work needs out of the lock, and use the copy outside it. A `lock` that is still held
-at a sleep, a wait, a queue operation or another lock is the finding.
+what the later work needs out of the lock, and use the copy outside it.
 
 **Why:** every task that wants the lock waits for as long as the holder suspends, which is as long
 as the slowest peer takes to answer. A second lock taken inside the first is how two tasks end up
@@ -1493,8 +1485,6 @@ test "the lock is released before the task suspends" {
     try std.testing.expect(counter.lock.tryLock());
 }
 ```
-
-## TigerStyle, re-derived for `std.Io`
 
 ### ZS-CONC-36 [M] Build a lazily created shared value once, under an `Io.Mutex`
 
@@ -1553,6 +1543,11 @@ test "the value is built once however many tasks ask" {
     try std.testing.expectEqual(1, lazy.builds);
 }
 ```
+
+## TigerStyle, re-derived for `std.Io`
+
+TigerStyle's rules on batching, bounds and assertion density hold under any I/O model and carry
+over. Its completion callbacks do not: `std.Io` replaces them.
 
 ### ZS-CONC-37 [M] Drain a batch of what a peer sends; do not wake once per event
 
@@ -1645,7 +1640,7 @@ while (pending > 0) {
 }
 ```
 
-### ZS-CONC-38 [M!] A suspension point invalidates every entry-time assertion about shared state
+### ZS-CONC-38 [M!] Re-establish every assertion about shared state after a suspension point
 
 TigerStyle says: *ensure functions run to completion without suspending, so that precondition
 assertions are true throughout the lifetime of the function.* Under `io.async` that rule cannot be
@@ -1713,9 +1708,6 @@ removes the naming problem rather than solving it.
 
 **Check:** in a diff, a `*_callback` parameter or field, an `on_*` completion field, or a function
 split into `doThing` / `doThingCallback` — all should be `io.async` + `await`.
-
-The TigerStyle rules this chapter *does* keep — bounded buffers, bounded queues, batching, assertion
-density — are independent of the I/O model and carry over unchanged.
 
 ### ZS-CONC-40 [M] Bound every stream buffer and queue with a named compile-time constant
 
@@ -1787,7 +1779,7 @@ test "a parsed address keeps its port and prints back the same" {
 }
 ```
 
-### ZS-CONC-42 [M] A socket is an ordinary stream source — and `.limited` is not optional on one
+### ZS-CONC-42 [M] Read a socket as an ordinary stream, always under a `.limited`
 
 `stream.reader(io, &buffer)` and `stream.writer(io, &buffer)` return `net.Stream.Reader` /
 `net.Stream.Writer`, each with an `interface` field and an `err` field, so the buffer-then-flush
@@ -1844,7 +1836,7 @@ test "a loopback client reads the whole reply under an explicit limit" {
 }
 ```
 
-### ZS-CONC-43 [M] Close every socket on every path; `shutdown` is how you unblock a blocked peer
+### ZS-CONC-43 [M] Close every socket on every path, and unblock a blocked peer with `shutdown`
 
 `stream.close(io)`, `socket.close(io)`, and `server.deinit(io)` each take the `Io`, exactly like
 `file.close(io)` — pair each with a `defer` on the acquisition line (ZS-ERR-10). To wake a task
@@ -1869,7 +1861,7 @@ ZS-ERR-10 requires; an accept loop with no way to be woken.
 points are free functions taking `io`, and the choice between them is whether you want the output or
 the stream.
 
-### ZS-CONC-44 [M] `std.process.run` for the output; `std.process.spawn` for the stream
+### ZS-CONC-44 [M] Use `std.process.run` for the output and `std.process.spawn` for the stream
 
 The exact signatures are the first example's, from `std/process.zig`.
 
@@ -1923,7 +1915,7 @@ test "process.run collects stdout with an explicit limit" {
 }
 ```
 
-### ZS-CONC-45 [M] `child.wait(io)` closes the pipes; never close `child.stdout`/`stderr` yourself
+### ZS-CONC-45 [M] Let `child.wait(io)` close the pipes; never close `child.stdout`/`stderr` yourself
 
 `Child` exposes `stdin`, `stdout`, `stderr` as `?File`, populated for each stream you set to
 `.pipe`. Read them through a normal `File.Reader`, then call `wait`. `wait` reaps the process

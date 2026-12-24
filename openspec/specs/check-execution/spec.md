@@ -1,9 +1,10 @@
 # check-execution Specification
 
 ## Purpose
-How a rule's `**Check:**` is expressed and executed: the one regex dialect every skill writes in,
-the one tool that runs it, and the guarantee that rewriting a pattern preserves the exact set of
-lines it finds.
+
+How the harness runs what a standard ships: the one regex dialect every Check is written in and the
+one tool that runs it, the pins the run rests on, and the one signature and one driver through which
+every check, toolchain step and mutant reports.
 
 ## Requirements
 
@@ -32,16 +33,39 @@ on which spelling of the same tool ran them.
 - **WHEN** two skills ship a check for the same shape of defect
 - **THEN** both are written in the same dialect, so a reader who learns one can read the other
 
+### Requirement: A pattern carries no syntax from a dialect it will not be read in
+
+A pattern SHALL NOT contain an escape whose meaning is inverted between the dialect it is written in
+and another a reader may know, and SHALL NOT contain a character the executing tool rejects under
+the invocation the standard prints. This SHALL be decided by inspecting the pattern, without
+executing it and without reference to any corpus, so that a pattern which cannot match is caught by
+its text rather than by its results.
+
+#### Scenario: A pattern carries an escape of basic regular expressions
+
+- **WHEN** a pattern contains `\|`, `\(`, or `\{`, which are alternation and grouping in basic
+  regular expressions and literal characters here
+- **THEN** the standard is non-conforming, whether or not the pattern currently matches anything
+
+#### Scenario: A pattern contains a raw newline
+
+- **WHEN** a pattern carries a literal newline, because the command it was written in was wrapped
+  across a line of the source
+- **THEN** the standard is non-conforming: the printed invocation is rejected by the tool, and the
+  harness's own invocation accepts it while the alternative that follows the newline can never match
+
 ### Requirement: A pattern that could not run or could not match is a failure, never clean
 
 Execution SHALL distinguish *a pattern that ran and found nothing* from *a pattern that could not
 run or could not match*. A pattern the engine rejects, a pattern that times out, and a pattern whose
-tool is absent SHALL each be reported as a failure. Silence SHALL NOT be reported as cleanliness.
+tool is absent SHALL each be reported as a failure. Every consumer of a search result SHALL test for
+the absence of an answer explicitly.
 
 #### Scenario: The tool rejects a pattern
 
 - **WHEN** the executing tool exits with its rejected-pattern status
-- **THEN** the run reports a failure naming the rule and the pattern, rather than recording zero hits
+- **THEN** the run reports a failure naming the rule and the pattern, rather than recording zero
+  hits
 
 #### Scenario: The tool is not installed
 
@@ -52,87 +76,30 @@ tool is absent SHALL each be reported as a failure. Silence SHALL NOT be reporte
 
 - **WHEN** a pattern parses successfully yet cannot match any input — an escape read as a literal
   where alternation was meant, for example
-- **THEN** nothing in the report distinguishes it from a clean check, which is why the dialect is
-  singular and why translation is guarded by the requirement
-  "A pattern carries no syntax from a dialect it will not be read in"
-
-### Requirement: A search that could not answer is never read as a search that found nothing
-
-The distinction between *a pattern that ran and found nothing* and *a pattern that could not run or
-could not match* SHALL hold at every place a search result is consumed. A search that could not
-answer and a search that answered *nothing* are both falsy, so a caller testing the result for
-emptiness collapses them; every consumer SHALL test for the absence of an answer explicitly.
+- **THEN** its result reads exactly as a clean check's does, which is why the pattern's own text is
+  inspected as well as its results
 
 #### Scenario: A second check consumes the same search
 
-- **WHEN** more than one check runs patterns through the same search, and one of them tests the
-  result for emptiness
-- **THEN** that check reports the no-answer case as a failure too, because the guarantee belongs to
-  the search's contract and not to whichever caller remembered it
+- **WHEN** more than one check runs patterns through the same search
+- **THEN** each reports the no-answer case as a failure. A search that could not answer and one that
+  answered *nothing* are both falsy, so a test for emptiness would collapse them
 
-### Requirement: A pattern carries no syntax from a dialect it will not be read in
+### Requirement: An invocation is reproducible across machines
 
-A pattern SHALL NOT contain an escape whose meaning is inverted between the dialect it is written in
-and the dialect that executes it, and SHALL NOT contain a character the executing tool rejects under
-the invocation the standard prints. This SHALL be decided by inspecting the pattern, without
-executing it and without reference to any corpus, so that a pattern which has silently lost the
-ability to match is caught by its text rather than by its results.
+Executing a pattern SHALL NOT be influenced by configuration belonging to the machine or the user
+running it. Every invocation SHALL neutralize the tool's own configuration mechanisms, and the
+result SHALL depend only on the pattern, the corpus, and the pinned tool version.
 
-#### Scenario: A pattern keeps an escape from the previous dialect
+#### Scenario: The machine carries a personal tool configuration
 
-- **WHEN** a pattern to be executed as an extended regular expression contains `\|`, `\(`, or `\{`,
-  which are alternation and grouping in basic regular expressions and literal characters here
-- **THEN** the standard is non-conforming, whether or not the pattern currently matches anything
+- **WHEN** verification runs where the executing tool would read a user-level configuration file
+- **THEN** that configuration has no effect on the result, because the invocation disables it
 
-#### Scenario: A pattern contains a raw newline
+#### Scenario: The same corpus is verified on two machines
 
-- **WHEN** a pattern carries a literal newline, because the command it was written in was wrapped
-  across a line of the source
-- **THEN** the standard is non-conforming: the printed invocation is rejected by the tool, and the
-  harness's own invocation accepts it while the alternative that follows the newline can never match
-
-#### Scenario: The pattern matches nothing either way
-
-- **WHEN** a pattern's hit set is empty both before and after a rewrite
-- **THEN** emptiness is not evidence the rewrite was faithful, and conformance is decided by the
-  pattern's syntax rather than by its results
-
-### Requirement: A dialect translation is performed mechanically
-
-Where patterns are rewritten from one dialect into another in bulk, the rewrite SHALL be produced by
-a documented transformation rather than by hand, and that transformation SHALL be verified against
-known input/output pairs independently of any corpus.
-
-#### Scenario: A body of patterns is migrated between dialects
-
-- **WHEN** more than a handful of patterns must change dialect
-- **THEN** the conversion is expressed as a transformation that is tested in isolation, so that its
-  correctness does not rest on any pattern happening to match something
-
-### Requirement: A rewritten pattern finds exactly what it found before
-
-When a pattern's spelling changes without its intent changing, the change SHALL be shown to preserve
-behavior: the old spelling under the old tool and the new spelling under the new tool, run over the
-same corpus, SHALL produce identical sets of matched lines. A difference SHALL be treated as a
-defect in the rewrite, not as an improvement.
-
-#### Scenario: A pattern is translated between dialects
-
-- **WHEN** a pattern is rewritten from one dialect to another
-- **THEN** its matched-line set over the standard's own corpus is compared before and after, and any
-  difference fails the migration
-
-#### Scenario: A translation appears to find more
-
-- **WHEN** the rewritten pattern matches lines the original did not
-- **THEN** it is a failure, because a translation that broadens is a different check wearing the old
-  check's rationale
-
-#### Scenario: A translation appears to find less
-
-- **WHEN** the rewritten pattern matches fewer lines than the original
-- **THEN** it is a failure, and specifically the failure this requirement exists to catch, since a
-  pattern that silently stops matching reports clean
+- **WHEN** the same patterns and corpus are verified in two environments with the same pinned tool
+- **THEN** both produce the same hits
 
 ### Requirement: A pattern is matched against one unit of code at a time
 
@@ -170,21 +137,51 @@ consumes hits — exemptions, reporting, and the decidability classification —
 - **WHEN** a pattern matches text on a single line
 - **THEN** it is a span of one line, handled by the same path as any other span
 
-### Requirement: An invocation is reproducible across machines
+### Requirement: A fixture receives the preparation the corpus does
 
-Executing a pattern SHALL NOT be influenced by configuration belonging to the machine or the user
-running it. Every invocation SHALL neutralize the tool's own configuration mechanisms, and the
-result SHALL depend only on the pattern, the corpus, and the pinned tool version.
+A fixture a pattern is asserted to match SHALL be prepared exactly as the corpus the same pattern is
+run over: comments removed, a line rewritten, a marker blanked.
 
-#### Scenario: The machine carries a personal tool configuration
+The two halves answer one question between them: the corpus proves a pattern does not fire on
+compliant code, and the fixture proves it fires on the defect. Prepared differently, a pattern can
+pass both while being unable to fire on anything the corpus could contain.
 
-- **WHEN** verification runs where the executing tool would read a user-level configuration file
-- **THEN** that configuration has no effect on the result, because the invocation disables it
+#### Scenario: A pattern searches the text without its comments
 
-#### Scenario: The same corpus is verified on two machines
+- **WHEN** a pattern is run against the corpus with comments removed
+- **THEN** its fixture is stripped the same way before the assertion, since a fixture whose match
+  depends on comment text would certify a pattern the corpus could never fire
 
-- **WHEN** the same patterns and corpus are verified in two environments with the same pinned tool
-- **THEN** both produce the same hits
+#### Scenario: A pattern searches the text as written
+
+- **WHEN** a pattern is one that searches the raw text
+- **THEN** its fixture is left as written too, because the rule is that the two agree, not that
+  either is always transformed
+
+### Requirement: A respelled pattern finds exactly what it found before
+
+When a pattern's spelling changes and its intent does not, the two spellings SHALL produce identical
+sets of matched spans over the same corpus, and any difference SHALL be treated as a defect of the
+rewrite. An empty set on both sides SHALL NOT count as evidence. Where many patterns change at once,
+the rewrite SHALL be one documented transformation, tested on known pairs of input and output rather
+than on what the patterns happen to match.
+
+#### Scenario: A respelling appears to find more
+
+- **WHEN** the new spelling matches lines the old one did not
+- **THEN** it is a failure, because a rewrite that broadens is a different check wearing the old
+  check's reason
+
+#### Scenario: A respelling appears to find less
+
+- **WHEN** the new spelling matches fewer lines than the old one
+- **THEN** it is a failure, since a pattern that silently stops matching reports clean
+
+#### Scenario: Neither spelling matches anything
+
+- **WHEN** a pattern's hits are empty both before and after the rewrite
+- **THEN** the rewrite is judged by the pattern's syntax and its fixture, not by the two empty
+  results
 
 ### Requirement: A tool the harness depends on is named, pinned, and required
 
@@ -248,8 +245,8 @@ superseded. The declaration SHALL state why the standard follows the local toolc
 
 - **WHEN** a standard declares that its pin follows the local toolchain, and upstream has released a
   newer version that this machine does not run
-- **THEN** nothing is reported, because the standard is verified against what runs here and that
-  has not changed
+- **THEN** nothing is reported, because the standard is verified against what runs here and that has
+  not changed
 
 #### Scenario: A pin follows the local toolchain and the local toolchain has moved
 
@@ -287,33 +284,6 @@ compare as agreement.
 - **WHEN** a version reported by a tool or an index does not fit the form the comparison expects
 - **THEN** it is reported as not compared, because a value that fails to parse and sorts below every
   real version turns "could not tell" into "the pin is current"
-
-### Requirement: A fixture and the corpus it is paired with receive the same preparation
-
-A fixture a pattern is asserted to match SHALL be subjected to the same preparation as the corpus
-the same pattern is run over.
-
-The two halves answer one question between them: the corpus proves a pattern does not fire on
-compliant code, the fixture proves it fires on the defect. If they are prepared differently, a
-pattern can pass both while being unable to fire on anything the corpus could contain.
-
-#### Scenario: The corpus is stripped of comments and the fixture is not
-
-- **WHEN** a pattern is run against the corpus with comments removed, and asserted against a fixture
-  written verbatim
-- **THEN** a fixture whose match depends on comment text certifies a pattern the corpus path could
-  never fire on, so the fixture is stripped the same way before the assertion
-
-### Requirement: A fixture is transformed as the corpus is transformed before matching
-
-Where the corpus is transformed before matching — comments removed, a line rewritten, a marker
-blanked — the fixture SHALL be transformed identically before the assertion is made.
-
-#### Scenario: A pattern declares it searches the unstripped text
-
-- **WHEN** a pattern is one that searches the raw text rather than the transformed text
-- **THEN** its fixture is left untransformed too, because the rule is that the two agree, not that
-  either is always transformed
 
 ### Requirement: Every check has one signature, and selection filters findings
 

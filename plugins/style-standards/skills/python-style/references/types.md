@@ -1,11 +1,11 @@
 # Types: Annotations, Generics, Narrowing, and the Checker
 
-Scope: how a type states what a seam needs and what a set lists: the capability named as a
-`Protocol`, a closed set kept a union and closed with `assert_never`, a protocol's contract, and how
-far a signature is generic; and how to spell a type, what the lazy annotation machinery does, which
-narrowing construct to reach for, how to read annotations at runtime without breaking, and which
-checker this standard mandates. What to put *in* a type is the data chapter; what a public signature
-should accept is the API chapter.
+Scope: which checker this standard mandates, what the lazy annotation machinery does and how to read
+annotations at runtime without breaking, how to spell a type, which narrowing construct to reach
+for, what 3.15 adds, and how a type states what a seam needs and what a set lists: the capability
+named as a `Protocol`, a closed set kept a union, a protocol's contract, and how far a signature is
+generic. What to put *in* a type is the data chapter's; what a public signature should accept is the
+API chapter's.
 
 Unless a block shows its own imports, it assumes `from typing import …` for the names it uses.
 

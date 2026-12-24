@@ -102,14 +102,14 @@ def test_every_rename_row_and_range_is_read(skills: list[Skill]) -> None:
     assert rows > 1000
 
 
-def test_every_core_rule_is_an_item_of_section_4(skills: list[Skill]) -> None:
-    """No shipped standard states a core rule: `revise` merged each."""
+def test_no_shipped_standard_states_a_core_rule_of_its_own(skills: list[Skill]) -> None:
+    """Section 4 lists chapter rules; a second statement would drift."""
     for skill in skills:
         assert not skill.core, skill.name
 
 
-#: Section 4 as a standard stated core rules before `revise` merged
-#: them into the chapter rules they abbreviated.
+#: A section 4 stating core rules of its own, which `revise` merges into
+#: the chapter rules they abbreviate.
 _CORE = """# Demo Style — 1.2
 
 ## 4. Core rules
@@ -150,10 +150,7 @@ def test_every_example_is_a_fence_of_the_tree(skills: list[Skill]) -> None:
 
 
 def test_an_example_is_under_the_rule_whose_heading_is_above_it() -> None:
-    """And under none in a section's lead.
-
-    The line-wise reader carried the rule above the section on into it.
-    """
+    """And under none in a section's lead, whatever rule is above it."""
     text = CHAPTER + "\n## More\n\n```zig\n// fragment\n```\n"
     owners = [rule for b, rule in owned(Doc.parse(text)) if isinstance(b, Fence)]
     assert owners == [RuleId.parse("XS-OUT-01"), None]

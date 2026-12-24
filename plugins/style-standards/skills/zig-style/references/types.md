@@ -1,4 +1,4 @@
-# Types
+# Types: Interfaces, Closed Sets, and Generics
 
 Scope: how a type states what a seam needs and what a set lists: the interface shape chosen before
 the type that provides it, a closed set kept a tagged union, a `switch` over it that names every
@@ -19,10 +19,10 @@ shape early does not remove those costs; it means choosing which one you pay.
 
 - **Interfaces and closed sets**
   - ZS-TYPE-01 [M] Pick the interface shape from this table before writing any dispatch code
-  - ZS-TYPE-02 [M] A closed set of implementations is a tagged union, not an interface
+  - ZS-TYPE-02 [M] Model a closed set of implementations as a tagged union, not an interface
   - ZS-TYPE-03 [M] Switch exhaustively with no `else`; use `_` on non-exhaustive enums
 - **Generics**
-  - ZS-TYPE-04 [M] `anytype` in a public API needs a documented contract and a guard
+  - ZS-TYPE-04 [M] Document and guard every `anytype` in a public API
   - ZS-TYPE-05 [S] Prefer a concrete parameter type, then `comptime T: type`, then `anytype`
 
 ---
@@ -52,7 +52,7 @@ inlining to gain those three; a tagged union has storability and inlining for a 
 a common return type — comptime duck typing cannot be stored; and a new `*const VTable` over a set
 of implementations that all live in your own tree — that is ZS-TYPE-02's tagged union.
 
-### ZS-TYPE-02 [M] A closed set of implementations is a tagged union, not an interface
+### ZS-TYPE-02 [M] Model a closed set of implementations as a tagged union, not an interface
 
 If every implementation is known at compile time and lives in your own tree, model it as
 `union(enum)` with methods that `switch` exhaustively (ZS-TYPE-03). `std.Build.LazyPath` is the
@@ -132,7 +132,7 @@ fn opcodeName(opcode: Opcode) []const u8 {
 
 ## Generics
 
-### ZS-TYPE-04 [M] `anytype` in a public API needs a documented contract and a guard
+### ZS-TYPE-04 [M] Document and guard every `anytype` in a public API
 
 Any `pub fn` with an `anytype` parameter must (a) document the required shape in an in-signature doc
 comment on that parameter, and (b) check it before doing any work in the body, emitting a

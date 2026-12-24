@@ -10,7 +10,7 @@ from agent_skill.ids import Location
 from agent_skill.layout import PLUGIN, SKILLS
 from agent_skill.model import Skill, Tree
 from agent_skill.report import Level
-from structure_fixture import build
+from support import build
 lazy from agent_skill.report import Finding
 
 CLAUDE = {
@@ -108,11 +108,7 @@ def test_no_display_name(repo: Path) -> None:
     ],
 )
 def test_an_icon_no_listing_shows(repo: Path, icon: str | None, said: str) -> None:
-    """The icon is a `./` path to a file not beside the manifest.
-
-    The plugin's first icon lay beside the manifest, named by nothing,
-    and no listing showed it.
-    """
+    """The icon is a `./` path to a file not beside the manifest."""
     manifest = {k: v for k, v in CLAUDE.items() if k != "icon"}
     write(
         repo / PLUGIN / mod.CLAUDE_MANIFEST,

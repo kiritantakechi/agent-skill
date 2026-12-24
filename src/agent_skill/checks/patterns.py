@@ -8,8 +8,9 @@ running anything.
 
 import re
 from dataclasses import dataclass
+from typing import Literal
 
-from agent_skill.doc import text_of
+from agent_skill.doc import CODE_SPAN, text_of
 from agent_skill.doc.chapter import CHECK
 from agent_skill.ids import STANDARD
 lazy from agent_skill.doc.chapter import Rule
@@ -21,19 +22,19 @@ CODEISH = re.compile(r"[\[\](){}<>:\\|*+?^$]|_")
 #: Patterns this broad match everything and teach nothing.
 TOO_BROAD = {"pub ", "fn ", r"\.clone\(\)", "unsafe", "mut ", "&mut ", "impl "}
 #: The quoted token in `rg -n 'pat' -g '*.zig'` that is the file, not
-#: the pattern.
-#:
-#: A miss here is not a false negative, it is a build break: an
-#: unrecognized file argument becomes a `kind="command"` pattern, and a
-#: command-kind hit is tier 1 — so every example mentioning the filename
-#: would fail the standard. Python configuration lives in bare top-level
-#: files rather than behind a glob, so the names have to be listed the
-#: way `build.zig` already is.
+#: the pattern: a glob, a directory, or a project's own configuration
+#: file. Read as a pattern, it would fail every example that mentions
+#: the name.
 FILE_ARG = re.compile(
     r"\*\.(zig|rs|py|md|toml|zon|c|h)$"
     r"|^src/|^references/"
     r"|^(build\.zig|pyproject\.toml|pytest\.toml|ruff\.toml|ty\.toml)$"
 )
+
+#: What a Check that ships no command says before the code to look for.
+#: "grep for" and "search for" are not among them: `anatomy` asks for
+#: the command they stand in for.
+LOOKS = re.compile(r"\bscan\b|\blook for\b", re.IGNORECASE)
 
 COMMAND = re.compile(r"`(rg\s[^`]*)`")
 #: `| rg -v '…'` to the end of its command: a second search that drops
@@ -49,20 +50,20 @@ class Pattern:
     """One runnable pattern a Check names, and how to run it."""
 
     text: str
-    mode: str  #: `-F` literal text, `-E` regex — there is no third
-    kind: str  #: "command" — the Check ships it; "prose" — a span it names
+    #: `-E`, a regex, or `-F`, literal text
+    mode: Literal["-E", "-F"]
+    #: whether the Check ships it as a command or names it in prose
+    kind: Literal["command", "prose"]
 
     def over_comments(self, lang: str) -> bool:
         """Return whether this Check means the comment, not the code.
 
-        A fact about the pattern in `lang`, so it is asked here once.
-        `hits` and `lines_for` both need it, and have to agree: the
-        exemption hook reads line `n` of whichever list `lines_for`
-        returns, numbered by whichever file `hits` searched.
+        `search.find` and `Corpus.lines_for` both ask, and have to
+        agree: an exemption reads line `n` of the lines the second
+        returns, as the first numbered it.
 
-        The comment token is the language's own. Asked for `//` whatever
-        the language, a Python pattern over a comment — `# noqa` — would
-        run over code with every comment stripped, and could never fire.
+        The comment token is the language's own: `# noqa` is over a
+        comment in Python, where `//` is not.
         """
         return language(lang).comment in self.text
 
@@ -77,16 +78,12 @@ def check_text(rule: Rule) -> str:
     return text_of(rule.check).removeprefix(CHECK)
 
 
-def dialect_of(command: str) -> str:
-    """Return the dialect, regex or literal: the only distinction left.
+def dialect_of(command: str) -> Literal["-E", "-F"]:
+    """Return how `rg` reads the pattern: as a regex, or literally.
 
-    Two values, not three: basic and extended expressions held at once,
-    chosen by whether a command happens to carry `-E`, let a pattern
-    read in the wrong one match nothing while reporting clean.
-
-    Both spellings of the fixed-string flag count. Reading only the
-    short one would make `rg --fixed-strings 'a|b'` a regex, which turns
-    a literal pipe the author asked for into an alternation.
+    Both spellings of the fixed-string flag count: `rg --fixed-strings
+    'a|b'` read as a regex would turn the literal pipe its author asked
+    for into an alternation.
     """
     flags = "".join(re.findall(r"(?<!\S)-([a-zA-Z]+)(?!\S)", command))
     if "F" in flags or "--fixed-strings" in command:
@@ -111,19 +108,7 @@ def patterns_of(check_text: str) -> list[Pattern]:
             if not text or text.startswith("-") or FILE_ARG.search(text):
                 continue
             out.append(Pattern(text, mode, "command"))
-    if not out and re.search(
-        # `grep` stays. Most Checks that name a search phrase it rather
-        # than shipping a command, and the word they reach for is still
-        # `grep` — a word in prose is not a tool invocation, so the
-        # migration to `rg` left them alone. No count here: it moves
-        # every time a Check is promoted, and a number in a comment is a
-        # claim nothing checks. What this branch rests on is that the
-        # population is not empty, which is asserted in
-        # `test_patterns.py` rather than asserted here and believed.
-        r"\bgrep\b|\brg\b|\bscan\b|\bsearch for\b|\blook for\b",
-        check_text,
-        re.IGNORECASE,
-    ):
+    if not out and LOOKS.search(CODE_SPAN.sub(" ", check_text)):
         for span in re.findall(r"`([^`\n]+)`", check_text):
             if len(span) < SHORTEST or not CODEISH.search(span):
                 continue
@@ -135,9 +120,9 @@ def patterns_of(check_text: str) -> list[Pattern]:
 def filtered_of(check_text: str) -> tuple[list[Pattern], list[Pattern]]:
     """Return the patterns a Check searches for, and those it drops.
 
-    `rg -n 'pub use' src/ | rg -v '^src/lib.rs'` searches for the
-    first and drops what the second matches — here by which file a hit
-    is in. Read whole, the second reads as one more pattern to find.
+    `rg -n 'pub use' src/ | rg -v '^src/lib.rs'` searches for the first
+    and drops what the second matches — here by which file a hit is in.
+    Read whole, the second reads as one more pattern to find.
     """
     filters = [
         p

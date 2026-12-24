@@ -13,16 +13,17 @@ import re
 from collections import Counter
 lazy from collections.abc import Iterable, Iterator, Sequence
 
-from agent_skill import shared, vocabulary
+from agent_skill import vocabulary
 from agent_skill.abstract import abstract_of
 from agent_skill.checks import anatomy, citations, prose, skeleton
 from agent_skill.checks.concepts import look_alikes, realized
 from agent_skill.checks.frontmatter import described
-from agent_skill.doc import Heading, Table, entry, text_of, walk
+from agent_skill.doc import Table, entry, text_of, walk
 from agent_skill.doc.chapter import Element, citing
 from agent_skill.doc.normal import qualified, quoted, runs
 from agent_skill.ids import Relation, cited, leading
 from agent_skill.model import Tree
+from agent_skill.sections import numbered, subsections
 lazy from agent_skill.ids import Branch
 lazy from agent_skill.model import Skill
 
@@ -228,8 +229,8 @@ def _core_tiers(skill: Skill) -> int:
 def _lints(skill: Skill) -> str:
     """Return the lints owed a row that no row lists (`unrowed`).
 
-    "n of m", where m is every lint the configuration sets one by one
-    to fail a run and this standard owes a row — a delta none it sets as
+    "n of m", where m is every lint the configuration sets one by one to
+    fail a run and this standard owes a row — a delta none it sets as
     its anchor does; "none" for a standard owed none.
     """
     missing, due = citations.unrowed(skill)
@@ -252,20 +253,17 @@ _LEGENDS = frozenset({"Tier", "Status", "Feature", "API", "Since", "Tool"})
 #: when it is not the first.
 _OLD = "Not this"
 
-#: The level of a subsection's heading.
-_SUBSECTION = 3
-
 
 def _migration(skill: Skill) -> tuple[int, int, int]:
     """Return the migration statuses, and old spellings given twice.
 
     How many status values it uses and declares, and how many old
     spellings two of its rows give. A status is a cell under `Status`;
-    one is declared by a row of a table that opens with `Status`. An
-    old spelling is the first code span of a row's old column — the
-    first, or `Not this` — in every table that maps something.
+    one is declared by a row of a table that opens with `Status`. An old
+    spelling is the first code span of a row's old column — the first,
+    or `Not this` — in every table that maps something.
     """
-    chapter = skeleton.migration_chapter(skill)
+    chapter = skill.chapter(vocabulary.MIGRATION)
     if chapter is None:
         return 0, 0, 0
     used: set[str] = set()
@@ -299,15 +297,10 @@ def _spelling(cell: str) -> str:
 
 def _reality(skill: Skill) -> tuple[int, int]:
     """Return section 2's subsections, and the lines it runs to."""
-    title = shared.skill_sections(skill)[2]
-    sections = skill.typed.sections
-    at = next((i for i, s in enumerate(sections) if s.title == title), None)
-    if at is None:
+    section = numbered(skill.typed, skill, 2)
+    if section is None:
         return 0, 0
-    section = sections[at]
-    subsections = sum(
-        1 for b in section.lead if isinstance(b, Heading) and b.level == _SUBSECTION
-    )
-    last = len(skill.text.splitlines()) + 1
-    end = sections[at + 1].line if at + 1 < len(sections) else last
-    return subsections, end - section.line
+    _, parts = subsections(section)
+    later = (s.line for s in skill.typed.sections if s.line > section.line)
+    end = next(later, len(skill.text.splitlines()) + 1)
+    return len(parts), end - section.line

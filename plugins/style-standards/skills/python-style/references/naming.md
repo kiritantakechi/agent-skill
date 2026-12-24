@@ -2,10 +2,9 @@
 
 Scope: how identifiers are cased and worded, modules and packages included, what `ruff format`
 settles and what it leaves to you, and the symmetry questions that apply to names rather than to
-types. What a comment says is the documentation chapter's. Semantics of the things being named live
-elsewhere: what a dataclass should hold is in the data chapter, what a package accepts and
-re-exports is in the API chapter, how a package is laid out and imported is in the modules chapter,
-and thread-safety of module state is in the concurrency chapter.
+types. What a comment says is the documentation chapter's; what a dataclass should hold is the data
+chapter's; what a package accepts and re-exports is the API chapter's; how a package is laid out and
+imported is the modules chapter's; the thread-safety of module state is the concurrency chapter's.
 
 Unless a block shows its own imports, it assumes nothing beyond the standard library.
 
@@ -26,7 +25,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-NAME-11 [M] Let the magic trailing comma decide when a call explodes
 - **Symmetry of names**
   - PS-NAME-12 [M] Name the two halves of a pair symmetrically
-  - PS-NAME-13 [M] One term, one meaning, project-wide
+  - PS-NAME-13 [M] Give one concept one term, project-wide
 - Decided by tools
 
 ---
@@ -156,8 +155,8 @@ If one is `read_timeout_seconds`, its sibling is `write_timeout_seconds`, not `w
 `timeout_write`.
 
 **Why:** a reader who has learned one name should be able to guess the others. Where they can, the
-API teaches itself; where they cannot, every name must be looked up individually. This is the naming
-half of PS-NAME-12.
+API teaches itself; where they cannot, every name must be looked up individually. PS-MOD-13 asks the
+same of whole modules and types.
 
 **Check:** read each class body and each module's public surface as a list. A name that breaks the
 pattern its neighbors establish is the finding.
@@ -269,7 +268,7 @@ one spelled unguessably.
 **Check:** list every public verb that has an inverse. A pair whose names are not each other's
 mirror is the finding.
 
-### PS-NAME-13 [M] One term, one meaning, project-wide
+### PS-NAME-13 [M] Give one concept one term, project-wide
 
 If a row from the database is an `Account`, it is not a `User` in the next module and a `Customer`
 in the one after.

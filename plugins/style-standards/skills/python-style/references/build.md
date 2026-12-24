@@ -2,7 +2,7 @@
 
 Scope: what `pyproject.toml` must say, how dependencies are declared and pinned, how a package is
 built and published, and what the free-threaded build demands of a dependency tree. Package layout
-is the modules chapter; the public surface is the API chapter.
+is the modules chapter's; the public surface is the API chapter's.
 
 Unless a block shows its own imports, it assumes nothing beyond the standard library.
 
@@ -34,7 +34,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-BUILD-19 [M] Run `ruff format`; it is not a suggestion
   - PS-BUILD-20 [M] Pin every third-party CI action to a full commit, with its release as a comment
 - **The free-threaded build**
-  - PS-BUILD-21 [M] A free-threaded wheel tag is not a declaration of thread safety
+  - PS-BUILD-21 [M] Never take a free-threaded wheel tag for a declaration of thread safety
   - PS-BUILD-22 [M] Assert in CI that the GIL is actually off
   - PS-BUILD-23 [M] Never silence the re-enable warning with `PYTHON_GIL=0`
 
@@ -301,7 +301,7 @@ is a ref that is not a full commit, or a commit with no release comment.
 
 ## The free-threaded build
 
-### PS-BUILD-21 [M] A free-threaded wheel tag is not a declaration of thread safety
+### PS-BUILD-21 [M] Never take a free-threaded wheel tag for a declaration of thread safety
 
 `cp315t`, or `abi3t` for the free-threaded stable ABI: a package can ship either and still re-enable
 the GIL on import, and several do.

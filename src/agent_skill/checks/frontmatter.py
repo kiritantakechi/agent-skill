@@ -30,8 +30,8 @@ TEMPLATE = declare("frontmatter", "template", Level.FAIL)
 COUNTED = declare("frontmatter", "counted", Level.FAIL)
 BOUNDED = declare("frontmatter", "bounded", Level.FAIL)
 
-#: A description is this short or shorter: a use case, what triggers
-#: it, and a target; well under the specification's 1024 characters.
+#: A description is this short or shorter: a use case, what triggers it,
+#: and a target; well under the specification's 1024 characters.
 BOUND = 500
 
 #: A count of rules, as a description states one: `a 262-rule library`.
@@ -44,8 +44,8 @@ def described(body: str) -> str | None:
     None when it holds no `>-` folded description, which is the one
     shape every standard's takes.
     """
-    # The body ends without a newline, so the last line of a
-    # description that is the last key ends at the end of the body.
+    # The body ends without a newline, so the last line of a description
+    # that is the last key ends at the end of the body.
     block = re.search(r"description: >-\n((?:  .*(?:\n|\Z))+)", body)
     if block is None:
         return None

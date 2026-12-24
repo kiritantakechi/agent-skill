@@ -2,8 +2,8 @@
 
 Scope: the three ways one part of a game tells another that something happened, which to choose, and
 how to write each. Bevy has two traits, `Message` and `Event`, for what used to be one concept, and
-most code and most documentation on the internet predates the split. State changes are in the state
-chapter; when a reader runs is in the scheduling chapter.
+most code and most documentation on the internet predates the split. State changes are the state
+chapter's; when a reader runs is the scheduling chapter's.
 
 ## Contents
 
@@ -11,19 +11,16 @@ chapter; when a reader runs is in the scheduling chapter.
   - BV-EVENT-01 [M] Send a `Message` to fan out, trigger an `Event` to react
   - BV-EVENT-02 [S] Query the state instead, where the state already says it
   - BV-EVENT-03 [M] Do not derive both `Message` and `Event` on one type
-
 - **Messages**
   - BV-EVENT-04 [M] Register a message type with `add_message`
   - BV-EVENT-05 [M] Read messages through a `MessageReader`
   - BV-EVENT-06 [M] Make a message a statement about the past
   - BV-EVENT-07 [S] Give a message the data its readers need, not an entity to look up
-
 - **Entity events**
   - BV-EVENT-08 [M] Give an event about one entity the `EntityEvent` derive and an entity field
   - BV-EVENT-09 [M] Read the target from the named field
   - BV-EVENT-10 [S] Turn propagation on deliberately, and stop it deliberately
   - BV-EVENT-11 [M] Never retarget an entity event in flight
-
 - **Observers**
   - BV-EVENT-12 [M] Observe a lifecycle event rather than polling for it
   - BV-EVENT-13 [M] Spell the lifecycle events without their old `On` prefix
@@ -678,9 +675,9 @@ mod tests {
 
 ### BV-EVENT-16 [M] Never depend on the order two observers run in
 
-Several observers for one event run in an unspecified order. If B must follow A, that is not two
-observers: it is one observer that does both things in order, or an observer that triggers a second
-event which the second observer handles, so the dependency is explicit in the types.
+Bevy specifies none. If B must follow A, that is not two observers: it is one observer that does
+both things in order, or an observer that triggers a second event which the second observer handles,
+so the dependency is explicit in the types.
 
 **Why:** the order is an implementation detail of registration and is not part of the API, so code
 that works today breaks when a plugin is added earlier.

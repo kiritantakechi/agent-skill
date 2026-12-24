@@ -8,7 +8,8 @@ from agent_skill import shared
 from agent_skill.doc import Doc, ListBlock
 from agent_skill.ids import cited
 from agent_skill.lang import toolchain_for
-from agent_skill.lang.rust import BEVY_STYLE, RUST_STYLE, RustCrate
+from agent_skill.profiles import bevy_style, rust_style
+lazy from agent_skill.lang.rust import RustCrate
 lazy from agent_skill.model import Skill
 
 
@@ -43,11 +44,9 @@ def test_the_title_rendered_is_the_one_each_standard_ships(
 def test_no_template_cites_a_rule() -> None:
     """A rule a shared passage cites is cited in every standard.
 
-    `revise` refuses to remove or demote a cited rule, and `fmt` puts
-    the passage back, so the citation could never be resolved; and a
-    renaming of the chapter it names left it citing no rule. The
-    templates said `-ERR-03` and `-TEST-05` until a renaming of
-    `errors` failed `revise`'s inverse law on them.
+    `revise` refuses to take away a cited rule, and `fmt` puts the
+    passage back, so nobody could resolve the citation. A renaming of
+    the chapter it names would leave it citing no rule.
     """
     for passage in shared.PASSAGES:
         rendered = passage.text().replace("{prefix}", "XS")
@@ -70,7 +69,9 @@ def test_the_legend_names_what_each_standards_examples_are_excused_from(
             assert f"`{code}`" in sentence, (skill.name, code)
 
 
-@pytest.mark.parametrize("crate", [RUST_STYLE, BEVY_STYLE], ids=["rust", "bevy"])
+@pytest.mark.parametrize(
+    "crate", [rust_style.CRATE, bevy_style.CRATE], ids=["rust", "bevy"]
+)
 def test_a_rust_example_is_excused_only_from_a_lint_it_is_built_without(
     crate: RustCrate,
 ) -> None:

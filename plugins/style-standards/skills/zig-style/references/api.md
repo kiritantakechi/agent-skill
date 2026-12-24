@@ -11,7 +11,7 @@ files the root sits among is the modules chapter's.
 
 - **The boundary**
   - ZS-API-01 [M] Default to non-`pub`; mark `pub` only what a caller outside the file needs
-  - ZS-API-02 [M] `src/root.zig` is the module root and the entire public surface
+  - ZS-API-02 [M] Make `src/root.zig` the module root and the entire public surface
 - **Signatures**
   - ZS-API-03 [M] Split a function rather than adding a mode parameter
   - ZS-API-04 [M] Use an options struct whenever two adjacent parameters share a type
@@ -39,7 +39,7 @@ later without a breaking change; the compiler will not tell you which `pub`s are
 
 **Check:** a `pub` added in the diff whose name no file but its own uses should not be `pub`.
 
-### ZS-API-02 [M] `src/root.zig` is the module root and the entire public surface
+### ZS-API-02 [M] Make `src/root.zig` the module root and the entire public surface
 
 Consumers can only reach declarations reachable from the root source file. Re-export everything
 public from `root.zig`; anything not re-exported is private by construction.

@@ -6,9 +6,9 @@ patterns over disjoint families of dead API, and a fixture that matches
 the first leaves each of the others free to be narrowed until it matches
 nothing at all.
 
-The second direction — every fixture matched by some pattern — is what
-keeps the first honest. With only the first, an uncovered pattern is
-"fixed" by adding a snippet nobody has related to the rule.
+The second direction, every fixture matched by some pattern, keeps the
+first honest: without it, a snippet unrelated to the rule covers a
+pattern nobody has proven.
 """
 
 from types import SimpleNamespace
@@ -22,8 +22,8 @@ from agent_skill.ids import Location, RuleId, Tier
 from agent_skill.profiles.record import keyed, rules
 lazy from agent_skill.model import Skill
 
-#: Two patterns over disjoint constructs, the shape that made `any`
-#: unsafe.
+#: Two patterns over disjoint constructs: a fixture of one says nothing
+#: of the other.
 TWO_PATTERNS = "**Check:** `rg -n 'alpha_call' src/` and `rg -n 'beta_call' src/`"
 
 
@@ -159,7 +159,7 @@ def test_an_entry_that_stopped_being_true_fails(
 
 
 def test_the_shipped_standards_are_covered(skills: list[Skill]) -> None:
-    """The rule this change enforces, asserted on the real profiles."""
+    """The shipped profiles, held to both directions."""
     for skill in skills:
         assert list(sensitivity.each(skill)) == [], (
             f"{skill.name} has an unproven pattern"

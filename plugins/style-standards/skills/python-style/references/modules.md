@@ -3,8 +3,8 @@
 Scope: how code is divided into modules and packages, what each boundary costs, how a package is
 laid out on disk, what a module does when it is imported, how imports are written and the shape of
 the graph they form, the order of a module and of a class, and the one-mechanism-per-concept
-discipline across them. What a module exports is the API chapter; building the distribution is the
-build chapter; what a docstring says is the documentation chapter.
+discipline across them. What a module exports is the API chapter's; building the distribution is the
+build chapter's; what a docstring says is the documentation chapter's.
 
 Unless a block shows its own imports, it assumes nothing beyond the standard library.
 
@@ -26,7 +26,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-MOD-10 [S] Put a module's public names before its private helpers
   - PS-MOD-11 [S] Order a class body: fields, constructors, public methods, private methods
 - **Orthogonality**
-  - PS-MOD-12 [M] One concept, one mechanism
+  - PS-MOD-12 [M] Give one concept one mechanism
   - PS-MOD-13 [S] Keep sibling modules and types structurally parallel
   - PS-MOD-14 [M] Absorb a special case into the general path, or give it its own type
 - Decided by tools
@@ -240,7 +240,7 @@ assert Counter.starting_at(2).add(3).total == 5
 
 ## Orthogonality
 
-### PS-MOD-12 [M] One concept, one mechanism
+### PS-MOD-12 [M] Give one concept one mechanism
 
 If configuration comes from a dataclass, it does not also come from a dict. If errors are
 exceptions, they are not also sentinel return values.

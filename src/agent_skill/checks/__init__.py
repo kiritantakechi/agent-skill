@@ -97,8 +97,8 @@ class Check:
 
         `fast` reaches only a check that takes it. `controls` needs to
         know whether this is a `--fast` run, because it re-runs the
-        check each control owns and a control on a slow check would
-        drag the whole toolchain into a run that asked to skip it.
+        check each control owns and a control on a slow check would drag
+        the whole toolchain into a run that asked to skip it.
         """
         wanted = {s.name for s in tree} & set(about)
         read = tree.only(wanted) if wanted and self.reads_one_skill else tree

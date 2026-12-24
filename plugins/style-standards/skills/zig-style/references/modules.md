@@ -3,8 +3,8 @@
 Scope: how a Zig project is divided into modules and files, what each boundary costs, how the tree
 is laid out on disk, how imports are written and the graph they form, the order of declarations in a
 file and in a struct, and the one-mechanism-per-concept discipline across them. What a file is
-called is the naming chapter; which declarations are `pub`, and what `src/root.zig` exports
-(ZS-API-02), are the API chapter; what a `//!` comment may say is the documentation chapter.
+called is the naming chapter's; which declarations are `pub`, and what `src/root.zig` exports
+(ZS-API-02), are the API chapter's; what a `//!` comment may say is the documentation chapter's.
 
 Unless a block shows its own imports, it assumes the preamble ZS-MOD-09 prescribes:
 `const std = @import("std");` and `const assert = std.debug.assert;`.
@@ -27,7 +27,7 @@ Unless a block shows its own imports, it assumes the preamble ZS-MOD-09 prescrib
   - ZS-MOD-10 [S] Put the entry point and the most important declarations first
   - ZS-MOD-11 [S] Order a struct body: fields → types → `init`/`deinit` → methods → tests
 - **Orthogonality**
-  - ZS-MOD-12 [M] One concept, one mechanism
+  - ZS-MOD-12 [M] Give one concept one mechanism
   - ZS-MOD-13 [S] Keep sibling modules structurally parallel
   - ZS-MOD-14 [M] Absorb a special case into the general path, or give it its own type
 
@@ -329,7 +329,7 @@ test append {
 
 ## Orthogonality
 
-### ZS-MOD-12 [M] One concept, one mechanism
+### ZS-MOD-12 [M] Give one concept one mechanism
 
 A project configures itself one way, reports progress one way, allocates one way, and spawns work
 one way. Two mechanisms for one concept means every future change must choose between them and every

@@ -1,13 +1,13 @@
-# Naming, Files, Formatting
+# Naming: Casing, Word Choice, Formatting, and Symmetry
 
 Scope: how identifiers are cased and worded, how a `.zig` file is cased, and the formatting
 mechanics (`zig fmt`, the trailing comma, 100 columns). How a project is divided into files, how
-they are laid out and ordered, and how long a file name runs are the modules chapter. Semantics of
-the things being named live elsewhere: error-set design in the errors chapter,
-`init`/`deinit`/ownership contracts in the memory chapter, `format` and `std.Io` in the concurrency
-chapter, `test` mechanics and fuzzing in the testing chapter, `build.zig` naming in the build
-chapter, and what a comment says (the three comment forms, std's contract phrasings) in the
-documentation chapter.
+they are laid out and ordered, and how long a file name runs are the modules chapter's. What the
+named things mean is elsewhere: error-set design is the errors chapter's, `init`/`deinit`/ownership
+contracts the memory chapter's, `std.Io` the concurrency chapter's, the `format` method the output
+chapter's, `test` mechanics and fuzzing the testing chapter's, `build.zig` naming the build
+chapter's, and what a comment says (the three comment forms, std's contract phrasings) the
+documentation chapter's.
 
 Two sources are merged here: the **official Zig style guide** (langref 0.17.1 §Style Guide, quoted
 verbatim where it is normative) and **TigerStyle** (TigerBeetle's house standard). Where they
@@ -39,9 +39,9 @@ file name matters to the rule, it is named in the comment above it.
 - **Formatting**
   - ZS-NAME-15 [M] Let the trailing comma decide when a list explodes; `zig fmt` does the rest
   - ZS-NAME-16 [M] Hard-limit every line to 100 columns
-  - ZS-NAME-17 [M!] Hard limit of 70 lines per function
+  - ZS-NAME-17 [M!] Keep every function within 70 lines
 - **Names beyond the source file**
-  - ZS-NAME-18 [M] One term, one meaning, project-wide
+  - ZS-NAME-18 [M] Give each term one meaning, project-wide
   - ZS-NAME-19 [M] Write the commit message; a pull-request description is not one
 - **Symmetry across a codebase**
   - ZS-NAME-20 [M] Name the two halves of a pair symmetrically
@@ -308,8 +308,8 @@ pub const escaping = struct {
 stops `sector_count` and `sector_size_bytes` being swapped the way `n` and `len` can.
 
 **Check:** any new constant, field, or option that *begins* with `max`, `min`, `num`, `default`, or
-`total`, and any name where the unit precedes the qualifier (`max_latency_ms`, `total_size_bytes`).
-Both the unit and the extremum belong at the end, extremum last.
+`total`, and any name where a qualifier precedes the noun it qualifies (`max_latency_ms`,
+`total_size_bytes`). The unit and the extremum both belong at the end, the extremum last.
 
 The word has to be *qualifying* a noun to be a hit. Where it **is** the noun it is already
 big-endian and stays: `total_before` / `total_after` name a total taken at two points in time, and
@@ -635,7 +635,7 @@ onto separate lines. The langref: "If a list of things is longer than 2, put eac
 line and exercise the ability to put an extra comma at the end."
 
 `zig fmt` will **not** order your imports, group your blank lines, order your declarations, or wrap
-a long expression — those are ZS-MOD-09 through ZS-MOD-10 and your own judgment. `// zig fmt: off` …
+a long expression — those are ZS-MOD-09's, ZS-MOD-10's and your own judgment's. `// zig fmt: off` …
 `// zig fmt: on` exists, and std uses it only for hand-aligned tables. Source is UTF-8 with LF
 endings and a trailing newline.
 
@@ -684,7 +684,7 @@ hidden behind a horizontal scrollbar.
 violation, including inside a comment or a string literal. `zig fmt --check` will not report this,
 so it needs its own CI line.
 
-### ZS-NAME-17 [M!] Hard limit of 70 lines per function
+### ZS-NAME-17 [M!] Keep every function within 70 lines
 
 70 lines between the braces is a hard ceiling, counted as written, blank lines and comments
 included.
@@ -710,7 +710,7 @@ awk '/^(pub )?fn /{s = NR; n = $0}
 
 ## Names beyond the source file
 
-### ZS-NAME-18 [M] One term, one meaning, project-wide
+### ZS-NAME-18 [M] Give each term one meaning, project-wide
 
 A word that already has a technical meaning in your project may not be reused for a second,
 context-dependent meaning. Before introducing a term, grep the codebase and the design documents for

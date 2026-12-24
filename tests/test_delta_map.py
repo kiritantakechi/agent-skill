@@ -3,8 +3,8 @@
 A delta states each departure as a row — anchor rule, relation, delta
 rule, tier before and after, reason — and each departing rule says what
 it departs from, so the table and the rules can be held to each other.
-The demo's delta (`checks.demo.DELTA`) holds every property; the
-controls break it one property at a time.
+The demo's delta (`checks.controls.demo.DELTA`) holds every property;
+the controls break it one property at a time.
 """
 
 lazy from pathlib import Path
@@ -16,7 +16,7 @@ from agent_skill.checks.crossref import departs_from
 from agent_skill.doc import Doc
 from agent_skill.doc.chapter import Departure, Rule
 from agent_skill.ids import RuleId, Tier
-from structure_fixture import repository
+from support import repository
 lazy from agent_skill.model import Tree
 
 #: The checks a delta is read by, beside the ones the demo is held to.

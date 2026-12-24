@@ -20,18 +20,15 @@ of the types it removes and renames are ones this chapter spawns.
   - BV-VIEW-07 [S] Reach for `bevy_ui_widgets` before writing a widget
   - BV-VIEW-08 [S] Reach for `TextInput` before a text-input crate
   - BV-VIEW-09 [S] Build a nested UI tree with `bsn!`
-
 - **Color**
   - BV-VIEW-10 [M] Construct a color by naming its space
   - BV-VIEW-11 [S] Keep the whole game in one color space until the boundary
-
 - **Cameras and visibility**
   - BV-VIEW-12 [M] Spawn a camera as `Camera2d` or `Camera3d`
   - BV-VIEW-13 [M] Give every camera an explicit `order` once there are two
   - BV-VIEW-14 [S] Put a render target on the camera as its own component
   - BV-VIEW-15 [M] Set `Visibility`, and read `ViewVisibility`
   - BV-VIEW-16 [M] Do not maintain `Aabb` by hand
-
 - **Materials and debugging**
   - BV-VIEW-17 [S] Reach for a custom `Material` before a custom render node
   - BV-VIEW-18 [M] Keep shader paths and material types together
@@ -622,7 +619,7 @@ the one most often reproduced from memory. The component form also overrides one
 in the spawn tuple without restating the rest.
 
 **Check:** read each camera spawn: `Camera2d` or `Camera3d`, plus only the components it overrides.
-A `Camera2dBundle` or `Camera3dBundle` is a removed bundle, which BV-ECS-06's table replaces.
+A `Camera2dBundle` or `Camera3dBundle` is a row of the migration chapter's table.
 
 ### BV-VIEW-13 [M] Give every camera an explicit `order` once there are two
 
@@ -976,4 +973,4 @@ full-screen effect has no mesh, so it would land on the node that rule warns aga
 components fill that gap with no dependency the game does not already have.
 
 **Check:** for each custom full-screen pass, name the shipped component it reimplements. If there is
-none, that is the case BV-VIEW-17 was talking about.
+none, the pass is a render node, which BV-VIEW-17 covers.

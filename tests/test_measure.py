@@ -8,12 +8,12 @@ lazy from pathlib import Path
 
 import pytest
 
-from agent_skill.checks import demo
+from agent_skill.checks.controls import demo
 from agent_skill.ids import Relation
 from agent_skill.lang import toolchain_for
 from agent_skill.measure import concepts_measured, entries, found, measured, table
 from agent_skill.model import Skill
-from structure_fixture import repository
+from support import repository
 
 
 def test_every_standard_is_measured_on_every_row(skills: list[Skill]) -> None:
@@ -47,9 +47,12 @@ def test_a_standard_in_normal_form_measures_nothing_left_to_do(tmp_path: Path) -
     ],
 )
 def test_a_configuration_sets_lints_one_by_one_and_groups_not(
-    skills: list[Skill], name: str, lint: tuple[str, str], group: tuple[str, str]
+    by_name: dict[str, Skill],
+    name: str,
+    lint: tuple[str, str],
+    group: tuple[str, str],
 ) -> None:
-    skill = next(s for s in skills if s.name == name)
+    skill = by_name[name]
     toolchain = toolchain_for(skill.profile.toolchain)
     assert toolchain is not None
     configured = toolchain.configured(skill)

@@ -117,8 +117,8 @@ DESCRIPTION = "description.md"
 def description(skill: Skill) -> re.Pattern[str]:
     """Return the template `skill`'s description fills, as a pattern.
 
-    Each fixed word as written, any run of spaces as one, and each `…`
-    a region of the standard's own that says something.
+    Each fixed word as written, any run of spaces as one, and each `…` a
+    region of the standard's own that says something.
     """
     template = " ".join((HERE / DESCRIPTION).read_text().split())
     values = slots(skill)
@@ -276,8 +276,8 @@ def align(template: tuple[Block, ...], actual: tuple[Block, ...]) -> Alignment:
     """Pair each fixed template block with its copy in `actual`.
 
     Equal trees first, in order. A block that was edited still has a
-    counterpart — the closest unpaired block between its neighbors' —
-    so a drifted sentence is reported as drifted rather than as missing
+    counterpart — the closest unpaired block between its neighbors' — so
+    a drifted sentence is reported as drifted rather than as missing
     beside some unexplained text, and `fmt` can put the template's
     version in its place.
     """

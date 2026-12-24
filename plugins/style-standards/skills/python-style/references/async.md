@@ -1,4 +1,4 @@
-# Async: the asyncio-only rules and the thread boundary
+# Async: Loops, Task Groups, the Thread Boundary, and Async Resources
 
 Scope: what only `asyncio` has — the policy API, ending a `TaskGroup` early, the boundary between an
 event loop and the threads around it, and async resources and iterators. Entering a loop, owning
@@ -9,23 +9,22 @@ Unless a block shows its own imports, it assumes `import asyncio`.
 
 ## Contents
 
-- **Entering and leaving**
+- **The loop and its tasks**
   - PS-ASYNC-01 [M] Never call `get_event_loop`, and never touch the policy API
-- **Owning tasks**
   - PS-ASYNC-02 [S] End a group early with `TaskGroup.cancel`, not with an exception
 - **The thread boundary**
   - PS-ASYNC-03 [M] Give each thread its own event loop
   - PS-ASYNC-04 [M] Cross into a loop with `call_soon_threadsafe` or `run_coroutine_threadsafe`
   - PS-ASYNC-05 [M] Use `queue.Queue` between threads and `asyncio.Queue` within a loop
   - PS-ASYNC-06 [M] Never use an `asyncio` primitive across threads
-- **Shape**
+- **Resources and iterators**
   - PS-ASYNC-07 [S] Make an async resource a context manager
   - PS-ASYNC-08 [M] Give every async iterator an `aclose`
 - Decided by tools
 
 ---
 
-## Entering and leaving
+## The loop and its tasks
 
 ### PS-ASYNC-01 [M] Never call `get_event_loop`, and never touch the policy API
 
@@ -39,8 +38,6 @@ when no loop is running, so code relying on it to create one is already broken. 
 fails loudly rather than conjuring a second loop nobody will run.
 
 **Check:** `rg -n 'get_event_loop|EventLoopPolicy|set_event_loop' src/` — every hit is the finding.
-
-## Owning tasks
 
 ### PS-ASYNC-02 [S] End a group early with `TaskGroup.cancel`, not with an exception
 
@@ -99,7 +96,7 @@ thread they are simply the wrong mechanism — use `threading.Lock` there.
 **Check:** `rg -n 'asyncio\.(Lock|Event|Semaphore|Condition)\b' src/` inside a thread target. The
 word boundary matters: without it the pattern also matches `asyncio.EventLoop`, which is not one.
 
-## Shape
+## Resources and iterators
 
 ### PS-ASYNC-07 [S] Make an async resource a context manager
 

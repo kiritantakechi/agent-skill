@@ -37,8 +37,8 @@ SECOND_MARKER = declare("markers", "second_marker", Level.FAIL)
 def _leads(words: tuple[str, ...]) -> tuple[str, ...]:
     """Return each word, after each language's comment token.
 
-    Every marked fence takes either token, whatever its tag: a `toml`
-    or `bash` block comments with `#`, which no toolchain declares.
+    Every marked fence takes either token, whatever its tag: a `toml` or
+    `bash` block comments with `#`, which no toolchain declares.
     """
     return tuple(f"{c} {m}" for c in comments() for m in words)
 
@@ -65,8 +65,8 @@ def _leading(
     elif not b.marker.valid:
         yield fail(f"marker off-grammar: `{b.marker.raw[:60]}`", where, OFF_GRAMMAR)
     elif b.marker.kind not in MARKERS:
-        # The grammar is deliberately loose; this is where the
-        # word is judged.
+        # The grammar is deliberately loose; this is where the word is
+        # judged.
         yield fail(
             f"marker `{b.marker.kind}` is not one of {named}", where, UNKNOWN_KIND
         )

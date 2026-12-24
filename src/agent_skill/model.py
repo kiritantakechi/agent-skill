@@ -2,8 +2,7 @@
 
 One parse, shared by every check, so no predicate is implemented twice
 and fixed once: two readers of one structure agree on the files they
-were tried on and on nothing else, as `#[repr(C)]` read per line by one
-and block-wide by the other would.
+were tried on and on nothing else.
 
 Nothing here reads markdown. A file is parsed by the document model and
 read as a chapter by its chapter layer (`agent_skill.doc`); this module
@@ -99,8 +98,8 @@ class Marker:
         """The block that shows the wrong form.
 
         The marker classifies the block; the word appearing inside a
-        prose qualifier does not. `// verified — BAD` yes,
-        `… a BAD frame` no.
+        prose qualifier does not. `// verified — BAD` yes, `… a BAD
+        frame` no.
         """
         return self.verdict == "BAD"
 
@@ -284,6 +283,10 @@ class Chapter:
         ]
 
 
+#: A row of a chapter's `Decided by tools` table, and where it is.
+type ToolRow = tuple[Location, layer.LintRow]
+
+
 class Skill:
     """A skill directory, parsed once."""
 
@@ -321,8 +324,8 @@ class Skill:
     def asset(self, rel: str) -> Path:
         """Return the file this skill applies at `rel`: `assets/ci.yml`.
 
-        Its own; or, for a delta that does not ship one, its anchor's.
-        A delta ships only the assets it departs in, so one it does not
+        Its own; or, for a delta that does not ship one, its anchor's. A
+        delta ships only the assets it departs in, so one it does not
         ship is its anchor's, and every reader asks this rather than
         joining the path itself.
         """
@@ -376,6 +379,19 @@ class Skill:
         return [
             Chapter(p, self.name) for p in sorted((self.root / REFERENCES).glob("*.md"))
         ]
+
+    def chapter(self, stem: str) -> Chapter | None:
+        """Return the chapter whose file is `stem`.md, if it is here."""
+        return next((c for c in self.chapters if c.path.stem == stem), None)
+
+    @cached_property
+    def tool_rows(self) -> tuple[ToolRow, ...]:
+        """Each `Decided by tools` row and where, chapter by chapter."""
+        return tuple(
+            (chapter.where(row.line), row)
+            for chapter in self.chapters
+            for row in chapter.typed.tools
+        )
 
     @cached_property
     def documents(self) -> list[Chapter]:

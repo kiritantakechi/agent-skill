@@ -6,16 +6,14 @@ dense numbering makes routine actually occur: a renaming followed by its
 inverse restores every byte, an empty plan writes and reports nothing,
 every citation names the rule it named, and a citation of an ID that
 named no rule is never handed one. Plans are drawn from seeded
-generators and sampled, not enumerated: each revision rewrites the
-whole repository, so a few draws cover the laws without costing the run
-much.
+generators and sampled, not enumerated: each revision rewrites the whole
+repository, so a few draws cover the laws without costing the run much.
 """
 
-import random
 import shutil
 from collections import Counter
-from pathlib import Path
 lazy from collections.abc import Iterator
+lazy from pathlib import Path
 
 import pytest
 
@@ -35,19 +33,15 @@ from agent_skill.doc.chapter import (
     citing,
 )
 from agent_skill.ids import RuleId, cited, uncited
-from agent_skill.layout import ABSTRACT, SKILLS
+from agent_skill.layout import ABSTRACT, CHECKOUT, SKILLS
 from agent_skill.model import Skill, Tree, discover
+from agent_skill.revise.corpus import files
+from agent_skill.revise.renames import heading
+from support import seeded, snapshot
 lazy from agent_skill.doc.chapter import Becomes
-
-ROOT = Path(__file__).resolve().parents[1]
 
 #: The parts of the repository a revision reads and rewrites.
 PARTS = ("plugins", "src", "tests", "abstract")
-
-
-def seeded(seed: int) -> random.Random:
-    """Return a generator that draws the same plan every run."""
-    return random.Random(seed)  # noqa: S311 — reproducible test cases, not secrets
 
 
 @pytest.fixture(scope="module")
@@ -56,8 +50,8 @@ def shipped(tmp_path_factory: pytest.TempPathFactory) -> Path:
     root = tmp_path_factory.mktemp("shipped")
     for part in PARTS:
         ignore = shutil.ignore_patterns("__pycache__")
-        shutil.copytree(ROOT / part, root / part, ignore=ignore)
-    shutil.copy(ROOT / "README.md", root / "README.md")
+        shutil.copytree(CHECKOUT / part, root / part, ignore=ignore)
+    shutil.copy(CHECKOUT / "README.md", root / "README.md")
     return root
 
 
@@ -65,10 +59,6 @@ def shipped(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def repo(shipped: Path, tmp_path: Path) -> Path:
     """Return a copy of the shipped repository to revise."""
     return shutil.copytree(shipped, tmp_path / "repo")
-
-
-def snapshot(root: Path) -> dict[Path, bytes]:
-    return {p: p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
 
 
 def skill(repo: Path, name: str) -> Skill:
@@ -105,7 +95,8 @@ def renamings(shipped: Path, seed: int) -> tuple[str, dict[str, str]]:
     return standard.name, renaming or {chosen[0]: free[0]}
 
 
-# ------------------------------------------------------------------ a
+# ------------------------------------------------------------------
+# a renaming or a move, and its inverse
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])
@@ -130,10 +121,10 @@ def test_renaming_errors_and_testing_then_back_restores_every_byte(
 ) -> None:
     """The chapters the shared how-to-use passage cites, by its map.
 
-    A template naming `-ERR-03` and `-TEST-05` would be put back by
-    `shared.rewrite` after the renaming, and the inverse would refuse
-    them as captures. The examples are the skill's own, read from its
-    map.
+    A template spelling an ID of either chapter would be put back by
+    `shared.rewrite` after the renaming, and the inverse would refuse it
+    as a capture, so the passage reads its examples from the skill's
+    own map.
     """
     stems = {c.path.stem for c in skill(repo, name).chapters}
     free = [s for s in vocabulary.CHAPTERS if s not in stems]
@@ -156,9 +147,9 @@ def moves(shipped: Path, seed: int) -> tuple[str, RuleId, revise.Moved, revise.M
     The rule is one of two or more in its section, so the move leaves
     the section standing for the move back to return it to. The move
     goes after a rule of another chapter, or opens a section of it; the
-    move back goes after the rule that preceded it, or opens its
-    section when it was first, spelled before the forward move: the
-    test respells it.
+    move back goes after the rule that preceded it, or opens its section
+    when it was first, spelled before the forward move: the test
+    respells it.
     """
     rng = seeded(seed)
     standard = rng.choice(discover(shipped / SKILLS))
@@ -220,9 +211,9 @@ def test_a_move_into_a_chapter_not_shipped_creates_it_and_back_removes_it(
     """The template, a scope left to write, and its section 6 row.
 
     The target is a word of the vocabulary the standard does not ship,
-    and the rules the first two of a naming section holding two or
-    more: read from the tree, so a sweep that ships a chapter or moves
-    a rule leaves the law's premise true.
+    and the rules the first two of a naming section holding two or more:
+    read from the tree, so a sweep that ships a chapter or moves a rule
+    leaves the law's premise true.
     """
     name = "zig-style"
     standard = skill(repo, name)
@@ -297,7 +288,7 @@ def named(repo: Path) -> dict[str, RuleId]:
 def test_a_rule_the_abstract_standard_names_is_renumbered_in_its_row(
     repo: Path,
 ) -> None:
-    """The spec's scenario: the row follows its rule, in one go."""
+    """The row follows its rule, in the one revision."""
     rows = named(repo)
     entry = repo / ABSTRACT / "naming.md"
     table = "\n".join(
@@ -339,7 +330,8 @@ def test_a_swap_is_one_permutation_and_its_own_inverse(repo: Path) -> None:
     assert snapshot(repo) == before
 
 
-# ------------------------------------------------------------------ b
+# ------------------------------------------------------------------
+# an empty plan
 
 
 def test_an_empty_plan_writes_nothing_and_reports_nothing(repo: Path) -> None:
@@ -365,7 +357,8 @@ def test_renumbering_a_dense_standard_says_so_and_writes_nothing(
     assert snapshot(repo) == before
 
 
-# ------------------------------------------------------------------ c
+# ------------------------------------------------------------------
+# what a citation names after a plan
 
 
 def corpus_citations(repo: Path, prefix: str) -> dict[Path, list[RuleId]]:
@@ -375,7 +368,7 @@ def corpus_citations(repo: Path, prefix: str) -> dict[Path, list[RuleId]]:
     left out: they list old IDs on purpose.
     """
     out: dict[Path, list[RuleId]] = {}
-    for path in revise.corpus(repo):
+    for path in files(repo):
         text = path.read_text()
         if path.suffix == ".md" and repo / SKILLS in path.parents:
             doc = Doc.parse(text)
@@ -398,8 +391,7 @@ def history(standard: Skill) -> dict[RuleId, Becomes]:
     A target with no table yet has changed no ID: each rule is itself.
     """
     renames = Chapter.read(Doc.parse(standard.renames_md.read_text())).renames
-    heading = revise.heading(standard)
-    table = next((t for t in renames if t.heading == heading), None)
+    table = next((t for t in renames if t.heading == heading(standard)), None)
     if table is None:
         return {r.id: r.id for r in (*standard.chapter_rules, *standard.core)}
     return mapped(table)
@@ -491,7 +483,8 @@ def test_every_citation_names_its_rule_after_or_the_table_says_why(
                 assert now[was] == titles[follows(plan, prior)], original
 
 
-# ------------------------------------------------------------------ d
+# ------------------------------------------------------------------
+# what a plan must not capture
 
 
 def deleted(text: str, rid: RuleId) -> str:

@@ -2,8 +2,8 @@
 
 Scope: designing an exception hierarchy, raising and catching, what `try` should enclose, exception
 groups, and the control-flow shapes that keep a function readable — guards, early return, `match`,
-the walrus. What to log when you catch is the output chapter; what a public function should raise is
-the API chapter; concurrency-specific control flow is the async and concurrency chapters.
+the walrus. What to log when you catch is the output chapter's; what a public function promises is
+the API chapter's; cancellation and what a task group raises are the concurrency chapter's.
 
 Unless a block shows its own imports, it assumes nothing beyond the standard library.
 

@@ -52,7 +52,7 @@ def root_of(skills: Path) -> Path:
 def in_repository(skills: Path) -> bool:
     """Return whether `skills` is a skills directory laid out as ours.
 
-    A test's tree written straight under its temporary directory is
-    not, and has no root to read anything beside it from.
+    A test's tree written straight under its temporary directory is not,
+    and has no root to read anything beside it from.
     """
     return len(skills.parts) > len(SKILLS.parts) and root_of(skills) / SKILLS == skills

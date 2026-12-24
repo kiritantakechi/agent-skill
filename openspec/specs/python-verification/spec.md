@@ -1,9 +1,10 @@
 # python-verification Specification
 
 ## Purpose
-Lets the skill checker verify a Python standard the way it already verifies the Rust and Zig ones:
-every example claiming to be verified is really run, type-checked, and linted, and every check that
-could not be run is reported as such rather than counted as a pass.
+
+How the harness verifies a Python standard: every example that claims to be verified is run,
+type-checked and linted, every shipped asset is used by the tool that consumes it, and every check
+that could not be run is reported as such rather than counted as a pass.
 
 ## Requirements
 
@@ -97,9 +98,9 @@ linted with, and a divergence SHALL be reported.
 ### Requirement: A check that cannot be selected is not a check
 
 Verification SHALL reject a rule that cites a check its tool refuses to select — one withdrawn from
-or never present in that tool's catalog — rather than allowing the citation to stand as
-decoration. This SHALL apply to every mandated tool, not only the linter: a name in a shipped
-configuration that the tool does not recognize is the same defect wherever it appears.
+or never present in that tool's catalog — rather than allowing the citation to stand as decoration.
+This SHALL apply to every mandated tool, not only the linter: a name in a shipped configuration that
+the tool does not recognize is the same defect wherever it appears.
 
 #### Scenario: A rule cites a withdrawn check
 
@@ -131,8 +132,7 @@ formatter's decision by hand.
 #### Scenario: Extraction context changes formatting
 
 - **WHEN** the extracted form of a block differs from the markdown's indentation or nesting
-- **THEN** the reformat command applies the same extraction as the check, so the two cannot
-  disagree
+- **THEN** the reformat command applies the same extraction as the check, so the two cannot disagree
 
 ### Requirement: The standard's own checks are run against its own examples
 
@@ -218,19 +218,3 @@ verification SHALL read the stable code.
 - **WHEN** a tool release changes whether it identifies diagnostics by code or by name
 - **THEN** verification still reads codes, because the configuration pins that choice rather than
   relying on the default
-
-### Requirement: Every new check carries a negative control
-
-Each check added for Python SHALL have a control that injects the defect it owns into a copy of the
-tree and asserts that the check reports a failure. A control that stops firing SHALL itself be a
-failure.
-
-#### Scenario: A check is weakened
-
-- **WHEN** a change makes a check unable to detect the defect it owns
-- **THEN** that check's control fails
-
-#### Scenario: A control's fixture drifts
-
-- **WHEN** the text a control injects its defect into no longer appears in the skill
-- **THEN** the control fails rather than silently injecting nothing

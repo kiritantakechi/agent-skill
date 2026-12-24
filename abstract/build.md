@@ -123,6 +123,6 @@ a week covers that window many times over, for the cost of a week-old version.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-BUILD-11 | extends | [M] | a dependency pinned exactly waits no week: the pin is the review |
+| python-style | PS-BUILD-11 | extends | [M] | A dependency pinned exactly waits no week: the pin is the review |
 | rust-style | RS-BUILD-47 | realizes | [M] | |
 | zig-style | | absent | | Zig resolves nothing: a dependency is one address and one content hash its author wrote, so no newer release arrives unasked |

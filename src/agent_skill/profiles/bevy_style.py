@@ -1,18 +1,19 @@
 """bevy-style: its own `[M]` rules, applied to its own examples.
 
-Most of this standard's mechanical rules are already `rg` commands in
-their own `**Check:**`, which the self-application check runs —
-including the whole forbidden-API table, so an example written against
-an older Bevy fails the build. What is here is what a line-oriented
-pattern cannot decide: whether a derive list contains a name, and
-whether a type's name matches the trait it implements.
+Most of its mechanical rules are `rg` commands in their own
+`**Check:**`, which the self-application check runs. What is here is
+what a line-oriented pattern cannot decide: whether a derive list
+contains a name, and whether a type's name matches the trait it
+implements.
 """
 
 import re
-from dataclasses import replace
+from types import MappingProxyType
 lazy from collections.abc import Iterator
 
-from agent_skill.lang.rust import BEVY, BEVY_STYLE, RUST_STYLE
+from agent_skill.ids import Pin
+from agent_skill.lang.rust import ATTRIBUTE_LINTS, Library, RustCrate
+from agent_skill.profiles import rust_style
 from agent_skill.profiles.record import (
     Delta,
     Evals,
@@ -57,19 +58,52 @@ PLUGIN_SUFFIX = declare("conventions", "bv_plugin_suffix", Level.FAIL)
 PLUGIN_DERIVE = declare("conventions", "bv_plugin_derive", Level.FAIL)
 SET_SUFFIX = declare("conventions", "bv_set_suffix", Level.FAIL)
 
-#: The verified crate under its anchor's `clippy.toml`: a delta ships
-#: only the assets it departs in, and clippy's settings are not one of
-#: them, so the configuration is `rust-style`'s itself, not a copy.
-CRATE = replace(BEVY_STYLE, clippy=RUST_STYLE.clippy)
+#: Bevy, as the examples use it: the `*_api` collections, which hold
+#: every type a game names, without `bevy_render`, winit or wgpu.
+#: `scene` is there for `bsn!`, the one surface whose grammar is not
+#: Rust, and so the one that most needs a compiler behind it;
+#: `bevy_ui_widgets` for the text input, which the `ui` collection a
+#: game uses includes and `ui_api` does not.
+BEVY = Library(
+    Pin.parse("bevy=0.20.1"),
+    features=("std", "2d_api", "3d_api", "ui_api", "scene", "bevy_ui_widgets"),
+)
+
+#: The crate the examples are compiled as: `rust-style`'s table and
+#: `clippy.toml`, with `unsafe` forbidden outright and two lints off
+#: (BV-BUILD-12).
+#:
+#:   * `elided_lifetimes_in_paths` fires on every system parameter.
+#:     `Query<'_, '_, …>` and `Res<'_, T>` satisfy it and stay a valid
+#:     system, so turning it off is a judgment about noise.
+#:   * `needless_pass_by_value` fires on every `Res<T>`, and has no
+#:     compliant form: the `&Res<'_, T>` it suggests is no
+#:     `SystemParam` (E0277).
+#:
+#: `type_complexity` and `too_many_arguments` fire on ordinary Bevy code
+#: too, and stay on: a `type` alias and `#[derive(SystemParam)]` silence
+#: them, and both are the better code (BV-ECS-19, BV-SCHED-10).
+CRATE = RustCrate(
+    name="bevy-style-verify",
+    library=BEVY,
+    clippy=rust_style.CRATE.clippy,
+    unverifiable=ATTRIBUTE_LINTS | {"rust.missing_docs"},
+    excused=MappingProxyType({"missing_docs": rust_style.DOCUMENTS}),
+    lints={
+        "rust": rust_style.CRATE.lints["rust"]
+        | {"unsafe_code": '"forbid"', "elided_lifetimes_in_paths": '"allow"'},
+        "clippy": rust_style.CRATE.lints["clippy"]
+        | {"needless_pass_by_value": '"allow"'},
+        "rustdoc": rust_style.CRATE.lints["rustdoc"],
+    },
+)
 
 
 def component_shape(block: Block) -> Iterator[Finding]:
     """Check each component in this standard's examples for its shape.
 
     BV-ECS-01 public fields, BV-ECS-03 `Debug` and `Reflect` with
-    `#[reflect(Component)]`, BV-ECS-09 the marker set. None of the three
-    is searchable, and without a check each drifts unseen: a component
-    with no `Reflect` reads as fine while BV-ECS-03 is `[M]`.
+    `#[reflect(Component)]`, BV-ECS-09 the rest of a marker's derives.
     """
     for m in COMPONENT.finditer(block.body):
         attrs, name = m.group("attrs"), m.group("name")
@@ -78,14 +112,15 @@ def component_shape(block: Block) -> Iterator[Finding]:
             derives |= {t.strip() for t in d.group(1).split(",")}
         if "Component" not in derives:
             continue
-        where = block.where_at(block.body[: m.start()].count(chr(10)))
+        where = block.where_at(block.body[: m.start()].count("\n"))
 
         fields = (group(m, "tuple") or group(m, "named")).strip()
         want = MARKER_DERIVES if not fields else DATA_DERIVES
         for trait in want:
             if trait not in derives:
+                rule = "BV-ECS-03" if trait in DATA_DERIVES else "BV-ECS-09"
                 yield fail(
-                    f"BV-ECS-03/10: component `{name}` does not derive `{trait}`",
+                    f"{rule}: component `{name}` does not derive `{trait}`",
                     where,
                     COMPONENT_DERIVE,
                 )
@@ -98,7 +133,6 @@ def component_shape(block: Block) -> Iterator[Finding]:
 
         # The collection side of a relationship is the one component
         # whose field is private, because the engine maintains it.
-        # Bevy's own `Children` is declared exactly this way.
         if "relationship_target" in attrs:
             continue
         for member in (f.strip() for f in fields.split(",") if f.strip()):
@@ -113,10 +147,8 @@ def component_shape(block: Block) -> Iterator[Finding]:
 def suffixes(block: Block) -> Iterator[Finding]:
     """Check BV-ARCH-09 and BV-ARCH-10: a plugin type's name, derives.
 
-    A plugin written as a function is caught by BV-ARCH-09's own
-    pattern, which the self-application check runs. What is left for
-    here is the type: its name, and that it carries the derives every
-    plugin type carries.
+    A plugin written as a function is what BV-ARCH-09's own pattern
+    finds; read here is the type, its name and its derives.
     """
     for m in IMPL_PLUGIN.finditer(block.body):
         name = m.group(1)
@@ -185,19 +217,17 @@ PROFILE = Profile(
     toolchain=CRATE,
     # The engine, not the language: what the H1 names.
     subject=BEVY.pin,
-    # Compared with rust-style for tier, as every standard is.
-    # Each snippet is the defect its rule forbids, written the way it
-    # turns up in real code. A fixture shaped to match proves the
-    # fixture, not the pattern.
     fires=keyed(
         {
-            "BV-EVENT-08": ("commands.trigger_targets(Damage(5), target);",),
             "BV-ARCH-12": ("    fn is_unique(&self) -> bool {",),
             "BV-ASSET-03": (
                 (
                     "const LOGO: Handle<Image> = "
                     'uuid_handle!("1347c9b7-c46a-48e7-b7b8-023a354b7cac");'
                 ),
+            ),
+            "BV-ASSET-07": (
+                'let atlas = server.load_with_settings("atlas.png", srgb);',
             ),
             "BV-ASSET-10": (
                 'let level = std::fs::read_to_string("assets/levels/1.ron")?;',
@@ -215,28 +245,9 @@ PROFILE = Profile(
             "BV-EVENT-03": ("#[derive(Message, Event, Debug, Clone)]",),
             "BV-EVENT-04": ("app.init_resource::<Messages<DamageDealt>>();",),
             "BV-EVENT-05": ("for hit in hits.iter_current_update_messages() {",),
+            "BV-EVENT-08": ("commands.trigger_targets(Damage(5), target);",),
             "BV-EVENT-09": ("let victim = trigger.target();",),
             "BV-EVENT-11": ("impl SetEntityEventTarget for Died {",),
-            "BV-EVENT-18": (
-                "fn on_died(trigger: On<Died>, mut score: ResMut<Score>) {",
-            ),
-            "BV-SCHED-20": (
-                (
-                    "app.add_systems("
-                    "Update, (spawn_wave, ApplyDeferred, count_wave).chain());"
-                ),
-            ),
-            "BV-SCHED-22": ("schedule.set_executor(SingleThreadedExecutor::new());",),
-            "BV-STATE-10": ("pub struct Paused(pub bool);",),
-            "BV-STATE-16": ("fn force_menu(mut state: ResMut<State<Screen>>) {",),
-            "BV-TEST-05": ("std::thread::sleep(Duration::from_millis(20));",),
-            "BV-VIEW-15": (
-                "fn hide(mut views: Query<&mut ViewVisibility, With<Ghost>>) {",
-            ),
-            "BV-VIEW-16": (
-                "fn refit(mut boxes: Query<&mut Aabb>) {",
-                "commands.entity(ghost).remove::<Aabb>();",
-            ),
             "BV-EVENT-13": (
                 "fn on_spawn(trigger: Trigger<OnAdd, Enemy>, mut commands: Commands) {",
                 "fn on_enemy_added(add: On<Add, Enemy>, mut commands: Commands) {",
@@ -246,37 +257,46 @@ PROFILE = Profile(
                     ".with_component(health);"
                 ),
             ),
+            "BV-EVENT-18": (
+                "fn on_died(trigger: On<Died>, mut score: ResMut<Score>) {",
+            ),
+            "BV-MIG-02": (
+                "commands.spawn((Mesh3d(mesh), MeshMaterial3d(material), MeshTag(7)));",
+                "Sprite { anchor: Anchor::Center, ..default() },",
+            ),
+            "BV-SCHED-20": (
+                (
+                    "app.add_systems("
+                    "Update, (spawn_wave, ApplyDeferred, count_wave).chain());"
+                ),
+            ),
+            "BV-SCHED-22": ("schedule.set_executor(SingleThreadedExecutor::new());",),
             "BV-STATE-02": ("fn sweep(all: Query<Entity>, mut commands: Commands) {",),
+            "BV-STATE-10": ("pub struct Paused(pub bool);",),
+            "BV-STATE-16": ("fn force_menu(mut state: ResMut<State<Screen>>) {",),
             "BV-STATE-17": ("next.as_mut().set_if_neq(Screen::Playing);",),
+            "BV-TEST-05": ("std::thread::sleep(Duration::from_millis(20));",),
+            "BV-VIEW-04": (
+                "TextFont { font: FontSource::SansSerif, ..default() },",
+                "TextFont { font: FontSource::SystemUi, ..default() },",
+            ),
             "BV-VIEW-06": (
                 (
                     "fn style_buttons("
                     "mut buttons: Query<(&Interaction, &mut BackgroundColor)>) {"
                 ),
             ),
-            "BV-VIEW-04": (
-                "TextFont { font: FontSource::SansSerif, ..default() },",
-                "TextFont { font: FontSource::SystemUi, ..default() },",
+            "BV-VIEW-15": (
+                "fn hide(mut views: Query<&mut ViewVisibility, With<Ghost>>) {",
+            ),
+            "BV-VIEW-16": (
+                "fn refit(mut boxes: Query<&mut Aabb>) {",
+                "commands.entity(ghost).remove::<Aabb>();",
             ),
             "BV-VIEW-18": ("#import bevy_pbr::forward_io::VertexOutput",),
-            "BV-ASSET-07": (
-                'let atlas = server.load_with_settings("atlas.png", srgb);',
-            ),
-            "BV-MIG-02": (
-                "commands.spawn((Mesh3d(mesh), MeshMaterial3d(material), MeshTag(7)));",
-                "Sprite { anchor: Anchor::Center, ..default() },",
-            ),
         }
     ),
-    # Each of these ships an `rg` pattern that no fixture in `fires`
-    # proves yet. Giving one a fixture means deleting it here, which
-    # `sensitivity` insists on, so the list only shrinks.
     unproven=rules("BV-ARCH-09"),
-    # Measured, not judged: each of these, promoted to accuse, would hit
-    # the standard's own compliant examples. The reason names what the
-    # span finds and what, outside the match, decides whether the hit is
-    # a defect — never a count of hits, which `_render` prints live two
-    # fields away and nothing re-measures.
     not_decisive=keyed(
         {
             "BV-ECS-11": NotDecisive(
@@ -340,8 +360,6 @@ PROFILE = Profile(
         "assets": "Bevy's asset server",
         "view": "Bevy's UI and rendering",
     },
-    # The eval suite's cases: two BAD examples to review, two spellings
-    # the target rejects.
     evals=Evals(
         review=listed("BV-ECS-02", "BV-ARCH-01"),
         migrate=("remove_children", "DefaultErrorHandler"),

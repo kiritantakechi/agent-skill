@@ -1,8 +1,8 @@
 """The `agent-skill` command line.
 
-It checks, packages, installs, formats and revises the skills in this
-repository. `--help` prints `DESCRIPTION`, not this
-docstring, so rewrapping one never rewords the other.
+One function per subcommand, and the parser that names each. What a
+command does is its module's; here is what it prints, and the status it
+exits with.
 """
 
 import argparse
@@ -30,15 +30,23 @@ lazy from agent_skill.report import Finding
 
 DEFAULT_SKILLS = CHECKOUT / SKILLS
 
-#: What `--help` says the command is for. It names every subcommand,
-#: since `fmt` and `revise`, with its aliases `renumber` and `demote`,
-#: are the ones a person needs telling of.
+#: What `--help` says the command is for, above the list of what each
+#: subcommand does.
 DESCRIPTION = (
-    "`agent-skill` — check the skills in this repository; fmt them; revise "
-    "their rules, or renumber and demote, which are revise by other names; "
-    "build them into packages, install them into each agent, list them, "
-    "measure how far each is from the normal form, and write the evals the "
-    "plugin is run against."
+    "Check, format and revise the standards in this repository, and package and "
+    "install them."
+)
+
+#: What each command that revises a standard does besides.
+_RECORDED = "rewrite every citation, and record each old ID"
+
+#: The commands that revise a standard: `revise`, and the two that are
+#: it under another name. Each with what it does, and the plan it takes:
+#: one or none, none, or one.
+_REVISING = (
+    ("revise", "Merge, demote, remove or move rules, renumber densely", "optional"),
+    ("renumber", "Rename chapters, renumber rules densely", None),
+    ("demote", "Turn rules into lint-table rows, merges or removals", "needed"),
 )
 
 
@@ -183,9 +191,9 @@ def cmd_fmt(args: argparse.Namespace) -> int:
     """Format each skill in place, and print what changed.
 
     The abstract standard beside them is formatted too, unless the run
-    names the skills it formats: its tier cells are its standards'.
-    Exit 1 when anything could not be rewritten — a formatter failed, or
-    a block or passage was skipped — and 2 when a `--skill` asked for is
+    names the skills it formats: its tier cells are its standards'. Exit
+    1 when anything could not be rewritten — a formatter failed, or a
+    block or passage was skipped — and 2 when a `--skill` asked for is
     not there.
     """
     skills = discover(args.skills)
@@ -368,11 +376,8 @@ def cmd_measure(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Run the subcommand `argv` names and return its exit status.
-
-    `argv` defaults to the process's own arguments.
-    """
+def _parser() -> argparse.ArgumentParser:
+    """Return the parser of the command line."""
     parser = argparse.ArgumentParser(prog="agent-skill", description=DESCRIPTION)
     parser.add_argument(
         "--skills",
@@ -380,9 +385,17 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_SKILLS,
         help="directory holding the skills",
     )
-    sub = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command", required=True)
 
-    check = sub.add_parser("check", help="run every check")
+    def command(
+        name: str, does: str, func: Callable[[argparse.Namespace], int]
+    ) -> argparse.ArgumentParser:
+        """Add the subcommand `name`, which does `does` by `func`."""
+        added = commands.add_parser(name, help=does, description=f"{does}.")
+        added.set_defaults(func=func)
+        return added
+
+    check = command("check", "Run every check", cmd_check)
     check.add_argument(
         "--skill", action="append", help="limit to one skill (repeatable)"
     )
@@ -395,79 +408,79 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument(
         "--verbose", "-v", action="store_true", help="do not truncate findings"
     )
-    check.set_defaults(func=cmd_check)
 
-    pack = sub.add_parser(
-        "build", help="package each skill as <name>.skill and <name>.zip"
+    fmt = command(
+        "fmt",
+        "Rewrite each verified example as its formatter would have it, each shared "
+        "passage from its template, and prose to the line limit",
+        cmd_fmt,
     )
-    pack.add_argument(
-        "--out",
-        type=Path,
-        default=CHECKOUT / "dist",
-        help="directory the packages are written to (default: dist/)",
-    )
-    pack.set_defaults(func=cmd_build)
-
-    put = sub.add_parser(
-        "install", help="symlink each skill into every agent that reads skills"
-    )
-    put.add_argument(
-        "--target",
-        action="append",
-        choices=[t.name for t in build.TARGETS],
-        help="limit to one agent (repeatable); default is every one present",
-    )
-    put.set_defaults(func=cmd_install)
-    rewrites = (
-        "rewrite each verified example as its formatter would have it, each "
-        "shared passage from its template, and prose to the line limit"
-    )
-    fmt = sub.add_parser("fmt", help=rewrites, description=rewrites)
     fmt.add_argument("--skill", action="append", help="limit to one skill (repeatable)")
-    fmt.set_defaults(func=cmd_fmt)
-    revising = (
-        ("revise", "merge, demote, remove or move rules, then renumber densely", True),
-        ("renumber", "rename chapters, renumber rules densely", False),
-        ("demote", "turn rules into lint-table rows, merges or removals", True),
-    )
-    for name, does, planned in revising:
-        said = f"{does}, rewrite every citation, and record each old ID"
-        cmd = sub.add_parser(name, help=said, description=said)
-        cmd.add_argument("skill", help="the skill to revise")
-        if planned:
-            cmd.add_argument(
+
+    for name, does, plan in _REVISING:
+        revising = command(name, f"{does}, {_RECORDED}", cmd_revise)
+        revising.set_defaults(plan=None)
+        revising.add_argument("skill", help="the skill to revise")
+        if plan is not None:
+            revising.add_argument(
                 "plan",
                 type=Path,
-                nargs="?" if name == "revise" else None,
+                nargs="?" if plan == "optional" else None,
                 help="JSON: rule ID -> rows, lint, merge, remove or move",
             )
-        cmd.add_argument(
+        revising.add_argument(
             "--chapters",
             action="append",
             type=_chapter_rename,
             metavar="OLD=NEW",
             help="rename a chapter (repeatable)",
         )
-        cmd.add_argument(
+        revising.add_argument(
             "--dry-run", action="store_true", help="show the plan and write nothing"
         )
-        cmd.set_defaults(func=cmd_revise, plan=None)
-    sub.add_parser("list", help="what is in this repository").set_defaults(
-        func=cmd_list
+
+    command("list", "Print each skill's prefix, counts and toolchain", cmd_list)
+    command(
+        "measure",
+        "Count, per standard, how far it is from the normal form and how it realizes "
+        "the abstract standard",
+        cmd_measure,
     )
-    writes = (
-        "write the plugin's eval suite as the standards and their profiles' "
-        "selections generate it, and remove any other case; it runs nothing"
-    )
-    sub.add_parser("evals", help=writes, description=writes).set_defaults(
-        func=cmd_evals
-    )
-    measured = "how far each standard is from the normal form, as a table"
-    sub.add_parser("measure", help=measured, description=measured).set_defaults(
-        func=cmd_measure
+    command(
+        "evals",
+        "Write the plugin's eval suite as the standards and their profiles' "
+        "selections generate it, and remove any other case; run nothing",
+        cmd_evals,
     )
 
-    args = parser.parse_args(argv, namespace=_Parsed())
+    package = command(
+        "build", "Package each skill as <name>.skill and <name>.zip", cmd_build
+    )
+    package.add_argument(
+        "--out",
+        type=Path,
+        default=CHECKOUT / "dist",
+        help="directory the packages are written to (default: dist/)",
+    )
+
+    install = command(
+        "install", "Symlink each skill into every agent that reads skills", cmd_install
+    )
+    install.add_argument(
+        "--target",
+        action="append",
+        choices=[t.name for t in build.TARGETS],
+        help="limit to one agent (repeatable); default is every one present",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the subcommand `argv` names and return its exit status.
+
+    `argv` defaults to the process's own arguments.
+    """
+    args = _parser().parse_args(argv, namespace=_Parsed())
     if not args.skills.is_dir():
         print(f"--skills: {args.skills} is not a directory", file=sys.stderr)
         return 2
@@ -475,8 +488,8 @@ def main(argv: list[str] | None = None) -> int:
         status = args.func(args)
         sys.stdout.flush()
     except BrokenPipeError:
-        # Nothing reads the rest, so the flush at shutdown goes
-        # nowhere. The run did not finish, so it claims no pass.
+        # Nothing reads the rest, so the flush at shutdown goes nowhere.
+        # The run did not finish, so it claims no pass.
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         return 1
     return status

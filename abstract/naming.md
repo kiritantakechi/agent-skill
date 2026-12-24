@@ -70,8 +70,8 @@ the word.
 
 ### AS-NAME-04 [M] Put a name's unit and qualifiers last, the most significant first
 
-A quantity's name ends with its unit, after the qualifiers, and the qualifiers run from the most
-significant to the least, so that names sort into meaningful groups and a missing member of a family
+A quantity's name opens with what it measures; its unit and then its other qualifiers follow, the
+most significant first, so that names sort into meaningful groups and a missing member of a family
 shows. A value whose type carries its unit needs none in its name.
 
 | Standard | Rule | Relation | Tier | Reason |

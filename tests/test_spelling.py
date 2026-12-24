@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_skill.layout import CHECKOUT
 from agent_skill.spelling import (
     BRITISH,
     american,
@@ -19,8 +20,6 @@ from agent_skill.spelling import (
     english,
     written_in,
 )
-
-ROOT = Path(__file__).resolve().parent.parent
 
 #: What keeps its spelling: the table itself and its tests, which must
 #: spell the forms they forbid, the archived changes, which are history,
@@ -116,7 +115,7 @@ def test_python_reads_comments_and_docstrings_and_not_strings() -> None:
 def _tracked() -> list[str]:
     listed = subprocess.run(
         ["git", "ls-files"],  # noqa: S607 — the git on PATH, as a person runs it
-        cwd=ROOT,
+        cwd=CHECKOUT,
         capture_output=True,
         text=True,
         check=True,
@@ -133,7 +132,7 @@ def test_the_repository_outside_the_standards_spells_english_one_way() -> None:
         f"{name}:{number}: {word} -> {fixed}"
         for name in _tracked()
         for number, line in enumerate(
-            english((ROOT / name).read_text(), written_in(Path(name)) or ""), 1
+            english((CHECKOUT / name).read_text(), written_in(Path(name)) or ""), 1
         )
         for _, word, fixed in british(line)
     ]

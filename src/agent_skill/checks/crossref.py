@@ -57,17 +57,15 @@ DEPARTS = declare("crossref", "departs", Level.FAIL)
 REDEFINES = declare("crossref", "redefines", Level.FAIL)
 
 
-#: Everything outside the skills that names a rule. `assets.py`
-#: validates the ids a skill ships; these are checked here, or
-#: renumbering a chapter would leave a comment pointing at a rule that
-#: moved.
+#: Everything outside the skills that names a rule. `assets` validates
+#: the IDs a skill ships; these are checked here, or renumbering a
+#: chapter would leave a comment pointing at a rule that moved.
 APPARATUS = ("src", "tests", "README.md")
 
-#: Two files hold ids that are *meant* to be invalid: the negative
-#: controls inject an out-of-range number precisely to prove a check
-#: fires on it. Scanning those would turn each fixture into a failure.
-#: (Naming one here would too — this comment is inside a scanned file.)
-FIXTURES = ("checks/controls.py", "tests/test_crossref.py")
+#: What holds IDs that are meant to name no rule: the negative controls,
+#: and the tests of this check. Each is there to prove that a check
+#: fires on it, so reading them would turn each fixture into a failure.
+FIXTURES = ("src/agent_skill/checks/controls/", "tests/test_crossref.py")
 
 
 def _apparatus_citations(
@@ -86,7 +84,7 @@ def _apparatus_citations(
         files += sorted(target.rglob("*.py")) if target.is_dir() else [target]
     for path in files:
         rel = path.relative_to(root).as_posix()
-        if not path.exists() or any(rel.endswith(f) for f in FIXTURES):
+        if not path.exists() or rel.startswith(FIXTURES):
             continue
         for rid, line in cited_lines(path.read_text()):
             if rid.standard in known and rid not in known[rid.standard]:
@@ -155,7 +153,7 @@ def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Findin
 
     Only the anchor's **decisive** patterns are run — the ones it ships
     as a literal `rg` command. Its prose spans are far too broad to
-    travel: `assert_eq!` and `.iter()` matched a third of the corpus.
+    travel: `assert_eq!` and `.iter()` are in a third of any corpus.
 
     A hit is allowed when the delta's `SKILL.md` names that rule
     anywhere: in the departures table, or in the prose that says why a
@@ -203,12 +201,9 @@ def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[F
     for pattern in patterns_of(text_of(rule.check)):
         if pattern.kind != "command":
             continue
-        lines, used = find(corpus, pattern)
-        # `None` is the absence of an answer and `[]` is an
-        # answer of nothing. Both are falsy, so `if not lines`
-        # reads a search that never ran as a delta with nothing
-        # to account for — which is the same silence this whole
-        # capability exists to refuse.
+        lines = find(corpus, pattern)
+        # None is no answer and `[]` an answer of nothing, and both are
+        # falsy.
         if lines is None:
             yield fail(
                 f"{rule.id}: {other.name}'s pattern /{pattern.text}/ gave no "
@@ -222,7 +217,7 @@ def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[F
             continue
         where, snippet = corpus.origin(lines[0].start)
         yield fail(
-            f"{rule.id} {used} /{pattern.text}/ hits {len(lines)} line(s) and "
+            f"{rule.id} {pattern.mode} /{pattern.text}/ hits {len(lines)} line(s) and "
             f"{skill.name}'s SKILL.md never mentions it — {rule.title}\n"
             f"      {where} {snippet}",
             skill.at(),
@@ -238,12 +233,12 @@ def _departures(skill: Skill, anchor: Skill | None) -> Iterator[Finding]:
     """Check a delta's departures: one typed table, its rules agreeing.
 
     `| <anchor> rule | Relation | <delta> rule | Tier | Reason |`: each
-    row an anchor rule, how the delta rule relates to it — it
-    overrides, tightens or extends it — the delta rule, the tier before
-    and after (`[M!] → [M]`), and why. A departing rule opens "Departs
-    from <ID>." and the table and the rules say one set of pairs; a tier
-    the table states is each rule's own; and `[M!]` is the anchor's,
-    scope and all.
+    row an anchor rule, how the delta rule relates to it — it overrides,
+    tightens or extends it — the delta rule, the tier before and after
+    (`[M!] → [M]`), and why. A departing rule opens "Departs from <ID>."
+    and the table and the rules say one set of pairs; a tier the table
+    states is each rule's own; and `[M!]` is the anchor's, scope and
+    all.
     """
     name = skill.profile.anchor
     header = departures_header(name, skill.name)

@@ -6,9 +6,8 @@ so `crossref` does not read it as a citation.
 """
 
 import itertools
-import random
 import re
-from pathlib import Path
+lazy import random
 
 import pytest
 
@@ -39,15 +38,10 @@ from agent_skill.ids import (
     rule_id,
     uncited,
 )
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CHECKOUT, SKILLS
+from support import seeded
 
-ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = 400
-
-
-def seeded(seed: int) -> random.Random:
-    """Return a generator that draws the same cases on every run."""
-    return random.Random(seed)  # noqa: S311 — reproducible test cases, not secrets
 
 
 def shuffled[T](values: list[T]) -> list[T]:
@@ -329,7 +323,7 @@ def test_a_branch_reads_as_check_then_name() -> None:
 def test_every_rule_id_the_skills_spell_is_canonical() -> None:
     spelled = {
         m.group(0)
-        for path in sorted((ROOT / SKILLS).rglob("*.md"))
+        for path in sorted((CHECKOUT / SKILLS).rglob("*.md"))
         for m in re.finditer(rf"\b{rule_id()}\b", path.read_text())
     }
     assert len(spelled) > 1000
@@ -483,7 +477,8 @@ def test_a_row_is_held_to_its_relations_law(
     relation: Relation,
     held: Tier | None,
     tier: Tier | None,
-    said: bool,  # noqa: FBT001 — a column of the table above
+    *,
+    said: bool,
     broken: tuple[Breach, ...],
 ) -> None:
     reason = "the domain's reason" if said else " "

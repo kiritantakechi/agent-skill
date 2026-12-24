@@ -2,9 +2,9 @@
 
 Scope: deciding what a package exposes and how — the boundary between public and private, re-export
 and `py.typed`, signatures, defaults and effects, the pairs and siblings a surface keeps alike, and
-changing the surface without breaking it. How to spell a type is the types chapter; what a value
-should be shaped like is the data chapter; naming is the naming chapter; how a package is laid out
-and imported is the modules chapter.
+changing the surface without breaking it. How to spell a type is the types chapter's; what a value
+should be shaped like is the data chapter's; what a name is called is the naming chapter's; how a
+package is laid out and imported is the modules chapter's.
 
 Unless a block shows its own imports, it assumes nothing beyond the standard library.
 
@@ -91,7 +91,7 @@ missing-stubs error is the finding.
 
 ### PS-API-05 [M] Underscore-prefix everything that is not public
 
-`_helpers.py`, `_Cache`, `_parse`. The underscore is the signal, and `__all__` is the contract.
+`_parsing.py`, `_Cache`, `_parse`. The underscore is the signal, and `__all__` is the contract.
 
 **Why:** the two work together — `__all__` says what is public, the underscore says what is not, and
 having both means a reader can tell from a name alone without consulting the list. PEP 8 asks for
@@ -208,7 +208,7 @@ gives the caller no way to know the effect happened from the value they received
 each half testable and lets the caller compose them.
 
 **Check:** every function with a return value and an effect that PS-CONC-03 does not make one step.
-`command-query separation` is the name for the split.
+The split is known as command-query separation.
 
 ### PS-API-13 [M] Document what the function does not do
 

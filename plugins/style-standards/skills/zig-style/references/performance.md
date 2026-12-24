@@ -1,4 +1,4 @@
-# Performance and the discipline of locality
+# Performance: Design, Locality, Mechanics, and Measurement
 
 Scope: performance as a *design-phase* decision — back-of-the-envelope sketches across the four
 resources, ranking work by the slowest resource after compensating for frequency, the control-plane
@@ -10,11 +10,9 @@ build modes, the disabled loop vectorizer, `@Vector`, explicit options and `@pre
 — and finally **how to measure**, since rules throughout this standard ask for a profile, and this
 is the chapter that says how to take one.
 
-Struct-of-arrays and `MultiArrayList` are ZS-PERF-12, but this chapter does not own the rest of data
-layout: handles-versus-pointers is ZS-DATA-21, and passing large aggregates as `*const T` is
-ZS-DATA-18. It does not own the batching of events (ZS-CONC-37), assertion cost budgeting
-(ZS-ASSERT-16), the optimize-mode table (ZS-ASSERT-02), `@branchHint` (ZS-ERR-27), or `inline fn`
-(ZS-COMPTIME-03). It cites them.
+Handles versus pointers is ZS-DATA-21's, and passing large aggregates as `*const T` ZS-DATA-18's;
+the batching of events is ZS-CONC-37's, assertion cost budgeting ZS-ASSERT-16's, the optimize-mode
+table ZS-ASSERT-02's, `@branchHint` ZS-ERR-27's, and `inline fn` ZS-COMPTIME-03's.
 
 **Read ZS-PERF-28 first if you are tempted to apply this chapter to code that is not hot.** Roughly
 half of these rules are about correctness and readability and apply everywhere; the other half
@@ -22,7 +20,7 @@ require a measurement before you are allowed to invoke them.
 
 ## Contents
 
-- **Part 1 — Performance is decided in the design phase**
+- **Performance is decided in the design phase**
   - ZS-PERF-01 [M] Settle a design's performance shape and the class of its cost before implementing it
   - ZS-PERF-02 [S] Sketch a hot-path change's cost across the four resources, and write it down
   - ZS-PERF-03 [M] Rank the resources by cost *times frequency*, and optimize the top of that list
@@ -31,34 +29,34 @@ require a measurement before you are allowed to invoke them.
   - ZS-PERF-06 [M] Amortize every expensive acquisition on a hot path over a bounded batch
   - ZS-PERF-07 [M] Stream large data; only read whole objects you have already bounded
   - ZS-PERF-08 [S] Map a large file you access at random with `createMemoryMap`
-  - ZS-PERF-09 [S] Arena per request, per phase, per iteration
+  - ZS-PERF-09 [S] Give each request, phase or iteration its own arena
   - ZS-PERF-10 [S] Preallocate to the known bound, then use `AssumeCapacity` in the hot path
   - ZS-PERF-11 [S] Give the CPU one long lane; do not make it change lanes per item
   - ZS-PERF-12 [S] Use `std.MultiArrayList` when hot loops read a subset of the fields
   - ZS-PERF-13 [M] Be explicit; never depend on an optimization the compiler is not obliged to make
   - ZS-PERF-14 [S] Give a profiled hot loop its data as slices and integers, not as a receiver
-  - ZS-PERF-15 [S] Non-generic core, generic wrapper of `inline fn` shims
+  - ZS-PERF-15 [S] Write a generic container as a non-generic core behind `inline fn` shims
   - ZS-PERF-16 [M] Pick the container for the access pattern
-- **Part 2 — The discipline of locality**
+- **The discipline of locality**
   - ZS-PERF-17 [M] Declare every variable at the smallest scope that can hold it
   - ZS-PERF-18 [M] Never duplicate a variable, and never hold an alias to one
   - ZS-PERF-19 [M] Calculate and check a value next to where it is used — avoid POCPOU
   - ZS-PERF-20 [S] Shape functions like an inverted hourglass: narrow in, narrow out, wide inside
-- **Part 3 — Zig 0.17 mechanics**
+- **Zig 0.17 mechanics**
   - ZS-PERF-21 [M] Measure in the mode you ship, and never quote a `debug` number
   - ZS-PERF-22 [M] Do not rely on auto-vectorization in 0.17 — the loop vectorizer is disabled
   - ZS-PERF-23 [S] Write SIMD explicitly with `@Vector`, sized by `std.simd.suggestVectorLength`
   - ZS-PERF-24 [M] Spell out the options that decide behavior; never inherit their defaults
   - ZS-PERF-25 [S] Align independently written concurrent fields to `std.atomic.cache_line`
-- **Part 4 — How to measure**
+- **How to measure**
   - ZS-PERF-26 [M] Warm up, repeat, and defend the benchmarked expression from dead-code elimination
   - ZS-PERF-27 [M] Add a `bench` step pinned to `.fast` and not installed by default
-- **Part 5 — The counterweight**
+- **The counterweight**
   - ZS-PERF-28 [M] Apply the always-on rules everywhere; require a number before invoking the rest
 
 ---
 
-## Part 1 — Performance is decided in the design phase
+## Performance is decided in the design phase
 
 ### ZS-PERF-01 [M] Settle a design's performance shape and the class of its cost before implementing it
 
@@ -258,8 +256,8 @@ not optional: an unbounded batch converts a throughput win into an unbounded-lat
 unbounded-memory bug.
 
 The I/O half of this rule — draining an event queue instead of reacting per event, `writeVecAll`
-instead of a write per record — is ZS-CONC-37; do not duplicate it. This rule covers the non-I/O
-half: locks, allocations, and per-item work inside a lock.
+instead of a write per record — is ZS-CONC-37's. This rule covers the non-I/O half: locks,
+allocations, and per-item work inside a lock.
 
 A hot path is ZS-PERF-02's. Anywhere else, batch whatever crosses a process boundary per item — a
 syscall, a lock, an allocation — and leave pure in-memory per-item work alone until a profile names
@@ -343,7 +341,7 @@ when the slice and the file agree, mapped or not.
 read whole; a `createMemoryMap` with no `defer mm.destroy(io)`; a change to `.memory` meant to
 persist with no `mm.write(io)` after it; a read-write map of a handle opened read-only.
 
-### ZS-PERF-09 [S] Arena per request, per phase, per iteration
+### ZS-PERF-09 [S] Give each request, phase or iteration its own arena
 
 Give each unit of work an `ArenaAllocator`; free the whole thing at the end of the unit instead of
 freeing individual objects. Reset with `.retain_capacity` between units, or
@@ -582,11 +580,11 @@ test "masking twice with one key restores the sectors and leaves the tail alone"
 }
 ```
 
-### ZS-PERF-15 [S] Non-generic core, generic wrapper of `inline fn` shims
+### ZS-PERF-15 [S] Write a generic container as a non-generic core behind `inline fn` shims
 
 For a generic container, write the data structure once over type-erased links or bytes, then wrap it
-in a thin `fn Foo(comptime T: type) type` whose methods are `inline fn` one-liners. This is
-TigerBeetle's R39, and the one place where `inline fn` and generics are both justified.
+in a thin `fn Foo(comptime T: type) type` whose methods are `inline fn` one-liners. This is the one
+place where `inline fn` and generics are both justified.
 
 This is how a hot path gets TigerStyle's static dispatch — direct calls every layer of which the
 optimizer sees — without N-fold monomorphization; off a hot path, one indirect call is not worth
@@ -693,9 +691,9 @@ test isKeyword {
 }
 ```
 
-## Part 2 — The discipline of locality
+## The discipline of locality
 
-These five rules are one idea seen from five sides: **the distance between where a fact is
+These four rules are one idea seen from four sides: **the distance between where a fact is
 established and where it is used is the space in which bugs live.** They cost nothing, they apply to
 all code, and they are the part of TigerStyle most often dropped because none of them look like
 performance rules. They are here because TigerStyle files them under performance and developer
@@ -858,7 +856,7 @@ fn parseFrame(bytes: []const u8) ?Frame {
 }
 ```
 
-## Part 3 — Zig 0.17 mechanics
+## Zig 0.17 mechanics
 
 ### ZS-PERF-21 [M] Measure in the mode you ship, and never quote a `debug` number
 
@@ -1046,7 +1044,7 @@ test "each counter occupies its own cache line" {
 }
 ```
 
-## Part 4 — How to measure
+## How to measure
 
 Rules across this standard ask for a profile or a benchmark. This is how to take one in 0.17.
 
@@ -1180,7 +1178,7 @@ pub fn main(init: std.process.Init) !void {
 }
 ```
 
-## Part 5 — The counterweight
+## The counterweight
 
 ### ZS-PERF-28 [M] Apply the always-on rules everywhere; require a number before invoking the rest
 

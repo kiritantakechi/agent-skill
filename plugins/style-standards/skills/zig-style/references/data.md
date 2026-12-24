@@ -1,12 +1,12 @@
-# Type selection, integers, structs, data layout
+# Data: Integers, Structs, Layout, Containers, and Text
 
 Scope: choosing integer types and casting between them; index/count/size discipline and rounding
 intent; struct construction (decl literals, `init`/`deinit`, out-pointer initialization and Result
 Location Semantics); memory layout (`extern` / `packed` / default, alignment); container selection
 (`ArrayList`, `MultiArrayList`, fixed arrays, handles vs pointers); and modeling with enums, tagged
-unions, optionals and sentinels. Naming rules live in the naming chapter; error-set design and
-`try`/`catch` shape live in the errors chapter; allocator lifetime and ownership live in the memory
-chapter; `comptime` metaprogramming and generic-type authoring live in the comptime chapter.
+unions, optionals and sentinels. Naming rules are the naming chapter's; error-set design and
+`try`/`catch` shape the errors chapter's; allocator lifetime and ownership the memory chapter's;
+`comptime` metaprogramming and generic-type authoring the comptime chapter's.
 
 Every snippet below assumes this file-scope preamble, per ZS-ASSERT-01:
 
@@ -36,7 +36,7 @@ const assert = std.debug.assert;
   - ZS-DATA-14 [M] Give every allocating type a paired `init`/`deinit` with a matching signature
   - ZS-DATA-15 [M] Never build a value out of its own fields through an anonymous initializer
   - ZS-DATA-16 [M] Initialize a self-referential struct in place through an out pointer
-  - ZS-DATA-17 [M!] In-place initialization is viral — propagate it to every containing struct
+  - ZS-DATA-17 [M!] Propagate in-place initialization to every containing struct
   - ZS-DATA-18 [S] Pass aggregates larger than 16 bytes as `*const T`
 - **Memory layout**
   - ZS-DATA-19 [M] Default to plain `struct`; use `extern` for ABI and `packed(uN)` for bits
@@ -50,7 +50,7 @@ const assert = std.debug.assert;
   - ZS-DATA-25 [M] Make an enum non-exhaustive only for values that come from outside
   - ZS-DATA-26 [M] Return the lowest-dimensionality type that can carry the answer
   - ZS-DATA-27 [M] Express absence with the weakest construct that fits
-  - ZS-DATA-28 [M] `[]const u8` is the default string; `[:0]const u8` only where a NUL is required
+  - ZS-DATA-28 [M] Use `[]const u8` as the default string, and `[:0]const u8` only where a NUL is required
   - ZS-DATA-29 [S] Prefer a named struct to a tuple whose elements could be swapped
 - **Validity and equality**
   - ZS-DATA-30 [M] Make an invalid state unrepresentable before asserting against it
@@ -58,14 +58,14 @@ const assert = std.debug.assert;
   - ZS-DATA-32 [M] Hand out a const view of owned state, never the container or a mutable slice
   - ZS-DATA-33 [M] Never let `eql` and `hash` disagree
 - **Text: UTF-8, WTF-8, and ASCII**
-  - ZS-DATA-34 [M] A byte index is not a codepoint index; iterate with `Utf8View`
-  - ZS-DATA-35 [M] Windows filenames are WTF-8, not UTF-8 — use the `wtf8` family for paths
-  - ZS-DATA-36 [M] `std.ascii` operates on bytes; never let it stand in for Unicode
-- **Arithmetic and type-system rules with silent-wrong-code potential**
-  - ZS-DATA-37 [M] `std.math.sign` returns the narrowest integer, not the argument's type
+  - ZS-DATA-34 [M] Iterate text with `Utf8View`; a byte index is not a codepoint index
+  - ZS-DATA-35 [M] Convert Windows paths with the `wtf8` family, not the `utf8` one
+  - ZS-DATA-36 [M] Keep `std.ascii` to bytes; never let it stand in for Unicode
+- **Code that compiles and means something else**
+  - ZS-DATA-37 [M] Convert `std.math.sign`'s result explicitly; it is the narrowest integer
   - ZS-DATA-38 [M] Check type-level code against the five rules older Zig code trips on
 - **Serialization**
-  - ZS-DATA-39 [M] ZON for formats you own, `std.json` for interop; bound both on untrusted input
+  - ZS-DATA-39 [M] Use ZON for formats you own and `std.json` for interop; bound both on untrusted input
 
 ---
 
@@ -235,9 +235,6 @@ test "the last index plus one is the count, and the count times the unit is the 
 
 ### ZS-DATA-06 [M] Show rounding intent with an explicit division operation
 
-This rule owns division and rounding for the whole standard; ZS-ASSERT-21 (derive dependent limits)
-points here for the rounding half.
-
 For integers, use `@divExact`, `@divFloor`, `@divTrunc`, or `@divCeil`. Reserve bare `/` for
 unsigned operands where truncation is obviously intended and obviously irrelevant. The same applies
 to the remainder: `@rem` takes the sign of the dividend, `@mod` takes the sign of the divisor, and
@@ -369,8 +366,8 @@ fn boostLevel(level: u8, amount: u8) u8 {
 same-sized integer type": do not rely on the compiler to catch a mis-widened `@truncate`, and widen
 with `@intCast`.
 
-**Why:** all four are one token long and all four compile in the same slot, so the choice carries
-the entire signal about what the programmer believes. `@truncate` where `@intCast` was meant is the
+**Why:** each is one token long and all of them compile in the same slot, so the choice carries the
+entire signal about what the programmer believes. `@truncate` where `@intCast` was meant is the
 classic silent-corruption bug: it turns `300` into `44` with no diagnostic in any build mode.
 
 **Check:** every `@truncate` in a diff. If the discarded high bits are not stated in a comment or
@@ -669,7 +666,7 @@ test "an arena initialized in place records its own address as owner" {
 }
 ```
 
-### ZS-DATA-17 [M!] In-place initialization is viral — propagate it to every containing struct
+### ZS-DATA-17 [M!] Propagate in-place initialization to every containing struct
 
 If any field of `T` must be initialized in place, `T` itself gets an out-pointer `init`, and so does
 anything that embeds a `T` by value. The trigger is ZS-DATA-16's.
@@ -1053,10 +1050,8 @@ test "unknown tag is well defined" {
 
 ### ZS-DATA-26 [M] Return the lowest-dimensionality type that can carry the answer
 
-This rule owns the dimensionality ladder for the whole standard, and ZS-DATA-27 (optional for
-absence, error union for failure) resolves the top two rungs.
-
-TigerStyle's ordering, weakest first — each rung is a strict superset of the one below:
+TigerStyle's ordering, weakest first — each rung is a strict superset of the one below, and
+ZS-DATA-27 chooses between the top two:
 
 | Return type | What it adds | Cost imposed on every caller |
 |---|---|---|
@@ -1172,7 +1167,7 @@ fn findScalarIndex(haystack: []const u8, needle: u8) ?usize {
 }
 ```
 
-### ZS-DATA-28 [M] `[]const u8` is the default string; `[:0]const u8` only where a NUL is required
+### ZS-DATA-28 [M] Use `[]const u8` as the default string, and `[:0]const u8` only where a NUL is required
 
 Use a sentinel-terminated slice or pointer at a C boundary and nowhere else. `[:0]const u8` coerces
 to `[]const u8` for free; the reverse requires an allocation. Keep the NUL at the edge;
@@ -1422,11 +1417,11 @@ test "equal keys hash equal" {
 
 ## Text: UTF-8, WTF-8, and ASCII
 
-ZS-DATA-28 settles the *slice* question for strings. These four rules settle the *encoding*
+ZS-DATA-28 settles the *slice* question for strings. These three rules settle the *encoding*
 question. `[]const u8` in Zig is a byte slice and nothing more — no type in the language records
 that a byte slice is valid UTF-8, so the discipline is entirely yours.
 
-### ZS-DATA-34 [M] A byte index is not a codepoint index; iterate with `Utf8View`
+### ZS-DATA-34 [M] Iterate text with `Utf8View`; a byte index is not a codepoint index
 
 `text.len` is a size in bytes. To count codepoints, call `std.unicode.utf8CountCodepoints`, which
 validates as it counts. To visit them, validate once with `std.unicode.Utf8View.init` (returns
@@ -1483,7 +1478,7 @@ test "utf8Decode2 decodes a two-byte sequence to its codepoint" {
 }
 ```
 
-### ZS-DATA-35 [M] Windows filenames are WTF-8, not UTF-8 — use the `wtf8` family for paths
+### ZS-DATA-35 [M] Convert Windows paths with the `wtf8` family, not the `utf8` one
 
 A Windows path is a sequence of arbitrary `u16` values, which may contain unpaired surrogates and is
 therefore not always valid UTF-16 and has no UTF-8 encoding. Convert with
@@ -1518,7 +1513,7 @@ test "wtf8 round-trips an unpaired surrogate; utf8 cannot" {
 }
 ```
 
-### ZS-DATA-36 [M] `std.ascii` operates on bytes; never let it stand in for Unicode
+### ZS-DATA-36 [M] Keep `std.ascii` to bytes; never let it stand in for Unicode
 
 `std.ascii.toUpper`, `toLower`, `upperString`, `lowerString`, `eqlIgnoreCase`, `isAlphabetic`,
 `isWhitespace` and friends all take `u8` and only understand code units below 128. Use them for
@@ -1547,13 +1542,13 @@ test "ascii case mapping silently ignores non-ascii" {
 }
 ```
 
-## Arithmetic and type-system rules with silent-wrong-code potential
+## Code that compiles and means something else
 
-The migration table holds every spelling that changed. The two rules below cover only the entries
-that produce **wrong behavior rather than a compile error**, because this is the chapter a reader
-consults when choosing a type — not the one they consult when a build breaks.
+The migration table holds every spelling that changed. The two rules below cover what gives **wrong
+behavior rather than a compile error**, because a reader choosing a type meets it here, and no
+broken build sends them to the table.
 
-### ZS-DATA-37 [M] `std.math.sign` returns the narrowest integer, not the argument's type
+### ZS-DATA-37 [M] Convert `std.math.sign`'s result explicitly; it is the narrowest integer
 
 `sign` returns `SignOf(@TypeOf(n))`: `i2` for a signed integer *or a float*, `u1` for an unsigned
 integer, and the elementwise equivalent for a vector. It does not return `T`. Convert explicitly at
@@ -1585,8 +1580,7 @@ test "sign returns the narrowest int, never the input type" {
 
 ### ZS-DATA-38 [M] Check type-level code against the five rules older Zig code trips on
 
-The migration table holds every removed spelling. Of these five, two change what code that *still
-compiles* means, one is a cast that can lose a bound, and two turn latent bugs into compile errors.
+The migration table holds every removed spelling; these five are rules of the type system:
 
 1. **`*u8` and `*align(1) u8` are distinct types**, though `*u8` still coerces to `*align(1) u8`.
    `@TypeOf` comparisons, `switch` on a type, `std.meta.eql` over type values, and any hand-rolled
@@ -1640,7 +1634,7 @@ test "align(1) makes a distinct type, @ptrCast slices an array, a void field is 
 
 ## Serialization
 
-### ZS-DATA-39 [M] ZON for formats you own, `std.json` for interop; bound both on untrusted input
+### ZS-DATA-39 [M] Use ZON for formats you own and `std.json` for interop; bound both on untrusted input
 
 For configuration, fixtures, and any data format whose only consumer is your own program, use ZON:
 `std.zon.parse.fromSlice(T, .{ .gpa, .arena, .source, .diagnostics })` to read,
@@ -1655,10 +1649,9 @@ result outlives that arena.
 
 Two constraints apply to both formats:
 
-- **Both write through a `*std.Io.Writer`** after Writergate —
-  `std.zon.stringify.serialize(val, opts, w)` and `std.json.Stringify`. There is no `toString`-style
-  allocating shortcut in the blessed path, so the buffering and flushing rules (ZS-OUT-18) apply
-  unchanged.
+- **Both write through a `*std.Io.Writer`** — `std.zon.stringify.serialize(val, opts, w)` and
+  `std.json.Stringify`. There is no `toString`-style allocating shortcut in the blessed path, so the
+  buffering and flushing rules (ZS-OUT-18) apply unchanged.
 - **Both need an explicit `Io.Limit` on untrusted input.** Neither parser bounds the *source* it is
   handed; the bound belongs on the read that produced the slice. See ZS-CONC-11 — spell
   `.limited(n)` with a justified `n`, and reserve `.unlimited` for bytes you produced yourself.

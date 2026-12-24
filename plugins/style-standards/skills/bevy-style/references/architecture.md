@@ -1,9 +1,9 @@
 # Architecture: The Boundary, Plugins, Crate Shape
 
 Scope: where Bevy is allowed to appear in a codebase and where it is not, how the simulation is kept
-separable from the engine that drives it, and the shape of a plugin. Everything about *what* goes in
-a component is in the ECS chapter; *when* a system runs is in the scheduling chapter; the manifest
-that expresses a crate split is in the build chapter.
+separable from the engine that drives it, and the shape of a plugin. What goes in a component is the
+ECS chapter's; when a system runs is the scheduling chapter's; the manifest that expresses a crate
+split is the build chapter's.
 
 This chapter is the reason the standard exists. Bevy's API turns over faster than any other
 dependency a game has — three consecutive releases renamed the event system, the scene system and
@@ -21,15 +21,13 @@ the game do not mention the engine.
   - BV-ARCH-06 [M] Do not reach for `bevy_ecs` to get the ECS in through the side door
   - BV-ARCH-07 [M] Make the boundary a job, not a paragraph
   - BV-ARCH-08 [S] Name a crate for what it models, not for the engine
-
 - **Plugins**
   - BV-ARCH-09 [M] Write every plugin as a type
   - BV-ARCH-10 [M] Suffix a `Plugin` type `Plugin` and a `SystemSet` type `Systems`
-  - BV-ARCH-11 [M] A plugin registers its own things and only its own things
+  - BV-ARCH-11 [M] Register in each plugin its own things and nothing else
   - BV-ARCH-12 [M] Let a duplicate plugin panic rather than opting out of the check
   - BV-ARCH-13 [S] Reach for `PluginGroup` only when the group is the unit users add
   - BV-ARCH-14 [S] Give each plugin one module, and re-export it from the crate root
-
 - **The app**
   - BV-ARCH-15 [M] Keep `main` to plugins and the two error policies
   - BV-ARCH-16 [M] Return `AppExit` from `main`
@@ -529,11 +527,11 @@ engines, it is naming the subject.
 
 ### BV-ARCH-09 [M] Write every plugin as a type
 
-A plugin is a type that implements `Plugin`: `#[derive(Debug, Default)]`, a unit struct when it has
-no settings and named fields when it has. The blanket impl for `Fn(&mut App)` exists; do not reach
-for it, and never pass a closure. Bevy addresses a plugin **by its type**:
-`App::is_plugin_added::<T>()`, `App::get_added_plugins::<T>()`,
-`PluginGroupBuilder::add_before::<T>()` and `PluginGroupBuilder::disable::<T>()`.
+`#[derive(Debug, Default)]` on a unit struct when it has no settings, and on a struct with named
+fields when it has. The blanket impl for `Fn(&mut App)` exists; do not reach for it, and never pass
+a closure. Bevy addresses a plugin **by its type**: `App::is_plugin_added::<T>()`,
+`App::get_added_plugins::<T>()`, `PluginGroupBuilder::add_before::<T>()` and
+`PluginGroupBuilder::disable::<T>()`.
 
 **Why:** a function's type is a fn-item type, which Rust source cannot name, so nothing can ask
 whether a function plugin was added, read its configuration, order a group around it or switch it
@@ -541,7 +539,7 @@ off. A unit struct that later needs a setting gains a field; a function first ha
 
 **Check:** `rg -n 'add_plugins\(\(?[a-z_|]' src/`. After `add_plugins(` a type starts with a
 capital, so a lowercase name is a function, a module-qualified function, or a closure — all three of
-the forms that cannot be named. The *declaration* is read rather than matched, and deliberately:
+the forms that cannot be named. The declaration is read rather than matched, because
 `fn f(app: &mut App)` is what a plugin function looks like and also what a test helper that drives
 an `App` looks like.
 
@@ -591,9 +589,8 @@ mod tests {
 
 ### BV-ARCH-10 [M] Suffix a `Plugin` type `Plugin` and a `SystemSet` type `Systems`
 
-Departs from RS-NAME-29. A type implementing `Plugin` ends in `Plugin`, and one implementing
-`SystemSet` ends in `Systems` — `CombatPlugin`, `MovementSystems` — and no other type ends in either
-word.
+Departs from RS-NAME-29. `CombatPlugin`, `MovementSystems` — and no type that implements neither
+trait ends in either word.
 
 **Why:** `add_plugins` and `configure_sets` take anything convertible, so at the call site the name
 is the only thing telling a reader what kind of thing is added — and `add_systems(Update, X)` and
@@ -635,7 +632,7 @@ impl Plugin for CombatPlugin {
 }
 ```
 
-### BV-ARCH-11 [M] A plugin registers its own things and only its own things
+### BV-ARCH-11 [M] Register in each plugin its own things and nothing else
 
 Inside `build`, a plugin adds its own systems, resources, messages and observers, and nothing
 another module defines. A type's `init_resource`, `add_message` and `add_observer` go in the plugin
@@ -865,7 +862,8 @@ fn main() -> AppExit {
 
 ### BV-ARCH-16 [M] Return `AppExit` from `main`
 
-`App::run` returns `AppExit`. Return it.
+`App::run` returns the exit the game ended with. A `main` that calls it as a statement drops that
+value and compiles.
 
 **Why:** `AppExit::Error` sets the process exit code, which is what a launcher, a test harness, a CI
 job and a crash reporter read to find out whether the game ended or died. Discarding it makes every

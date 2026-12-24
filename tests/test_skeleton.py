@@ -1,7 +1,7 @@
 """The skeleton check, on a conforming standard.
 
-The standard is the demo (`checks.demo`), built to conform and then
-broken one way at a time.
+The standard is the demo (`checks.controls.demo`), built to conform and
+then broken one way at a time.
 """
 
 lazy from pathlib import Path
@@ -10,7 +10,7 @@ import pytest
 
 from agent_skill.checks.anatomy import anatomy, structural
 from agent_skill.checks.skeleton import skeleton
-from structure_fixture import build, edit, reparse
+from support import build, edit, reparse
 lazy from agent_skill.model import Skill
 
 

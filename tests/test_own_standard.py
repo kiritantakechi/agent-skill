@@ -11,17 +11,16 @@ review, is held here by the verbs the harness's docstrings open with.
 import ast
 import re
 import tomllib
-from pathlib import Path
 from typing import Any
 lazy from collections.abc import Iterator
+lazy from pathlib import Path
 
 from agent_skill.ids import Location
 from agent_skill.lang.python import INTERPRETER, cooldown
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.proc import run
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / SKILLS / "python-style" / "assets"
+ASSETS = CHECKOUT / SKILLS / "python-style" / "assets"
 TY = ("ty", "check", "--config-file", str(ASSETS / "ty.toml"))
 TREES = ("src", "tests")
 
@@ -164,14 +163,14 @@ def test_answer():
 
 
 def pyproject() -> dict[str, Any]:
-    return tomllib.loads((ROOT / "pyproject.toml").read_text())
+    return tomllib.loads((CHECKOUT / "pyproject.toml").read_text())
 
 
 def strays(source: str) -> Iterator[tuple[int, str]]:
     """Yield each summary in `source` PS-DOC-01 refuses, by its line.
 
-    A test's docstring is exempt as a test's name is (PS-TEST-06), and
-    a property's as D401 exempts it; a function with none is D103's.
+    A test's docstring is exempt as a test's name is (PS-TEST-06), and a
+    property's as D401 exempts it; a function with none is D103's.
     """
     for node in ast.walk(ast.parse(source)):
         if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
@@ -186,24 +185,24 @@ def strays(source: str) -> Iterator[tuple[int, str]]:
 
 
 def test_ruff_finds_nothing_in_the_harness() -> None:
-    lint = run(["ruff", "check", *TREES], cwd=ROOT)
+    lint = run(["ruff", "check", *TREES], cwd=CHECKOUT)
     assert lint.ok, lint.out
-    layout = run(["ruff", "format", "--check", *TREES], cwd=ROOT)
+    layout = run(["ruff", "format", "--check", *TREES], cwd=CHECKOUT)
     assert layout.ok, layout.out
 
 
 def test_ty_finds_nothing_in_the_harness() -> None:
-    result = run([*TY, *TREES], cwd=ROOT)
+    result = run([*TY, *TREES], cwd=CHECKOUT)
     assert result.ok, result.out
 
 
 def test_both_tools_fail_on_a_finding(tmp_path: Path) -> None:
     probe = tmp_path / "probe.py"
     probe.write_text(PROBE)
-    config = str(ROOT / "pyproject.toml")
+    config = str(CHECKOUT / "pyproject.toml")
 
-    lint = run(["ruff", "check", "--config", config, str(probe)], cwd=ROOT)
-    types = run([*TY, str(probe)], cwd=ROOT)
+    lint = run(["ruff", "check", "--config", config, str(probe)], cwd=CHECKOUT)
+    types = run([*TY, str(probe)], cwd=CHECKOUT)
 
     assert not lint.ok
     assert "ANN001" in lint.out
@@ -213,9 +212,9 @@ def test_both_tools_fail_on_a_finding(tmp_path: Path) -> None:
 
 def test_every_function_docstring_opens_with_a_command() -> None:
     stray = [
-        f"{path.relative_to(ROOT)}:{line}: {summary}"
+        f"{path.relative_to(CHECKOUT)}:{line}: {summary}"
         for tree in TREES
-        for path in sorted((ROOT / tree).rglob("*.py"))
+        for path in sorted((CHECKOUT / tree).rglob("*.py"))
         for line, summary in strays(path.read_text())
     ]
     assert not stray, "\n".join(stray)
@@ -250,11 +249,10 @@ def test_the_harness_runs_on_the_target_the_standard_names() -> None:
 
     assert project["project"]["requires-python"] == f">={target['python-version']}"
     assert project["build-system"] == shipped["build-system"]
-    assert (ROOT / ".python-version").read_text().strip() == str(INTERPRETER)
+    assert (CHECKOUT / ".python-version").read_text().strip() == str(INTERPRETER)
 
 
 def test_the_harness_keeps_the_cooldown_it_ships() -> None:
     """PS-BUILD-11 holds of this project as of the template it ships."""
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
-    found = list(cooldown(project, Location(file="pyproject.toml")))
+    found = list(cooldown(pyproject(), Location(file="pyproject.toml")))
     assert not found, [f.message for f in found]

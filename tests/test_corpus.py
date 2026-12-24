@@ -6,30 +6,25 @@ hit at the wrong line, in the wrong rule, and reads exactly like a
 correct report.
 """
 
+lazy from pathlib import Path
+
 import pytest
 
 from agent_skill.checks.corpus import Corpus, Unit
 from agent_skill.ids import Location, RuleId
 
 
-def corpus_of(*sizes: int) -> Corpus:
+def corpus_of(work: Path, *sizes: int) -> Corpus:
     """Return a corpus of units with the given line counts.
 
     Each unit's lines are numbered from 100.
     """
-    built = Corpus()
+    corpus = Corpus("rust", work)
     for n, size in enumerate(sizes):
-        built.starts.append(sum(sizes[:n]))
-        built.units.append(
-            Unit(
-                chapter=f"ch{n}.md",
-                rule=RuleId("XX", "Y", n),
-                raw=[f"line {i} of unit {n}" for i in range(size)],
-                code=[f"line {i} of unit {n}" for i in range(size)],
-                at=[100 + i for i in range(size)],
-            )
-        )
-    return built
+        lines = [f"line {i} of unit {n}" for i in range(size)]
+        at = [100 + i for i in range(size)]
+        corpus.add(Unit(f"ch{n}.md", RuleId("XX", "Y", n), lines, lines, at))
+    return corpus
 
 
 @pytest.mark.parametrize(
@@ -43,15 +38,15 @@ def corpus_of(*sizes: int) -> Corpus:
     ],
 )
 def test_a_global_line_resolves_to_its_unit(
-    line: int, chapter: str, rule: str, at: int
+    tmp_path: Path, line: int, chapter: str, rule: str, at: int
 ) -> None:
-    where, _ = corpus_of(3, 2, 4).origin(line)
+    where, _ = corpus_of(tmp_path, 3, 2, 4).origin(line)
     assert where == Location(None, f"references/{chapter}", at, RuleId.parse(rule))
 
 
-def test_every_line_round_trips() -> None:
+def test_every_line_round_trips(tmp_path: Path) -> None:
     """No line resolves into a neighbor, as an off-by-one would."""
-    built = corpus_of(3, 2, 4)
+    built = corpus_of(tmp_path, 3, 2, 4)
     seen = [built.origin(n)[0] for n in range(1, 10)]
     assert len(set(seen)) == 9, "two global lines resolved to the same origin"
     files = [where.file for where in seen]
@@ -63,13 +58,13 @@ def test_every_line_round_trips() -> None:
     )
 
 
-def test_a_single_unit_corpus_resolves_from_one() -> None:
-    where, _ = corpus_of(1).origin(1)
+def test_a_single_unit_corpus_resolves_from_one(tmp_path: Path) -> None:
+    where, _ = corpus_of(tmp_path, 1).origin(1)
     assert where == Location(None, "references/ch0.md", 100, RuleId("XX", "Y", 0))
 
 
-def test_a_hit_is_printed_where_every_finding_is() -> None:
+def test_a_hit_is_printed_where_every_finding_is(tmp_path: Path) -> None:
     """One printer for a place, the skill named, `[?]` never."""
-    built = corpus_of(1)
-    built.units[0] = Unit("SKILL.md", None, ["x"], ["x"], [7], "demo-style")
+    built = Corpus("rust", tmp_path)
+    built.add(Unit("SKILL.md", None, ["x"], ["x"], [7], "demo-style"))
     assert str(built.origin(1)[0]) == "demo-style/SKILL.md:7"

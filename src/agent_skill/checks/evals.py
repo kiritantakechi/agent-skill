@@ -1,15 +1,15 @@
 """The eval suite on disk, against what the standards generate.
 
 The suite `claude plugin eval` runs is written by `agent-skill evals`
-from the standards and each profile's selection, so a case cannot test
-a rule as it once read. Written once and then edited, or left behind
-when the rule it tests is rewritten, it would test what nobody wrote
-and pass or fail on that. So the directory is compared with its
-generation, file by file, and a selection that names nothing a case can
-be built from fails where it is made.
+from the standards and each profile's selection, so a case cannot test a
+rule as it once read. Written once and then edited, or left behind when
+the rule it tests is rewritten, it would test what nobody wrote and pass
+or fail on that. So the directory is compared with its generation, file
+by file, and a selection that names nothing a case can be built from
+fails where it is made.
 
-Nothing here runs the suite: each run is a model session on the
-owner's credential, and the README gives the command.
+Nothing here runs the suite: each run is a model session on the owner's
+credential, and the README gives the command.
 """
 
 lazy from collections.abc import Iterator
@@ -22,9 +22,9 @@ from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.model import Tree
 lazy from agent_skill.report import Finding
 
-# The branches a finding of this check comes from: one for each reason
-# a selection is refused, then the two ways the directory can differ
-# from its generation.
+# The branches a finding of this check comes from: one for each reason a
+# selection is refused, then the two ways the directory can differ from
+# its generation.
 UNKNOWN_RULE = declare("evals", "unknown_rule", Level.FAIL)
 NO_BAD = declare("evals", "no_bad", Level.FAIL)
 BAD_CITES = declare("evals", "bad_cites", Level.FAIL)

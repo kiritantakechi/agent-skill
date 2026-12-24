@@ -17,25 +17,17 @@ from agent_skill.ids import RuleId
 
 
 def corpus_at(tmp_path: Path, *bodies: str) -> Corpus:
-    built = Corpus()
-    built.raw_dir, built.code_dir = tmp_path / "raw", tmp_path / "code"
-    built.raw_dir.mkdir(parents=True)
-    built.code_dir.mkdir(parents=True)
+    built = Corpus("rust", tmp_path)
     for n, body in enumerate(bodies):
         lines = body.split("\n")
-        built.starts.append(sum(len(b.split("\n")) for b in bodies[:n]))
-        rule = RuleId("XX", "Y", n)
-        built.units.append(
-            Unit(f"ch{n}.md", rule, lines, lines, list(range(len(lines))))
-        )
-        (built.raw_dir / f"{n:04d}.txt").write_text(body + "\n")
-        (built.code_dir / f"{n:04d}.txt").write_text(body + "\n")
+        at = list(range(len(lines)))
+        built.add(Unit(f"ch{n}.md", RuleId("XX", "Y", n), lines, lines, at))
     return built
 
 
 def test_a_single_line_match_is_a_span_of_one_line(tmp_path: Path) -> None:
     built = corpus_at(tmp_path, "alpha\nbeta\ngamma")
-    spans, _ = find(built, Pattern("beta", "-E", "command"))
+    spans = find(built, Pattern("beta", "-E", "command"))
     assert spans == [Span(2, 2)]
     assert spans is not None
     assert len(spans[0]) == 1
@@ -43,7 +35,7 @@ def test_a_single_line_match_is_a_span_of_one_line(tmp_path: Path) -> None:
 
 def test_a_multi_line_match_covers_exactly_its_lines(tmp_path: Path) -> None:
     built = corpus_at(tmp_path, "try:\n    go()\nfinally:\n    stop()")
-    spans, _ = find(built, Pattern("try:(?s).*finally:", "-E", "command"))
+    spans = find(built, Pattern("try:(?s).*finally:", "-E", "command"))
     assert spans == [Span(1, 3)], "the span must end on the line the match ends on"
     assert spans is not None
     assert len(spans[0]) == 3
@@ -51,7 +43,7 @@ def test_a_multi_line_match_covers_exactly_its_lines(tmp_path: Path) -> None:
 
 def test_a_span_is_numbered_across_units(tmp_path: Path) -> None:
     built = corpus_at(tmp_path, "one\ntwo", "three\nfour")
-    spans, _ = find(built, Pattern("four", "-E", "command"))
+    spans = find(built, Pattern("four", "-E", "command"))
     assert spans == [Span(4, 4)], (
         "the second unit's lines continue the first unit's numbering"
     )
@@ -59,12 +51,12 @@ def test_a_span_is_numbered_across_units(tmp_path: Path) -> None:
 
 def test_a_pattern_the_searcher_rejects_gives_no_answer(tmp_path: Path) -> None:
     """Not zero hits — no answer. The two must never collapse."""
-    spans, _ = find(corpus_at(tmp_path, "anything"), Pattern("a(", "-E", "command"))
+    spans = find(corpus_at(tmp_path, "anything"), Pattern("a(", "-E", "command"))
     assert spans is None
 
 
 def test_a_pattern_that_matches_nothing_gives_an_empty_list(tmp_path: Path) -> None:
-    spans, _ = find(corpus_at(tmp_path, "anything"), Pattern("absent", "-E", "command"))
+    spans = find(corpus_at(tmp_path, "anything"), Pattern("absent", "-E", "command"))
     assert spans == []
     assert spans is not None, "an empty result is an answer; None is the absence of one"
 

@@ -2,8 +2,8 @@
 
 Scope: what a Bevy system does when something goes wrong, where that failure ends up, and which half
 of Bevy's paired APIs to call. The general rules about error *types* — one enum per failure mode,
-carry the source, `thiserror` in libraries and not in public APIs — are unchanged and live in the
-other standard; this chapter is about the paths Bevy adds.
+carry the source, `thiserror` in libraries and not in public APIs — are `rust-style`'s and hold
+unchanged; this chapter is about the paths Bevy adds.
 
 A system may return `Result`, which removes the last reason for `unwrap` in game code. What it
 returns goes to the fallback error handler that `App::set_error_handler` installs. Its default
@@ -24,11 +24,9 @@ rows, which `assets/Cargo.toml` sets as that standard does.
   - BV-ERR-04 [S] Annotate a severity where the default reading is wrong
   - BV-ERR-05 [M] Choose the fallback error handler deliberately
   - BV-ERR-06 [S] Override the handler per schedule only where the phase differs
-
 - **The panicking half**
   - BV-ERR-07 [M] Call the non-panicking half of every pair outside a test
   - BV-ERR-08 [M] Never panic to report bad content
-
 - **Elsewhere**
   - BV-ERR-09 [M] Exit with `AppExit::error` when startup cannot continue
   - BV-ERR-10 [M!] Decide the render error policy, because the default quits

@@ -3,8 +3,9 @@
 lazy from collections.abc import Iterator
 
 from agent_skill.ids import RuleId
-from agent_skill.lang.zig import ZIG_STYLE
+from agent_skill.lang.zig import ZigBuild
 from agent_skill.profiles.record import (
+    ABOUT_THE_EXAMPLE,
     Evals,
     LineRule,
     Near,
@@ -15,7 +16,6 @@ from agent_skill.profiles.record import (
     listed,
     rules,
 )
-from agent_skill.profiles.rust_style import META
 from agent_skill.report import Level, declare, fail
 lazy from agent_skill.model import Block
 lazy from agent_skill.report import Finding
@@ -34,8 +34,8 @@ COMMENTED = Unless(near=(Near("//"), Near(r"^\s*//", above=3, own=False)))
 
 CONVENTIONS = (
     # ZS-ERR-08 and ZS-ERR-09 [M] — a `catch unreachable` carries its
-    # proof, and a `catch {}` its justification, in a comment, which
-    # may sit on the line above.
+    # proof, and a `catch {}` its justification, in a comment, which may
+    # sit on the line above.
     LineRule(
         CATCH,
         r"catch\s*unreachable",
@@ -67,18 +67,15 @@ CONVENTIONS = (
     ),
     LineRule(
         META_DOC,
-        rf"(?i)^\s*///.*{META}",
+        rf"(?i)^\s*///.*{ABOUT_THE_EXAMPLE}",
         "doc comment discusses the example rather than the API",
         comments=True,
     ),
 )
 
 PROSE = (
-    # ZS-ERR-26 forbids `.?` outright. Prose naming it is therefore
-    # either hunting it (inside a `**Check:**`) or is the rule that bans
-    # it. Anything else is the standard recommending a spelling it
-    # forbids, which is how three passages survived the rule being
-    # tightened.
+    # The standard must not recommend a spelling it forbids: prose that
+    # names `.?` is ZS-ERR-26, or cites it.
     LineRule(
         UNWRAP_PROSE,
         r"`[^`\n]*\.\?[^`\n]*`",
@@ -115,19 +112,16 @@ PROFILE = Profile(
     name="zig-style",
     prefix="ZS",
     languages=("zig",),
-    # `build.zig.zon` examples carry markers too, which a tool that
-    # knew only the fence tag would not see.
     marked_languages=("zon",),
     tools=("zig",),
     language="Zig",
     verified_as="compiles as written against Zig {pin}",
     strict_scope="high-reliability",
-    toolchain=ZIG_STYLE,
+    toolchain=ZigBuild(),
     exempt=keyed(
         {
-            # ZS-NAME-13: "keep `self` for anonymous generic
-            # containers" — a receiver typed `Self` is the case the
-            # rule permits.
+            # ZS-NAME-13: "keep `self` for anonymous generic containers"
+            # — a receiver typed `Self` is the case the rule permits.
             "ZS-NAME-13": Unless(near=(Near("Self"),)),
             # ZS-TEST-10: "`rg …` inside `test` blocks — every hit must
             # be on an `errdefer` line". Container-scope logging is not
@@ -135,31 +129,22 @@ PROFILE = Profile(
             "ZS-TEST-10": Unless(near=(Near("errdefer"),), outside_tests=True),
         }
     ),
-    # Each snippet is the defect its rule forbids, written the way it
-    # turns up in real code. A fixture shaped to match proves the
-    # fixture, not the pattern.
     fires=keyed(
         {
             "ZS-BUILD-29": (
                 "- uses: actions/checkout@v7",
                 "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
             ),
-            # Two patterns, so two fixtures: each the call a `changed`
-            # row of ZS-MIG-01's says to re-read, written as a 0.16 call
-            # site had it.
-            "ZS-MIG-01": (
-                "if (std.mem.containsAtLeastScalar(u8, list, 3, 'a')) return;",
-                "if (std.mem.eql(f64, readings, baseline)) return;",
+            "ZS-COMPTIME-08": ("pub fn Store(comptime Allocator: type) type {",),
+            "ZS-COMPTIME-11": (
+                "const default = field.default_value_ptr orelse return null;",
             ),
             "ZS-CONC-12": ("        _ = splat;",),
             "ZS-DATA-06": ("const pages = (size_bytes + page_size - 1) / page_size;",),
+            "ZS-DATA-12": ("const config = Config{ .port = 8080, .verbose = false };",),
             "ZS-DATA-23": (
                 "const zeros = [_]u8{0} ** 16;",
                 'const rule = "=" ** 80;',
-            ),
-            "ZS-DATA-12": ("const config = Config{ .port = 8080, .verbose = false };",),
-            "ZS-OUT-19": (
-                '    return parseInner(gpa, text) catch @panic("bad input");',
             ),
             "ZS-ERR-02": ("pub fn load(gpa: Allocator, path: []const u8) ![]u8 {",),
             "ZS-ERR-04": (
@@ -168,30 +153,32 @@ PROFILE = Profile(
             "ZS-ERR-26": ("const first = list.first.?;",),
             "ZS-INTEROP-08": ("fn area(width: c_int, height: c_int) c_int {",),
             "ZS-INTEROP-09": ("const Buffer = struct { data: [*c]u8, len: usize };",),
-            "ZS-COMPTIME-08": ("pub fn Store(comptime Allocator: type) type {",),
-            "ZS-COMPTIME-11": (
-                "const default = field.default_value_ptr orelse return null;",
+            # Each call a `changed` row says to re-read, as a 0.16 call
+            # site writes it.
+            "ZS-MIG-01": (
+                "if (std.mem.containsAtLeastScalar(u8, list, 3, 'a')) return;",
+                "if (std.mem.eql(f64, readings, baseline)) return;",
             ),
             "ZS-OUT-10": ('try w.print("{:>8}", .{level});',),
+            "ZS-OUT-19": (
+                '    return parseInner(gpa, text) catch @panic("bad input");',
+            ),
             "ZS-PERF-24": ("@prefetch(&values[i + stride], .{});",),
         }
     ),
-    # Each of these ships an `rg` pattern that no fixture in `fires`
-    # proves yet. Giving one a fixture means deleting it here, which
-    # `sensitivity` insists on, so the list only shrinks.
     unproven=rules(
+        "ZS-ASSERT-04",
         "ZS-ASSERT-08",
         "ZS-ASSERT-20",
-        "ZS-ASSERT-04",
         "ZS-BUILD-20",
         "ZS-BUILD-31",
         "ZS-BUILD-32",
         "ZS-COMPTIME-15",
+        "ZS-DOC-08",
         "ZS-MEM-04",
         "ZS-MEM-06",
-        "ZS-NAME-13",
         "ZS-MOD-08",
-        "ZS-DOC-08",
+        "ZS-NAME-13",
         "ZS-NAME-18",
         "ZS-TEST-02",
         "ZS-TEST-06",
@@ -201,13 +188,36 @@ PROFILE = Profile(
         "ZS-TEST-20",
         "ZS-TEST-30",
     ),
-    # Measured, not judged: each of these, promoted to accuse, would hit
-    # the standard's own compliant examples. The reason names what the
-    # span finds and what, outside the match, decides whether the hit is
-    # a defect — never a count of hits, which `_render` prints live two
-    # fields away and nothing re-measures.
     not_decisive=keyed(
         {
+            "ZS-API-07": NotDecisive(
+                "*Self",
+                "the span finds every `*Self` receiver; whether the helper assigns to "
+                "a field the parent could apply instead decides",
+            ),
+            "ZS-ASSERT-04": NotDecisive(
+                ".github/ build.zig scripts/",
+                "scoped to the build and release scripts, where a hit is licensed "
+                "by a benchmark the pattern cannot see",
+            ),
+            "ZS-ASSERT-20": NotDecisive(
+                "returns hits only from",
+                "the Check asks which file a `_max` lives in, which a standalone "
+                "block cannot answer",
+            ),
+            # Polarity: this Check asserts the shape is *present*, so
+            # its hits are evidence of compliance and reading them as
+            # defects inverts the rule.
+            "ZS-BUILD-31": NotDecisive(
+                "has this block",
+                "a presence assertion, and scoped to `build.zig`: the finding is a "
+                "missing guard, which no hit can show",
+            ),
+            "ZS-ERR-02": NotDecisive(
+                "pub fn \\w+",
+                "the pattern finds every public inferred error set; whether the "
+                "function is `main` decides",
+            ),
             "ZS-INTEROP-08": NotDecisive(
                 "c_int",
                 "the span finds every C type; whether the hit is inside the "
@@ -225,34 +235,6 @@ PROFILE = Profile(
                 "the pattern finds every `@panic(` and `std.process.exit`; whether the "
                 "file is a library rather than `main` or `build.zig` decides",
             ),
-            "ZS-ERR-02": NotDecisive(
-                "pub fn \\w+",
-                "the pattern finds every public inferred error set; whether the "
-                "function is `main` decides",
-            ),
-            "ZS-API-07": NotDecisive(
-                "*Self",
-                "the span finds every `*Self` receiver; whether the helper assigns to "
-                "a field the parent could apply instead decides",
-            ),
-            "ZS-ASSERT-20": NotDecisive(
-                "returns hits only from",
-                "the Check asks which file a `_max` lives in, which a standalone "
-                "block cannot answer",
-            ),
-            "ZS-ASSERT-04": NotDecisive(
-                ".github/ build.zig scripts/",
-                "scoped to the build and release scripts, where a hit is licensed "
-                "by a benchmark the pattern cannot see",
-            ),
-            # Polarity: this Check asserts the shape is *present*, so
-            # its hits are evidence of compliance and reading them as
-            # defects inverts the rule.
-            "ZS-BUILD-31": NotDecisive(
-                "has this block",
-                "a presence assertion, and scoped to `build.zig`: the finding is a "
-                "missing guard, which no hit can show",
-            ),
             "ZS-TEST-20": NotDecisive(
                 "is the finding",
                 "the pattern finds every PRNG; the `.init(` seed argument decides, and "
@@ -260,8 +242,6 @@ PROFILE = Profile(
             ),
         }
     ),
-    # One probe per `zig` row in the chapters' `Decided by tools`
-    # tables, each rejected by the pinned compiler with the row's error.
     probes={
         "unused local constant": (
             "export fn probe() void {\n    const x: u32 = 1;\n}\n"
@@ -464,8 +444,6 @@ PROFILE = Profile(
         "assertions": "assertions and the optimize modes",
         "interop": "the C ABI and cross-target builds",
     },
-    # The eval suite's cases: two BAD examples to review, two spellings
-    # the target rejects.
     evals=Evals(
         review=listed("ZS-DATA-15", "ZS-TEST-15"),
         migrate=("std.ascii.indexOfIgnoreCase", "std.gpu"),

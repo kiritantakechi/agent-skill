@@ -1,4 +1,4 @@
-# Memory, allocators, ownership lifetimes
+# Memory: Allocators, Ownership, Lifetimes, and Static Allocation
 
 Scope: choosing an allocator in Zig 0.17, the `std.mem.Allocator` vtable and its contracts, writing
 a custom allocator, expressing and enforcing ownership (who allocates, who frees, what a returned
@@ -17,32 +17,32 @@ Every example assumes a file opening with `const std = @import("std");` and
 
 - **Choosing an allocator**
   - ZS-MEM-01 [M] Take `std.process.Init` in `main` and use the allocators it hands you
-  - ZS-MEM-02 [M] A library never names a concrete allocator
+  - ZS-MEM-02 [M] Never name a concrete allocator in a library
   - ZS-MEM-03 [M] Pick the allocator from the taxonomy, not from habit
-  - ZS-MEM-04 [M] If you construct a `SafeAllocator` yourself, consume the leak count from `deinit`
+  - ZS-MEM-04 [M] Consume the leak count `deinit` returns from a `SafeAllocator` you construct
 - **Passing and naming the allocator**
   - ZS-MEM-05 [M] Pass the allocator per call; do not store it in a field
   - ZS-MEM-06 [M] Name the allocator for its role — `gpa`, `arena`, `scratch` — and place it after the receiver
   - ZS-MEM-07 [M] Never hand out an `Allocator` whose backing state lives in a frame that returns
-  - ZS-MEM-08 [M] One object, one allocator, for its whole lifetime
+  - ZS-MEM-08 [M] Keep one object on one allocator for its whole lifetime
 - **Ownership**
-  - ZS-MEM-09 [M] `errdefer` every fallible construction step, until ownership transfers
+  - ZS-MEM-09 [M] Put an `errdefer` on every fallible construction step, until ownership transfers
   - ZS-MEM-10 [M] Use `toOwnedSlice` to hand a built buffer out of a builder
   - ZS-MEM-11 [M] Free exactly the slice you allocated
 - **Invalidation**
-  - ZS-MEM-12 [M] Pointers into container storage die on any capacity change
-  - ZS-MEM-13 [M] If you need stable pointers, use `std.heap.MemoryPool(T)` or store indices
+  - ZS-MEM-12 [M] Never hold a pointer into container storage across a capacity change
+  - ZS-MEM-13 [M] Get stable pointers from `std.heap.MemoryPool(T)`, or store indices
 - **OOM policy**
-  - ZS-MEM-14 [M] Libraries propagate `error.OutOfMemory`; only an application's top level may abort
+  - ZS-MEM-14 [M] Propagate `error.OutOfMemory` from a library; only an application's top level may abort
 - **Static allocation and the graduated ladder**
   - ZS-MEM-15 [M] Allocate all memory at startup where every bound is known then; otherwise name the rung
   - ZS-MEM-16 [S] Impose a hard ceiling with a fixed backing buffer
 - **The Allocator interface and custom allocators**
   - ZS-MEM-17 [M] Implement all four vtable members to their exact contracts
   - ZS-MEM-18 [M] Test a custom allocator with std's own conformance helpers
-  - ZS-MEM-19 [M] Alignment is `std.mem.Alignment`, never a raw integer
+  - ZS-MEM-19 [M] Type an alignment as `std.mem.Alignment`, never a raw integer
 - **Raw memory**
-  - ZS-MEM-20 [M] `@memcpy` for disjoint copies, `@memmove` for overlapping ones
+  - ZS-MEM-20 [M] Copy disjoint ranges with `@memcpy` and overlapping ones with `@memmove`
   - ZS-MEM-21 [M] Zero padding before it leaves the process, and wipe secrets on the way out
 - Decided by tools
 
@@ -102,7 +102,7 @@ pub fn main(init: std.process.Init) !void {
 }
 ```
 
-### ZS-MEM-02 [M] A library never names a concrete allocator
+### ZS-MEM-02 [M] Never name a concrete allocator in a library
 
 Library code takes `gpa: std.mem.Allocator` as a parameter. `std.heap.*` may not appear anywhere in
 a reusable module — not `page_allocator`, not `c_allocator`, not `smp_allocator`, not a
@@ -176,13 +176,11 @@ build or changes the program's syscall profile by a factor of thousands.
 `std.testing.allocator` outside a `test` block; and `std.heap.ThreadSafeAllocator`,
 `std.heap.GeneralPurposeAllocator`, or `std.heap.LoggingAllocator`, none of which exist in 0.17.
 
-### ZS-MEM-04 [M] If you construct a `SafeAllocator` yourself, consume the leak count from `deinit`
+### ZS-MEM-04 [M] Consume the leak count `deinit` returns from a `SafeAllocator` you construct
 
 `SafeAllocator.deinit()` returns the number of leaks as a `usize`. Turn a non-zero count into a
 failure — an error or a non-zero exit — and never `_ = sa.deinit();`. Not inside an `assert` either:
-`deinit` is a side effect, and an `assert`'s argument must have none (ZS-ASSERT-02). It replaced
-`DebugAllocator`, deprecated in 0.17, whose `deinit()` returned `std.heap.Check` (`.ok` / `.leak`)
-under the same rule.
+`deinit` is a side effect, and an `assert`'s argument must have none (ZS-ASSERT-02).
 
 This is for code that cannot take `init.gpa` (ZS-MEM-01) — a benchmark harness, a custom runtime, a
 `build.zig` step, as in the example. `main` takes `std.process.Init` and never hand-rolls this, and
@@ -190,9 +188,7 @@ a test takes `std.testing.allocator` (ZS-TEST-04).
 
 `SafeAllocator` prints the three-trace double-free report (allocation, first free, second free) with
 no opt-in. Each trace holds seven frames in a `debug` build; a `safe` build records none unless you
-set `.stack_trace_frames`. `DebugAllocator` needed `.never_unmap` and `.retain_metadata` plus
-`deinitWithoutLeakChecks()` for the same report, and without them a double free of a small
-allocation faulted inside `Allocator.free`'s `@memset(bytes, undefined)` first.
+set `.stack_trace_frames`.
 
 **Why:** the leak report is written by `deinit`, but the *decision* is the return value. Discarding
 it means a leaking build exits 0 and CI stays green. Construct it with `.init(backing, .{})`: it has
@@ -330,7 +326,7 @@ fn withScratch(child: Allocator, work: *const fn (Allocator) anyerror!void) !voi
 }
 ```
 
-### ZS-MEM-08 [M] One object, one allocator, for its whole lifetime
+### ZS-MEM-08 [M] Keep one object on one allocator for its whole lifetime
 
 The allocator passed to `deinit`, `append`, `ensureTotalCapacity`, and `free` must be the same one
 that performed the original allocation. The `std.ArrayList` doc comment states it: "The same
@@ -354,7 +350,7 @@ list.deinit(arena.allocator());
 
 ## Ownership
 
-### ZS-MEM-09 [M] `errdefer` every fallible construction step, until ownership transfers
+### ZS-MEM-09 [M] Put an `errdefer` on every fallible construction step, until ownership transfers
 
 Multi-step `init` puts an `errdefer` after each allocation, up to the point where ownership moves to
 a value the caller will `deinit`. Where that point is, and what an `errdefer` covers inside a loop,
@@ -470,7 +466,7 @@ const used = buffer[0..n];
 
 ## Invalidation
 
-### ZS-MEM-12 [M] Pointers into container storage die on any capacity change
+### ZS-MEM-12 [M] Never hold a pointer into container storage across a capacity change
 
 Every allocating container operation may reallocate: `append`, `appendSlice`, `appendNTimes`,
 `insert`, `addOne`, `addManyAsSlice`, `ensureTotalCapacity`, `ensureUnusedCapacity`, `resize`,
@@ -524,7 +520,7 @@ test "element pointers die on append; indices do not" {
 }
 ```
 
-### ZS-MEM-13 [M] If you need stable pointers, use `std.heap.MemoryPool(T)` or store indices
+### ZS-MEM-13 [M] Get stable pointers from `std.heap.MemoryPool(T)`, or store indices
 
 For "many nodes, pointers must not move", use `MemoryPool(T)`, optionally with the intrusive
 `std.SinglyLinkedList` / `std.DoublyLinkedList` (a `Node` holds links only; recover the payload with
@@ -556,7 +552,7 @@ test "MemoryPool gives stable pointers" {
 
 ## OOM policy
 
-### ZS-MEM-14 [M] Libraries propagate `error.OutOfMemory`; only an application's top level may abort
+### ZS-MEM-14 [M] Propagate `error.OutOfMemory` from a library; only an application's top level may abort
 
 Return `Allocator.Error!T` (or a set containing it). Never `catch @panic`, never
 `catch unreachable`, never `catch return null` in reusable code. An application `main` may
@@ -908,7 +904,7 @@ test "Bump obeys the Allocator contract" {
 }
 ```
 
-### ZS-MEM-19 [M] Alignment is `std.mem.Alignment`, never a raw integer
+### ZS-MEM-19 [M] Type an alignment as `std.mem.Alignment`, never a raw integer
 
 `alignedAlloc` takes `comptime alignment: ?Alignment`, where `null` means natural alignment. Build
 values with `.of(T)`, `.fromByteUnits(n)`, or the named variants `.@"1"` … `.@"64"`; only those are
@@ -949,7 +945,7 @@ test "alignment is mem.Alignment, not an integer" {
 
 ## Raw memory
 
-### ZS-MEM-20 [M] `@memcpy` for disjoint copies, `@memmove` for overlapping ones
+### ZS-MEM-20 [M] Copy disjoint ranges with `@memcpy` and overlapping ones with `@memmove`
 
 `@memcpy(dest, source)` requires the regions not to overlap and the lengths to match. When source
 and destination may overlap — a ring buffer, an in-place shift — use `@memmove`.
@@ -990,7 +986,7 @@ afterwards is dead-store-eliminated by the optimizer, while `secureZero` takes `
 Initialize such a buffer with `= @splat(0)` rather than `= undefined`, and give a serialized type
 `extern` or `packed` layout with named, `0`-defaulted reserved fields, so padding is a field.
 
-Choosing the layout and asserting it are ZS-DATA-19 and ZS-DATA-20 and ZS-ASSERT-18.
+Choosing the layout and asserting it are ZS-DATA-19, ZS-DATA-20 and ZS-ASSERT-18.
 
 **Why:** this is the Heartbleed class of bug, a buffer *underflow*: unused bytes and padding never
 zeroed carry uninitialized heap contents (previous requests, keys) out with the message. It also
