@@ -1,7 +1,7 @@
 [project]
 name = "agent-skill"
 version = "0.1.0"
-description = "Build and verify Claude Code skills"
+description = "The harness that verifies, formats and packages the style standards"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

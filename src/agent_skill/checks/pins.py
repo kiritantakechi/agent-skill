@@ -28,6 +28,7 @@ from agent_skill.ids import Location, Version
 from agent_skill.lang import needs, toolchain_for
 from agent_skill.proc import have, run, tool_path
 from agent_skill.report import Level, declare, fail, unrun
+lazy from agent_skill.harness import Tool
 lazy from agent_skill.model import Skill, Tree
 lazy from agent_skill.report import Finding
 
@@ -54,71 +55,78 @@ def _tool_pins() -> Iterator[Finding]:
     true and going stale, and moving it is a reviewed event rather than
     a note nobody reads.
     """
-    where = HARNESS.where
-    for pinned_tool in HARNESS.tools:
-        tool, package = pinned_tool.binary, pinned_tool.package
-        if not have(tool) or (located := tool_path(tool)) is None:
-            yield unrun(
-                f"`{tool}` is not available, so its pin was not verified",
-                where,
-                TOOL_ABSENT,
-            )
-            continue
-        answered = run([located, "--version"], timeout=30)
-        if not answered.ok:
-            yield unrun(f"`{tool}` did not answer `--version`", where, TOOL_SILENT)
-            continue
-        if complaint := version_mismatch(tool, answered.out):
-            yield fail(complaint, where, TOOL_MISMATCH)
-            continue
+    for tool in HARNESS.tools:
+        found = _not_as_pinned(tool.binary) or _superseded(tool)
+        if found is not None:
+            yield found
 
-        pin = pinned(tool)
-        pinned_at = str(pin.version) if pin else ""
-        # No environment involved: resolving a bare requirement asks the
-        # index what the newest release is without installing anything.
-        resolved = run(
-            ["uv", "pip", "compile", "-", "--no-header", "--quiet"],
-            timeout=120,
-            stdin=package,
+
+def _not_as_pinned(tool: str) -> Finding | None:
+    """Return why `tool` is not known to run at its pin, or None."""
+    where = HARNESS.where
+    if not have(tool) or (located := tool_path(tool)) is None:
+        return unrun(
+            f"`{tool}` is not available, so its pin was not verified",
+            where,
+            TOOL_ABSENT,
         )
-        if not resolved.ok or not resolved.out.strip():
-            yield unrun(
-                f"the index did not answer for `{package}`, "
-                "so its pin was not compared",
-                where,
-                INDEX_SILENT,
-            )
-            continue
-        found = re.search(
-            rf"^{re.escape(package)}==(\S+)", resolved.out, re.MULTILINE | re.IGNORECASE
+    answered = run([located, "--version"], timeout=30)
+    if not answered.ok:
+        return unrun(f"`{tool}` did not answer `--version`", where, TOOL_SILENT)
+    if complaint := version_mismatch(tool, answered.out):
+        return fail(complaint, where, TOOL_MISMATCH)
+    return None
+
+
+def _superseded(tool: Tool) -> Finding | None:
+    """Return why the pin of `tool` is not known newest, or None.
+
+    No environment is involved: resolving a bare requirement asks the
+    index what the newest release is and installs nothing.
+    """
+    where, package = HARNESS.where, tool.package
+    resolved = run(
+        ["uv", "pip", "compile", "-", "--no-header", "--quiet"],
+        timeout=120,
+        stdin=package,
+    )
+    if not resolved.ok or not resolved.out.strip():
+        return unrun(
+            f"the index did not answer for `{package}`, so its pin was not compared",
+            where,
+            INDEX_SILENT,
         )
-        if not found:
-            yield unrun(
-                f"could not read a version for `{package}` from the index",
-                where,
-                INDEX_UNREAD,
-            )
-            continue
-        newest = found.group(1)
-        here, there = Version.released(pinned_at), Version.released(newest)
-        if here is None or there is None:
-            yield unrun(
-                f"`{package}` was not compared: "
-                f"{(newest if there is None else pinned_at)!r} is not a version "
-                "this can order, and a release it cannot order is not one it "
-                "has ruled out",
-                where,
-                INDEX_UNORDERED,
-            )
-            continue
-        if there > here:
-            yield fail(
-                f"`{tool}` is pinned to {pinned_at} and {newest} is available — "
-                f"move the pin in `{HARNESS.declared_in}`, re-run the suite, and read "
-                "what moved before trusting it",
-                where,
-                TOOL_STALE,
-            )
+    found = re.search(
+        rf"^{re.escape(package)}==(\S+)", resolved.out, re.MULTILINE | re.IGNORECASE
+    )
+    if not found:
+        return unrun(
+            f"could not read a version for `{package}` from the index",
+            where,
+            INDEX_UNREAD,
+        )
+    newest = found[1]
+    pin = pinned(tool.binary)
+    pinned_at = str(pin.version) if pin else ""
+    here, there = Version.released(pinned_at), Version.released(newest)
+    if here is None or there is None:
+        return unrun(
+            f"`{package}` was not compared: "
+            f"{(newest if there is None else pinned_at)!r} is not a version "
+            "this can order, and a release it cannot order is not one it "
+            "has ruled out",
+            where,
+            INDEX_UNORDERED,
+        )
+    if there > here:
+        return fail(
+            f"`{tool.binary}` is pinned to {pinned_at} and {newest} is available — "
+            f"move the pin in `{HARNESS.declared_in}`, re-run the suite, and read "
+            "what moved before trusting it",
+            where,
+            TOOL_STALE,
+        )
+    return None
 
 
 @check(

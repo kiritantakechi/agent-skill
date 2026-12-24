@@ -15,9 +15,9 @@ the **empirical conventions of the 0.17 standard library** (API shape, ownership
 and **TigerStyle** (assertions, bounded limits, control-flow discipline). Where they disagree, this
 standard picks a side and says why.
 
-**Target: Zig 0.17.1.** Zig changed enormously in 0.15 and 0.16, and again in 0.17. Most Zig you
-have seen — including most of what is on the public internet — is stale. Section 2 below is the
-single highest-value part of this skill; read it before writing any line of Zig.
+**Target: Zig 0.17.1.** Zig changed enormously in 0.15 and 0.16, and again in 0.17, so most Zig on
+the public internet — and most of what a language model has read — is stale. Section 2 and the
+migration chapter exist for that reason.
 
 ## How to use this standard
 
@@ -129,7 +129,7 @@ Since. Its owning rule's Check finds it.
 | `b.findProgram(&…)` | `b.findProgramLazy(.{ .names = names })`, a `LazyPath`; `b.findProgram(.{ .names = names })` is a `?[]const u8` that poisons the configure cache | ZS-MIG-01 |
 | `.include_guard_override` | `.include_guard` on a `ConfigHeader` | ZS-MIG-01 |
 | `--zig-lib-dir` | `--zig-lib=path` | ZS-MIG-01 |
-| `--global-cache-dir` | nothing; `--build-runner` and `--verbose-llvm-bc` likewise | ZS-MIG-01 |
+| `--global-cache-dir` | nothing | ZS-MIG-01 |
 | `--build-runner` | nothing | ZS-MIG-01 |
 | `--verbose-llvm-bc` | nothing | ZS-MIG-01 |
 | `std.Target.SubSystem` | `std.zig.Subsystem`; `builtin.subsystem` has no replacement | ZS-INTEROP-18 |
@@ -322,7 +322,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/testing.md` | `ZS-TEST` (33) | `std.testing` in 0.17, `Smith` fuzzing, allocation-failure testing, deterministic simulation |
 | `references/build.md` | `ZS-BUILD` (34) | Annotated `build.zig` and `build.zig.zon`, dependencies, project layout, selecting the optimize mode, CI |
 | `references/migration.md` | `ZS-MIG` (4) | Every old spelling 0.13 through 0.17 left behind, with its status, Since and owning rule, and the command the table generates |
-| `references/review-checklist.md` | — | The audit protocol: seven-level severity model, review order, mechanical greps, output format, and the order in which to refactor an existing codebase |
+| `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, mechanical pass, output format, and the order in which to refactor an existing codebase |
 
 ## 7. Bundled assets
 

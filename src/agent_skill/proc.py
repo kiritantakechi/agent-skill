@@ -12,7 +12,7 @@ import subprocess
 import sysconfig
 from dataclasses import dataclass
 from pathlib import Path
-lazy from collections.abc import Mapping, Sequence
+lazy from collections.abc import Iterable, Mapping, Sequence
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,3 +114,8 @@ def have(tool: str) -> bool:
     silently skip every check that needs it.
     """
     return tool_path(tool) is not None
+
+
+def off_path(tools: Iterable[str]) -> list[str]:
+    """Return a line for each of `tools` that is not on PATH."""
+    return [f"`{tool}` is not on PATH" for tool in tools if not have(tool)]

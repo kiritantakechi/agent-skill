@@ -19,7 +19,7 @@ lazy from collections.abc import Callable, Iterable, Iterator, Mapping
 
 from agent_skill.ids import Pin
 from agent_skill.lang import Extraction, Language, Step, Unit, standalone
-from agent_skill.proc import have, run
+from agent_skill.proc import have, off_path, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
 lazy from agent_skill.ids import Location, Version
 lazy from agent_skill.model import Block, Skill, ToolRow
@@ -189,7 +189,7 @@ class Zig:
 
     def missing(self) -> list[str]:
         """Return `zig` itself, when it is not on PATH."""
-        return [f"`{tool}` is not on PATH" for tool in self.needs if not have(tool)]
+        return off_path(self.needs)
 
     def extract(self, skill: Skill, out: Path) -> Extraction:
         """Write each verified block as a file that forces analysis.

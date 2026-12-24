@@ -1,7 +1,7 @@
 """One standard as a revision leaves it, before any respelling."""
 
 from dataclasses import dataclass, field, replace
-lazy from collections.abc import Callable, Mapping
+lazy from collections.abc import Callable, Container, Iterable, Mapping
 lazy from pathlib import Path
 
 from agent_skill import vocabulary
@@ -88,31 +88,13 @@ class Standard:
         deleted = frozenset(
             path for path, c in edited.items() if not c.rules and not c.sections
         )
-        sigma: dict[RuleId, RuleId] = {}
-        spelled: dict[str, set[str]] = {}
         held = [
-            (c.path, stems.get(c.path.stem, c.path.stem), edited.get(c.path, c.typed))
+            (stems.get(c.path.stem, c.path.stem), edited.get(c.path, c.typed))
             for c in skill.chapters
             if c.path not in deleted
         ]
-        held += [(path, path.stem, c) for path, c in created.items()]
-        for _, stem, typed in held:
-            code = vocabulary.code_for(stem)
-            kept = typed.rules
-            if kept and not code:
-                msg = f"`{stem}.md` has no family code, and it holds rules"
-                raise ReviseError(msg)
-            for i, rule in enumerate(kept, 1):
-                sigma[rule.id] = RuleId(skill.prefix, code, i)
-                if rule.id in moving:
-                    continue  # a move renames no family, though it leaves one
-                was = f"{rule.id.standard}-{rule.id.family}"
-                spelled.setdefault(was, set()).add(f"{skill.prefix}-{code}")
-        families = {
-            old: new
-            for old, (new, *more) in ((k, sorted(v)) for k, v in spelled.items())
-            if not more and new != old
-        }
+        held += [(path.stem, c) for path, c in created.items()]
+        sigma = _numbered(skill.prefix, held)
         moves = {
             c.path: c.path.with_name(f"{stems[c.path.stem]}.md")
             for c in skill.chapters
@@ -135,17 +117,17 @@ class Standard:
             skill_md = remapped(skill, md, created, deleted)
         return cls(
             skill,
-            moves,
-            edited,
-            sigma,
-            merged,
-            gone,
-            families,
-            stems,
-            skill_md,
-            created,
-            deleted,
-            frozenset(moving),
+            moves=moves,
+            edited=edited,
+            sigma=sigma,
+            merged=merged,
+            gone=gone,
+            families=_families(sigma, moving),
+            stems=stems,
+            skill_md=skill_md,
+            created=created,
+            deleted=deleted,
+            relocated=frozenset(moving),
         )
 
     @property
@@ -305,6 +287,45 @@ def _readable(skill: Skill) -> None:
             "every one belongs in references/renames.md"
         )
         raise ReviseError(msg)
+
+
+def _numbered(
+    prefix: str, held: Iterable[tuple[str, layer.Chapter]]
+) -> dict[RuleId, RuleId]:
+    """Return each rule's ID once every chapter counts from 1.
+
+    `held` is each chapter the revision keeps, under the name it will
+    have, whose family code its rules take.
+    """
+    sigma: dict[RuleId, RuleId] = {}
+    for stem, typed in held:
+        code = vocabulary.code_for(stem)
+        if typed.rules and not code:
+            msg = f"`{stem}.md` has no family code, and it holds rules"
+            raise ReviseError(msg)
+        for i, rule in enumerate(typed.rules, 1):
+            sigma[rule.id] = RuleId(prefix, code, i)
+    return sigma
+
+
+def _families(
+    sigma: Mapping[RuleId, RuleId], moving: Container[RuleId]
+) -> dict[str, str]:
+    """Return each family, with its prefix, that a rename moves whole.
+
+    A moved rule leaves its family and renames none, so it does not
+    count toward what its family becomes.
+    """
+    became: dict[str, set[str]] = {}
+    for old, new in sigma.items():
+        if old not in moving:
+            family = became.setdefault(f"{old.standard}-{old.family}", set())
+            family.add(f"{new.standard}-{new.family}")
+    return {
+        old: new
+        for old, (new, *more) in ((k, sorted(v)) for k, v in became.items())
+        if not more and new != old
+    }
 
 
 def _stems(skill: Skill, chapters: Mapping[str, str]) -> dict[str, str]:

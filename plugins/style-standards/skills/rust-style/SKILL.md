@@ -257,7 +257,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/testing.md` | `RS-TEST` (35) | Unit/integration/doc test split, table-driven tests, property and differential testing, fuzzing, snapshots, CLI end-to-end, flakes |
 | `references/build.md` | `RS-BUILD` (48) | Manifest and metadata, docs.rs, additive features, dependency discipline, the `[lints]` table, supply chain and semver, toolchain, profiles, CI |
 | `references/migration.md` | `RS-MIG` (5) | Every old spelling the 2024 edition and the releases through 1.101 left behind, with its status and owning rule; the command the table generates; when each API arrived; and what changed silently by release |
-| `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, mechanical greps, output format, and the order in which to refactor an existing codebase |
+| `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, mechanical pass, output format, and the order in which to refactor an existing codebase |
 
 ## 7. Bundled assets
 

@@ -86,6 +86,12 @@ src/agent_skill/
   abstract.py                      the abstract standard, read as a standard's chapters are
   vocabulary.py                    what a chapter may be called, and its rules' family code
   layout.py                        where the plugin, its skills and the rest of the repository live
+  harness.py                       the harness's own pins, read from `pyproject.toml`
+  workflow.py                      a GitHub Actions workflow, read as far as the checks read one
+  spelling.py                      the British forms, and the American ones they give way to
+  text.py                          code told apart from its comments and strings
+  proc.py                          every subprocess, whose timeout is a result
+  report.py                        what a check produces, and how it is shown
   shared/                          the passages every standard carries, as templates
   profiles/<name>.py               what the harness needs to know of one skill
   lang/<language>.py               one toolchain: extracting, verifying and formatting its examples
@@ -96,6 +102,7 @@ src/agent_skill/
   evals.py                         `evals`: the suite the standards and their profiles generate
   measure.py                       `measure`: the counts of the normal form's checks
   build.py                         `build` and `install`
+tests/                             the harness's tests, every check among them
 openspec/                          the changes planned here, and the specs they leave behind
 .agents/skills/                    OpenSpec's workflow, as skills; `.claude/skills/` links to them
 ```

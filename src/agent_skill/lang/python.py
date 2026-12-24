@@ -32,7 +32,7 @@ from agent_skill.harness import HARNESS, pinned
 from agent_skill.ids import Pin, Version
 from agent_skill.lang import Extraction, Language, Step, standalone
 from agent_skill.layout import CHECKOUT
-from agent_skill.proc import have, run
+from agent_skill.proc import have, off_path, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
 lazy from agent_skill.doc import text_of
 lazy from agent_skill.ids import Location
@@ -349,10 +349,7 @@ class Python:
             absent.append(
                 f"the venv runs Python {running} and the pin is {pinned} — {rebuild}"
             )
-        absent.extend(
-            f"`{tool}` is not on PATH" for tool in self.needs if not have(tool)
-        )
-        return absent
+        return absent + off_path(self.needs)
 
     def extract(self, skill: Skill, out: Path) -> Extraction:
         """Write each verified block to a file, and `ty.toml` beside."""
