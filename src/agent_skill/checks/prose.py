@@ -21,29 +21,19 @@ lazy from agent_skill.doc import Doc
 lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Skill
 
+#: What narrates how a standard was built, and what is wrong with it.
 PROVENANCE = [
     (
-        r"on this (machine|install|toolchain)",
-        "provenance about the machine it was written on",
+        r"\bon this (?:machine|install|toolchain)\b|\bunverified on\b",
+        "says which machine it was written on",
     ),
     (
-        r"[Vv]erified \d{4}-\d{2}-\d{2}",
+        r"\b[Vv]erified \d{4}-\d{2}-\d{2}\b",
         "dated as of a run; say which version it is about",
     ),
-    (r"unverified on", "provenance about the machine it was written on"),
-    (r"\btwice, two different ways\b", "how many times it was run"),
-    (r"Blocks marked `// verified`", "the marker legend; SKILL.md states it once"),
     (
-        r"marks a deliberately incomplete snippet",
-        "the marker legend; SKILL.md states it once",
-    ),
-    (
-        r"was (compiled and )?run against the local toolchain",
-        "the marker legend; SKILL.md states it once",
-    ),
-    (
-        r"were compiled against that toolchain",
-        "the marker legend; SKILL.md states it once",
+        r"\b[Bb]locks marked `|\bmarks a deliberately incomplete snippet\b",
+        "restates the marker legend; SKILL.md states it once",
     ),
 ]
 

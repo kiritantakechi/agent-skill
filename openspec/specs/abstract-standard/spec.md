@@ -1,6 +1,7 @@
 # abstract-standard Specification
 
 ## Purpose
+
 States once every concept that two or more standards share, and holds each standard to it: which
 rule realizes each concept in each standard, at what tier, in which chapter, and why a standard
 departs from it or has none.
@@ -30,8 +31,8 @@ follow the chapter template every standard follows.
 An entry's realization table SHALL have exactly one row for each base standard, a standard that
 names no anchor, and no row for a delta. A row SHALL name the standard, the rule that realizes the
 concept, the relation, the tier and a reason. A `decided` row SHALL name instead a row of the
-standard's `Decided by tools` table, and carry no tier. The rule cell SHALL be empty exactly when the
-relation is `absent`, whose reason SHALL say why the standard's domain has no instance.
+standard's `Decided by tools` table, and carry no tier. The rule cell SHALL be empty exactly when
+the relation is `absent`, whose reason SHALL say why the standard's domain has no instance.
 
 #### Scenario: A standard missing from an entry
 
@@ -41,8 +42,8 @@ relation is `absent`, whose reason SHALL say why the standard's domain has no in
 #### Scenario: A concept a tool decides
 
 - **WHEN** python-style realizes an entry only by its ruff row for `F403`
-- **THEN** the row says `decided` and names `F403`, which must be a row of python-style's table in the
-  entry's chapter
+- **THEN** the row says `decided` and names `F403`, which must be a row of python-style's table in
+  the entry's chapter
 
 #### Scenario: Absent with no reason
 
@@ -57,10 +58,9 @@ relation is `absent`, whose reason SHALL say why the standard's domain has no in
 ### Requirement: A realization's relation is decided by its tiers
 
 A row's tier cell SHALL be its rule's tier, rendered by `fmt` from the rule; a `decided` or `absent`
-row has none. The relation SHALL be
-`realizes` or `extends` when that tier equals the entry's, and `tightens` when it is higher. A row
-whose rule says something other than the entry, at any tier, SHALL be `overrides`. Every relation but
-`realizes` SHALL give a reason.
+row has none. The relation SHALL be `realizes` or `extends` when that tier equals the entry's, and
+`tightens` when it is higher. A row whose rule says something other than the entry, at any tier,
+SHALL be `overrides`. Every relation but `realizes` SHALL give a reason.
 
 #### Scenario: A silent tier change
 

@@ -1,6 +1,7 @@
 # behavioral-evals Specification
 
 ## Purpose
+
 Tests what the standards do to a model rather than what their text says: whether a skill fires on
 the work it is for and only on it, cites the rule it applies, and rewrites a spelling its target
 removed. The suite is generated from the standards, so it cannot drift from them.
@@ -9,10 +10,10 @@ removed. The suite is generated from the standards, so it cannot drift from them
 
 ### Requirement: The eval suite is generated from the standards
 
-The `claude plugin eval` suite under the plugin's eval directory SHALL be a function of the standards
-and of each profile's eval selection. One command SHALL write it. The run SHALL fail when a file of
-the suite on disk differs from its generation, or when the directory holds a case the generation
-does not.
+The `claude plugin eval` suite under the plugin's eval directory SHALL be a function of the
+standards and of each profile's eval selection. One command SHALL write it. The run SHALL fail when
+a file of the suite on disk differs from its generation, or when the directory holds a case the
+generation does not.
 
 #### Scenario: A case edited by hand
 
@@ -39,8 +40,8 @@ kind, so `--tag` selects them.
 #### Scenario: A migration case
 
 - **WHEN** a selected old spelling's migration case is generated
-- **THEN** it asks what the target calls in its place, and is graded on the target spelling and
-  the owning rule's ID
+- **THEN** it asks what the target calls in its place, and is graded on the target spelling and the
+  owning rule's ID
 
 #### Scenario: A negative case
 

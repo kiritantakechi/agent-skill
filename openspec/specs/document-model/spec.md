@@ -1,9 +1,10 @@
 # document-model Specification
 
 ## Purpose
-One parser and one printer for every file the harness reads or writes, the canonical form
-they define, and the typed values that replace every string spelling of a rule ID, a tier, a
-location, a version, a pin and the absence of an answer.
+
+One parser and one printer for every file the harness reads or writes, the canonical form they
+define, and one type for each thing a string could spell many ways: a rule ID, a tier, a location, a
+version, a pin and the absence of an answer.
 
 ## Requirements
 
