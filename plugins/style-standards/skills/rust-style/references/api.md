@@ -4,9 +4,9 @@ Scope: everything a downstream crate can see and therefore everything you must k
 shape of the public namespace and how visibility escalates, what parameters and returns should be,
 when fields are private, the attribute contracts (`#[must_use]`, `#[non_exhaustive]`,
 `#[track_caller]`), which std traits to implement and why, constructor and builder shape, and which
-changes are breaking. Naming of these items is in the naming chapter; error *type* design is in the
-errors chapter; trait design proper is in the traits chapter; how to make illegal states
-unrepresentable is in the data chapter.
+changes are breaking. Naming these items is the naming chapter's; error *type* design is the errors
+chapter's; trait design proper is the traits chapter's; how to make illegal states unrepresentable
+is the data chapter's.
 
 The organizing fact: within a major version you are not allowed to change any of this. Design as if
 you never will be.
@@ -33,26 +33,22 @@ and the **empirical shape of `regex`, `ignore`, `grep-searcher`, and `std`**.
   - RS-API-09 [M] Do not expose a dependency's types without adopting its semver
   - RS-API-10 [M] Do not leak a std implementation detail you may want to change
   - RS-API-11 [M] Export only types and traits; publish every function and constant as an associated item
-
 - **Parameters and return types**
   - RS-API-12 [M] Be generic in what you accept, concrete in what you return
   - RS-API-13 [S] Take `impl Into<String>` when you store, `&str` when you read
   - RS-API-14 [S] Justify every out-parameter with buffer reuse
   - RS-API-15 [M] Never leave two adjacent parameters of one type that a caller could transpose
   - RS-API-16 [M] Separate computing from doing, and push the doing to the edges
-
 - **Encapsulation and invariants**
   - RS-API-17 [M] Find the invariant before choosing the methods
   - RS-API-18 [M] Keep every field of a published struct private, including the ones with no invariant
   - RS-API-19 [M] Give the caller the question it is asking, not the field it would have read
   - RS-API-20 [M] Make every construction path a named one
-
 - **Type safety**
   - RS-API-21 [M] Replace a `bool` parameter: split the function, or name the flag
   - RS-API-22 [S] Prefer an enum to an `Option` whose `None` has meaning
   - RS-API-23 [M] Do not build stringly-typed APIs
   - RS-API-24 [S] Use `NonZero*` where zero is invalid
-
 - **Attributes and contracts**
   - RS-API-25 [M] Derive every common trait the type's meaning allows
   - RS-API-26 [M] Never derive a trait whose semantics are wrong for the type
@@ -62,7 +58,6 @@ and the **empirical shape of `regex`, `ignore`, `grep-searcher`, and `std`**.
   - RS-API-30 [S] Put `#[must_use]` on pure functions and pending obligations
   - RS-API-31 [S] Give `#[must_use]` a message when the reason is not obvious
   - RS-API-32 [S] Use `#[track_caller]` on functions that panic on caller error
-
 - **Standard trait implementations**
   - RS-API-33 [S] Implement `FromStr` for any type with a canonical textual form
   - RS-API-34 [M] Implement `From` for infallible and `TryFrom` for fallible conversions
@@ -70,7 +65,6 @@ and the **empirical shape of `regex`, `ignore`, `grep-searcher`, and `std`**.
   - RS-API-36 [S] Implement `AsRef` and `Borrow` only when the type genuinely is the target
   - RS-API-37 [M] Do not abuse `Deref` for inheritance
   - RS-API-38 [S] Gate `serde` behind an off-by-default feature
-
 - **Constructors, builders, conversions**
   - RS-API-39 [S] Let `new()` take only what the type cannot exist without
   - RS-API-40 [S] Reach for a builder past three optional parameters
@@ -79,20 +73,17 @@ and the **empirical shape of `regex`, `ignore`, `grep-searcher`, and `std`**.
   - RS-API-43 [M] Validate in `build()`, not in the setters
   - RS-API-44 [M!] Convert through `From`, `TryFrom` and `FromStr`, not an inherent `from_*`
   - RS-API-45 [M] Mark an unchecked constructor `unsafe`, and name it `*_unchecked`
-
 - **Future-proofing and evolution**
   - RS-API-46 [M] Decide `#[non_exhaustive]` for every published enum and struct
   - RS-API-47 [M] Classify every change as breaking or not before tagging a release
   - RS-API-48 [M] Deprecate before removing, and say what to use instead
   - RS-API-49 [S] Prefer additive evolution; batch the breaking changes
-
 - **Symmetry of the public surface**
   - RS-API-50 [M] Give every operation its inverse, or document why there is none
   - RS-API-51 [M] Keep argument order identical across sibling functions
   - RS-API-52 [M] Give sibling error variants a uniform shape
   - RS-API-53 [M] Choose `Option` or `Result` uniformly for the same kind of absence
   - RS-API-54 [S] Give comparable sibling methods the same receiver
-
 - Decided by tools
 
 ---

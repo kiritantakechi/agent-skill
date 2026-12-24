@@ -21,7 +21,6 @@ goal.
   - RS-TEST-07 [M] Name tests as sentences about behavior
   - RS-TEST-08 [S] Group related tests in nested `mod` blocks
   - RS-TEST-09 [S] Keep fixtures small; generate large corpora from a seed
-
 - **Writing good tests**
   - RS-TEST-10 [S] Arrange, act, assert — visibly
   - RS-TEST-11 [M] Assert on values, not on shapes
@@ -34,7 +33,6 @@ goal.
   - RS-TEST-18 [M] Use `tempfile::TempDir`, never a fixed path
   - RS-TEST-19 [S] Test at the highest level that still gives a precise failure
   - RS-TEST-20 [M] Give every bug fix a regression test that failed before it
-
 - **Property, fuzz, and snapshot testing**
   - RS-TEST-21 [S] Use property testing where a law holds over a domain
   - RS-TEST-22 [S] Reach for differential testing first for parsers, matchers, and codecs
@@ -45,7 +43,6 @@ goal.
   - RS-TEST-27 [M] Review snapshot diffs; never `--accept` reflexively
   - RS-TEST-28 [M] Normalize timestamps, paths, hashes, and map order before snapshotting
   - RS-TEST-29 [M] Test a CLI binary end to end, including its exit code
-
 - **Doc tests, CI, and hygiene**
   - RS-TEST-30 [M] Use `no_run` for examples that must not execute, and `ignore` almost never
   - RS-TEST-31 [S] Use `compile_fail` doc tests to prove misuse is rejected
@@ -53,7 +50,6 @@ goal.
   - RS-TEST-33 [S] Keep the fast suite fast, and split the slow cases behind `#[ignore]`
   - RS-TEST-34 [S] Measure coverage to find untested branches, not to hit a number
   - RS-TEST-35 [S] Delete tests that no longer test anything
-
 - Decided by tools
 
 ---
@@ -121,8 +117,8 @@ mod tests {
 
 ### RS-TEST-03 [M] Assert one concept per test
 
-One assertion concept per test. A test named `rejects_empty_pattern` should fail for exactly one
-reason; a test that exercises seven behaviors tells you only that something is wrong.
+A test named `rejects_empty_pattern` should fail for exactly one reason; a test that exercises seven
+behaviors tells you only that something is wrong.
 
 **Why:** the value of a failing test is the diagnosis it hands you. A test with seven assertions
 stops at the first, hides the other six, and names none of them — so you learn less than the test
@@ -158,8 +154,7 @@ mod tests {
 
 ### RS-TEST-04 [M] Put unit tests in `#[cfg(test)] mod tests` at the bottom of the file
 
-Unit tests live in `#[cfg(test)] mod tests` at the bottom of the file they test, with
-`use super::*;`. Proximity is what keeps them updated, and they can reach private items.
+They can reach private items there, and proximity is what keeps them updated.
 
 **Why:** a test in the same file is visible in the same diff as the change, so it gets updated. A
 test in a distant directory does not, and that is how suites rot. The child module also has access
@@ -189,8 +184,8 @@ mod tests {
 
 ### RS-TEST-05 [M] Put integration tests in `tests/`, one crate per file
 
-Integration tests live in `tests/`, each file a separate crate that links your library as an
-external user would. This is the only place that proves your public API is actually usable.
+Each links your library as an external user would. This is the only place that proves your public
+API is actually usable.
 
 **Why:** each file being its own crate is the point — it can only see what a real dependent sees. A
 missing `pub`, an un-exported type, or a trait that is not in scope shows up here and nowhere else.
@@ -261,8 +256,8 @@ full, there is no grouping.
 
 ### RS-TEST-09 [S] Keep fixtures small; generate large corpora from a seed
 
-Keep test fixtures small and checked in; generate large corpora deterministically from a seed rather
-than committing megabytes. A fixture nobody can regenerate is a fixture nobody will update.
+The small ones are checked in; a large one is rebuilt deterministically rather than committed by the
+megabyte. A fixture nobody can regenerate is a fixture nobody will update.
 
 **Why:** a large binary fixture bloats every clone forever, and once its provenance is forgotten
 nobody dares change it. A generator plus a seed is smaller, reproducible, and can be adjusted when
@@ -384,10 +379,9 @@ mod tests {
 
 ### RS-TEST-13 [M] Match on the error variant, not its `Display` string
 
-Test the error path as carefully as the success path. Match on the error variant, not on its
-`Display` string — the string is allowed to change, the variant is the contract. Use
-`assert_matches!`, which prints the actual value on failure; it is not in the prelude, so import it
-with `use std::assert_matches;`.
+The string is allowed to change, the variant is the contract. Use `assert_matches!`, which prints
+the actual value on failure; it is not in the prelude, so import it with `use std::assert_matches;`.
+Test the error path as carefully as the success path.
 
 **Why:** the message is presentation and may be reworded, translated, or given more context at any
 time; the variant is the part semver protects. Asserting on the string couples the suite to prose
@@ -434,8 +428,8 @@ mod tests {
 
 ### RS-TEST-14 [M] Test the boundaries, because they are enumerable
 
-Test boundaries: empty input, a single element, the exact capacity, one past the limit, maximum
-values, invalid UTF-8 if bytes are accepted. Bugs live at the edges, and edges are enumerable.
+Empty input, a single element, the exact capacity, one past the limit, maximum values, invalid UTF-8
+if bytes are accepted: bugs live at the edges.
 
 **Why:** the interior of the input space is covered by any test; the edges are where off-by-one,
 overflow, and empty-case bugs live. Unlike the interior, the edge set is finite and can be listed.
@@ -513,11 +507,10 @@ mod tests {
 
 ### RS-TEST-16 [M] Keep tests deterministic and order-independent
 
-Tests must be deterministic and order-independent. `cargo test` runs them in parallel on multiple
-threads; anything relying on a shared directory, a fixed port, an environment variable, or the
-current working directory will flake. Pass a test its environment through a lookup, as RS-CLI-26's
-`read` takes one: `env::set_var` is `unsafe` in edition 2024, so `unsafe_code = "forbid"` rejects
-it.
+`cargo test` runs tests in parallel on multiple threads; anything relying on a shared directory, a
+fixed port, an environment variable, or the current working directory will flake. Pass a test its
+environment through a lookup, as RS-CLI-26's `read` takes one: `env::set_var` is `unsafe` in edition
+2024, so `unsafe_code = "forbid"` rejects it.
 
 **Why:** the default harness is multi-threaded, so shared mutable state is a race by construction. A
 flaky test is worse than no test, because it trains everyone to rerun CI instead of reading
@@ -550,8 +543,8 @@ mod tests {
 
 ### RS-TEST-17 [M] Make concurrency tests deterministic — no `sleep`
 
-Make concurrency tests deterministic: fixed seeds, injected clocks, and explicit synchronization
-points instead of `sleep`. A test that sleeps to "let the thread finish" is a flake with a timer.
+Fixed seeds, injected clocks, and explicit synchronization points take its place. A test that sleeps
+to "let the thread finish" is a flake with a timer.
 
 **Why:** a sleep encodes an assumption about timing that holds on your machine and fails on a loaded
 CI runner. The resulting flake is then "fixed" by increasing the sleep, which makes the suite slower
@@ -561,8 +554,8 @@ without making it correct (RS-TEST-16).
 
 ### RS-TEST-18 [M] Use `tempfile::TempDir`, never a fixed path
 
-Use `tempfile::TempDir` for filesystem tests, never a fixed path under `/tmp` or the repository.
-Cleanup happens on drop, including on failure.
+Cleanup happens on drop, including on failure; a path under `/tmp` or in the repository outlives the
+run.
 
 **Why:** a fixed path collides between parallel tests and between concurrent CI jobs on the same
 runner, and it leaves debris when a test fails. `TempDir` gives isolation and cleanup without any
@@ -585,8 +578,8 @@ coverage per test without giving up diagnosis.
 
 ### RS-TEST-20 [M] Give every bug fix a regression test that failed before it
 
-Every bug fix gets a regression test that fails before the fix and passes after, named for the
-behavior, with the issue number in a comment. This is the highest-value test you will ever write.
+Name it for the behavior, with the issue number in a comment. This is the highest-value test you
+will ever write.
 
 **Why:** a bug that occurred once is evidence that this area is easy to get wrong, so it is where
 recurrence is most likely. Writing the test first also proves you have actually reproduced the bug
@@ -619,9 +612,8 @@ mod tests {
 
 ### RS-TEST-21 [S] Use property testing where a law holds over a domain
 
-Use property testing (`proptest`, `quickcheck`) where a law holds over a domain: round-trips
-(`parse(render(x)) == x`), invariants (a sorted output is sorted), and equivalences (the optimized
-path agrees with the naive one, RS-TEST-22).
+With `proptest` or `quickcheck`, over round-trips (`parse(render(x)) == x`), invariants (a sorted
+output is sorted), and equivalences (the optimized path agrees with the naive one, RS-TEST-22).
 
 **Why:** example-based tests check the cases you thought of, which excludes the ones causing your
 bugs. A property plus a generator explores the space you did not enumerate, and the failures it
@@ -660,9 +652,9 @@ mod tests {
 
 ### RS-TEST-22 [S] Reach for differential testing first for parsers, matchers, and codecs
 
-The differential-testing pattern — run a simple reference implementation and the fast one on the
-same random input and compare — is the highest-yield property test for parsers, matchers, and
-codecs. It is how `regex` and `regex-automata` are validated.
+A differential test runs a simple reference implementation and the fast one on the same random input
+and compares them. For these three it is the highest-yield property test; `regex` and
+`regex-automata` are validated this way.
 
 **Why:** for these domains the correct output is hard to state as a property but easy to compute
 slowly. The naive implementation is the specification, and any disagreement is a bug in one of them
@@ -705,8 +697,8 @@ mod tests {
 
 ### RS-TEST-23 [M] Pin every shrunk counterexample as a fixed regression test
 
-Shrinking is the point of property testing: when a case fails, report the minimal input, and add it
-as a fixed regression test (RS-TEST-20).
+Shrinking is the point of property testing: when a case fails, the runner reports the minimal input,
+and the fixed test keeps it (RS-TEST-20).
 
 **Why:** a 4KB random failing input is nearly undebuggable; the three-byte shrunk version usually
 makes the bug obvious. Pinning it as a fixed test also means the property test does not have to
@@ -730,7 +722,6 @@ retained between runs, so progress accumulates?
 
 ### RS-TEST-25 [S] Run fuzz targets briefly per PR and long on a schedule
 
-Run fuzz targets in CI for a bounded time on every pull request and for a long time on a schedule.
 Five minutes per PR finds the shallow bugs that would otherwise reach users.
 
 **Why:** fuzzing has no natural stopping point, so it has to be budgeted two ways: a short run that
@@ -741,9 +732,8 @@ one means regressions land and are found days later.
 
 ### RS-TEST-26 [S] Use snapshot testing for large, exact, human-reviewable output
 
-Use snapshot testing (`insta`) for output that is large, exact, and human-reviewable: rendered
-reports, error messages, generated code, CLI help text. It makes intentional changes a one-line
-review.
+`insta` holds rendered reports, error messages, generated code, and CLI help text, and makes an
+intentional change a one-line review.
 
 **Why:** hand-writing an expected 60-line output is tedious enough that nobody does it, so that
 output goes untested. A snapshot makes creating the assertion free and turns review into reading a
@@ -753,8 +743,8 @@ diff.
 
 ### RS-TEST-27 [M] Review snapshot diffs; never `--accept` reflexively
 
-Review snapshot diffs; do not accept them reflexively. `cargo insta review` exists because
-`--accept` on every change turns the snapshot suite into a change log rather than a test.
+`cargo insta review` exists because `--accept` on every change turns the snapshot suite into a
+change log rather than a test.
 
 **Why:** the entire assertion in a snapshot test is the human decision that the new output is
 correct. Accepting without reading removes the assertion and leaves a file that records whatever the
@@ -765,8 +755,7 @@ automatically has no snapshot testing.
 
 ### RS-TEST-28 [M] Normalize timestamps, paths, hashes, and map order before snapshotting
 
-Do not snapshot anything containing timestamps, paths, hashes, or iteration order of a `HashMap`.
-Normalize those first, or the suite becomes a flake generator.
+Any one of them left in turns the suite into a flake generator.
 
 **Why:** each of these varies between runs and machines for reasons unrelated to correctness. A
 snapshot containing them fails constantly, and the team learns to accept diffs without reading them
@@ -777,11 +766,11 @@ a sort.
 
 ### RS-TEST-29 [M] Test a CLI binary end to end, including its exit code
 
-For CLI tools, test the binary end to end: run it with arguments in a temporary directory and assert
-on stdout, stderr, and the exit code (`assert_cmd`, `trycmd`, or a hand-rolled harness as ripgrep
-uses). This is the only layer that catches argument-parsing and exit-code regressions. Cover the
-three cases nobody tests by hand: output to a pipe, stdin that is not a terminal, and a non-UTF-8
-filename. A hand-rolled harness finds the binary through `CARGO_BIN_EXE_<name>`.
+Run it with arguments in a temporary directory and assert on stdout, stderr, and the exit code
+(`assert_cmd`, `trycmd`, or a hand-rolled harness as ripgrep uses). This is the only layer that
+catches argument-parsing and exit-code regressions. Cover the three cases nobody tests by hand:
+output to a pipe, stdin that is not a terminal, and a non-UTF-8 filename. A hand-rolled harness
+finds the binary through `CARGO_BIN_EXE_<name>`.
 
 **Why:** argument parsing, stream routing, and exit codes exist only in the assembled binary, so no
 unit test reaches them. They are also the surface scripts depend on, which makes regressions there
@@ -794,9 +783,8 @@ the contract. And does any test use a non-UTF-8 filename?
 
 ### RS-TEST-30 [M] Use `no_run` for examples that must not execute, and `ignore` almost never
 
-Use `no_run` for examples that must compile but should not execute (network calls, long
-computations), and `ignore` almost never — an `ignore`d example is unverified documentation. Explain
-any `ignore` in a comment.
+A network call or a long computation compiles without running; an `ignore`d example is unverified
+documentation. Explain any `ignore` in a comment.
 
 **Why:** `no_run` still type-checks, so it catches the API drift that matters; `ignore` checks
 nothing at all and is indistinguishable from a code block in a blog post. The distinction is the
@@ -807,8 +795,8 @@ be `no_run`.
 
 ### RS-TEST-31 [S] Use `compile_fail` doc tests to prove misuse is rejected
 
-Use `compile_fail` doc tests to prove that misuse is rejected: a typestate that forbids
-write-before-connect, a sealed trait, a lifetime that must not escape.
+A typestate that forbids write-before-connect, a sealed trait, a lifetime that must not escape: each
+is a restriction only such a test can pin.
 
 **Why:** these designs are valuable exactly because certain code does not compile, and nothing else
 in the suite can assert that. A `compile_fail` test is the only kind that fails when a restriction
@@ -829,10 +817,9 @@ is the bug rather than a property of the test.
 
 ### RS-TEST-33 [S] Keep the fast suite fast, and split the slow cases behind `#[ignore]`
 
-Keep the fast suite fast. If `cargo test` takes more than a minute or two, split the slow cases
-behind `#[ignore = "slow: run with --ignored"]` plus a nightly CI job that runs
-`cargo test -- --ignored`, and say so in `CONTRIBUTING.md`. The reason string is required: clippy's
-`ignore_without_reason` (pedantic) rejects a bare `#[ignore]`.
+If `cargo test` takes more than a minute or two, mark them `#[ignore = "slow: run with --ignored"]`,
+run `cargo test -- --ignored` in a nightly CI job, and say so in `CONTRIBUTING.md`. The reason
+string is required: clippy's `ignore_without_reason` (pedantic) rejects a bare `#[ignore]`.
 
 **Why:** a suite slower than the developer's patience stops being run before committing, which moves
 every failure to CI and lengthens the feedback loop enormously. Speed is a feature of the suite.
@@ -841,9 +828,8 @@ every failure to CI and lengthens the feedback loop enormously. Speed is a featu
 
 ### RS-TEST-34 [S] Measure coverage to find untested branches, not to hit a number
 
-Measure coverage (`cargo llvm-cov`) to find untested branches, not to hit a number. Uncovered error
-paths are the finding that matters; a coverage target invites tests that execute code without
-asserting anything.
+`cargo llvm-cov` measures it. Uncovered error paths are the finding that matters; a coverage target
+invites tests that execute code without asserting anything.
 
 **Why:** coverage measures execution, not verification, so it is easy to raise without improving
 anything. Used as a search tool it is genuinely useful — the uncovered error arms are usually real

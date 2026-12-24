@@ -3,7 +3,7 @@
 Scope: code that takes the compiler's proofs on itself — the `// SAFETY:` discipline, the undefined
 behavior list, layout and `repr`, `PhantomData` and variance, `unsafe trait`, C interop and
 unwinding across it, and Miri and the sanitizers. Choosing a concurrency model is the concurrency
-chapter's; a `Drop` that must not fail is the ownership chapter's.
+chapter's; a `Drop` that must not fail is the errors chapter's.
 
 `unsafe` does not turn off the rules; it transfers responsibility for them from the compiler to you.
 Every `unsafe` block is a proof obligation, and an unproven one is a latent memory-safety
@@ -25,7 +25,6 @@ default has been consciously overridden.
   - RS-UNSAFE-08 [M] Release a fix for unsoundness as for a security bug
   - RS-UNSAFE-09 [S] Prefer an audited crate to hand-rolled `unsafe`
   - RS-UNSAFE-10 [M!] Write the safe version first, keep it, and test the two against each other
-
 - **Undefined behavior and invariants**
   - RS-UNSAFE-11 [M] Check every `unsafe` block against the list of undefined behavior
   - RS-UNSAFE-12 [M] Never create two live `&mut T` to one place
@@ -39,7 +38,6 @@ default has been consciously overridden.
   - RS-UNSAFE-20 [M] Make a trait `unsafe` when unsafe code relies on its implementors
   - RS-UNSAFE-21 [M] Write the argument next to a manual `unsafe impl Send`/`Sync`
   - RS-UNSAFE-22 [M] Uphold `Drop` correctness in unsafe containers
-
 - **FFI**
   - RS-UNSAFE-23 [S] Generate bindings, and keep any hand-written declaration in the bindings module
   - RS-UNSAFE-24 [M] Never unwind across an `extern "C"` boundary
@@ -48,13 +46,11 @@ default has been consciously overridden.
   - RS-UNSAFE-27 [M] Convert strings deliberately at the boundary
   - RS-UNSAFE-28 [M] Mark FFI structs `#[repr(C)]` and assert their layout
   - RS-UNSAFE-29 [S] Keep the `-sys` crate thin
-
 - **Verification**
   - RS-UNSAFE-30 [M] Run the suite under Miri before every release of a crate with `unsafe`
   - RS-UNSAFE-31 [S] Cover FFI paths with ASan, UBSan, and Valgrind, which Miri cannot reach
   - RS-UNSAFE-32 [M!] Have `unsafe` reviewed by a second person
   - RS-UNSAFE-33 [S] Track the `unsafe` block count and treat growth as a design signal
-
 - Decided by tools
 
 ---
@@ -89,9 +85,8 @@ fn sum(values: &[u32]) -> u64 {
 
 ### RS-UNSAFE-02 [M] Confine `unsafe` to the smallest module behind a safe API
 
-Confine `unsafe` to the smallest possible module, wrapped in a safe API that upholds the invariant
-for all callers. The unit of review is the module, because that is the unit within which the
-invariant can be checked.
+The API upholds the invariant for all callers. The unit of review is the module, because that is the
+unit within which the invariant can be checked.
 
 **Why:** soundness is a property of a whole encapsulation boundary, not of a line. If a private
 field can be set from anywhere in a 3000-line module, the proof has to consider all 3000 lines;
@@ -127,9 +122,8 @@ impl Ascii {
 
 ### RS-UNSAFE-03 [M] Give every `unsafe` block a `// SAFETY:` comment that says why it holds *here*
 
-Every `unsafe` block carries a `// SAFETY:` comment stating which precondition holds and *why it
-holds here* — referencing the specific invariant, bound check, or earlier assertion. Enforce it with
-`clippy::undocumented_unsafe_blocks` at deny.
+It names the invariant, bound check, or earlier assertion that makes each precondition true. Enforce
+it with `clippy::undocumented_unsafe_blocks` at deny.
 
 **Why:** the comment is the proof. Restating the precondition ("the pointer must be valid") without
 saying what establishes it is not a proof, and it is exactly the form that survives a refactor which
@@ -140,8 +134,8 @@ on line N, a type invariant, a caller obligation — not a restatement of the ru
 
 ### RS-UNSAFE-04 [M] Give every `unsafe fn` a mechanically checkable `# Safety` section
 
-Every `unsafe fn` has a `# Safety` section listing the caller's obligations precisely enough to be
-checked mechanically. Every `*_unchecked` method is `unsafe` and documents the check it skips.
+It lists the caller's obligations, each as a condition the caller can test. Every `*_unchecked`
+method is `unsafe` and documents the check it skips.
 
 **Why:** `unsafe fn` moves the obligation to the caller, and a caller can only discharge an
 obligation that is written down in checkable terms. "Must be valid" is not checkable; "`idx` must be
@@ -174,9 +168,9 @@ impl Samples {
 
 ### RS-UNSAFE-05 [M] Keep `unsafe` blocks to one operation
 
-One unsafe operation per `unsafe` block, with the safe statements around it outside. A twenty-line
-`unsafe` block means the reviewer must verify twenty operations rather than one, and the
-`// SAFETY:` comment cannot honestly cover them all.
+The safe statements around it stay outside. A twenty-line `unsafe` block means the reviewer must
+verify twenty operations rather than one, and the `// SAFETY:` comment cannot honestly cover them
+all.
 
 **Why:** the cost of review is superlinear in block size, because the operations interact. One
 comment above twenty statements is almost always a comment about the first one.
@@ -264,8 +258,8 @@ contact, and a commitment to yank? If not, that is the finding.
 
 ### RS-UNSAFE-09 [S] Prefer an audited crate to hand-rolled `unsafe`
 
-Prefer an existing, audited crate to hand-rolled `unsafe`. `bytemuck`, `zerocopy`, `memchr`,
-`crossbeam`, and `slab` have already had the scrutiny your module will not get.
+`bytemuck`, `zerocopy`, `memchr`, `crossbeam`, and `slab` have already had the scrutiny your module
+will not get.
 
 **Why:** these crates have had years of fuzzing, Miri runs, and adversarial review by people who
 specialize in exactly this. Your version gets one author and one reviewer, and the failure mode is
@@ -286,8 +280,8 @@ fn first_index(haystack: &str, needle: char) -> Option<usize> {
 
 ### RS-UNSAFE-10 [M!] Write the safe version first, keep it, and test the two against each other
 
-Write the safe version first, test it, keep it, and gate the `unsafe` version behind a feature with
-a differential test proving they agree (RS-TEST-22).
+The `unsafe` version sits behind a feature, with a differential test proving the two agree
+(RS-TEST-22).
 
 *Relaxed form:* keep the safe version in a test rather than behind a feature flag. What matters is
 that an independent implementation exists to disagree with the fast one.
@@ -352,8 +346,8 @@ fn bump_both(values: &mut [u32]) {
 
 ### RS-UNSAFE-13 [M] Never read uninitialized memory
 
-Uninitialized memory is UB to read, including "I will overwrite it first". Use `MaybeUninit<T>`, and
-`assume_init` only after every byte is actually written.
+The read is UB, "I will overwrite it first" included. Use `MaybeUninit<T>`, and `assume_init` only
+after every byte is actually written.
 
 **Why:** uninitialized memory is not "some arbitrary value" — it is a value the compiler may treat
 as whatever is convenient, and differently at each read. Padding bytes count, which is why
@@ -474,9 +468,9 @@ fn read_u32_unaligned(bytes: &[u8]) -> Option<u32> {
 
 ### RS-UNSAFE-17 [M] Preserve pointer provenance
 
-Preserve provenance: derive pointers from the pointer that owns the allocation, not by casting an
-integer back. Use `wrapping_add` when the intermediate value may be out of bounds, and the
-strict-provenance APIs where available.
+Derive a pointer from the pointer that owns the allocation, not by casting an integer back. Use
+`wrapping_add` when the intermediate value may be out of bounds, and the strict-provenance APIs
+where available.
 
 **Why:** a pointer carries which allocation it may access, not just an address. Round-tripping
 through `usize` discards that, and the optimizer is entitled to conclude the resulting pointer
@@ -488,9 +482,9 @@ unless it uses `with_addr`/`map_addr`. An integer-to-pointer `transmute` needs n
 
 ### RS-UNSAFE-18 [M] Choose the `PhantomData` that matches the real relationship
 
-Choose `PhantomData` to match the real relationship: `PhantomData<T>` for ownership (affects drop
-check and auto traits), `PhantomData<&'a T>` for a shared borrow, `PhantomData<*mut T>` to opt out
-of `Send`/`Sync`, `PhantomData<fn() -> T>` for a covariant marker that owns nothing.
+`PhantomData<T>` declares ownership (it affects drop check and auto traits), `PhantomData<&'a T>` a
+shared borrow, `PhantomData<*mut T>` opts out of `Send`/`Sync`, and `PhantomData<fn() -> T>` is a
+covariant marker that owns nothing.
 
 **Why:** each spelling declares a different thing to drop check, variance, and the auto traits.
 Picking one because it silences the "unused parameter" error means declaring a relationship you did
@@ -526,10 +520,9 @@ impl<T> ThreadBound<T> {
 
 ### RS-UNSAFE-19 [M] Decide variance deliberately and pin it with a test
 
-Variance mistakes are silent unsoundness. If your type contains a raw pointer, decide deliberately
-whether it should be covariant, contravariant, or invariant, and add a `compile_fail` test pinning
-the decision (RS-TEST-31). Pin every other forbidden misuse the same way, such as a `Send` the type
-must not have.
+A type that contains a raw pointer is covariant, contravariant, or invariant by your choice, and a
+`compile_fail` test pins it (RS-TEST-31). Pin every other forbidden misuse the same way, such as a
+`Send` the type must not have.
 
 **Why:** variance is inferred from the fields and an auto trait from their types, so an innocuous
 field change can let safe code reach unsoundness, such as a lifetime shortened that the `unsafe`
@@ -540,8 +533,7 @@ the property is not pinned.
 
 ### RS-UNSAFE-20 [M] Make a trait `unsafe` when unsafe code relies on its implementors
 
-A trait whose implementors must uphold an invariant that unsafe code relies on is an `unsafe trait`,
-with the obligation documented in a `# Safety` section on the trait itself. If a wrong
+A `# Safety` section on the trait itself documents what an implementor must uphold. If a wrong
 implementation only produces wrong answers, the trait stays safe and documents its contract loudly
 (RS-TYPE-03).
 
@@ -571,11 +563,10 @@ pub unsafe trait FixedWidth {
 
 ### RS-UNSAFE-21 [M] Write the argument next to a manual `unsafe impl Send`/`Sync`
 
-Manual `unsafe impl Send`/`Sync` requires a written argument for why concurrent access is sound,
-next to the impl. The auto-derive is almost always right; overriding it is where "it works on my
-machine" races come from. A field the type reaches only through `&mut self`, such as a channel's
-`Receiver`, needs no impl to be shared: `sync::SyncView` around it is `Sync`, because a shared
-reference to one gives no access to what it holds.
+It says why concurrent access is sound. The auto-derive is almost always right; overriding it is
+where "it works on my machine" races come from. A field the type reaches only through `&mut self`,
+such as a channel's `Receiver`, needs no impl to be shared: `sync::SyncView` around it is `Sync`,
+because a shared reference to one gives no access to what it holds.
 
 **Why:** the compiler withheld the auto impl for a reason, usually a raw pointer or a `Cell`: a type
 that is not `Send` is telling you something true. Asserting it manually claims you have synchronized
@@ -736,7 +727,7 @@ proceed through them. The abort Rust substitutes is still a process death inside
 program, which an error code avoids.
 
 **Check:** every `pub extern "C" fn` and every `#[unsafe(no_mangle)]` function body is wrapped in
-`catch_unwind`, and the error path maps to a documented return code. A std symbol redefined is the
+`catch_unwind`, and the error path maps to a documented return code. A std symbol redefined is
 rustc's `invalid_runtime_symbol_definitions`.
 
 ```rust
@@ -849,10 +840,9 @@ fn to_text(raw: &CStr) -> Result<&str, std::str::Utf8Error> {
 
 ### RS-UNSAFE-28 [M] Mark FFI structs `#[repr(C)]` and assert their layout
 
-Mark FFI structs `#[repr(C)]` and assert their size, alignment and field offsets with RS-UNSAFE-14's
-`const` assertions, taking the numbers from the C side. A silent layout mismatch produces garbage
-that looks like a logic bug. Declare a C function that returns `void` with no return type, never
-`-> c_void`, which `c_void_returns` warns on.
+RS-UNSAFE-14's `const` assertions pin size, alignment and field offsets; take the numbers from the C
+side. A silent layout mismatch produces garbage that looks like a logic bug. Declare a C function
+that returns `void` with no return type, never `-> c_void`, which `c_void_returns` warns on.
 
 **Why:** `repr(C)` fixes the field order but does not verify that your field *types* match the C
 header. The assertion is what catches a `long` that is 32 bits on one platform and 64 on another.
@@ -911,8 +901,7 @@ paths rather than only the trivial ones.
 
 ### RS-UNSAFE-31 [S] Cover FFI paths with ASan, UBSan, and Valgrind, which Miri cannot reach
 
-Miri cannot see through FFI. For those paths, use ASan, UBSan, and Valgrind on the C side, and keep
-the Rust side thin enough to reason about.
+They run on the C side. Keep the Rust side thin enough to reason about.
 
 **Why:** Miri interprets Rust, so a call into C is an opaque wall. Knowing which tool covers which
 side of the boundary is what stops "Miri is clean" from being read as "the crate is clean".
@@ -922,8 +911,8 @@ tool, the FFI paths are unverified.
 
 ### RS-UNSAFE-32 [M!] Have `unsafe` reviewed by a second person
 
-Have `unsafe` code reviewed by a second person, and say in the pull request template that `unsafe`
-requires it. Self-review of soundness proofs has a poor track record.
+The pull request template says that `unsafe` requires it. Self-review of soundness proofs has a poor
+track record.
 
 *Relaxed form:* the author re-reviews the `unsafe` block in a separate sitting from the one that
 wrote it, with the `// SAFETY:` comment read first and the code checked against it.
@@ -937,8 +926,8 @@ single-approver policy does not meet this.
 
 ### RS-UNSAFE-33 [S] Track the `unsafe` block count and treat growth as a design signal
 
-Track the count of `unsafe` blocks in the crate (`cargo geiger` or a grep in CI) and treat growth as
-a design signal. A number that only goes up means the safe abstraction is not being found.
+`cargo geiger` or a grep in CI counts them. A number that only goes up means the safe abstraction is
+not being found.
 
 **Why:** individual `unsafe` blocks are each justified in isolation, so nothing pushes back on the
 total. A tracked count is the only feedback that the encapsulation strategy is failing.

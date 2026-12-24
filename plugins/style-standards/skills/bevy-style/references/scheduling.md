@@ -17,7 +17,6 @@ event is in the events chapter.
   - BV-SCHED-07 [S] Interpolate between fixed steps rather than raising the rate
   - BV-SCHED-08 [M] Read a message or a change from the other clock as merged arrivals
   - BV-SCHED-09 [M] Never read per-frame input from a fixed-rate schedule
-
 - **Systems**
   - BV-SCHED-10 [M] Group system parameters by what they are together
   - BV-SCHED-11 [S] Make a system a step in the frame, not a container for code
@@ -25,19 +24,16 @@ event is in the events chapter.
   - BV-SCHED-13 [M] Configure a set once and join it at each system
   - BV-SCHED-14 [S] Keep `chain` to a short pipeline inside one plugin
   - BV-SCHED-15 [M] Add each system to each schedule exactly once
-
 - **Run conditions**
   - BV-SCHED-16 [M] Express a precondition as a run condition, not an early return
   - BV-SCHED-17 [S] Compose the conditions Bevy ships before writing one
   - BV-SCHED-18 [M] Keep a run condition free of effects
   - BV-SCHED-19 [S] Put a shared condition on the set, not on every member
-
 - **Sync points and parallelism**
   - BV-SCHED-20 [M] Let the schedule insert its own sync points
   - BV-SCHED-21 [M] Answer an ambiguity by ordering, not by silencing it
   - BV-SCHED-22 [S] Leave the executor alone
   - BV-SCHED-23 [M] Keep `Local<T>` to state no other system needs
-
 - **Time control**
   - BV-SCHED-24 [M] Pause and scale the game through `Time<Virtual>`, not a flag
 

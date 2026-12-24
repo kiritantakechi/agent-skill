@@ -21,7 +21,6 @@ the game do not mention the engine.
   - BV-ARCH-06 [M] Do not reach for `bevy_ecs` to get the ECS in through the side door
   - BV-ARCH-07 [M] Make the boundary a job, not a paragraph
   - BV-ARCH-08 [S] Name a crate for what it models, not for the engine
-
 - **Plugins**
   - BV-ARCH-09 [M] Write every plugin as a type
   - BV-ARCH-10 [M] Suffix a `Plugin` type `Plugin` and a `SystemSet` type `Systems`
@@ -29,7 +28,6 @@ the game do not mention the engine.
   - BV-ARCH-12 [M] Let a duplicate plugin panic rather than opting out of the check
   - BV-ARCH-13 [S] Reach for `PluginGroup` only when the group is the unit users add
   - BV-ARCH-14 [S] Give each plugin one module, and re-export it from the crate root
-
 - **The app**
   - BV-ARCH-15 [M] Keep `main` to plugins and the two error policies
   - BV-ARCH-16 [M] Return `AppExit` from `main`

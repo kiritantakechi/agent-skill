@@ -3,10 +3,9 @@
 Scope: the shape of a function body. Expression orientation and the `let else`/`matches!` vocabulary
 (the choice of `match` over a chain, and bounded recursion, are the errors chapter's: RS-ERR-31,
 RS-ERR-32), the iterator adapter set and when each one is the right word, the discipline around
-`mut` and shadowing, closures and their bounds, and the separation of computation from effect.
-Ownership consequences of these choices are in the ownership chapter; the allocation cost of the
-same choices is in the performance chapter; what a *signature* should look like is in the API
-chapter.
+`mut` and shadowing, closures and their bounds, and the separation of computation from effect. What
+these choices mean for ownership is the ownership chapter's, and what they allocate the performance
+chapter's; what a *signature* should look like is the API chapter's.
 
 Rust is not Haskell and should not pretend to be. But it is an expression-oriented language with
 algebraic data types, first-class closures, and the best iterator library of any systems language —
@@ -19,13 +18,12 @@ that can be wrong, fewer places where an early `return` skips a cleanup.
 
 - **Expression orientation**
   - RS-FUNC-01 [M] Make everything that can be an expression one
-  - RS-FUNC-02 [S] A `for` loop that only pushes is a `collect`
-  - RS-FUNC-03 [S] A `for` loop that only accumulates a scalar is a fold
-  - RS-FUNC-04 [S] A `for` loop that searches and breaks is `find`, `any`, or `position`
+  - RS-FUNC-02 [S] Write a `for` loop that only pushes as a `collect`
+  - RS-FUNC-03 [S] Write a `for` loop that only accumulates a scalar as a fold
+  - RS-FUNC-04 [S] Write a `for` loop that searches and breaks as `find`, `any`, or `position`
   - RS-FUNC-05 [S] Keep `for` for the three things it is actually better at
   - RS-FUNC-06 [S] Use `let ... else` for destructure-or-bail
   - RS-FUNC-07 [S] Flatten nested `if let` with let-chains
-
 - **Iterators and pipelines**
   - RS-FUNC-08 [S] Reach for the most specific adapter that says the intent
   - RS-FUNC-09 [M] Choose `iter`, `iter_mut`, or `into_iter` deliberately
@@ -39,7 +37,6 @@ that can be wrong, fewer places where an early `return` skips a cleanup.
   - RS-FUNC-17 [S] Replace index arithmetic with the adapters that encode it
   - RS-FUNC-18 [S] Justify `itertools` by naming the adapters you use
   - RS-FUNC-19 [S] Break a pipeline the reader cannot hold
-
 - **Immutability and bindings**
   - RS-FUNC-20 [S] Treat every `let mut` as a proof obligation
   - RS-FUNC-21 [S] Prefer shadowing to mutation for stepwise refinement
@@ -50,7 +47,6 @@ that can be wrong, fewer places where an early `return` skips a cleanup.
   - RS-FUNC-26 [M] Never mutate a captured variable from inside `map`
   - RS-FUNC-27 [S] Reserve `mem::take` / `mem::replace` for state machines
   - RS-FUNC-28 [S] Give a build-once type no `&mut self` methods at all
-
 - **Closures and functions as values**
   - RS-FUNC-29 [M] Choose the loosest closure bound the callee needs
   - RS-FUNC-30 [S] Take closures generically when hot, boxed when stored
@@ -58,7 +54,6 @@ that can be wrong, fewer places where an early `return` skips a cleanup.
   - RS-FUNC-32 [M] Bind what a `move` closure should only borrow outside it
   - RS-FUNC-33 [S] Name a closure that outgrows a few lines
   - RS-FUNC-34 [S] Use `fn` pointers for tables of handlers
-
 - **Purity, effects, composition**
   - RS-FUNC-35 [M] Parse, don't validate
   - RS-FUNC-36 [S] Make functions total where you can
@@ -68,11 +63,9 @@ that can be wrong, fewer places where an early `return` skips a cleanup.
   - RS-FUNC-40 [M] Write the `match` once a chain no longer reads aloud
   - RS-FUNC-41 [S] Expose a custom sequence by implementing `Iterator`
   - RS-FUNC-42 [S] Treat a hard-to-write pipeline as information about the data model
-
 - **Closure and uniformity**
   - RS-FUNC-43 [M] Make an operation on `T` return `T` where nothing else is carried
   - RS-FUNC-44 [S] Keep the stages of a pipeline uniform in shape
-
 - Decided by tools
 
 ---
@@ -101,7 +94,7 @@ if n == 1 { label = "file"; } else { label = "files"; }
 let label = if n == 1 { "file" } else { "files" };
 ```
 
-### RS-FUNC-02 [S] A `for` loop that only pushes is a `collect`
+### RS-FUNC-02 [S] Write a `for` loop that only pushes as a `collect`
 
 **Why:** the loop declares a mutable binding, decides capacity implicitly, and separates the
 transformation from its result by three lines; the pipeline is one expression, sized from the
@@ -125,7 +118,7 @@ for user in users {
 let ids: Vec<_> = users.iter().filter(|u| u.active).map(|u| u.id).collect();
 ```
 
-### RS-FUNC-03 [S] A `for` loop that only accumulates a scalar is a fold
+### RS-FUNC-03 [S] Write a `for` loop that only accumulates a scalar as a fold
 
 `sum`, `product`, `count`, `max_by_key`, `min_by_key`, `fold`, `try_fold`.
 
@@ -137,7 +130,7 @@ reader has to track across the loop body.
 specific name available — `sum()` over `fold`, `any()` over a `bool` accumulator, and
 `max_by_key(|e| e.size)` over a `max_by` comparator that only compares one projected field.
 
-### RS-FUNC-04 [S] A `for` loop that searches and breaks is `find`, `any`, or `position`
+### RS-FUNC-04 [S] Write a `for` loop that searches and breaks as `find`, `any`, or `position`
 
 **Why:** these short-circuit exactly like the loop, and they cannot forget the `break` or leave the
 sentinel value set from a previous iteration. `any`/`all` additionally return the answer directly
@@ -189,8 +182,8 @@ when the match belongs to neither half; `Vec::try_remove(i)` over a bounds check
 adapters RS-FUNC-17 lists over index arithmetic.
 
 **Why:** the specific adapter names the operation, so the reader recognizes the pattern instead of
-reconstructing it. It also usually avoids computing something twice —
-`filter(|x| parse(x).is_ok()) .map(|x| parse(x).unwrap())` parses everything twice and `unwrap`s.
+reconstructing it. It also usually avoids computing something twice: a `filter` that asks
+`parse(x).is_ok()` before a `map` that calls `parse(x).unwrap()` parses everything twice.
 
 **Check:** does any `filter` predicate perform work the following `map` repeats? That is a
 `filter_map`. `rg -n 'strip_(prefix|suffix)\(.*\)\.unwrap_or\(' src/` — each hit is a `trim_prefix`

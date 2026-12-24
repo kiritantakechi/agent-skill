@@ -4,9 +4,9 @@ Scope: who owns what and for how long. Choosing between `&T`, `&mut T`, and `T` 
 clone discipline and `Cow`; lifetimes, elision, and when a type should not have one; smart pointers
 and interior mutability; the guard types and `Drop` details around them. Releasing a resource on
 every path (RAII) and a `Drop` that must not fail are the errors chapter's (RS-ERR-29, RS-ERR-30).
-The *allocation cost* of these choices is in the performance chapter; the *style* of the resulting
-function bodies is in the functional chapter; `Send`/`Sync` and lock discipline are in the
-concurrency chapter.
+The *allocation cost* of these choices is the performance chapter's; the *style* of the resulting
+function bodies is the functional chapter's; `Send`/`Sync` and lock discipline are the concurrency
+chapter's.
 
 Ownership is the design language of Rust, not an obstacle to route around. Most "the borrow checker
 won't let me" moments are the compiler correctly reporting that the data model has two owners for
@@ -22,7 +22,6 @@ one thing, or one owner for two things. The fix is almost never `.clone()`.
   - RS-OWN-05 [S] Treat two input references and one output as a design question
   - RS-OWN-06 [M] Split borrows by destructuring instead of fighting them
   - RS-OWN-07 [M] Use the slice-splitting APIs for disjoint mutation
-
 - **Clone and allocation discipline**
   - RS-OWN-08 [M] Never clone to silence the borrow checker
   - RS-OWN-09 [S] Clone deliberately and locally
@@ -32,7 +31,6 @@ one thing, or one owner for two things. The fix is almost never `.clone()`.
   - RS-OWN-13 [S] Return `Cow` when the fast path is a borrow
   - RS-OWN-14 [S] Do not use `Cow` in a field to postpone an ownership decision
   - RS-OWN-15 [S] Use `Box<[T]>`, `Box<str>`, and `Arc<[T]>` for finished data
-
 - **Lifetimes**
   - RS-OWN-16 [M] Read every lifetime parameter as a constraint on your users
   - RS-OWN-17 [S] Do not require `'static` unless you spawn, erase, or store
@@ -41,7 +39,6 @@ one thing, or one owner for two things. The fix is almost never `.clone()`.
   - RS-OWN-20 [M] Do not build self-referential structs
   - RS-OWN-21 [M] Narrow edition-2024 `impl Trait` capture with `use<>`
   - RS-OWN-22 [S] Re-examine the data model when a lifetime error resists three attempts
-
 - **Smart pointers and interior mutability**
   - RS-OWN-23 [M] Justify every use of interior mutability in a comment
   - RS-OWN-24 [S] Pick the interior-mutability primitive for the actual access pattern
@@ -51,7 +48,6 @@ one thing, or one owner for two things. The fix is almost never `.clone()`.
   - RS-OWN-28 [S] Use `Box` for heap placement, not for borrow-checker relief
   - RS-OWN-29 [S] Avoid double indirection in pointer types
   - RS-OWN-30 [S] Use `make_mut` and `unwrap_or_clone` for copy-on-write
-
 - **`Drop` and resources**
   - RS-OWN-31 [S] Do not implement `Drop` for logging alone
   - RS-OWN-32 [S] Keep guard types small
@@ -59,7 +55,6 @@ one thing, or one owner for two things. The fix is almost never `.clone()`.
   - RS-OWN-34 [M] Confine `ManuallyDrop` and `mem::forget` to the module that owns the invariant
   - RS-OWN-35 [M] Write one scope's cleanup as a `mem::DropGuard`, never with a defer-style crate
   - RS-OWN-36 [M] Install process-wide resources once, at the top of `main`
-
 - Decided by tools
 
 ---

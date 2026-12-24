@@ -214,8 +214,21 @@ see is not worth the name it costs.
   - ZS-NAME-15 [M] Let the trailing comma decide when a list explodes; `zig fmt` does the rest
   - ZS-NAME-16 [M] Hard-limit every line to 100 columns
   - ZS-NAME-17 [M!] Hard limit of 70 lines per function
+- **Types**
+  - ZS-TYPE-01 [M] Pick the interface shape from this table before writing any dispatch code
+  - ZS-TYPE-02 [M] A closed set of implementations is a tagged union, not an interface
 - **Type selection, integers, structs, data layout**
   - ZS-DATA-26 [M] Return the lowest-dimensionality type that can carry the answer
+- **Memory, allocators, ownership lifetimes**
+  - ZS-MEM-05 [M] Pass the allocator per call; do not store it in a field
+  - ZS-MEM-06 [M] Name the allocator for its role — `gpa`, `arena`, `scratch` — and place it after the receiver
+  - ZS-MEM-12 [M] Pointers into container storage die on any capacity change
+  - ZS-MEM-13 [M] If you need stable pointers, use `std.heap.MemoryPool(T)` or store indices
+  - ZS-MEM-15 [M] Allocate all memory at startup where every bound is known then; otherwise name the rung
+- **comptime, generics, and interfaces**
+  - ZS-COMPTIME-09 [M] A `comptime` parameter the body does not depend on is a bug
+  - ZS-COMPTIME-12 [M] The runtime vtable is two fields; recover the impl by `@ptrCast(@alignCast(…))`
+  - ZS-COMPTIME-13 [M] Embed a stateful interface as field `interface`; recover owner by `@fieldParentPtr`
 - **Errors, control flow, assertions vs errors vs panics**
   - ZS-ERR-01 [M] Classify a failure as a programmer error or an operating condition first
   - ZS-ERR-04 [M] Never put `anyerror` in a public signature
@@ -227,15 +240,6 @@ see is not worth the name it costs.
   - ZS-ERR-20 [S] An `if` with no `else` over a validated domain carries a comment or an assertion
   - ZS-ERR-22 [M!] No recursion; where recursion is allowed, bound the depth explicitly
   - ZS-ERR-23 [M!] Push `if`s up and `for`s down
-- **Memory, allocators, ownership lifetimes**
-  - ZS-MEM-05 [M] Pass the allocator per call; do not store it in a field
-  - ZS-MEM-06 [M] Name the allocator for its role — `gpa`, `arena`, `scratch` — and place it after the receiver
-  - ZS-MEM-12 [M] Pointers into container storage die on any capacity change
-  - ZS-MEM-13 [M] If you need stable pointers, use `std.heap.MemoryPool(T)` or store indices
-  - ZS-MEM-15 [M] Allocate all memory at startup where every bound is known then; otherwise name the rung
-- **Performance and the discipline of locality**
-  - ZS-PERF-20 [S] Shape functions like an inverted hourglass: narrow in, narrow out, wide inside
-  - ZS-PERF-24 [M] Spell out the options that decide behavior; never inherit their defaults
 - **Assertions, invariants, and putting a limit on everything**
   - ZS-ASSERT-02 [M] Never put a side effect in an `assert`, and never claim it is compiled out
   - ZS-ASSERT-04 [M!] Ship `safe` builds, or define a project-local always-on assert
@@ -248,20 +252,16 @@ see is not worth the name it costs.
   - ZS-ASSERT-19 [M] Put a limit on everything, and give the limit a name ending in `_max`
   - ZS-ASSERT-22 [M] Give every loop a provable bound; an unbounded loop must say so and assert it
   - ZS-ASSERT-23 [M] Fail fast: check the bound at the boundary where untrusted input enters
-- **comptime, generics, and interfaces**
-  - ZS-COMPTIME-09 [M] A `comptime` parameter the body does not depend on is a bug
-  - ZS-COMPTIME-12 [M] The runtime vtable is two fields; recover the impl by `@ptrCast(@alignCast(…))`
-  - ZS-COMPTIME-13 [M] Embed a stateful interface as field `interface`; recover owner by `@fieldParentPtr`
-- **Documentation: Doc Comments, Comments, and the Documents Beside the Code**
-  - ZS-DOC-07 [M] Say why, not what — including at the top of every test
-  - ZS-DOC-08 [S] Comment typography: space after the slashes, capital letter, full stop
+- **Performance and the discipline of locality**
+  - ZS-PERF-20 [S] Shape functions like an inverted hourglass: narrow in, narrow out, wide inside
+  - ZS-PERF-24 [M] Spell out the options that decide behavior; never inherit their defaults
 - **Modules: Boundaries, Layout, Imports, Order, and Orthogonality**
   - ZS-MOD-08 [M] Keep the `@This()` alias and the whole import block in one place
   - ZS-MOD-10 [S] Put the entry point and the most important declarations first
   - ZS-MOD-11 [S] Order a struct body: fields → types → `init`/`deinit` → methods → tests
-- **Types**
-  - ZS-TYPE-01 [M] Pick the interface shape from this table before writing any dispatch code
-  - ZS-TYPE-02 [M] A closed set of implementations is a tagged union, not an interface
+- **Documentation: Doc Comments, Comments, and the Documents Beside the Code**
+  - ZS-DOC-07 [M] Say why, not what — including at the top of every test
+  - ZS-DOC-08 [S] Comment typography: space after the slashes, capital letter, full stop
 
 ## 5. Review checklist
 
@@ -306,21 +306,21 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | File | Rule IDs | Covers |
 |---|---|---|
 | `references/naming.md` | `ZS-NAME` (21) | Naming rules in full, the casing of a file name, formatting |
+| `references/types.md` | `ZS-TYPE` (5) | The interface shape chosen before the type that provides it, a closed set kept a tagged union, a `switch` that names every member, an `anytype`'s contract, and how far a parameter is generic |
 | `references/data.md` | `ZS-DATA` (39) | Integer choice, off-by-one discipline, casts, struct design, decl literals, result location semantics, in-place init, layout, data-oriented design |
-| `references/errors.md` | `ZS-ERR` (29) | Error sets, `try`/`catch`/`errdefer`, the error-vs-assert-vs-panic decision table, labeled switch, `@branchHint` |
 | `references/memory.md` | `ZS-MEM` (21) | Allocator taxonomy, the allocator vtable, ownership rules, arena patterns, the static-allocation tiering |
+| `references/comptime.md` | `ZS-COMPTIME` (15) | comptime rules, `anytype` and its costs, type introspection, building the vtable and embedded interfaces, anti-patterns |
+| `references/errors.md` | `ZS-ERR` (29) | Error sets, `try`/`catch`/`errdefer`, the error-vs-assert-vs-panic decision table, labeled switch, `@branchHint` |
+| `references/assertions.md` | `ZS-ASSERT` (25) | Assertion philosophy and density, pair assertions, comptime assertions, the optimize modes and which one ships, `_max` constants |
 | `references/concurrency.md` | `ZS-CONC` (46) | `std.Io` in full: `Reader`, `Writer` mechanics, custom streams, `Io.Dir`/`Io.File`, `async`/`concurrent`/`Group`/`Select`, cancellation, timeouts |
+| `references/interop.md` | `ZS-INTEROP` (21) | `export`/`extern`/`callconv(.c)`, `[*c]` pointers, C strings and integers, callbacks with `userdata`, plus freestanding/WASM/single-threaded targets |
 | `references/output.md` | `ZS-OUT` (25) | `{}` vs `{f}`, the specifier set, custom `format` methods, `std.fmt`, program output vs logging vs `std.debug.print`, the stderr lock, flushing, color, what a library may not do, the exit status |
 | `references/performance.md` | `ZS-PERF` (28) | Design-phase performance, back-of-envelope sketches, batching, `@prefetch`/`@Vector`, and the locality discipline (smallest scope, no aliasing, POCPOU, pure leaves) |
-| `references/interop.md` | `ZS-INTEROP` (21) | `export`/`extern`/`callconv(.c)`, `[*c]` pointers, C strings and integers, callbacks with `userdata`, plus freestanding/WASM/single-threaded targets |
-| `references/assertions.md` | `ZS-ASSERT` (25) | Assertion philosophy and density, pair assertions, comptime assertions, the optimize modes and which one ships, `_max` constants |
-| `references/comptime.md` | `ZS-COMPTIME` (15) | comptime rules, `anytype` and its costs, type introspection, building the vtable and embedded interfaces, anti-patterns |
+| `references/api.md` | `ZS-API` (11) | What a package makes public and what `root.zig` exports, a public function's parameters and return, the pairs and siblings a surface keeps alike, and deprecating before removing |
+| `references/modules.md` | `ZS-MOD` (14) | What a module boundary costs, the tree on disk, imports and the module graph, the order of a file and a struct, and one mechanism per concept |
+| `references/documentation.md` | `ZS-DOC` (12) | Doc comments and std's contract phrasings, the comments that explain the code, the changelog and the README |
 | `references/testing.md` | `ZS-TEST` (33) | `std.testing` in 0.17, `Smith` fuzzing, allocation-failure testing, deterministic simulation |
 | `references/build.md` | `ZS-BUILD` (34) | Annotated `build.zig` and `build.zig.zon`, dependencies, project layout, selecting the optimize mode, CI |
-| `references/documentation.md` | `ZS-DOC` (12) | Doc comments and std's contract phrasings, the comments that explain the code, the changelog and the README |
-| `references/modules.md` | `ZS-MOD` (14) | What a module boundary costs, the tree on disk, imports and the module graph, the order of a file and a struct, and one mechanism per concept |
-| `references/api.md` | `ZS-API` (11) | What a package makes public and what `root.zig` exports, a public function's parameters and return, the pairs and siblings a surface keeps alike, and deprecating before removing |
-| `references/types.md` | `ZS-TYPE` (5) | The interface shape chosen before the type that provides it, a closed set kept a tagged union, a `switch` that names every member, an `anytype`'s contract, and how far a parameter is generic |
 | `references/migration.md` | `ZS-MIG` (4) | Every old spelling 0.13 through 0.17 left behind, with its status, Since and owning rule, and the command the table generates |
 | `references/review-checklist.md` | — | The audit protocol: seven-level severity model, review order, mechanical greps, output format, and the order in which to refactor an existing codebase |
 

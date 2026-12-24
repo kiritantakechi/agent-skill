@@ -3,13 +3,13 @@
 Scope: how identifiers are cased and worded, the cost contract carried by the `as_`/`to_`/`into_`
 prefixes, getter and predicate shape, how iterators and their types are named, how crates, modules,
 features, and files are named, how generic parameters, lifetimes, and associated types are spelled,
-and the line width `rustfmt` leaves to the author. Semantics of the things being named live
-elsewhere: what a constructor should *take* is in the API chapter, error-type *design* in the errors
-chapter, module *boundaries* in the modules chapter, and feature *semantics* in the build chapter.
+and the line width `rustfmt` leaves to the author. What a constructor takes is the API chapter's;
+the design of an error type is the errors chapter's; where a module's boundary falls is the modules
+chapter's; what a feature may do is the build chapter's.
 
 ## Contents
 
-- **Casing**
+- **Names by kind**
   - RS-NAME-01 [M] Capitalize acronyms as ordinary English words
   - RS-NAME-02 [M] Let Cargo translate between package and crate names
   - RS-NAME-03 [S] Never prefix or suffix a crate with `rust`
@@ -20,47 +20,41 @@ chapter, module *boundaries* in the modules chapter, and feature *semantics* in 
   - RS-NAME-08 [S] Name a quantity for what it measures, with the unit as a suffix
   - RS-NAME-09 [S] Name a type parameter by its role: a conventional letter, else a word
   - RS-NAME-10 [M] Name the file after the module, without re-stating the directory
-
 - **Conversions and access**
-  - RS-NAME-11 [M] `as_` is a free borrowed view
-  - RS-NAME-12 [M] `to_` costs something
-  - RS-NAME-13 [M] `into_` consumes the receiver
+  - RS-NAME-11 [M] Reserve `as_` for a free borrowed view
+  - RS-NAME-12 [M] Reserve `to_` for a conversion that costs something
+  - RS-NAME-13 [M] Reserve `into_` for a conversion that consumes its receiver
   - RS-NAME-14 [M] Do not use a conversion prefix for a computation
-  - RS-NAME-15 [M] Getters omit `get_`
+  - RS-NAME-15 [M] Name a getter without `get_`
   - RS-NAME-16 [M] Match the getter to the field, and suffix the mutable variant `_mut`
   - RS-NAME-17 [M] Mark fallible conversions `try_`
   - RS-NAME-18 [M] Use the three canonical iterator constructor names
   - RS-NAME-19 [S] Name an iterator type after the method that produces it
   - RS-NAME-20 [S] Name secondary constructors `with_*` / `from_*`, never `new_with_*`
-  - RS-NAME-21 [M] Predicates read as questions and return `bool`
-
+  - RS-NAME-21 [M] Name a predicate as a question, and return `bool`
 - **Words and word order**
-  - RS-NAME-22 [S] Verbs do something; nouns give something
+  - RS-NAME-22 [S] Name what acts with a verb, and what gives with a noun
   - RS-NAME-23 [S] Follow `std`'s word order, extend by suffix, and keep parallel names parallel
-  - RS-NAME-24 [M] One term, one meaning, crate-wide
+  - RS-NAME-24 [M] Give one concept one term, crate-wide
   - RS-NAME-25 [M] Spell names out; abbreviate only where the abbreviation is the standard word
   - RS-NAME-26 [S] Restrict single-letter locals to short, genuinely generic bindings
   - RS-NAME-27 [S] Name the positive; convert negations once, at the boundary
   - RS-NAME-28 [M] Never suffix a name with the language construct
   - RS-NAME-29 [S] Apply role suffixes consistently or not at all
   - RS-NAME-30 [M] Name a library's error `Error`, and a conversion error after its type
-
 - **Generic parameters and lifetimes**
   - RS-NAME-31 [S] Name a lifetime for the source of the borrow once several coexist
   - RS-NAME-32 [M] Never restate the kind in a parameter's name
-
 - **Symmetry of names**
   - RS-NAME-33 [M] Name the two halves of a pair symmetrically
-
 - **Formatting**
   - RS-NAME-34 [M] Hold every line to 100 columns, rustfmt's default
   - RS-NAME-35 [M!] Hold a function to 100 lines
-
 - Decided by tools
 
 ---
 
-## Casing
+## Names by kind
 
 ### RS-NAME-01 [M] Capitalize acronyms as ordinary English words
 
@@ -252,7 +246,7 @@ directory listing hard to scan, and breaks alphabetical grouping when a second p
 
 ## Conversions and access
 
-### RS-NAME-11 [M] `as_` is a free borrowed view
+### RS-NAME-11 [M] Reserve `as_` for a free borrowed view
 
 `str::as_bytes`, `Path::as_os_str`, `String::as_str`. Borrow in, borrow out, no allocation, no
 computation beyond a pointer adjustment.
@@ -280,7 +274,7 @@ impl Line {
 }
 ```
 
-### RS-NAME-12 [M] `to_` costs something
+### RS-NAME-12 [M] Reserve `to_` for a conversion that costs something
 
 `str::to_owned`, `f64::to_string`, `Path::to_path_buf`. It allocates, copies, or computes.
 
@@ -291,7 +285,7 @@ already fixed the spelling — mirror `std` rather than "correcting" it.
 **Check:** an expensive `as_*` and a free `to_*` are both violations; the free case is the milder
 one, but it still misinforms.
 
-### RS-NAME-13 [M] `into_` consumes the receiver
+### RS-NAME-13 [M] Reserve `into_` for a conversion that consumes its receiver
 
 `String::into_bytes`, `BufWriter::into_inner`, `Vec::into_boxed_slice`. It takes `self` and hands
 back ownership, ideally without copying.
@@ -344,7 +338,7 @@ for the second and not the first, and the difference shows up as a profiler surp
 **Check:** would a reader be surprised to learn this method runs a regex, hits the filesystem, or
 sorts? If yes, the name must say so.
 
-### RS-NAME-15 [M] Getters omit `get_`
+### RS-NAME-15 [M] Name a getter without `get_`
 
 `fn len(&self)`, `fn name(&self)`, `fn config(&self)`.
 
@@ -606,7 +600,7 @@ impl Retry {
 }
 ```
 
-### RS-NAME-21 [M] Predicates read as questions and return `bool`
+### RS-NAME-21 [M] Name a predicate as a question, and return `bool`
 
 `is_empty`, `is_ascii`, `has_root`, `contains`, `starts_with`.
 
@@ -644,7 +638,7 @@ impl Entry {
 
 ## Words and word order
 
-### RS-NAME-22 [S] Verbs do something; nouns give something
+### RS-NAME-22 [S] Name what acts with a verb, and what gives with a noun
 
 `parse()`, `flush()`, `search()`, `spawn()` versus `len()`, `capacity()`, `stdout()`.
 
@@ -750,7 +744,7 @@ impl Limits {
 }
 ```
 
-### RS-NAME-24 [M] One term, one meaning, crate-wide
+### RS-NAME-24 [M] Give one concept one term, crate-wide
 
 If the crate says `matcher`, never introduce `pattern_engine` for the same concept in a new module;
 not `path` here and `file` there for one argument, nor `id`, `key`, and `handle` for one identifier.

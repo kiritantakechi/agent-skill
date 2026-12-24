@@ -33,8 +33,8 @@ performance chapter's.
 
 ### RS-OUT-01 [M] Send results to stdout and diagnostics to stderr
 
-Results go to stdout, diagnostics to stderr. This single rule is what makes a tool composable:
-`tool | grep`, `tool > file`, and `tool 2> log` all behave as the user expects.
+This single rule is what makes a tool composable: `tool | grep`, `tool > file`, and `tool 2> log`
+all behave as the user expects.
 
 **Why:** the two streams exist precisely so that data and commentary can be routed separately. A
 warning on stdout corrupts every pipeline the tool appears in, and the corruption is silent.
@@ -247,9 +247,8 @@ impl ColorChoice {
 
 ### RS-OUT-06 [M] Use structured logging for diagnostics, never `println!`
 
-Use structured logging (`tracing` or `log` plus `env_logger`) for diagnostics, controlled by
-`-v`/`-vv` or `RUST_LOG`. Never `println!` for debugging in shipped code, and deny
-`clippy::dbg_macro` (RS-BUILD-22).
+`tracing`, or `log` plus `env_logger`, controlled by `-v`/`-vv` or `RUST_LOG`. No debugging print
+ships, and `clippy::dbg_macro` is denied (RS-BUILD-22).
 
 **Why:** logging gives levels, targets, and runtime filtering; `println!` gives none of those and
 cannot be turned off by the user. Debug prints that ship are also the most common way secrets end up

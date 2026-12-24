@@ -23,7 +23,6 @@ what "production-grade Rust CLI" means in practice.
   - RS-CLI-06 [S] Drive parsing, `--help`, the man page, and completions from one flag table
   - RS-CLI-07 [M] Give every flag a unit test over its parsed result
   - RS-CLI-08 [S] Put long-running work behind a trait so the CLI layer stays testable
-
 - **Argument parsing**
   - RS-CLI-09 [S] Use `clap`'s derive API unless you have ripgrep's constraints
   - RS-CLI-10 [M] Follow POSIX/GNU conventions
@@ -33,14 +32,12 @@ what "production-grade Rust CLI" means in practice.
   - RS-CLI-14 [S] Support `--version`, with the git hash and target triple
   - RS-CLI-15 [S] Add subcommands only when the tool genuinely does several things
   - RS-CLI-16 [M] On a usage error, print the one problem and a pointer to `--help`
-
 - **Output and streams**
   - RS-CLI-17 [M] Handle `BrokenPipe` by exiting quietly with success
   - RS-CLI-18 [M] Adapt presentation to whether stdout is a terminal — never the data
   - RS-CLI-19 [S] Provide a machine-readable mode and version its schema
   - RS-CLI-20 [S] Say which output format is stable, and do not promise the other
   - RS-CLI-21 [M] Send progress to stderr, suppressed when not a terminal
-
 - **Behavior, environment, signals**
   - RS-CLI-22 [M] Read stdin when given no files, and treat `-` as stdin
   - RS-CLI-23 [M!] Make destructive operations opt-in, and never prompt when not a terminal
@@ -49,7 +46,6 @@ what "production-grade Rust CLI" means in practice.
   - RS-CLI-26 [M] Namespace and document every environment variable you read
   - RS-CLI-27 [M] Do not phone home, auto-update, or collect telemetry without opt-in
   - RS-CLI-28 [S] Ship a single binary with artifacts and checksums for three platforms
-
 - Decided by tools
 
 ---
@@ -58,8 +54,8 @@ what "production-grade Rust CLI" means in practice.
 
 ### RS-CLI-01 [M] Let `main` do exactly four things
 
-`main` does four things: parse the arguments into a configuration, run it, report the error, and
-return the exit code. Everything else is delegated.
+Parse the arguments into a configuration, run it, report the error, and return the exit code.
+Everything else is delegated.
 
 **Why:** `main` is the one function that cannot return a `Result` to anybody, and what it does can
 be tested only by running the process, while everything inside `run` is testable. Four steps keep
@@ -114,10 +110,9 @@ fn main() -> ExitCode {
 
 ### RS-CLI-02 [M] Parse into a mechanical `LowArgs`, then transform into a validated `HiArgs`
 
-Parse arguments into a low-level, mechanical representation first (one field per flag, no
-interpretation), then transform that into a validated, high-level configuration that the rest of the
-program consumes. ripgrep calls these `LowArgs` and `HiArgs`; the separation keeps parsing free of
-policy and policy free of parsing.
+The mechanical form has one field per flag and interprets none; the validated one is what the rest
+of the program consumes. The names are ripgrep's, and the separation keeps parsing free of policy
+and policy free of parsing.
 
 **Why:** flags interact — `--color=never` plus `--pretty`, `-l` plus `--count`. Resolving those
 interactions during parsing scatters policy across the parser; resolving them after gives one
@@ -218,8 +213,8 @@ impl From<LowArgs> for HiArgs {
 
 ### RS-CLI-03 [M] Construct the high-level configuration once, and keep it immutable
 
-The high-level configuration is immutable and constructed once. Downstream code takes `&Config` and
-never re-reads the environment, the command line, or the config file.
+Downstream code takes `&Config` and never re-reads the environment, the command line, or the config
+file.
 
 **Why:** a function that reads the environment is a function whose behavior cannot be reproduced in
 a test, and one that mutates shared configuration makes the program's behavior depend on call order.
@@ -256,9 +251,8 @@ impl Config {
 
 ### RS-CLI-04 [M] Resolve configuration in a documented, tested precedence order
 
-Resolve configuration in a documented precedence order: built-in defaults, then config file, then
-environment, then command-line flags, with the last occurrence winning. Document it in `--help` and
-the man page, and test it.
+Built-in defaults, then config file, then environment, then command-line flags, each overriding the
+ones before it. `--help` and the man page state the order.
 
 **Why:** precedence is the thing users get wrong and file bugs about, and every tool that leaves it
 undocumented gets the same bug repeatedly. Testing it also pins behavior that is easy to break while
@@ -341,11 +335,9 @@ report can be trusted.
 
 ### RS-CLI-06 [S] Drive parsing, `--help`, the man page, and completions from one flag table
 
-Keep the flag definitions in one table, with each flag as a value implementing a common trait: name,
-short name, category, doc text, and an `update` method that writes into the low-level args. One
-table drives parsing, `--help`, the man page, and shell completions — so they cannot drift apart.
-Generate the completions and the man page from it at build time or through a hidden subcommand;
-never edit them by hand.
+Each flag is a value implementing a common trait: name, short name, category, doc text, and an
+`update` method that writes into the low-level args. The completions and the man page are generated
+from the table at build time or through a hidden subcommand, never edited by hand.
 
 **Why:** these four artifacts describe the same thing, and maintaining them separately guarantees
 the man page is a release behind. Deriving them from one definition makes drift structurally
@@ -356,8 +348,8 @@ checked-in completion script with no regeneration command is hand-edited, and th
 
 ### RS-CLI-07 [M] Give every flag a unit test over its parsed result
 
-Every flag gets a unit test that parses a representative argument list and asserts on the resulting
-low-level args. With a hundred flags this is the only way the matrix stays correct.
+The test parses a representative argument list and asserts on the resulting low-level args. With a
+hundred flags this is the only way the matrix stays correct.
 
 **Why:** flags are cheap to add and each one is a branch nobody exercises again. A per-flag test is
 fast, mechanical, and catches the class of bug where a refactor silently drops a flag's effect.
@@ -367,8 +359,7 @@ flags.
 
 ### RS-CLI-08 [S] Put long-running work behind a trait so the CLI layer stays testable
 
-Long-running work belongs behind a trait or a callback so the CLI layer can be tested without doing
-it. A CLI whose only test is "run the binary" has no fast tests.
+A callback serves as well. A CLI whose only test is "run the binary" has no fast tests.
 
 **Why:** end-to-end tests are necessary (RS-TEST-29) but too slow to run per keystroke. A seam
 between "decide what to do" and "do it" gives you fast tests for the decisions, which is where most
@@ -381,10 +372,9 @@ the network? If not, the seam is missing.
 
 ### RS-CLI-09 [S] Use `clap`'s derive API unless you have ripgrep's constraints
 
-Use `clap` with the derive API for most tools: it is the ecosystem default, users recognize its
-conventions, and the derive form keeps the definitions next to the types. Reach for a hand-written
-parser only when you have ripgrep's constraints — a hundred flags, hard compile-time budgets, or
-argument semantics that a general parser cannot express — and be honest that the trade is real work.
+It is the ecosystem default, users recognize its conventions, and the derive form keeps the
+definitions next to the types. ripgrep's constraints are a hundred flags, hard compile-time budgets,
+and argument semantics that a general parser cannot express.
 
 **Why:** `clap` gets the conventions, the error messages, and the help formatting right, and users
 have seen them before. Hand-rolling is justified when the constraints are real, but it is a
@@ -407,10 +397,9 @@ violating this.
 
 ### RS-CLI-11 [M] Accept paths as `OsString`/`PathBuf`, never `String`
 
-Accept file paths as `OsString`/`PathBuf`, never as `String`. Not all filenames are valid UTF-8 on
-either Unix or Windows, and rejecting them is a bug that surfaces only in the users' most annoying
-directories. Print them with `Path::display` or `OsStr::display`, never `{:?}`, which
-`clippy::unnecessary_debug_formatting` (pedantic) flags.
+Not all filenames are valid UTF-8 on either Unix or Windows, and rejecting them is a bug that
+surfaces only in the users' most annoying directories. Print them with `Path::display` or
+`OsStr::display`, never `{:?}`, which `clippy::unnecessary_debug_formatting` (pedantic) flags.
 
 **Why:** on Unix a filename is bytes and on Windows it is UTF-16; neither is guaranteed to be UTF-8.
 Forcing `String` makes the tool fail on exactly the files the user most needs a tool for, and the
@@ -440,9 +429,8 @@ impl FromIterator<OsString> for Targets {
 
 ### RS-CLI-12 [M] Give every config-settable boolean flag a negation
 
-Provide a negation for every boolean flag that a config file can enable (`--color` / `--no-color`,
-`--hidden` / `--no-hidden`), so a user can override their own configuration on the command line
-(RS-NAME-27).
+`--color` has `--no-color`, and `--hidden` has `--no-hidden`, so a user can override their own
+configuration on the command line (RS-NAME-27).
 
 **Why:** precedence (RS-CLI-04) is only useful if the higher-precedence level can express both
 values. Without a negation, a config-file `true` is unreachable from the command line, which makes
@@ -488,9 +476,8 @@ impl Flags {
 
 ### RS-CLI-13 [S] Split brief `-h` from complete `--help`, and end with real examples
 
-Make `--help` genuinely useful: a one-line summary, usage, flags grouped by category, and two or
-three real examples at the end. Keep the short `-h` output brief and the long `--help` complete;
-that split is what makes both usable.
+`-h` fits on a screen. `--help` is complete: a one-line summary, usage, flags grouped by category,
+and two or three real examples.
 
 **Why:** the two forms serve different moments — "I forgot the flag name" and "I am learning this
 tool". One combined output fails both, and examples are the part users actually copy.
@@ -536,8 +523,7 @@ impl fmt::Display for Help {
 
 ### RS-CLI-14 [S] Support `--version`, with the git hash and target triple
 
-Support `--version` with the crate version, and consider adding the git hash and target triple for
-bug reports.
+One line carries all three: `mytool 1.4.0 (3f2a9c1, x86_64-unknown-linux-gnu)`.
 
 **Why:** the first question on every bug report is "which build?", and a version number alone does
 not distinguish a release from a local build of the same tag. The hash costs a build script and
@@ -547,8 +533,8 @@ removes a round trip.
 
 ### RS-CLI-15 [S] Add subcommands only when the tool genuinely does several things
 
-Subcommands only when the tool genuinely does several things. A tool with one job and eleven flags
-is easier to use than one with three subcommands sharing eight flags each.
+A tool with one job and eleven flags is easier to use than one with three subcommands sharing eight
+flags each.
 
 **Why:** subcommands add a level of nesting to every invocation and every help page, and shared
 flags across them are a source of inconsistency. They pay off when the verbs are genuinely
@@ -614,9 +600,8 @@ signal, a Rust write returns `BrokenPipe` and `println!` panics on it.
 
 ### RS-CLI-18 [M] Adapt presentation to whether stdout is a terminal — never the data
 
-Detect whether stdout is a terminal and adapt: color, progress bars, and column alignment when
-interactive; plain, stable, line-oriented output when piped. Never change the *data*, only the
-presentation.
+Color, progress bars, and column alignment when interactive; plain, stable, line-oriented output
+when piped.
 
 **Why:** the distinction is what keeps the tool both pleasant and scriptable. Changing the data —
 dropping columns, truncating, reordering — when piped breaks scripts in a way that is very hard to
@@ -656,8 +641,8 @@ impl Style {
 
 ### RS-CLI-19 [S] Provide a machine-readable mode and version its schema
 
-Provide a machine-readable output mode (`--json`, or NDJSON for streaming) for anything a script
-might consume, and treat its schema as a versioned API.
+`--json`, or NDJSON for streaming, covers anything a script might consume, and its schema changes
+only as semver lets an API change.
 
 **Why:** without one, users parse the human output with regexes, and then every cosmetic improvement
 you make is a breaking change for them. A declared machine format lets both audiences be served
@@ -678,8 +663,8 @@ than a broken promise. Silence is read as a guarantee.
 
 ### RS-CLI-21 [M] Send progress to stderr, suppressed when not a terminal
 
-Progress and status go to stderr, are suppressed when not a terminal, and are suppressible with
-`--quiet`. A progress bar in a log file is a megabyte of carriage returns.
+Status messages go the same way, and `--quiet` suppresses both. A progress bar in a log file is a
+megabyte of carriage returns.
 
 **Why:** progress is commentary, not data, so it belongs on stderr — and it is meaningless without a
 terminal to redraw. Writing it unconditionally makes CI logs unreadable and inflates them
@@ -793,8 +778,7 @@ mod tests {
 
 ### RS-CLI-22 [M] Read stdin when given no files, and treat `-` as stdin
 
-Read from stdin when no file arguments are given, and treat `-` as stdin explicitly. This is the
-Unix convention that makes a tool a filter.
+This is the Unix convention that makes a tool a filter.
 
 **Why:** it is what makes the tool composable with everything else without special-casing. Users try
 it before reading any documentation, and a tool that hangs or errors instead is remembered for it.
@@ -947,8 +931,8 @@ sync tools handle them correctly. A hard-coded dotfile also breaks on Windows en
 
 ### RS-CLI-26 [M] Namespace and document every environment variable you read
 
-Namespace environment variables with the tool's name (`RIPGREP_CONFIG_PATH`, `MYTOOL_LOG`), document
-every one in `--help`, and never read an undocumented variable.
+The namespace is the tool's name (`RIPGREP_CONFIG_PATH`, `MYTOOL_LOG`), and the documentation is
+`--help`. A variable that is not in it is never read.
 
 **Why:** an undocumented variable is an invisible input that makes behavior unreproducible — the
 user cannot know why the tool acts differently on their machine. Namespacing prevents collisions
@@ -998,8 +982,8 @@ impl Environment {
 
 ### RS-CLI-27 [M] Do not phone home, auto-update, or collect telemetry without opt-in
 
-Do not phone home, auto-update, or collect telemetry without an explicit, documented opt-in. A CLI
-that makes a network call the user did not ask for will be removed from their machine.
+The opt-in is explicit and documented. A CLI that makes a network call the user did not ask for will
+be removed from their machine.
 
 **Why:** command-line tools run in build systems, air-gapped environments, and on other people's
 servers. An unexpected network call is a security finding in all three, regardless of intent.
@@ -1009,8 +993,8 @@ not declare.
 
 ### RS-CLI-28 [S] Ship a single binary with artifacts and checksums for three platforms
 
-Ship the tool as a static-ish single binary where possible, with release artifacts for the three
-major platforms and a checksum. Distribution friction is the main reason good tools go unused.
+Link it statically where the platform allows, for Linux, macOS, and Windows. Distribution friction
+is the main reason good tools go unused.
 
 **Why:** "download one file" is the lowest-friction install there is, and it is what makes a tool
 usable in a Dockerfile or a CI job. The checksum is what makes that download verifiable.
