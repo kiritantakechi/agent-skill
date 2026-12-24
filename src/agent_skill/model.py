@@ -2,8 +2,7 @@
 
 One parse, shared by every check, so no predicate is implemented twice
 and fixed once: two readers of one structure agree on the files they
-were tried on and on nothing else, as `#[repr(C)]` read per line by one
-and block-wide by the other would.
+were tried on and on nothing else.
 
 Nothing here reads markdown. A file is parsed by the document model and
 read as a chapter by its chapter layer (`agent_skill.doc`); this module

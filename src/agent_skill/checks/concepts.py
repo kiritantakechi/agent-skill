@@ -69,7 +69,7 @@ QUESTIONS = declare("concepts", "principles", Level.FAIL)
 LOOK_ALIKE = declare("concepts", "look_alike", Level.NOTE)
 
 #: Above this overlap between two titles' three-word runs, the rules
-#: look like one concept: the threshold `mirror` noted pairs at.
+#: look like one concept.
 LOOKS_ALIKE = 0.5
 
 

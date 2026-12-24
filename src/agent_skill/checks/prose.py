@@ -84,7 +84,12 @@ DATE = re.compile(
 @check("prose", "no build provenance, one legend, unbroken quotes")
 @per_skill
 def prose(skill: Skill) -> Iterator[Finding]:
-    """Build provenance, broken quotes, and references by position."""
+    """Check what the text around the rules and examples says.
+
+    No build provenance, no quote broken across a line, no reference by
+    position and no statement dated by its writing; one marker legend;
+    and the standard's own rules for prose.
+    """
     for path, doc in skill.docs.items():
         text = path.read_text()
         at = partial(skill.at, path)

@@ -1,22 +1,16 @@
 r"""A pattern carrying syntax from a grammar it will not be read in.
 
-`\\|` is alternation in a basic regular expression and a literal pipe to
-every modern engine. A Check written for `grep` and run by `rg` without
-that translation is still a valid pattern: it compiles, it runs, it
-exits 1, and it matches nothing. In a report that is indistinguishable
-from a check that ran and found the code clean.
+`\|` is alternation in the basic regular expressions `grep` reads, and a
+literal pipe to `rg`. A pattern that carries it over still compiles and
+runs, exits 1 and matches nothing, which in a report is
+indistinguishable from a check that found the code clean.
 
-This is decided from the pattern's text — no corpus, no execution. It
-has to be, because the patterns most at risk are the decisive ones, and
-a decisive pattern is *required* to match nothing in this repository's
-own compliant examples. An equivalence argument over hit sets is blind
-to exactly them: their hit set is empty before and after, so comparing
-the two proves nothing about the patterns that most needed proving.
+This is decided from the pattern's text, with no corpus and no run,
+because a run cannot tell: a decisive pattern is required to match
+nothing in the standard's own compliant examples, broken or not.
 
-Only `\\|` is forbidden. `\\(` and `\\{` are legitimate ERE escapes for
-a literal parenthesis or brace and are used that way here; forbidding
-them would report correct patterns. A genuine literal pipe is written
-`[|]`.
+Only `\|` is refused. `\(` and `\{` are how `rg` spells a literal
+parenthesis or brace. A literal pipe is written `[|]`.
 
 A raw newline is the same defect from the other direction: a command
 wrapped across a line of the markdown runs here, under `--multiline`,
@@ -26,19 +20,13 @@ is read with the command on one line, and a file holding a wrapped span
 is not canonical: `layout` reports it, and `fmt` joins it.
 """
 
-import re
 lazy from collections.abc import Iterator
 
 from agent_skill.checks import check, per_skill
-from agent_skill.checks.patterns import QUOTED, check_text
+from agent_skill.checks.patterns import COMMAND, QUOTED, check_text
 from agent_skill.report import Level, declare, fail
 lazy from agent_skill.model import Skill
 lazy from agent_skill.report import Finding
-
-#: The command forms a Check ships. Only `rg` is inspected: a `grep`
-#: command is pre-migration and its `\|` is correct for the grammar it
-#: names.
-RG_COMMAND = re.compile(r"`(rg\s[^`]*)`")
 
 # The branch a finding of this check comes from.
 BRE_ALTERNATION = declare("dialect", "bre_alternation", Level.FAIL)
@@ -80,7 +68,7 @@ def outside_brackets(pattern: str, needle: str) -> bool:
 def dialect(skill: Skill) -> Iterator[Finding]:
     """Check each `rg` pattern a Check ships, as `rg` reads it."""
     for rule in skill.chapter_rules:
-        for command in RG_COMMAND.findall(check_text(rule)):
+        for command in COMMAND.findall(check_text(rule)):
             for quoted in QUOTED.findall(command):
                 pattern = quoted[0] or quoted[1]
                 if pattern and outside_brackets(pattern, "\\|"):

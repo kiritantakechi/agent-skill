@@ -224,8 +224,8 @@ def _reasoned(row: LintRow) -> bool:
     return bool(said.strip() and listed and reason.strip(" :—-"))
 
 
-#: What a Check that is only a lint says beside its lint: the words
-#: that join a tool's name to a code.
+#: What a Check that is only a lint says beside its lint: the words that
+#: join a tool's name to a code.
 _JOINING = frozenset({"and", "or", "the", "its", "by", "lint", "lints", "decides"})
 
 #: A lint as a Check names one in a code span: `UP006`, `unwrap_used`.

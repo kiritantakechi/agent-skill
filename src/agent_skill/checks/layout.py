@@ -62,8 +62,8 @@ TABLE_CELLS = declare("layout", "table_cells", Level.FAIL)
 def layout(skill: Skill) -> Iterator[Finding]:
     """Check the physical shape of every markdown file in the skill.
 
-    The file is read as it is on disk, newlines untranslated: read the
-    usual way, every CR became a line break before anything could see
+    The file is read as it is on disk, newlines untranslated, since the
+    usual way turns every CR into a line break before anything can see
     it. Everything after the canonical comparison is measured on the
     canonical text, so a defect the printer removes is reported once, by
     that comparison, and a line number is the one the file has once
@@ -223,8 +223,8 @@ def _table_cells(tree: Doc, at: At) -> Iterator[Finding]:
     r"""Check that every row of a table has as many cells as its header.
 
     A `|` inside a code span in a cell, `X | None`, splits that cell on
-    GitHub, and nothing else measured it. The printer keeps the cells it
-    read, so a row split that way is canonical and only this sees it.
+    GitHub. The printer keeps the cells it read, so a row split that way
+    is canonical, and only this sees it.
     """
     for table in (b for b in walk(tree.blocks) if isinstance(b, Table)):
         for k, row in enumerate(table.rows):

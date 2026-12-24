@@ -65,8 +65,8 @@ def _leading(
     elif not b.marker.valid:
         yield fail(f"marker off-grammar: `{b.marker.raw[:60]}`", where, OFF_GRAMMAR)
     elif b.marker.kind not in MARKERS:
-        # The grammar is deliberately loose; this is where the
-        # word is judged.
+        # The grammar is deliberately loose; this is where the word is
+        # judged.
         yield fail(
             f"marker `{b.marker.kind}` is not one of {named}", where, UNKNOWN_KIND
         )

@@ -201,12 +201,9 @@ def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[F
     for pattern in patterns_of(text_of(rule.check)):
         if pattern.kind != "command":
             continue
-        lines, used = find(corpus, pattern)
-        # `None` is the absence of an answer and `[]` is an
-        # answer of nothing. Both are falsy, so `if not lines`
-        # reads a search that never ran as a delta with nothing
-        # to account for — which is the same silence this whole
-        # capability exists to refuse.
+        lines = find(corpus, pattern)
+        # None is no answer and `[]` an answer of nothing, and both are
+        # falsy.
         if lines is None:
             yield fail(
                 f"{rule.id}: {other.name}'s pattern /{pattern.text}/ gave no "
@@ -220,7 +217,7 @@ def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[F
             continue
         where, snippet = corpus.origin(lines[0].start)
         yield fail(
-            f"{rule.id} {used} /{pattern.text}/ hits {len(lines)} line(s) and "
+            f"{rule.id} {pattern.mode} /{pattern.text}/ hits {len(lines)} line(s) and "
             f"{skill.name}'s SKILL.md never mentions it — {rule.title}\n"
             f"      {where} {snippet}",
             skill.at(),

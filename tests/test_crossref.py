@@ -71,9 +71,9 @@ def test_the_sweep_is_reachable() -> None:
 def test_a_search_that_cannot_answer_is_not_an_accounted_for_delta(
     bevy: Bevy, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`None` and `[]` are both falsy; this caller collapsed the two."""
+    """None is no answer, and as falsy as an answer of nothing."""
     delta, by_name = bevy
-    monkeypatch.setattr(crossref, "find", lambda _corpus, pattern: (None, pattern.mode))
+    monkeypatch.setattr(crossref, "find", lambda _corpus, _pattern: None)
 
     findings = list(crossref._anchor_patterns(delta, by_name))
 
@@ -85,9 +85,9 @@ def test_a_search_that_cannot_answer_is_not_an_accounted_for_delta(
 def test_a_search_that_answers_nothing_is_a_clean_result(
     bevy: Bevy, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The other half: an empty answer is an answer and stays silent."""
+    """An empty answer is an answer, and stays silent."""
     delta, by_name = bevy
-    monkeypatch.setattr(crossref, "find", lambda _corpus, pattern: ([], pattern.mode))
+    monkeypatch.setattr(crossref, "find", lambda _corpus, _pattern: [])
 
     assert list(crossref._anchor_patterns(delta, by_name)) == []
 

@@ -145,8 +145,8 @@ def mutation(skill: Skill) -> Iterator[Finding]:
     tc = toolchain_for(skill.profile.toolchain)
     if tc is None:
         return
-    # Its own finding, not a pointer at `toolchain`'s. A note here let
-    # `--only mutation` report success having mutated nothing.
+    # Its own finding rather than a pointer at `toolchain`'s, so that
+    # `--only mutation` does not pass having mutated nothing.
     absent = tc.missing()
     if absent:
         for what in absent:

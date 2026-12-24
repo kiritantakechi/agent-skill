@@ -22,9 +22,9 @@ from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.model import Tree
 lazy from agent_skill.report import Finding
 
-# The branches a finding of this check comes from: one for each reason
-# a selection is refused, then the two ways the directory can differ
-# from its generation.
+# The branches a finding of this check comes from: one for each reason a
+# selection is refused, then the two ways the directory can differ from
+# its generation.
 UNKNOWN_RULE = declare("evals", "unknown_rule", Level.FAIL)
 NO_BAD = declare("evals", "no_bad", Level.FAIL)
 BAD_CITES = declare("evals", "bad_cites", Level.FAIL)

@@ -171,7 +171,8 @@ def anatomy(skill: Skill) -> Iterator[Finding]:
     yield from structural(skill)
     yield from _contents_order(skill)
     yield from _unique_titles(skill, titles)
-    yield from _references(skill, seen)
+    yield from _dangling(skill)
+    yield from _paths(skill, seen)
     yield from _abbreviated(skill)
     yield from _counts(skill)
     yield from _near_duplicates(skill, parts)
@@ -284,10 +285,7 @@ def _contents_order(skill: Skill) -> Iterator[Finding]:
 
 
 def _unique_titles(skill: Skill, titles: dict[str, list[RuleId]]) -> Iterator[Finding]:
-    """Check that each title is unique: a title is an anchor.
-
-    `titles[title] = rid` silently kept whichever chapter sorted last.
-    """
+    """Check that each title is unique: a title is an anchor."""
     for title, ids in sorted(titles.items()):
         if len(ids) > 1:
             named = ", ".join(str(rid) for rid in ids)
@@ -311,17 +309,11 @@ def _shape(rule: Rule, where: Location) -> Iterator[Finding]:
         yield fail(f"{rule.id} states no {which}", where, UNSTATED)
 
 
-def _references(skill: Skill, seen: dict[RuleId, str]) -> Iterator[Finding]:
-    """Check that each cited id resolves in the chapter cited."""
-    yield from _dangling(skill)
-    yield from _paths(skill, dict(seen.items()))
-
-
 #: A rule ID followed by a bare number that leans on it: `ZS-ASSERT-03,
-#: -07 and -20`, or the range `ZS-PERF-09..23`. `renumber` rewrites
-#: whole IDs only, so a bare one would keep its old number and name
-#: another rule. Matched in a block's text, which the document model
-#: keeps whole.
+#: -07 and -20`, or the range `ZS-PERF-09..23`. `revise` rewrites whole
+#: IDs only, so a bare one would keep its old number and name another
+#: rule. Matched in a block's text, which the document model keeps
+#: whole.
 _ABBREVIATED = re.compile(
     rf"\b{rule_id()}"
     rf"(?:(?:,\s*|\s+(?:and|or)\s+|\s*/\s*)-{NUMBER}\b|(?:\.\.|{DASH}){NUMBER}\b)+"
@@ -496,10 +488,7 @@ def structural(skill: Skill) -> Iterator[Finding]:
     """Check the rule-shape half of standard-structure.
 
     Dense numbering, a short Why, and no release older than the target
-    in a rule's prose. Appending a rule in the middle passes every other
-    check — the contents list agrees, because it was edited too — and
-    leaves a reader scanning 01..08, 25, 09; so these are judged once,
-    here.
+    in a rule's prose.
     """
     yield from _below_target(skill)
     for chapter in skill.chapters:

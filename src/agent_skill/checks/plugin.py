@@ -210,10 +210,9 @@ def _icon(icon: object, home: Path) -> str:
     """Return why Claude Code's `icon` reaches no listing, or nothing.
 
     A listing reads the icon from `icon` alone: a picture beside the
-    manifest that it does not name is shipped and shown nowhere, which
-    is how this plugin's first icon went. `.claude-plugin/` holds the
-    manifest and nothing else, so the picture lies in the plugin, named
-    by a `./` path from its root.
+    manifest that it does not name is shipped and shown nowhere.
+    `.claude-plugin/` holds the manifest and nothing else, so the
+    picture lies in the plugin, named by a `./` path from its root.
     """
     if not isinstance(icon, str) or not icon:
         return "names no `icon`, so no listing shows one"
