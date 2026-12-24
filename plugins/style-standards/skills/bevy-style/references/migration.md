@@ -14,6 +14,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
 ## Contents
 
 - Old spellings
+- When an API arrived
 - **Reading the table**
   - BV-MIG-01 [M] Check unfamiliar Bevy code against this chapter before adapting it
   - BV-MIG-02 [M] Follow a rename to its 0.20 spelling, not its first hop
@@ -364,6 +365,27 @@ rg -n -F -w \
   -e 'Condition' \
   .
 ```
+
+## When an API arrived
+
+The rules write what 0.20 offers. Code written for an older Bevy builds by hand what these provide,
+often in spellings that still compile, which no row of the table above finds. Section 2.3 lists what
+0.20 itself added.
+
+| API | In place of | Since | Rule |
+|---|---|---|---|
+| `#[require(…)]` | a `*Bundle` type | 0.15 | BV-ECS-06 |
+| `ChildOf` and `Children`, and relationships of a game's own | a hand-kept `Vec<Entity>` | 0.16 | BV-ECS-11 |
+| a system that returns `Result` and uses `?` | `unwrap()` on `Query::single` | 0.16 | BV-ERR-01 |
+| `Message` for buffered fan-out, and `Event` for a reaction | one word for both | 0.17 | BV-EVENT-01 |
+| the `2d`, `3d` and `ui` feature collections | a hand-kept list of features | 0.18 | BV-BUILD-02 |
+| `bsn!` | nested `with_children` closures | 0.19 | BV-VIEW-09 |
+| `commands.delayed()` | a `Timer` whose only job is to postpone a spawn | 0.19 | BV-SCHED-05 |
+| `.run_if(…)` on an observer | an early `return` | 0.19 | BV-SCHED-16 |
+| `Query::contiguous_iter()` | a hand-kept structure of arrays | 0.19 | BV-ECS-23 |
+| `#[derive(SettingsGroup)]` | hand-rolled settings load and save | 0.19 | BV-STATE-09 |
+| `DiagnosticsOverlayPlugin` | a hand-written FPS `Text` system | 0.19 | BV-BUILD-11 |
+| `Gizmos::text()` and `text_2d()` | a spawned `Text2d` for a debug value | 0.19 | BV-VIEW-19 |
 
 ## Reading the table
 
