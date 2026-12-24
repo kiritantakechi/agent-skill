@@ -132,9 +132,9 @@ def pins(tree: Tree) -> Iterator[Finding]:
     """Check each skill's pins and the harness's against what runs.
 
     The harness's tool pins are asked once, when a skill verified with
-    those tools is read; they pin the repository rather than a skill,
-    so their findings lie in no skill, as a finding in the repository's
-    own workflow does.
+    those tools is read; they pin the repository rather than a skill, so
+    their findings lie in no skill, as a finding in the repository's own
+    workflow does.
     """
     yield from per_skill(_skill_pins)(tree)
     yield from _actions(tree)
@@ -146,14 +146,14 @@ def _actions(tree: Tree) -> Iterator[Finding]:
     """Check each action and version a workflow names, shipped or run.
 
     The workflows a skill ships in `assets/`, and the repository's own.
-    A tag or a branch can be moved after review, and the commit it
-    names moves with it; a commit with no release beside it leaves a
-    reader unable to tell what a bump moves from. A `uses:` kept as a
-    comment counts, since enabling it copies it as it stands.
+    A tag or a branch can be moved after review, and the commit it names
+    moves with it; a commit with no release beside it leaves a reader
+    unable to tell what a bump moves from. A `uses:` kept as a comment
+    counts, since enabling it copies it as it stands.
 
-    A local action (`./…`) and a `docker://` image are out of scope:
-    the first is the repository's own code, at the commit being run,
-    and the second names an image rather than a repository's release.
+    A local action (`./…`) and a `docker://` image are out of scope: the
+    first is the repository's own code, at the commit being run, and the
+    second names an image rather than a repository's release.
     """
     for skill in tree:
         for path in workflow.shipped(skill.assets):

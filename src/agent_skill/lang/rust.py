@@ -624,15 +624,15 @@ class Rust:
         An attribute is no item to find, so it is compiled; so is a
         spelling whose row the edition made (`since`), since the edition
         is what rejects it (`_compiled`): a function the edition made
-        `unsafe` as the call the crate gives for it (`unsafe_calls`),
-        in a function body. Any other is searched for in
-        the source of the release: the library's crates as the registry
-        holds them at its pin — `bevy-0.20.1` and every `bevy_*-0.20.1`
-        — or, for a standard about the language, the standard library's
-        source when the toolchain ships it. A path is looked up by its
-        last segment: `despawn_recursive` by a public `fn` of that name.
-        A method of a type is looked up where the type is implemented:
-        `App::observe` in the files holding an `impl` of `App`, so that
+        `unsafe` as the call the crate gives for it (`unsafe_calls`), in
+        a function body. Any other is searched for in the source of the
+        release: the library's crates as the registry holds them at its
+        pin — `bevy-0.20.1` and every `bevy_*-0.20.1` — or, for a
+        standard about the language, the standard library's source when
+        the toolchain ships it. A path is looked up by its last segment:
+        `despawn_recursive` by a public `fn` of that name. A method of a
+        type is looked up where the type is implemented: `App::observe`
+        in the files holding an `impl` of `App`, so that
         `EntityCommands::observe` does not keep it. A path that opens
         with one of those crates' names is looked up in that crate
         alone, as the compiler resolves it: `bevy_math::primitives`
@@ -701,14 +701,14 @@ UNSAFE_CALL = "E0133"
 def _tidy(crate: RustCrate) -> None:
     """Remove what earlier builds of `crate` left, before this builds.
 
-    So the shared build directory holds the dependencies and at most
-    one build of the crate itself, however many runs came before.
+    So the shared build directory holds the dependencies and at most one
+    build of the crate itself, however many runs came before.
 
     Under Cargo's own lock on each profile directory, held exclusively:
     a Cargo building there, for another run over the same skill,
-    finishes before anything is removed, and one that starts waits
-    until the removal is done. No Cargo sees a build half removed.
-    Taken in one order, so two runs tidying at once cannot deadlock.
+    finishes before anything is removed, and one that starts waits until
+    the removal is done. No Cargo sees a build half removed. Taken in
+    one order, so two runs tidying at once cannot deadlock.
     """
     if not crate.target.is_dir():
         return
@@ -742,9 +742,9 @@ def _edition_source(spelling: str) -> str | None:
     """Return `spelling` as a crate root an edition can reject, or None.
 
     An item with its body left out, `extern "C" { … }`, with the body
-    empty; a name, as a function's. Any other spelling — a call, a
-    path — has no source the harness can write for it alone: a call
-    needs its arguments, which `RustCrate.unsafe_calls` gives.
+    empty; a name, as a function's. Any other spelling — a call, a path
+    — has no source the harness can write for it alone: a call needs its
+    arguments, which `RustCrate.unsafe_calls` gives.
     """
     if spelling.endswith(f"{{ {ELIDED} }}"):
         return spelling.replace(ELIDED, "") + "\n"
@@ -759,11 +759,11 @@ def _compiled(source: str, out: Path, error: str | None = None) -> Step:
     The crate root is compiled under the edition before the target's,
     then under the target's: 1 when only the older edition accepts it,
     which is what `gone` claims, and 2 when neither does — the probe
-    itself is wrong, and the driver says so rather than reading a
-    broken probe as a verified row. With `error`, the target's
-    rejection is 1 only when it reports that error code, and 2, its
-    diagnostics on stderr, when it reports another: a probe the target
-    rejects for another reason says nothing about the row.
+    itself is wrong, and the driver says so rather than reading a broken
+    probe as a verified row. With `error`, the target's rejection is 1
+    only when it reports that error code, and 2, its diagnostics on
+    stderr, when it reports another: a probe the target rejects for
+    another reason says nothing about the row.
     """
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"probe_{len(list(out.glob('probe_*.rs'))):03d}.rs"

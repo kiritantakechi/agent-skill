@@ -6,7 +6,7 @@ lazy from collections.abc import Iterator
 import pytest
 
 from agent_skill.build import TARGETS
-from agent_skill.checks.controls import throwaway_tree
+from agent_skill.checks.controls.scratch import throwaway_tree
 from agent_skill.layout import SKILLS
 from agent_skill.model import discover
 lazy from agent_skill.model import Skill
@@ -48,9 +48,9 @@ def _agents() -> dict[Path, dict[str, str] | None]:
 def _no_install_into_this_machine() -> Iterator[None]:
     """Keep every test from installing into an agent on this machine.
 
-    `install` links into the user's own skills directories; a test
-    gives it a target under its temporary directory, and fails here if
-    one of the real ones changed while it ran.
+    `install` links into the user's own skills directories; a test gives
+    it a target under its temporary directory, and fails here if one of
+    the real ones changed while it ran.
     """
     before = _agents()
     yield

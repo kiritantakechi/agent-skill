@@ -1,13 +1,13 @@
 """Each concept the harness reads is spelled in one module.
 
-A rule ID and a version are read by `ids`; the column limit, a fence
-and a heading by `doc`. A second spelling agrees with the first on the
-files it was written against and on nothing else: a rule-ID pattern
-without the inserted letter reads an inserted rule as no rule, a `## `
-scanner that knows nothing of fences cuts a rule in half at a heading
-inside its own example, and two fillers at one width make a renumbering
-and its inverse disagree. This reads every module of the harness as
-source and fails on a new spelling wherever it is written.
+A rule ID and a version are read by `ids`; the column limit, a fence and
+a heading by `doc`. A second spelling agrees with the first on the files
+it was written against and on nothing else: a rule-ID pattern without
+the inserted letter reads an inserted rule as no rule, a `## ` scanner
+that knows nothing of fences cuts a rule in half at a heading inside its
+own example, and two fillers at one width make a renumbering and its
+inverse disagree. This reads every module of the harness as source and
+fails on a new spelling wherever it is written.
 
 A spelling is found as the literal it is written in: a regex, a prefix
 test, an assignment. Docstrings are not read. A pattern composed from
@@ -36,7 +36,7 @@ DOC = "doc/"
 #: The markdown the negative controls write: each control's defect, and
 #: the demo standard the controls of the normal form break. Written,
 #: never read, so a fence or a heading in it is text, not a reader.
-INJECTED = frozenset({"checks/controls.py", "checks/demo.py"})
+INJECTED = "checks/controls/"
 
 #: The patterns composed from `ids.rule_id()` outside `ids`, by module
 #: and the name they are built in: a citation near its chapter, and an
@@ -140,8 +140,8 @@ def _nodes(
     """Yield each node under `node`, its name, and if it is a prefix.
 
     A prefix is an argument of `startswith`, or an element of a tuple
-    that is one. An f-string's text is its own: only the expressions
-    it formats are read further.
+    that is one. An f-string's text is its own: only the expressions it
+    formats are read further.
     """
     scope = _within(node, scope)
     yield node, scope, prefix
@@ -218,7 +218,7 @@ def spellings(module: str, source: str) -> Iterator[tuple[str, Literal]]:
     literals, calls = read(source, module)
     for lit in literals:
         for what in _spelled(lit):
-            injected = module in INJECTED and HOME[what] == DOC
+            injected = module.startswith(INJECTED) and HOME[what] == DOC
             if not module.startswith(HOME[what]) and not injected:
                 yield what, lit
     for call in calls:

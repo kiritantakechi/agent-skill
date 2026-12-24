@@ -79,10 +79,10 @@ class Realization:
 def tier_cell(row: Realization, tiers: Mapping[RuleId, Tier]) -> str | None:
     """Return the Tier cell `row` holds, rendered from what it names.
 
-    A row naming a rule shows that rule's tier, so the cell cannot
-    drift from the rule; a `decided` or `absent` row names none and
-    shows none. None when it cannot be rendered: no relation, or a rule
-    that is not there, which is another finding.
+    A row naming a rule shows that rule's tier, so the cell cannot drift
+    from the rule; a `decided` or `absent` row names none and shows
+    none. None when it cannot be rendered: no relation, or a rule that
+    is not there, which is another finding.
     """
     relation = row.related
     if relation is None:

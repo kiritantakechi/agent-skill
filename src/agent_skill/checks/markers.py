@@ -37,8 +37,8 @@ SECOND_MARKER = declare("markers", "second_marker", Level.FAIL)
 def _leads(words: tuple[str, ...]) -> tuple[str, ...]:
     """Return each word, after each language's comment token.
 
-    Every marked fence takes either token, whatever its tag: a `toml`
-    or `bash` block comments with `#`, which no toolchain declares.
+    Every marked fence takes either token, whatever its tag: a `toml` or
+    `bash` block comments with `#`, which no toolchain declares.
     """
     return tuple(f"{c} {m}" for c in comments() for m in words)
 

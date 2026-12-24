@@ -671,9 +671,9 @@ _SEARCH = re.compile(
 def _checked(rule: Rule, where: Location) -> Iterator[Finding]:
     """Hold a Check that names a pattern to running it.
 
-    A Check is judgment in prose, or `rg` commands and the finding
-    each reports. "grep for `X`" is neither: it reads like a command,
-    and no one runs it, `self-application` included.
+    A Check is judgment in prose, or `rg` commands and the finding each
+    reports. "grep for `X`" is neither: it reads like a command, and no
+    one runs it, `self-application` included.
     """
     said = _SPAN.sub(" ", text_of(rule.check))
     if (m := _SEARCH.search(said)) is not None:

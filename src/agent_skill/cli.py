@@ -1,8 +1,8 @@
 """The `agent-skill` command line.
 
 It checks, packages, installs, formats and revises the skills in this
-repository. `--help` prints `DESCRIPTION`, not this
-docstring, so rewrapping one never rewords the other.
+repository. `--help` prints `DESCRIPTION`, not this docstring, so
+rewrapping one never rewords the other.
 """
 
 import argparse
@@ -183,9 +183,9 @@ def cmd_fmt(args: argparse.Namespace) -> int:
     """Format each skill in place, and print what changed.
 
     The abstract standard beside them is formatted too, unless the run
-    names the skills it formats: its tier cells are its standards'.
-    Exit 1 when anything could not be rewritten — a formatter failed, or
-    a block or passage was skipped — and 2 when a `--skill` asked for is
+    names the skills it formats: its tier cells are its standards'. Exit
+    1 when anything could not be rewritten — a formatter failed, or a
+    block or passage was skipped — and 2 when a `--skill` asked for is
     not there.
     """
     skills = discover(args.skills)

@@ -12,7 +12,7 @@ lazy from pathlib import Path
 
 import pytest
 
-from agent_skill.checks import demo
+from agent_skill.checks.controls import demo
 from agent_skill.checks.toolchain import GONE_LIVE, GONE_UNPROBED, gone
 from agent_skill.ids import Version
 from agent_skill.lang import Step, execute

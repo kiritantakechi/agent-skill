@@ -28,8 +28,9 @@ lazy from collections.abc import Callable, Iterator
 import pytest
 
 import agent_skill.proc
-from agent_skill.checks import all_checks, by_name, controls, crossref, evals, pins
+from agent_skill.checks import all_checks, by_name, crossref, evals, pins
 from agent_skill.checks import toolchain as toolchain_check
+from agent_skill.checks.controls.record import UNEXERCISED
 from agent_skill.lang import python, rust, toolchain_for
 from agent_skill.layout import SKILLS
 from agent_skill.model import Tree, discover
@@ -88,8 +89,8 @@ class Absent:
     def popen(self, cmd: list[str], *args: object, **kwargs: object) -> object:
         """Start `cmd`, unless the binary it names is gone.
 
-        A gone binary fails to start, exactly as a missing one does,
-        and `run` reports that as status 127.
+        A gone binary fails to start, exactly as a missing one does, and
+        `run` reports that as status 127.
         """
         binary = str(cmd[0])
         if "/" not in binary:
@@ -137,8 +138,8 @@ def source_of(check: Check) -> Path:
     """Return the file a check was defined in, asked of the function.
 
     Not searched for as the literal `@check("<name>"`: a decorator
-    spelled across two lines would not match, and the check it
-    registers would go silently uncovered.
+    spelled across two lines would not match, and the check it registers
+    would go silently uncovered.
 
     A subject that cannot be located is a failure of the guarantee, not
     an omission from it: a check skipped here is indistinguishable from
@@ -278,7 +279,7 @@ def test_a_missing_tool_withholds_the_pass(check: str, tool: str) -> None:
 #: why. Each is listed by name, so a branch added beside them is
 #: uncovered until someone decides which it is.
 NOT_BY_ABSENCE: dict[Branch, str] = {
-    controls.UNEXERCISED: (
+    UNEXERCISED: (
         "fires when a control's own check could not run; each check's absent tool "
         "is covered here, and `controls` runs every other check rather than a tool"
     ),

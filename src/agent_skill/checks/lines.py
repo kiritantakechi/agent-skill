@@ -73,8 +73,8 @@ def _broken(
 ) -> Iterator[Finding]:
     """Yield what `line` breaks: each branch once, at its leftmost hit.
 
-    A rule stated as two patterns through one branch — a `catch` with
-    no comment, one pattern for `unreachable` and one for `{}` — is one
+    A rule stated as two patterns through one branch — a `catch` with no
+    comment, one pattern for `unreachable` and one for `{}` — is one
     rule, and a line breaks it once, as one pattern of alternatives
     would say.
     """

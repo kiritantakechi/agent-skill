@@ -3,8 +3,8 @@
 The harness reads the part of YAML a step is written in, and nothing
 more, so these hold that reader to what a step says: its action, its
 `with:` in either form, its `run:` on its line or under it. Then the
-repository's workflow is held to python-style's, step by shared step,
-as `self-application` holds it.
+repository's workflow is held to python-style's, step by shared step, as
+`self-application` holds it.
 """
 
 import re

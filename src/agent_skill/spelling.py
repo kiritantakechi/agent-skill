@@ -9,8 +9,8 @@ never meets the same concept spelled two ways.
 The table holds British forms only. A word it does not list is never
 reported, so the check cannot be wrong about a word it does not know,
 only silent. Four words keep the form American dictionaries list first:
-`cancellation`, `dialogue`, `aesthetic` and `archaeology`. `analyses`
-is the plural of `analysis` on both sides of the Atlantic, so only the
+`cancellation`, `dialogue`, `aesthetic` and `archaeology`. `analyses` is
+the plural of `analysis` on both sides of the Atlantic, so only the
 other forms of the verb are listed.
 
 What is read is the text a person reads as English: prose outside code

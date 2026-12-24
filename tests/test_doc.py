@@ -119,9 +119,9 @@ def _table(rng: random.Random) -> Table:
 def _blocks(rng: random.Random, depth: int, *, top: bool = False) -> tuple[Block, ...]:
     """Return blocks as a container holds them.
 
-    Two lists of one kind side by side read back as one list, and a
-    file whose text opens with a rule opens with frontmatter, so
-    neither is drawn.
+    Two lists of one kind side by side read back as one list, and a file
+    whose text opens with a rule opens with frontmatter, so neither is
+    drawn.
     """
     out: list[Block] = []
     for _ in range(rng.randint(0, 4) if depth else rng.randint(1, 8)):

@@ -1,17 +1,18 @@
 """The normal form every standard is held to, and printed in.
 
 The properties are tried on the demo standard their controls break
-(`checks.demo`), and the normalizer's laws on every shipped file, in
-memory: `fmt` is a map that loses no example and that a second run
-leaves alone.
+(`checks.controls.demo`), and the normalizer's laws on every shipped
+file, in memory: `fmt` is a map that loses no example and that a second
+run leaves alone.
 """
 
 lazy from pathlib import Path
 
 import pytest
 
-from agent_skill.checks import by_name, demo
+from agent_skill.checks import by_name
 from agent_skill.checks.anatomy import disorder, restates
+from agent_skill.checks.controls import demo
 from agent_skill.doc import Doc, Fence, text_of, walk, words
 from agent_skill.doc.chapter import Element, Rule
 from agent_skill.doc.normal import bare, in_order, normal
@@ -300,8 +301,8 @@ CHANGED, GONE = "2.1 Compiles, and behaves differently", "2.2 No longer compiles
 def test_fmt_renders_each_row_of_the_target_under_its_status(built: Skill) -> None:
     """A `changed` row of 1.2 is in 2.1, a `gone` one in 2.2.
 
-    The status is the partition: a row the target made is in exactly
-    the subsection its status names, and a row of an older release in
+    The status is the partition: a row the target made is in exactly the
+    subsection its status names, and a row of an older release in
     neither, whatever its status: 1.1 is in none.
     """
     edited = edit(
@@ -363,10 +364,10 @@ def test_a_row_that_still_means_what_it_did_is_in_no_subsection(
 ) -> None:
     """An `alias` or `deprecated` row of 1.2 is the table's alone.
 
-    The demo's one alias turned `deprecated` leaves the command
-    stale, and the sentence under section 2.2 too: with no alias row
-    left, the command finds `gone` spellings only, and that sentence
-    says what the command finds.
+    The demo's one alias turned `deprecated` leaves the command stale,
+    and the sentence under section 2.2 too: with no alias row left, the
+    command finds `gone` spellings only, and that sentence says what the
+    command finds.
     """
     edited = edit(
         built,

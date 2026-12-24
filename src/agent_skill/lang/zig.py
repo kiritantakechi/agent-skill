@@ -1,8 +1,8 @@
 """zig-style's examples, one standalone file each.
 
 Zig has no container to compile blocks in, so each block becomes a
-standalone file — which is also the stronger claim, and the one
-`// verified` should mean: this text compiles as written.
+standalone file — which is also the stronger claim, and the one `//
+verified` should mean: this text compiles as written.
 
 And everything else the harness knows about Zig: that a compiler row is
 proved by a probe the compiler rejects, that the pin follows this
@@ -396,9 +396,8 @@ def phrase(lint: str) -> re.Pattern[str]:
     """Return the `error:` line a compiler row's phrase stands for.
 
     A phrase is the message from its start, with `…` for each
-    identifier, type or literal in it. The match is anchored at
-    `error: `, so `unreachable code` does not match `reached unreachable
-    code`.
+    identifier, type or literal in it. The match is anchored at `error:
+    `, so `unreachable code` does not match `reached unreachable code`.
     """
     parts = (re.escape(part) for part in lint.split("…"))
     return re.compile("error: " + ".+?".join(parts))

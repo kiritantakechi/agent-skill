@@ -1,7 +1,7 @@
 """Rule shape under standard-structure.
 
 Numbering, Why length, lint rows, and rename tables, each tried on the
-demo (`checks.demo`) broken one way.
+demo (`checks.controls.demo`) broken one way.
 """
 
 from dataclasses import replace

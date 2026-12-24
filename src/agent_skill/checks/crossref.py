@@ -238,12 +238,12 @@ def _departures(skill: Skill, anchor: Skill | None) -> Iterator[Finding]:
     """Check a delta's departures: one typed table, its rules agreeing.
 
     `| <anchor> rule | Relation | <delta> rule | Tier | Reason |`: each
-    row an anchor rule, how the delta rule relates to it — it
-    overrides, tightens or extends it — the delta rule, the tier before
-    and after (`[M!] → [M]`), and why. A departing rule opens "Departs
-    from <ID>." and the table and the rules say one set of pairs; a tier
-    the table states is each rule's own; and `[M!]` is the anchor's,
-    scope and all.
+    row an anchor rule, how the delta rule relates to it — it overrides,
+    tightens or extends it — the delta rule, the tier before and after
+    (`[M!] → [M]`), and why. A departing rule opens "Departs from <ID>."
+    and the table and the rules say one set of pairs; a tier the table
+    states is each rule's own; and `[M!]` is the anchor's, scope and
+    all.
     """
     name = skill.profile.anchor
     header = departures_header(name, skill.name)

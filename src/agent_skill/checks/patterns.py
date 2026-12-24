@@ -135,9 +135,9 @@ def patterns_of(check_text: str) -> list[Pattern]:
 def filtered_of(check_text: str) -> tuple[list[Pattern], list[Pattern]]:
     """Return the patterns a Check searches for, and those it drops.
 
-    `rg -n 'pub use' src/ | rg -v '^src/lib.rs'` searches for the
-    first and drops what the second matches — here by which file a hit
-    is in. Read whole, the second reads as one more pattern to find.
+    `rg -n 'pub use' src/ | rg -v '^src/lib.rs'` searches for the first
+    and drops what the second matches — here by which file a hit is in.
+    Read whole, the second reads as one more pattern to find.
     """
     filters = [
         p

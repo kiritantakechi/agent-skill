@@ -31,9 +31,8 @@ The laws are tested on throwaway copies of the shipped standards
 (`tests/test_revise_laws.py`): a pure renumbering or chapter rename,
 followed by its inverse, restores every file byte for byte; so does a
 move followed by the move back to the rule's old place; an empty plan
-writes nothing and reports nothing; and every ID cited before a
-revision names the same rule after it, or the rename table says what it
-became.
+writes nothing and reports nothing; and every ID cited before a revision
+names the same rule after it, or the rename table says what it became.
 """
 
 import re
@@ -229,8 +228,8 @@ class Revision:
 def _move(repo: Path, old: Path, new: Path) -> None:
     """Move `old` to `new`, through git when git tracks it.
 
-    A repository without git, or a file git does not track, is moved
-    as any other file is.
+    A repository without git, or a file git does not track, is moved as
+    any other file is.
 
     Raises:
         OSError: git tracks `old` and refused to move it.
@@ -513,9 +512,9 @@ class _Standard:
         `doc` is the file as it stands with its prose respelled, or None
         when there is no file yet. Each table maps the IDs from before
         one revision to the IDs now, so every change moves each of its
-        originals forward; the table for this revision is started if
-        an ID changed and it is missing, and goes again once its rows
-        are gone, as when a move is moved back: it records no change.
+        originals forward; the table for this revision is started if an
+        ID changed and it is missing, and goes again once its rows are
+        gone, as when a move is moved back: it records no change.
         """
         title = heading(self.skill)
         if doc is None:
@@ -695,8 +694,8 @@ def _rows(
 
     A rule merges into a chapter rule this standard keeps; a row it
     becomes is added to its chapter unless the standard lists that lint
-    already, and then it has to be the row listed. A core rule merges
-    or goes: it abbreviated a chapter rule, and a row is a chapter's.
+    already, and then it has to be the row listed. A core rule merges or
+    goes: it abbreviated a chapter rule, and a row is a chapter's.
     """
     kept = {r for r in home if r not in asked}
     core = {r.id for r in skill.core}
@@ -900,9 +899,9 @@ def _placed(
 
     `edited` already holds each source chapter without the rules that
     leave it, and gains each target chapter with them. A target the
-    standard does not ship is created in the chapter template: its
-    title the vocabulary word, its scope `UNSCOPED`. Returned are the
-    chapters created, by the path each will have.
+    standard does not ship is created in the chapter template: its title
+    the vocabulary word, its scope `UNSCOPED`. Returned are the chapters
+    created, by the path each will have.
     """
     created: dict[Path, layer.Chapter] = {}
     shipped = {c.path.stem: c for c in skill.chapters}
@@ -1106,11 +1105,11 @@ def _carried(
     """Return a rename table's section, carried through one revision.
 
     Each original the ranges state goes where its row leads, or stays
-    itself without one, and then wherever the revision moves that; a
-    row is kept only where the result differs from the original. An
-    original that names no rule any more is a rule deleted without its
-    disposition, and stops the run: nothing else knows what it became.
-    A row the table cannot read is kept as written.
+    itself without one, and then wherever the revision moves that; a row
+    is kept only where the result differs from the original. An original
+    that names no rule any more is a rule deleted without its
+    disposition, and stops the run: nothing else knows what it became. A
+    row the table cannot read is kept as written.
     """
     table = RenameTable.read(section)
     if not table.ranges:
@@ -1332,9 +1331,9 @@ _TEXT = {".md", ".toml", ".yml", ".yaml", ".zig", ".zon", ".py", ".rs", ""}
 def corpus(repo: Path) -> list[Path]:
     """Return every file a citation can live in.
 
-    The abstract standard is one: each realization row names a rule.
-    The archived OpenSpec changes are history, and keep the IDs they
-    were written with.
+    The abstract standard is one: each realization row names a rule. The
+    archived OpenSpec changes are history, and keep the IDs they were
+    written with.
     """
     skills = repo / SKILLS
     out = [p for p in sorted(skills.rglob("*")) if p.is_file() and p.suffix in _TEXT]
@@ -1414,12 +1413,12 @@ class _Corpus:
         """Return a standard's markdown, rewritten through its tree.
 
         Returns its new text, or None when nothing in it changes, and
-        the text whose IDs are citations. A standard's own rename
-        tables are history and are kept; another standard's cite this
-        one's IDs to say what replaced a rule of its own, which is a
-        live citation and follows the revision. Another standard's file
-        whose text the rewrite leaves as it is is not read as a tree at
-        all: nothing in it would change.
+        the text whose IDs are citations. A standard's own rename tables
+        are history and are kept; another standard's cite this one's IDs
+        to say what replaced a rule of its own, which is a live citation
+        and follows the revision. Another standard's file whose text the
+        rewrite leaves as it is is not read as a tree at all: nothing in
+        it would change.
         """
         if own is None and swap(text) == text:
             return None, text
@@ -1523,11 +1522,11 @@ def _refuse(standards: Sequence[_Standard], cites: Mapping[RuleId, list[Path]]) 
 
     Two ways. A citation of a rule the plan demotes or removes would
     name nothing, or — once dense numbering hands its ID on — the next
-    rule down; whether it should name the lint, another rule, or
-    nothing is a reading decision. And a citation of an ID that names
-    no rule would come to name one if the renumbering gives that ID to
-    a rule: left as it was, it silently cites that rule, and nothing
-    afterwards can tell it from a correct one.
+    rule down; whether it should name the lint, another rule, or nothing
+    is a reading decision. And a citation of an ID that names no rule
+    would come to name one if the renumbering gives that ID to a rule:
+    left as it was, it silently cites that rule, and nothing afterwards
+    can tell it from a correct one.
     """
     stranded = [
         f"{rid}, cited in {', '.join(map(str, cites[rid]))}, is "
@@ -1592,14 +1591,13 @@ _SHAPES = {
 def read_plan(raw: object, skill: Skill) -> Plan:
     """Read `raw`, a plan as `json.loads` reads it, as its plan.
 
-    It maps each rule ID to an object holding one of `KINDS`:
-    `{"rows": [[tool, lint, level, forbids]]}`, the row the rule
-    becomes; `{"lint": [tool, lint]}`, a row `skill` lists already;
-    `{"merge": "ID"}`, the rule it was folded into; `{"remove":
-    "reason"}`; or `{"move": "stem", "after": "ID"}`, the chapter it
-    moves to and the rule it follows there, `"after": "## Title"` for
-    the first rule of that section. Anything else stops here, before a
-    rule is read.
+    It maps each rule ID to an object holding one of `KINDS`: `{"rows":
+    [[tool, lint, level, forbids]]}`, the row the rule becomes;
+    `{"lint": [tool, lint]}`, a row `skill` lists already; `{"merge":
+    "ID"}`, the rule it was folded into; `{"remove": "reason"}`; or
+    `{"move": "stem", "after": "ID"}`, the chapter it moves to and the
+    rule it follows there, `"after": "## Title"` for the first rule of
+    that section. Anything else stops here, before a rule is read.
     """
     if not isinstance(raw, dict) or not raw:
         msg = "a plan is a JSON object naming at least one rule"

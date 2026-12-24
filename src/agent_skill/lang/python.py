@@ -6,10 +6,10 @@ and the one `# verified` should mean: this text runs as written.
 
 Two tools are needed rather than one, and for a reason worth stating.
 Running a block exercises only the lines it reaches, and Python reaches
-none of an unexercised branch: a block whose error is inside
-`if never():` runs clean. A type checker analyzes every declaration
-whether or not it executes. Execution covers what runs; `ty` covers what
-does not. Neither alone is enough.
+none of an unexercised branch: a block whose error is inside `if
+never():` runs clean. A type checker analyzes every declaration whether
+or not it executes. Execution covers what runs; `ty` covers what does
+not. Neither alone is enough.
 
 And everything else the harness knows about Python: how a rule's
 citation of a ruff code and a `Decided by tools` row are checked against
@@ -839,8 +839,8 @@ def listed(key: str) -> tuple[str, str, str] | None:
 
     `cpython-3.15.0rc1+freethreaded-macos-aarch64-none` is (`cpython`,
     `3.15.0rc1`, `freethreaded`): the request an interpreter pin is
-    spelled as, then the platform. None for a key not of that shape.
-    The release is left as text, because one that is not a version is
+    spelled as, then the platform. None for a key not of that shape. The
+    release is left as text, because one that is not a version is
     reported rather than passed over.
     """
     request, *platform = key.rsplit("-", _PLATFORM)
@@ -892,8 +892,8 @@ def cooldown(project: dict[str, Any], where: Location) -> Iterator[Finding]:
     Nothing is locked younger than `exclude-newer`, except by name the
     dependencies pinned with `==`: an exact pin is a review written
     down. So the exempt names and the exact pins are one set, and a
-    difference either way is the finding — an exact pin left waiting,
-    or a floating requirement let through. The shipped template and the
+    difference either way is the finding — an exact pin left waiting, or
+    a floating requirement let through. The shipped template and the
     harness's own project are both held to it.
     """
     uv = project.get("tool", {}).get("uv", {})

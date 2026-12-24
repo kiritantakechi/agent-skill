@@ -9,8 +9,8 @@ twice, or a manifest naming a path that moved. So each is held to the
 layout and the skills.
 
 Claude Code's validator runs over its manifest and the marketplace.
-Antigravity's, `agy`, has no build this repository's CI can install,
-so its manifest is held here instead: to the closed schema Antigravity
+Antigravity's, `agy`, has no build this repository's CI can install, so
+its manifest is held here instead: to the closed schema Antigravity
 publishes, and to Claude Code's on every field the two share, so a
 release cannot move one version and not the other.
 """
@@ -339,8 +339,8 @@ def _unfit(rel: Path, home: Path) -> str:
 def _png_size(path: Path) -> tuple[int, int] | None:
     """Return a PNG's width and height from its header, or None.
 
-    None when the file does not begin as a PNG does: no size can be
-    read from it, so none is claimed.
+    None when the file does not begin as a PNG does: no size can be read
+    from it, so none is claimed.
     """
     with path.open("rb") as f:
         head = f.read(PNG_HEAD)

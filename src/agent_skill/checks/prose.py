@@ -153,8 +153,8 @@ def _broken_quotes(doc: Doc, at: At) -> Iterator[Finding]:
     """Yield each blockquote continuation that lost its `>`.
 
     Whether a renderer reads such a line into the quote or out of it
-    differs between renderers, and the parser records it on the quote
-    it follows (`Quote.lazy`). Read from the tree, a `>` line inside an
+    differs between renderers, and the parser records it on the quote it
+    follows (`Quote.lazy`). Read from the tree, a `>` line inside an
     example is code, not a quote.
     """
     for quote in walk(doc.blocks):

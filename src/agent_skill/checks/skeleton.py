@@ -614,10 +614,10 @@ def reality_rendered(skill: Skill) -> dict[str, tuple[Block, ...]] | None:
 
     Each by its title: the rows of the status it projects (`PROJECTED`)
     whose Since is the target's — the series its pin belongs to, or its
-    edition (`Profile.since`) — under the migration table's columns
-    less Status and Since, then the line saying where the rest are.
-    None while the migration chapter holds no one table to render from,
-    which `migration_table` reports.
+    edition (`Profile.since`) — under the migration table's columns less
+    Status and Since, then the line saying where the rest are. None
+    while the migration chapter holds no one table to render from, which
+    `migration_table` reports.
     """
     found = _migration_rows(skill)
     if found is None:
@@ -760,11 +760,10 @@ def _core(skill: Skill) -> Iterator[Finding]:
 
     It lists chapter rules by ID, grouped by chapter in section 6's
     order, each line's tier and title its chapter rule's, so the two
-    cannot drift and a line's tier is its rule's by construction. A
-    rule of its own — the `CORE` family — is a second statement of a
-    chapter rule, and `revise` maps it to that rule. While section 4
-    states one, it is not a list to project, so only the rule is
-    reported.
+    cannot drift and a line's tier is its rule's by construction. A rule
+    of its own — the `CORE` family — is a second statement of a chapter
+    rule, and `revise` maps it to that rule. While section 4 states one,
+    it is not a list to project, so only the rule is reported.
     """
     section = core_section(skill)
     if section is None:
@@ -829,8 +828,8 @@ def _migration_rows(skill: Skill) -> tuple[Chapter, tuple[Migration, ...]] | Non
 def gone_rows(skill: Skill) -> Iterator[tuple[Migration, Location]]:
     """Yield each `gone` row of the migration table, where it stands.
 
-    What each toolchain verifies against its pinned release: a row
-    whose old spelling the release still provides is not gone.
+    What each toolchain verifies against its pinned release: a row whose
+    old spelling the release still provides is not gone.
     """
     found = _migration_rows(skill)
     if found is None:

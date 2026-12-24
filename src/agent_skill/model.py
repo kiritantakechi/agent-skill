@@ -99,8 +99,8 @@ class Marker:
         """The block that shows the wrong form.
 
         The marker classifies the block; the word appearing inside a
-        prose qualifier does not. `// verified — BAD` yes,
-        `… a BAD frame` no.
+        prose qualifier does not. `// verified — BAD` yes, `… a BAD
+        frame` no.
         """
         return self.verdict == "BAD"
 
@@ -321,8 +321,8 @@ class Skill:
     def asset(self, rel: str) -> Path:
         """Return the file this skill applies at `rel`: `assets/ci.yml`.
 
-        Its own; or, for a delta that does not ship one, its anchor's.
-        A delta ships only the assets it departs in, so one it does not
+        Its own; or, for a delta that does not ship one, its anchor's. A
+        delta ships only the assets it departs in, so one it does not
         ship is its anchor's, and every reader asks this rather than
         joining the path itself.
         """

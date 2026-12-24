@@ -4,8 +4,8 @@
 printed form is the canonical one: blocks separated by one blank line,
 no trailing whitespace, paragraphs filled greedily to `WIDTH`, list
 items and table rows spelled one way. Printing inverts parsing on every
-tree the parser can produce, so `str(Doc.parse(·))` is a projection
-onto that form, and formatting a file is applying it.
+tree the parser can produce, so `str(Doc.parse(·))` is a projection onto
+that form, and formatting a file is applying it.
 
 Fences are recognized before anything else, at every level, so no line
 inside an example is ever read as a heading, a table row or a list item.
@@ -14,11 +14,11 @@ The subset is the one the standards use: ATX headings, paragraphs,
 backtick fences, pipe tables, `-` and `1.` lists, block quotes and
 GitHub's alerts, `---` rules and YAML frontmatter. Inline markup is not
 parsed beyond what filling needs: a code span or a link is one word,
-never split. A hard line break is outside the subset: the standards
-have none, and filling would move it.
+never split. A hard line break is outside the subset: the standards have
+none, and filling would move it.
 
-Each block records the line it starts on, for findings to cite. The
-line takes no part in equality, so a tree compares equal to itself
+Each block records the line it starts on, for findings to cite. The line
+takes no part in equality, so a tree compares equal to itself
 re-printed.
 """
 
@@ -91,8 +91,8 @@ class Align(Enum):
 class Table:
     r"""A pipe table: header cells, alignments, body rows.
 
-    A cell is kept as written, escapes included, so a `\|` inside a
-    code span is still a `\|` when the table is printed.
+    A cell is kept as written, escapes included, so a `\|` inside a code
+    span is still a `\|` when the table is printed.
     """
 
     header: tuple[str, ...]
@@ -143,10 +143,9 @@ class Quote:
 
     `lazy` is the line straight after the quote's last `>` line when
     that line is not blank. A renderer that continues a quote lazily
-    reads it into the quote; this parser reads it as the next block,
-    and printing puts a blank line between them. Recorded, not
-    compared, as `Fence.closed` is, for `prose` to report a quote that
-    lost its `>`.
+    reads it into the quote; this parser reads it as the next block, and
+    printing puts a blank line between them. Recorded, not compared, as
+    `Fence.closed` is, for `prose` to report a quote that lost its `>`.
     """
 
     blocks: tuple[Block, ...]
@@ -176,9 +175,9 @@ class Doc:
     def parse(cls, text: str) -> Self:
         """Return the tree `text` is read as. Every text reads as one.
 
-        A file whose first line of text is `---` opens with
-        frontmatter, which runs to the next `---` line, or to the end.
-        Read otherwise, a leading rule would print as frontmatter.
+        A file whose first line of text is `---` opens with frontmatter,
+        which runs to the next `---` line, or to the end. Read
+        otherwise, a leading rule would print as frontmatter.
         """
         lines = [line.rstrip() for line in text.split("\n")]
         top = next((i for i, line in enumerate(lines) if line), len(lines))
@@ -253,8 +252,8 @@ _LEADS = re.compile(
 def words(text: str) -> tuple[str, ...]:
     """Return the words of running text, split at whitespace.
 
-    A code span and a link are each one word with the spaces inside
-    them kept, and a line break inside one becomes a space.
+    A code span and a link are each one word with the spaces inside them
+    kept, and a line break inside one becomes a space.
     """
     out: list[str] = []
     word: list[str] = []
@@ -590,8 +589,8 @@ def _item_at(
 def _next_content(lines: list[str], j: int, content_indent: int) -> int | None:
     """Return the next line of an item's content from `j`, if any.
 
-    Blank lines are passed over only when a line indented to the
-    content follows them.
+    Blank lines are passed over only when a line indented to the content
+    follows them.
     """
     k = j
     while k < len(lines) and not lines[k].strip():
@@ -654,8 +653,8 @@ def _is_entry(words: tuple[str, ...]) -> bool:
     """Return whether `words` open with an ID and tier, as entries do.
 
     An entry names its rule as the rule's heading does, so like a
-    heading it is one line, however long: an entry split across lines
-    is read back truncated by anything that reads it line by line.
+    heading it is one line, however long: an entry split across lines is
+    read back truncated by anything that reads it line by line.
     """
     return entry(words) is not None
 

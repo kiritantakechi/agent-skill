@@ -3,8 +3,8 @@
 A delta states each departure as a row — anchor rule, relation, delta
 rule, tier before and after, reason — and each departing rule says what
 it departs from, so the table and the rules can be held to each other.
-The demo's delta (`checks.demo.DELTA`) holds every property; the
-controls break it one property at a time.
+The demo's delta (`checks.controls.demo.DELTA`) holds every property;
+the controls break it one property at a time.
 """
 
 lazy from pathlib import Path

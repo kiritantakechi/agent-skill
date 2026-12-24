@@ -129,8 +129,8 @@ OWNERS = ("profiles", "lang")
 def _names() -> tuple[set[str], set[str]]:
     """Return each skill's name and each toolchain's, as profiles say.
 
-    A toolchain is named by its module and by the fence its examples
-    are written in.
+    A toolchain is named by its module and by the fence its examples are
+    written in.
     """
     toolchains = {
         tc.name for p in PROFILED if (tc := toolchain_for(p.toolchain)) is not None
@@ -190,8 +190,8 @@ def test_the_names_are_read_off_the_profiles() -> None:
 def test_no_generic_module_names_a_skill_or_a_toolchain() -> None:
     """Per-skill facts live in profiles, per-toolchain ones in `lang/`.
 
-    A skill's name in a check is a table keyed by it, or a branch on
-    it, and the next standard added is the one it forgets.
+    A skill's name in a check is a table keyed by it, or a branch on it,
+    and the next standard added is the one it forgets.
     """
     naming = _naming(*_names())
     found = [

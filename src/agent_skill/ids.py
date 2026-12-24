@@ -149,8 +149,8 @@ def leading(text: str) -> RuleId | None:
 
     As a word citing a rule does, whatever follows the ID: `RS-ERR-03),`
     or `ZS-ERR-01's`. A word character after the ID and its inserted
-    letter would make it part of something else, so `RS-ERR-03ab`
-    opens with none.
+    letter would make it part of something else, so `RS-ERR-03ab` opens
+    with none.
     """
     m = re.match(rf"{rule_id()}\b", text)
     return RuleId.parse(m.group()) if m else None
@@ -239,8 +239,8 @@ class Tier(Enum):
         """How widely the tier binds: `[S]`, then `[M!]`, then `[M]`.
 
         `[S]` is a default a comment may depart from, `[M!]` binds in
-        the code section 1 scopes it to, and `[M]` binds in all code,
-        so a rule moved up this order binds more code than it did.
+        the code section 1 scopes it to, and `[M]` binds in all code, so
+        a rule moved up this order binds more code than it did.
         """
         return (Tier.S, Tier.M_BANG, Tier.M).index(self)
 
@@ -549,9 +549,9 @@ class Version:
         """Return the first version `text` names, or None if none.
 
         As a tool's `--version` line names its own, among other words:
-        `ripgrep 15.2.0 (rev e89fff89ac)`, `rustc 1.99.0-nightly (…)`.
-        A version run into a word or another number on either side is
-        not one: `1.2.3.post1` names none.
+        `ripgrep 15.2.0 (rev e89fff89ac)`, `rustc 1.99.0-nightly (…)`. A
+        version run into a word or another number on either side is not
+        one: `1.2.3.post1` names none.
         """
         m = _NAMED.search(text)
         return cls.parse(m.group()) if m else None

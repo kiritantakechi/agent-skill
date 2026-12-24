@@ -1,8 +1,8 @@
 """What a profile is: frozen records, interpreted by the checks.
 
-A profile is a literal in its standard's module, and holds no behavior
-a check does not interpret, so everything a check knows about one
-standard can be read without running anything.
+A profile is a literal in its standard's module, and holds no behavior a
+check does not interpret, so everything a check knows about one standard
+can be read without running anything.
 """
 
 from dataclasses import dataclass, field

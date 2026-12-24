@@ -2,9 +2,8 @@
 
 A skill's pins are its profile's, and its toolchain's. These pin the
 repository instead: `ruff` decides what a citation of a ruff code means,
-`rg` whether a pattern hit. They are declared in `pyproject.toml`
-beside the package and read from there, so each version is written
-once.
+`rg` whether a pattern hit. They are declared in `pyproject.toml` beside
+the package and read from there, so each version is written once.
 """
 
 import re

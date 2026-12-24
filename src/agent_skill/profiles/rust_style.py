@@ -183,11 +183,11 @@ def public_modules(b: Block) -> Iterator[Finding]:
     __private` is macro support (RS-API-06). A module written in place
     whose body is `pub use` items and nothing else is the namespace two
     clashing names need, so each name it brings in must also name a
-    different item that the root or another such module brings in, and
-    a glob never does. Read across the block, with comments, strings
-    and characters blanked first: what a module holds is a fact about
-    every line up to its closing brace, and a brace in a comment is none
-    of it.
+    different item that the root or another such module brings in, and a
+    glob never does. Read across the block, with comments, strings and
+    characters blanked first: what a module holds is a fact about every
+    line up to its closing brace, and a brace in a comment is none of
+    it.
     """
     code = INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), b.code)
     namespaces: dict[re.Match[str], dict[str, str]] = {}

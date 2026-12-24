@@ -61,13 +61,13 @@ class Language:
 
     Declared beside the toolchain that compiles it, because each is a
     fact about the language. Python's comment is `#`, and `//` is floor
-    division there; in Rust `'` opens a lifetime rather than a string;
-    a Python test is a `def test_*` by indentation and a Zig test a
-    `test` block by its braces. A language no toolchain declares is
-    read with the defaults.
+    division there; in Rust `'` opens a lifetime rather than a string; a
+    Python test is a `def test_*` by indentation and a Zig test a `test`
+    block by its braces. A language no toolchain declares is read with
+    the defaults.
 
-    The last four fields are the vocabulary of the one grammar a
-    mutant is drawn from (`deletable`).
+    The last four fields are the vocabulary of the one grammar a mutant
+    is drawn from (`deletable`).
     """
 
     fence: str
@@ -218,8 +218,8 @@ def first_error(ran: Ran) -> str:
     """Return the line of a failed run's output saying what went wrong.
 
     The first line that names an error or a formatting diff, else the
-    start of the output, and the exit status when there was no output
-    at all.
+    start of the output, and the exit status when there was no output at
+    all.
     """
     said = (ran.err or ran.out).strip()
     lines = said.split("\n")
@@ -233,8 +233,8 @@ def first_error(ran: Ran) -> str:
 class Step:
     """One command a toolchain runs over its extraction.
 
-    Data, so the policy of running one is stated once, in the driver:
-    a step that times out or fails is a failure naming the step.
+    Data, so the policy of running one is stated once, in the driver: a
+    step that times out or fails is a failure naming the step.
     """
 
     #: what the step is called in a finding: `clippy`, `tests`

@@ -8,7 +8,7 @@ lazy from pathlib import Path
 
 import pytest
 
-from agent_skill.checks import demo
+from agent_skill.checks.controls import demo
 from agent_skill.ids import Relation
 from agent_skill.lang import toolchain_for
 from agent_skill.measure import concepts_measured, entries, found, measured, table

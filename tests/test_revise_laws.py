@@ -6,9 +6,8 @@ dense numbering makes routine actually occur: a renaming followed by its
 inverse restores every byte, an empty plan writes and reports nothing,
 every citation names the rule it named, and a citation of an ID that
 named no rule is never handed one. Plans are drawn from seeded
-generators and sampled, not enumerated: each revision rewrites the
-whole repository, so a few draws cover the laws without costing the run
-much.
+generators and sampled, not enumerated: each revision rewrites the whole
+repository, so a few draws cover the laws without costing the run much.
 """
 
 import random
@@ -156,9 +155,9 @@ def moves(shipped: Path, seed: int) -> tuple[str, RuleId, revise.Moved, revise.M
     The rule is one of two or more in its section, so the move leaves
     the section standing for the move back to return it to. The move
     goes after a rule of another chapter, or opens a section of it; the
-    move back goes after the rule that preceded it, or opens its
-    section when it was first, spelled before the forward move: the
-    test respells it.
+    move back goes after the rule that preceded it, or opens its section
+    when it was first, spelled before the forward move: the test
+    respells it.
     """
     rng = seeded(seed)
     standard = rng.choice(discover(shipped / SKILLS))
@@ -220,9 +219,9 @@ def test_a_move_into_a_chapter_not_shipped_creates_it_and_back_removes_it(
     """The template, a scope left to write, and its section 6 row.
 
     The target is a word of the vocabulary the standard does not ship,
-    and the rules the first two of a naming section holding two or
-    more: read from the tree, so a sweep that ships a chapter or moves
-    a rule leaves the law's premise true.
+    and the rules the first two of a naming section holding two or more:
+    read from the tree, so a sweep that ships a chapter or moves a rule
+    leaves the law's premise true.
     """
     name = "zig-style"
     standard = skill(repo, name)

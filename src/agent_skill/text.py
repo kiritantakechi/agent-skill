@@ -11,8 +11,8 @@ lazy from collections.abc import Iterator
 def group(m: re.Match[str] | None, key: int | str = 1) -> str:
     """Return what group `key` of `m` matched, or "" if nothing.
 
-    "" both without a match and for a group that took no part in it.
-    The stubs type every group as possibly absent, even one the pattern
+    "" both without a match and for a group that took no part in it. The
+    stubs type every group as possibly absent, even one the pattern
     cannot leave out; narrowing here says what each caller meant.
     """
     found = m.group(key) if m is not None else None

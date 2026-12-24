@@ -3,9 +3,9 @@
 The harness depends on no YAML parser, and what the checks ask of a
 workflow is written in a small part of YAML: each `uses:`, each version
 given as a number, and each step's `uses:`, `with:` and `run:`. That
-part is read here, once, for `pins` and `self-application` both.
-Nothing else of a workflow is read, and a step written as a flow
-mapping (`- { uses: … }`) is not read as a step.
+part is read here, once, for `pins` and `self-application` both. Nothing
+else of a workflow is read, and a step written as a flow mapping (`- {
+uses: … }`) is not read as a step.
 """
 
 import re
@@ -105,8 +105,8 @@ class Step:
         """What makes a step of one workflow the same as another's.
 
         The action, for a step that uses one. For a step that runs a
-        command, the words up to the first that holds a digit, which
-        is where a command names what it pins: `uv python install
+        command, the words up to the first that holds a digit, which is
+        where a command names what it pins: `uv python install
         cpython-3.15.3+freethreaded` is the interpreter step, at
         whatever release it names. A command that pins nothing is the
         same step only as itself.

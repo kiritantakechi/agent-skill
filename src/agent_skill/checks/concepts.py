@@ -551,8 +551,8 @@ def _held(abstract: Abstract, tree: Tree) -> set[frozenset[RuleId]]:
 def departed(skill: Skill) -> dict[RuleId, tuple[Relation, RuleId]]:
     """Return each anchor rule a delta departs from: how, by which rule.
 
-    Empty for a base standard. A row whose relation or rules do not
-    read is `crossref`'s to report, and departs from nothing here.
+    Empty for a base standard. A row whose relation or rules do not read
+    is `crossref`'s to report, and departs from nothing here.
     """
     if not skill.profile.anchor:
         return {}
@@ -598,9 +598,9 @@ def realized(
 def compared(tree: Tree) -> Iterator[tuple[Skill, Skill]]:
     """Yield each pair of standards the detector compares.
 
-    Every pair of base standards, not only rust-style with each other:
-    a concept python-style and zig-style share is as much a pair. And
-    each delta with its anchor, which it does not restate.
+    Every pair of base standards, not only rust-style with each other: a
+    concept python-style and zig-style share is as much a pair. And each
+    delta with its anchor, which it does not restate.
     """
     skills = list(tree)
     base = [s for s in skills if not s.profile.anchor]

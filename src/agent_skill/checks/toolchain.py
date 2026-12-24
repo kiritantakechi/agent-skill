@@ -201,8 +201,8 @@ def verify(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
 def _unformatted(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
     """Yield each block its formatter would rewrite.
 
-    The formatter writes the extraction, and `restore` reads it back,
-    so a block is judged exactly as `fmt` would rewrite it: at its own
+    The formatter writes the extraction, and `restore` reads it back, so
+    a block is judged exactly as `fmt` would rewrite it: at its own
     column, with nothing the extractor wrapped around it.
     """
     step = tc.formatter(ex)

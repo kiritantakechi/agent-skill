@@ -21,8 +21,8 @@ def test_rebasing_points_a_block_into_its_module_and_back() -> None:
     """`fmt` writes bodies back, so it must not store harness paths.
 
     `rebase` rewrites `crate::` and `mycrate::` to reach the block's
-    module file. Storing that rewrite is how the apparatus leaks its
-    own crate name into an example a reader copies.
+    module file. Storing that rewrite is how the apparatus leaks its own
+    crate name into an example a reader copies.
     """
     body = (
         "// verified\n"

@@ -1,14 +1,14 @@
 """The demo standard, built for a test to try a check or a command on.
 
-There is one demo, `checks.demo`: a standard of three rules in normal
-form, which the controls break one property at a time. This writes it
-under a test's directory, reads it back, and edits it.
+There is one demo, `checks.controls.demo`: a standard of three rules in
+normal form, which the controls break one property at a time. This
+writes it under a test's directory, reads it back, and edits it.
 """
 
 lazy from pathlib import Path
 
 from agent_skill import shared
-from agent_skill.checks import demo
+from agent_skill.checks.controls import demo
 from agent_skill.layout import SKILLS
 from agent_skill.model import Skill, Tree
 lazy from agent_skill.profiles import Profile
@@ -48,10 +48,10 @@ def edit(skill: Skill, rel: str, old: str, new: str) -> Skill:
 def repository(root: Path) -> Tree:
     """Lay out the demo, its delta and the demo abstract standard.
 
-    Laid out as a repository is, under `root`: the skills where a
-    plugin keeps them, the abstract standard beside them at the root,
-    so a check that reads what sits beside the skills finds it. Each
-    standard is read with its own profile.
+    Laid out as a repository is, under `root`: the skills where a plugin
+    keeps them, the abstract standard beside them at the root, so a
+    check that reads what sits beside the skills finds it. Each standard
+    is read with its own profile.
     """
     skills = root / SKILLS
     skills.mkdir(parents=True)

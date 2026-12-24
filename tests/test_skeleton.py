@@ -1,7 +1,7 @@
 """The skeleton check, on a conforming standard.
 
-The standard is the demo (`checks.demo`), built to conform and then
-broken one way at a time.
+The standard is the demo (`checks.controls.demo`), built to conform and
+then broken one way at a time.
 """
 
 lazy from pathlib import Path

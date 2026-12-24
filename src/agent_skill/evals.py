@@ -22,11 +22,11 @@ Every grader is decided from the transcript, by a regex over the reply
 or by which tool was called, so no case calls a judge. A literal a
 grader seeks is escaped for JavaScript's `RegExp`, which compiles it.
 Every review and migration case also reports whether its skill fired,
-which a run comparing the plugin with no plugin leaves out of the
-score, since without the plugin it cannot pass.
+which a run comparing the plugin with no plugin leaves out of the score,
+since without the plugin it cannot pass.
 
-Nothing here runs the suite: each run is a model session on the
-owner's credential, and the README gives the command.
+Nothing here runs the suite: each run is a model session on the owner's
+credential, and the README gives the command.
 """
 
 import json
@@ -95,8 +95,8 @@ def literal(text: str) -> str:
 def fired(skill: str) -> str:
     """Return a pattern over a `Skill` call's input that names `skill`.
 
-    The form `claude plugin eval` documents, which also takes the name
-    a plugin namespaces it by: `<plugin>:<skill>`.
+    The form `claude plugin eval` documents, which also takes the name a
+    plugin namespaces it by: `<plugin>:<skill>`.
     """
     return r'"skill"\s*:\s*"(?:[\w-]+:)?' + literal(skill) + '"'
 
@@ -189,9 +189,9 @@ class Case:
 class Suite:
     """What the standards generate: the cases, or why there are none.
 
-    A selection naming nothing a case can be built from leaves the
-    suite undefined, so the cases are generated only when every
-    selection is valid.
+    A selection naming nothing a case can be built from leaves the suite
+    undefined, so the cases are generated only when every selection is
+    valid.
     """
 
     cases: tuple[Case, ...]
@@ -220,8 +220,8 @@ def generate(tree: Tree) -> Suite:
 def write(root: Path, suite: Suite) -> tuple[list[str], list[str]]:
     """Write `suite` under `root`'s eval directory, and remove the rest.
 
-    What was written and what was removed, each by its path in the
-    eval directory. A file already as generated is left alone, and so is
+    What was written and what was removed, each by its path in the eval
+    directory. A file already as generated is left alone, and so is
     every run's results directory; a directory the removals empty goes.
     """
     base, files = root / EVALS, suite.files
@@ -244,8 +244,8 @@ def compare(root: Path, suite: Suite) -> tuple[list[str], list[str]]:
     """Return what differs from `suite` under `root`'s eval directory.
 
     Each file the suite holds that is missing or differs, then each file
-    the directory holds that the suite does not, by its path in the
-    eval directory. A run's results are no file of the suite's.
+    the directory holds that the suite does not, by its path in the eval
+    directory. A run's results are no file of the suite's.
     """
     base, files = root / EVALS, suite.files
     drifted = [
@@ -356,9 +356,9 @@ def _read(skill: Skill, chosen: Evals) -> tuple[_Chosen, tuple[Refused, ...]]:
 def _example(skill: Skill, rid: RuleId) -> _Example | Refused:
     """Return the BAD example reviewing `rid`, or why there is none.
 
-    The first `verified — BAD` block under the rule, in any language
-    the standard marks, with its marker line taken out: the marker
-    says what the block is, which is the answer the case asks for.
+    The first `verified — BAD` block under the rule, in any language the
+    standard marks, with its marker line taken out: the marker says what
+    the block is, which is the answer the case asks for.
     """
     if rid not in skill.ids:
         return Refused(

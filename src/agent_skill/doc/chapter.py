@@ -1,17 +1,16 @@
 """A standard's files read as what they are: chapters, sections, rules.
 
-A layer over `Doc`, never beside it: every node is built from blocks
-the document model parsed, and `doc()` gives those blocks back, so a
-chapter read and written again is the file it was. What a rule, a
-contents entry or a rename row says is typed here once, from the tree,
-rather than matched in raw text by each check that wants it.
+A layer over `Doc`, never beside it: every node is built from blocks the
+document model parsed, and `doc()` gives those blocks back, so a chapter
+read and written again is the file it was. What a rule, a contents entry
+or a rename row says is typed here once, from the tree, rather than
+matched in raw text by each check that wants it.
 
 A chapter opens with its title, the prose that scopes it, a contents
-list and a `---` rule, then its `##` sections; a rule is a `###`
-heading naming its ID, tier and title, and runs to the next one or to
-the section's end. `SKILL.md` has frontmatter, a title, a preamble and
-its numbered sections, and states its core rules as list items in
-section 4.
+list and a `---` rule, then its `##` sections; a rule is a `###` heading
+naming its ID, tier and title, and runs to the next one or to the
+section's end. `SKILL.md` has frontmatter, a title, a preamble and its
+numbered sections, and states its core rules as list items in section 4.
 """
 
 import re
@@ -203,8 +202,8 @@ class Part:
 def _opens(block: Block) -> Element | None:
     """Return the element `block` opens, or None when it carries one on.
 
-    A fence is an example and a label opens its element; a heading, or
-    a label the shape does not have, opens a stray run.
+    A fence is an example and a label opens its element; a heading, or a
+    label the shape does not have, opens a stray run.
     """
     match block:
         case Fence():
@@ -405,8 +404,8 @@ _REMOVED = re.compile(r"removed —\s*(?P<reason>.*)")
 def parse_becomes(cell: str) -> Becomes | None:
     """Return what a rename row's `Now` cell says the old ID became.
 
-    None when it says none of the three, which a table can be written
-    to say and a check has to be able to report.
+    None when it says none of the three, which a table can be written to
+    say and a check has to be able to report.
     """
     if (rid := _code_id(cell)) is not None:
         return rid
@@ -692,9 +691,9 @@ ELIDED = "\u2026"
 def migration_header(target: str) -> tuple[str, str, str, str, str]:
     """Return the migration columns: old, target, status, since, rule.
 
-    `target` is what the standard is for, as section 2 names it:
-    `Python 3.15`. Since is the release — or, for a language with
-    editions, the edition — from which the row's status holds.
+    `target` is what the standard is for, as section 2 names it: `Python
+    3.15`. Since is the release — or, for a language with editions, the
+    edition — from which the row's status holds.
     """
     return ("Old", target, "Status", "Since", "Rule")
 
@@ -702,9 +701,9 @@ def migration_header(target: str) -> tuple[str, str, str, str, str]:
 def reality_header(target: str) -> tuple[str, str, str]:
     """Return section 2.1's and 2.2's columns: migration's, less two.
 
-    Each is the migration table restricted to one status and to the
-    rows whose Since is the target, rendered from it: the subsection
-    names the status, and Since is the target in every row.
+    Each is the migration table restricted to one status and to the rows
+    whose Since is the target, rendered from it: the subsection names
+    the status, and Since is the target in every row.
     """
     old, new, _, _, rule = migration_header(target)
     return (old, new, rule)

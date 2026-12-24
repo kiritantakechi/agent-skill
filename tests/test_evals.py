@@ -16,9 +16,9 @@ from pathlib import Path
 import pytest
 
 from agent_skill import build, cli
-from agent_skill.checks import demo
 from agent_skill.checks import evals as check
-from agent_skill.checks.demo import PROFILE as DEMO
+from agent_skill.checks.controls import demo
+from agent_skill.checks.controls.demo import PROFILE as DEMO
 from agent_skill.doc import Doc, Fence, opening_span
 from agent_skill.evals import (
     TOOLS,

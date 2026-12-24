@@ -228,8 +228,8 @@ def _core_tiers(skill: Skill) -> int:
 def _lints(skill: Skill) -> str:
     """Return the lints owed a row that no row lists (`unrowed`).
 
-    "n of m", where m is every lint the configuration sets one by one
-    to fail a run and this standard owes a row — a delta none it sets as
+    "n of m", where m is every lint the configuration sets one by one to
+    fail a run and this standard owes a row — a delta none it sets as
     its anchor does; "none" for a standard owed none.
     """
     missing, due = citations.unrowed(skill)
@@ -261,9 +261,9 @@ def _migration(skill: Skill) -> tuple[int, int, int]:
 
     How many status values it uses and declares, and how many old
     spellings two of its rows give. A status is a cell under `Status`;
-    one is declared by a row of a table that opens with `Status`. An
-    old spelling is the first code span of a row's old column — the
-    first, or `Not this` — in every table that maps something.
+    one is declared by a row of a table that opens with `Status`. An old
+    spelling is the first code span of a row's old column — the first,
+    or `Not this` — in every table that maps something.
     """
     chapter = skeleton.migration_chapter(skill)
     if chapter is None:

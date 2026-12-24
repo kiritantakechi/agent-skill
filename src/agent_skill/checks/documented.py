@@ -76,9 +76,9 @@ def documented_rows(text: str) -> dict[str, tuple[str, str]]:
     characters `` ` \ `` and satisfy "every row carries a reason" on
     them.
 
-    A row with fewer than two cells after the name is not a row this
-    can read, and is left out — which surfaces as the check it names
-    being undocumented, rather than as silence.
+    A row with fewer than two cells after the name is not a row this can
+    read, and is left out — which surfaces as the check it names being
+    undocumented, rather than as silence.
     """
     found: dict[str, tuple[str, str]] = {}
     for table in (b for b in walk(Doc.parse(text).blocks) if isinstance(b, Table)):

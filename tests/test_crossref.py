@@ -14,7 +14,8 @@ from pathlib import Path
 import pytest
 
 from agent_skill.checks import crossref
-from agent_skill.checks.controls import APPARATUS_CITED, CONTROLS
+from agent_skill.checks.controls import CONTROLS
+from agent_skill.checks.controls.crossref import APPARATUS_CITED
 from agent_skill.checks.patterns import patterns_of
 from agent_skill.doc import Table, text_of, walk
 from agent_skill.doc.chapter import departures, departures_header
@@ -147,7 +148,7 @@ def test_an_apparatus_citation_is_reported_at_its_line(scratch: Path) -> None:
     for an ID that is, by the finding, not there to search for.
     """
     (control,) = (c for c in CONTROLS if c.branch == crossref.APPARATUS_CITATION)
-    control.inject(scratch)
+    control.inject(root_of(scratch))
     readme = (root_of(scratch) / "README.md").read_text().split("\n")
     line = readme.index(APPARATUS_CITED.strip()) + 1
     found = [

@@ -170,8 +170,8 @@ def pyproject() -> dict[str, Any]:
 def strays(source: str) -> Iterator[tuple[int, str]]:
     """Yield each summary in `source` PS-DOC-01 refuses, by its line.
 
-    A test's docstring is exempt as a test's name is (PS-TEST-06), and
-    a property's as D401 exempts it; a function with none is D103's.
+    A test's docstring is exempt as a test's name is (PS-TEST-06), and a
+    property's as D401 exempts it; a function with none is D103's.
     """
     for node in ast.walk(ast.parse(source)):
         if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):

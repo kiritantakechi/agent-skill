@@ -1,8 +1,8 @@
 """The abstract standard, read by the parser that reads the standards.
 
 `abstract/` is one file per abstract chapter in the chapter template,
-and `principles.md`. The demo abstract standard (`checks.demo`) holds
-every property, and is read here as the shipped one is.
+and `principles.md`. The demo abstract standard (`checks.controls.demo`)
+holds every property, and is read here as the shipped one is.
 """
 
 from pathlib import Path
@@ -16,7 +16,7 @@ from agent_skill.abstract import (
     Concept,
     abstract_of,
 )
-from agent_skill.checks import demo
+from agent_skill.checks.controls import demo
 from agent_skill.doc import Doc, canonical
 from agent_skill.doc.chapter import Chapter
 from agent_skill.fmt import format_abstract

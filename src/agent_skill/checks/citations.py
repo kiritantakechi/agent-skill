@@ -173,9 +173,9 @@ def owed(skill: Skill) -> tuple[dict[Lint, str], frozenset[Lint]]:
 def bijection(skill: Skill) -> Iterator[Finding]:
     """Require one row per configured lint, and a reason in each row.
 
-    A lint the configuration sets one by one has exactly one row, in
-    the chapter that owns its subject — which chapter that is, is a
-    reader's to judge; one row is the harness's. A row for a lint the
+    A lint the configuration sets one by one has exactly one row, in the
+    chapter that owns its subject — which chapter that is, is a reader's
+    to judge; one row is the harness's. A row for a lint the
     configuration does not set one by one — on by default, or through a
     group — says why it is listed, since a reader learns what the build
     forbids from the configuration, and a row adds only its reason. A

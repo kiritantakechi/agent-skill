@@ -6,8 +6,8 @@ They run through the runner the `controls` check uses, its thread pool
 included, so a control cannot fire in one and not the other, and the
 suite waits for them no longer than the check does.
 
-The controls are a bijection onto the branches that can fail a run:
-each such branch has one control or one exemption with its reason. The
+The controls are a bijection onto the branches that can fail a run: each
+such branch has one control or one exemption with its reason. The
 branches are read off their declarations, so a branch added to a check
 is uncovered until someone decides which it gets.
 """
@@ -22,11 +22,12 @@ import agent_skill
 from agent_skill.checks import all_checks, pins
 from agent_skill.checks.controls import (
     CONTROLS,
-    EXEMPT,
-    _target,
-    _verdict,
+    MODULES,
     exercise_all,
+    target_of,
+    verdict,
 )
+from agent_skill.checks.controls.exempt import EXEMPT
 from agent_skill.ids import Location
 from agent_skill.layout import SKILLS
 from agent_skill.report import DECLARED, Level, Result, fail
@@ -80,6 +81,15 @@ def test_every_branch_belongs_to_a_check() -> None:
     assert not strays, f"branches of no registered check: {strays}"
 
 
+def test_each_module_holds_the_controls_of_the_check_it_is_named_after() -> None:
+    for module in MODULES:
+        name = module.__name__.rpartition(".")[2].replace("_", "-")
+        strays = sorted(
+            str(c.branch) for c in module.CONTROLS if c.branch.check != name
+        )
+        assert not strays, f"controls of another check in `{name}`: {strays}"
+
+
 def test_controls_and_exemptions_are_a_bijection_onto_failing_branches() -> None:
     """Each branch that can fail a run: one control or one exemption."""
     controlled = [c.branch for c in CONTROLS]
@@ -121,7 +131,7 @@ def _pins_control_beside(*others: Branch) -> list[str]:
     control = next(c for c in CONTROLS if c.branch == pins.MOVABLE_ACTION)
     fired = [control.branch, *others]
     result = Result("pins", [fail(str(b), Location(), b) for b in fired])
-    return [f.message for f in _verdict(control, _target(control), result, set())]
+    return [f.message for f in verdict(control, target_of(control), result, set())]
 
 
 def test_a_release_upstream_is_not_charged_to_each_control() -> None:

@@ -73,10 +73,10 @@ def _delta(skill: Skill, referenced: str) -> Iterator[Finding]:
     """Check a delta's assets: its anchor's, replaced where it departs.
 
     So it ships an asset only where its own differs from its anchor's,
-    and every one of its anchor's it does not ship is named in its
-    text, which is how a reader learns the anchor's file applies. One
-    asset, one copy: a delta shipping its anchor's file unchanged holds
-    a second copy of a file that will drift from the first.
+    and every one of its anchor's it does not ship is named in its text,
+    which is how a reader learns the anchor's file applies. One asset,
+    one copy: a delta shipping its anchor's file unchanged holds a
+    second copy of a file that will drift from the first.
     """
     anchor = skill.profile.anchor
     theirs = skill.root.parent / anchor / "assets"

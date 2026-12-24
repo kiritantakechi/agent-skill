@@ -7,8 +7,8 @@ composition for every toolchain, so each gets write-back with no code of
 its own, and no reader fixes by hand a block `zig fmt --check` names.
 
 The formatter judges the file the extractor wrote, so what `toolchain`
-calls unformatted is exactly what this rewrites: the check is
-actionable rather than merely correct.
+calls unformatted is exactly what this rewrites: the check is actionable
+rather than merely correct.
 """
 
 import tempfile
@@ -67,9 +67,9 @@ def _reprint(skill: Skill) -> list[Finding]:
     newlines untranslated, as `layout` reads it, so a CR inside an
     example is left for a person rather than turned into a line break.
 
-    It is printed in its normal form as well: every citation bare,
-    every rule's elements in order; `SKILL.md`'s sections 4, 2.1 and
-    2.2 rendered as the projections they are, and the command after the
+    It is printed in its normal form as well: every citation bare, every
+    rule's elements in order; `SKILL.md`'s sections 4, 2.1 and 2.2
+    rendered as the projections they are, and the command after the
     migration table generated from its rows.
     """
     changed: list[Finding] = []

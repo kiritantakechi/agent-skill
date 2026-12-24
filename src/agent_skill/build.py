@@ -143,10 +143,10 @@ def install(skill: Skill, target: Target) -> Installed:
 
     An existing real directory is moved aside rather than deleted, and
     never overwritten twice: when the place it would move to is taken,
-    it is left alone, which is a failed install unless it holds what
-    the skill holds. The link holds the skill's absolute path: a
-    relative `--skills` made a link that resolved against the agent's
-    skills directory, and pointed at nothing.
+    it is left alone, which is a failed install unless it holds what the
+    skill holds. The link holds the skill's absolute path: a relative
+    `--skills` made a link that resolved against the agent's skills
+    directory, and pointed at nothing.
     """
     target.skills.mkdir(parents=True, exist_ok=True)
     link = target.skills / skill.name

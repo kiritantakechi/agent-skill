@@ -61,8 +61,8 @@ def find(corpus: Corpus, pattern: Pattern) -> tuple[list[Span] | None, str]:
     literal is how a check stops being able to fire while still
     reporting.
 
-    Anything outside 0/1/2 is not an answer at all: a timeout gives
-    `rc is None` and a missing binary gives 127, and both carry an empty
+    Anything outside 0/1/2 is not an answer at all: a timeout gives `rc
+    is None` and a missing binary gives 127, and both carry an empty
     stdout. Reading that as zero hits would report a Check as clean on
     the strength of a run that never happened.
     """

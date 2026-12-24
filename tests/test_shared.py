@@ -46,8 +46,8 @@ def test_no_template_cites_a_rule() -> None:
     `revise` refuses to remove or demote a cited rule, and `fmt` puts
     the passage back, so the citation could never be resolved; and a
     renaming of the chapter it names left it citing no rule. The
-    templates said `-ERR-03` and `-TEST-05` until a renaming of
-    `errors` failed `revise`'s inverse law on them.
+    templates said `-ERR-03` and `-TEST-05` until a renaming of `errors`
+    failed `revise`'s inverse law on them.
     """
     for passage in shared.PASSAGES:
         rendered = passage.text().replace("{prefix}", "XS")
