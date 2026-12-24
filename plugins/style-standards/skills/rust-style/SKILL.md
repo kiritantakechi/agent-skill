@@ -172,7 +172,7 @@ not worth the name it costs.
   - RS-OWN-23 [M] Justify every use of interior mutability in a comment
 - **Errors: `Result`, Panics, and Cleanup**
   - RS-ERR-01 [M] Split failures into recoverable, caller-bug, and self-bug
-  - RS-ERR-03 [M!] No `unwrap`, `expect`, or `panic!` on a recoverable path
+  - RS-ERR-03 [M!] Never `unwrap`, `expect`, or `panic!` on a recoverable path
   - RS-ERR-04 [M] Make an `expect` message state the invariant, not the symptom
   - RS-ERR-05 [M] Implement `Error` with a correct `source()`
   - RS-ERR-08 [M] Never throw away an error's information

@@ -20,7 +20,7 @@ and an exit code.
 - **Fundamentals**
   - RS-ERR-01 [M] Split failures into recoverable, caller-bug, and self-bug
   - RS-ERR-02 [M] Never discard a `Result` silently
-  - RS-ERR-03 [M!] No `unwrap`, `expect`, or `panic!` on a recoverable path
+  - RS-ERR-03 [M!] Never `unwrap`, `expect`, or `panic!` on a recoverable path
   - RS-ERR-04 [M] Make an `expect` message state the invariant, not the symptom
   - RS-ERR-05 [M] Implement `Error` with a correct `source()`
   - RS-ERR-06 [M] Make `Display` describe this layer only
@@ -126,7 +126,7 @@ let _ = writeln!(stderr, "{err}");
 let _ = writeln!(stderr, "{err}");
 ```
 
-### RS-ERR-03 [M!] No `unwrap`, `expect`, or `panic!` on a recoverable path
+### RS-ERR-03 [M!] Never `unwrap`, `expect`, or `panic!` on a recoverable path
 
 Also `todo!`, `unimplemented!`, fallible indexing (`v[i]`), and slicing (`&s[a..b]`).
 
