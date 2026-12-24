@@ -74,6 +74,7 @@ Rust ships a stable release every six weeks and has no LTS channel, so the rules
   - RS-BUILD-45 [S] Measure build time with `cargo build --timings` before optimizing it
   - RS-BUILD-46 [M] Pin every third-party CI action to a full commit, with its release as a comment
   - RS-BUILD-47 [M] Resolve no crate version published in the last seven days
+  - RS-BUILD-48 [S] Keep the build machine's paths out of a shipped binary
 
 - Decided by tools
 
@@ -103,7 +104,7 @@ body. Editions are per-crate, so adopting it costs nothing to dependents.
 name = "myproj"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.100"       # a real, tested MSRV — see RS-BUILD-30
+rust-version = "1.101"       # a real, tested MSRV — see RS-BUILD-30
 ```
 
 ### RS-BUILD-02 [S] Choose an MSRV policy and publish it
@@ -213,7 +214,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/OWNER/REPO"
 
@@ -641,7 +642,7 @@ nothing: it moves every six weeks. `rustup` honors the file automatically.
 ```toml
 # fragment — rust-toolchain.toml
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
 components = ["rustfmt", "clippy"]
 targets = ["x86_64-unknown-linux-musl"]
 ```
@@ -703,18 +704,20 @@ Cargo turns incremental compilation off when `CI` is set, so CI needs no `CARGO_
 
 `[profile.release]` defaults are reasonable; change them with measurements. `lto = "thin"` is
 usually a good trade, `codegen-units = 1` buys a few percent for much slower builds, and
-`panic = "abort"` is an application decision (RS-ERR-26).
+`panic = "abort"` is an application decision (RS-ERR-26). `trim-paths` trades no speed, so it waits
+for none (RS-BUILD-48).
 
 **Why:** each of these trades build time or behavior for runtime, and the sizes of both sides are
 project-specific. `panic = "abort"` in particular changes semantics — `catch_unwind` stops working —
 so it is never a library's call.
 
-**Check:** for each non-default profile setting, is there a measurement?
+**Check:** for each non-default profile setting but `trim-paths`, is there a measurement?
 
 ```toml
 # fragment — Cargo.toml
 [profile.release]
-# Each line waits for the measurement that justifies it.
+trim-paths = "object"           # no path of the build machine ships (RS-BUILD-48)
+# Each line below waits for the measurement that justifies it.
 # lto = "thin"                  # usually a good trade, once a benchmark says so
 # codegen-units = 1             # a few percent, much slower builds
 # panic = "abort"               # an application decision, never a library's
@@ -789,7 +792,7 @@ rarely helps.
 branch, and not a commit without the release beside it, which a reviewer could not read. Choose the
 newest release at least seven days old, so that a compromised one has been pulled before you adopt
 it. `dtolnay/rust-toolchain` has no releases and names the toolchain by its ref, so it is pinned to
-a `master` commit with `# master` and takes the toolchain as `with: { toolchain: 1.100.1 }`.
+a `master` commit with `# master` and takes the toolchain as `with: { toolchain: 1.101.0 }`.
 
 **Why:** a tag or a branch can be moved after review, and the commit it names moves with it; the
 action then runs someone else's code with the workflow's token. A full commit names one tree for
@@ -816,6 +819,26 @@ absence, or `incompatible-publish-age = "allow"` committed under `[resolver]`, i
 # fragment — .cargo/config.toml
 [registry]
 global-min-publish-age = "7 days"
+```
+
+### RS-BUILD-48 [S] Keep the build machine's paths out of a shipped binary
+
+Set `[profile.release] trim-paths = "object"` in the manifest of a workspace that ships a binary.
+Each panic location and each line of debug info names a source file, and a dependency's sits under
+the home directory of whoever built it; the setting rewrites all of them to `/cargo/registry/…`,
+`/rustc/…` or a path from the workspace root. `"all"` rewrites the compiler's own messages too,
+which an editor then cannot follow to the file. A profile built for profiling, whose tools read the
+sources, sets it back to `"none"`.
+
+**Why:** the paths hand every user of the binary the builder's user name and directory layout, and
+they make two machines' builds of one commit differ, so nobody can reproduce the release.
+
+**Check:** `grep -c -a -F "$HOME" target/release/<binary>` prints 0.
+
+```toml
+# fragment — Cargo.toml
+[profile.release]
+trim-paths = "object"
 ```
 
 ## Decided by tools

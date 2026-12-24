@@ -415,7 +415,7 @@ const _: () = assert!(offset_of!(Header, flags) == 6);
 ### RS-UNSAFE-15 [M] Use `transmute` only where no checked conversion serves
 
 `as` casts for numbers, `from_bits`/`to_bits` for floats, `bytemuck`/`zerocopy` for plain-old-data
-reinterpretation, and pointer casts with explicit alignment checks for the rest each check something
+reinterpretation, and `try_cast_aligned` for a pointer to another type each check something
 `transmute` does not. `transmute` between types whose layouts are not both specified is UB.
 
 **Why:** `transmute` is the one operation with no checks at all — not size beyond a compile-time
@@ -438,16 +438,18 @@ fn read_u32(bytes: &[u8]) -> Option<u32> {
 ### RS-UNSAFE-16 [M] Respect alignment
 
 `ptr::read_unaligned`/`write_unaligned` exist because a `*const u64` into a byte buffer is not
-necessarily aligned, and on some targets that is a fault rather than a slowdown. A field of a
-`#[repr(packed)]` struct is the same case: `&raw const packed.field` and `read_unaligned`, never a
-reference, which is misaligned the moment it exists.
+necessarily aligned, and on some targets that is a fault rather than a slowdown. Where the code
+needs a reference or a slice, `ptr.try_cast_aligned::<u64>()` checks the alignment as it casts, and
+answers `None` for a pointer that lacks it. A field of a `#[repr(packed)]` struct is the same case:
+`&raw const packed.field` and `read_unaligned`, never a reference, which is misaligned the moment it
+exists.
 
 **Why:** x86 tolerates unaligned access, which is why this bug ships. On other targets it is a
 SIGBUS, so the code passes CI and fails on a user's machine — the worst possible distribution of the
 failure.
 
 **Check:** does a pointer cast widen the pointee (`*const u8` to `*const u32` or larger)? Each needs
-an alignment check or the `_unaligned` variant.
+`try_cast_aligned` or the `_unaligned` variant.
 
 ```rust
 // verified
@@ -571,7 +573,9 @@ pub unsafe trait FixedWidth {
 
 Manual `unsafe impl Send`/`Sync` requires a written argument for why concurrent access is sound,
 next to the impl. The auto-derive is almost always right; overriding it is where "it works on my
-machine" races come from.
+machine" races come from. A field the type reaches only through `&mut self`, such as a channel's
+`Receiver`, needs no impl to be shared: `sync::SyncView` around it is `Sync`, because a shared
+reference to one gives no access to what it holds.
 
 **Why:** the compiler withheld the auto impl for a reason, usually a raw pointer or a `Cell`: a type
 that is not `Send` is telling you something true. Asserting it manually claims you have synchronized
@@ -579,7 +583,8 @@ what the compiler could not see, and that claim must be legible to the next read
 
 **Check:** for each manual impl, does the adjacent comment explain what makes concurrent access
 safe? "It is fine" is not an argument. An impl on a type the compiler would already derive it for is
-noise: delete it.
+noise: delete it. An `unsafe impl Sync` that rests on every method taking `&mut self` is a
+`SyncView` field.
 
 ```rust
 // verified
@@ -618,6 +623,29 @@ impl Drop for Slot {
     fn drop(&mut self) {
         // SAFETY: `raw` came from `Box::into_raw` and is reclaimed exactly once, here.
         drop(unsafe { Box::from_raw(self.raw) });
+    }
+}
+```
+
+```rust
+// verified — GOOD: shared between threads with no `unsafe impl`
+use std::sync::SyncView;
+use std::sync::mpsc::{Receiver, RecvError};
+
+/// Messages in the order they were sent, read by one owner at a time.
+#[derive(Debug)]
+pub struct Inbox {
+    // A `Receiver` is not `Sync`, and an `Inbox` never lends one out through `&self`.
+    messages: SyncView<Receiver<String>>,
+}
+
+impl Inbox {
+    /// Waits for the next message and returns it.
+    ///
+    /// # Errors
+    /// Returns [`RecvError`] when no message is left and every sender is gone.
+    pub fn receive(&mut self) -> Result<String, RecvError> {
+        self.messages.as_mut().recv()
     }
 }
 ```
@@ -793,15 +821,16 @@ free, did your allocator produce it?
 ### RS-UNSAFE-27 [M] Convert strings deliberately at the boundary
 
 `CStr`/`CString` for NUL-terminated C strings, and remember that they are bytes, not UTF-8 — use
-`to_str()` and handle the error rather than `to_string_lossy()` silently corrupting data. C string
-literals (`c"…"`) avoid a class of NUL mistakes.
+`to_str()` and handle the error rather than `to_string_lossy()` silently corrupting data. A message
+takes `display()`, which writes the lossy form without building a string to keep. C string literals
+(`c"…"`) avoid a class of NUL mistakes.
 
 **Why:** C strings carry no encoding guarantee, and `to_string_lossy` converts a data-integrity
 problem into replacement characters that survive into storage. The lossy path is right for a
 diagnostic message and wrong for anything you keep.
 
-**Check:** is each `to_string_lossy` on a path where corrupting the data is acceptable — typically
-only logging?
+**Check:** is each `to_string_lossy` or `display` on a path where corrupting the data is acceptable
+— typically only logging? A `to_string_lossy` whose result is only formatted is a `display`.
 
 ```rust
 // verified

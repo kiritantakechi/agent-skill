@@ -1,6 +1,6 @@
 # Migration: Editions, Releases, and What Replaced What
 
-Scope: every old spelling the 2024 edition, the releases through 1.100 and the standard library's
+Scope: every old spelling the 2024 edition, the releases through 1.101 and the standard library's
 own growth left behind — removed, changed, superseded by std or deprecated — keyed by the old
 spelling, with the rule that owns it; what changed under existing code with no spelling to find it
 by; and when each API the rules prescribe arrived, for a crate whose MSRV is older. Why a spelling
@@ -17,7 +17,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
   - RS-MIG-02 [M!] Fail the build on a spelling the table marks `alias`
 - **What replaced what**
   - RS-MIG-03 [M] Reach for the standard-library feature that replaced a crate
-  - RS-MIG-04 [M] Do not call an API deprecated through 1.100
+  - RS-MIG-04 [M] Do not call an API deprecated through 1.101
 - When an API arrived
 - **What changed silently**
   - RS-MIG-05 [M] Re-read what changed silently on every toolchain bump
@@ -26,7 +26,7 @@ Every rule ID a revision of this standard changed, and what it became, is in
 
 ## Old spellings
 
-A row's status says what Rust 1.100, edition 2024, does with its old spelling under the shipped
+A row's status says what Rust 1.101, edition 2024, does with its old spelling under the shipped
 configuration: `gone` — it rejects it, so the build fails where it stands; `changed` — it accepts
 it, and it means something else, so its owning rule's Check finds it; `alias` — it accepts it, and
 the standard library provides what it was for, so it is rewritten wherever it stands; `deprecated` —
@@ -35,10 +35,10 @@ failed build, or for `static mut` a lint that denies a reference to one. A spell
 is a shape: code left out where the `…` stands, which no fixed string finds, so its owning rule's
 Check does. Its Since is the release from which it does so — for an `alias`, the one that stabilized
 the replacement — or `2024` for a change the edition made; section 2.1 lists the `changed` rows of
-1.100 and of edition 2024, and section 2.2 the `gone` ones. The command after the table finds every
+1.101 and of edition 2024, and section 2.2 the `gone` ones. The command after the table finds every
 `gone` and `alias` row but a shape.
 
-| Old | Rust 1.100 | Status | Since | Rule |
+| Old | Rust 1.101 | Status | Since | Rule |
 |---|---|---|---|---|
 | `#[no_mangle]` | `#[unsafe(no_mangle)]`; `#[export_name]` and `#[link_section]` likewise | gone | 2024 | RS-BUILD-01 |
 | `env::remove_var` | an `unsafe fn`, so a call outside `unsafe` is rejected, and `unsafe_code = "forbid"` rejects one inside; pass the code under test a lookup | gone | 2024 | RS-TEST-16 |
@@ -85,6 +85,7 @@ the replacement — or `2024` for a change the edition made; section 2.1 lists t
 | `#[non_exhaustive]` | a `match` on such a type reads the discriminant, which changes what a closure captures | changed | 1.95 | RS-MIG-05 |
 | `panic!` | its message carries the thread ID | changed | 1.91 | RS-MIG-05 |
 | `extern "C" fn` | a panic that escapes one aborts the process | changed | 1.81 | RS-MIG-05 |
+| `vec::from_elem` | `vec![x; n]`; it was the macro's own helper, and is to be removed | deprecated | 1.101 | RS-MIG-04 |
 | `Atomic*::fetch_update` | `try_update`, which it now aliases | deprecated | 1.99 | RS-MIG-04 |
 | `std::<int>::MAX` | `<int>::MAX`; `MIN` and the other module constants likewise | deprecated | 1.99 | RS-MIG-04 |
 | `static mut` | builds, and a reference to one is denied (`static_mut_refs`); `OnceLock`, `LazyLock` or an atomic | deprecated | 2024 | RS-CONC-27 |
@@ -135,7 +136,7 @@ and before reading a diff.
 the first build that selects it, often on another platform and long after the migration.
 
 **Check:** a hit of the command on a `gone` row in a tree whose build passes is code no build
-compiled; rewrite it to the row's 1.100 column, or delete it if nothing builds it.
+compiled; rewrite it to the row's 1.101 column, or delete it if nothing builds it.
 
 ### RS-MIG-02 [M!] Fail the build on a spelling the table marks `alias`
 
@@ -172,21 +173,21 @@ member's manifest, or a member's `foo.workspace = true` line:
 `rg -n -g '*.toml' '^(lazy_static|once_cell|cfg-if|itoa|fs[24]|filetime|num_cpus|memoffset)[ .=]'`
 `rg -n -g '*.toml' '^(atty|is-terminal|os_pipe|assert_matches|static_assertions|fd-lock|scopeguard)[ .=]'`
 
-### RS-MIG-04 [M] Do not call an API deprecated through 1.100
+### RS-MIG-04 [M] Do not call an API deprecated through 1.101
 
 Every `deprecated` row the rule column gives to RS-MIG-04: `Atomic*::fetch_update` is renamed
-`try_update`, and the module constants `std::i32::MAX` and the rest give way to the associated
-`i32::MAX`.
+`try_update`, the module constants `std::i32::MAX` and the rest give way to the associated
+`i32::MAX`, and `vec::from_elem` is a helper of `vec!` that was never meant to be called.
 
 **Why:** a deprecation warns, and `CARGO_BUILD_WARNINGS=deny` turns the warning into a failed build
 — so a toolchain bump breaks CI on code that has not changed.
 
 **Check:** rustc's `deprecated` lint, under `CARGO_BUILD_WARNINGS=deny`; before a toolchain bump,
-`rg -n '\.fetch_update\(|std::[iu](8|16|32|64|128|size)::(MAX|MIN)\b' src/`.
+`rg -n '\.fetch_update\(|\bvec::from_elem\b|std::[iu](8|16|32|64|128|size)::(MAX|MIN)\b' src/`.
 
 ## When an API arrived
 
-The rules write what 1.100 offers. A crate whose MSRV is older (RS-BUILD-30) checks each API it uses
+The rules write what 1.101 offers. A crate whose MSRV is older (RS-BUILD-30) checks each API it uses
 against this table, which keeps the dates the rules no longer carry.
 
 | API | Stable since |
@@ -221,6 +222,7 @@ against this table, which keeps the dates the rules no longer carry.
 | `<int>::format_into(&mut NumBuffer)` | 1.98 |
 | `fs::set_times`, `File::set_times`; `default-features = false` on an inherited dependency | 1.99 |
 | `!` as a type; `mem::DropGuard`; `str::trim_prefix` and `trim_suffix`; `Vec::from_fn`; `alloc::Allocator` with `Vec::new_in` and `Box::new_in`; `Box::map`, `Rc::map`, `Arc::map`; `[lints.cargo]`; `registry.global-min-publish-age` | 1.100 |
+| `<[T]>::split_once`; `Vec::try_remove`; `String::into_chars`; `try_cast_aligned` on pointers; `sync::SyncView`; `CStr::display`; `trim-paths` in a profile | 1.101 |
 
 ## What changed silently
 
@@ -231,6 +233,9 @@ differently; so do these, which no spelling keys:
 
 | Since | What changed |
 |---|---|
+| 1.101 | an inline attribute on an `async fn` reaches the `poll` it generates, where the body is |
+| 1.101 | `cargo run` no longer passes `OUT_DIR` on to the program; what it needs is `env!("OUT_DIR")`, read when it compiles |
+| 1.101 | Cargo fetches a git source with the installed `git`, whose own configuration then decides the credentials and the proxy |
 | 1.100 | `cargo install` builds with the lock file the package ships, so `--locked` changes nothing |
 | 1.100 | Cargo lays out the build directory anew; a tool that reads `target/` takes artifact paths from `--message-format=json` |
 | 1.100 | the standard library's `char` tables are Unicode 18 |

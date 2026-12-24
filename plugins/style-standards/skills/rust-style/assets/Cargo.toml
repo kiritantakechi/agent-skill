@@ -7,7 +7,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.100"               # a tested MSRV, verified by a CI job
+rust-version = "1.101"               # a tested MSRV, verified by a CI job
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/OWNER/REPO"
 authors = ["Your Name <you@example.com>"]
@@ -61,6 +61,7 @@ allow_attributes_without_reason = "warn"
 # print_stderr = "deny"
 
 # Restriction lints that decide a rule of this standard on their own.
+deprecated_attributes_without_note = "warn"  # a `note` says what to use instead (RS-API-48)
 redundant_test_prefix = "warn"       # a `test_` prefix on a function `#[test]` already marks
 mod_module_files = "warn"            # `foo.rs` beside `foo/`, never `foo/mod.rs`
 wildcard_enum_match_arm = "warn"     # no `_` arm over an enum, so a new variant breaks the match
@@ -74,8 +75,9 @@ redundant_pub_crate = "allow"
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"      # a link that stopped resolving fails `cargo doc`
 
-# Each profile change waits for a measurement (RS-BUILD-40), so these ship commented out.
 [profile.release]
+trim-paths = "object"                # no path of the build machine ships (RS-BUILD-48)
+# Each of these waits for a measurement (RS-BUILD-40), so they ship commented out.
 # lto = "thin"                       # usually a good trade, once a benchmark says so
 # codegen-units = 1                  # a few percent, much slower builds
 # panic = "abort"                    # application decision only, never in a library
