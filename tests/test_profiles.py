@@ -234,7 +234,7 @@ def test_no_module_branches_on_a_check_name() -> None:
     """A fact about one check is a field of its registration.
 
     A module asking `if "controls" in rows` forgets the next check whose
-    README row states a scope. A check's name is spelled where it is
+    documented row states a scope. A check's name is spelled where it is
     registered and where a branch is declared under it; nothing compares
     against it.
     """

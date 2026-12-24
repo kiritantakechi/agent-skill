@@ -13,7 +13,6 @@ from agent_skill.checks.controls.demo import (
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import (
     BV,
-    README,
     RS,
     FixtureGoneError,
     append,
@@ -21,6 +20,7 @@ from agent_skill.checks.controls.scratch import (
     edit,
     retype,
 )
+from agent_skill.layout import README
 from agent_skill.model import SKILL_MD
 from agent_skill.profiles import bevy_style, rust_style
 lazy from agent_skill.checks.controls.record import Edited
@@ -88,7 +88,7 @@ def _no_departures(root: Path) -> Edited:
 CONTROLS = (
     # The copy's README cites a rule past zig-style's last assertion;
     # its finding is at the README's last line, as a test holds it.
-    Control(crossref.APPARATUS_CITATION, append(README, APPARATUS_CITED)),
+    Control(crossref.APPARATUS_CITATION, append(README.as_posix(), APPARATUS_CITED)),
     Control(
         crossref.DELTA_NO_TABLE,
         _no_departures,

@@ -319,7 +319,7 @@ def abstract_of(tree: Tree) -> Abstract:
     """Return the abstract standard beside the skills of `tree`.
 
     It sits at the root of the repository the skills sit in, as the
-    README does, so a control's copy reads its own. A tree outside a
+    documents do, so a control's copy reads its own. A tree outside a
     repository's layout has no root to keep one at, and reads as one
     with no files.
     """

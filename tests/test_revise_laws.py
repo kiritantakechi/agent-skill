@@ -33,7 +33,7 @@ from agent_skill.doc.chapter import (
     citing,
 )
 from agent_skill.ids import RuleId, cited, uncited
-from agent_skill.layout import ABSTRACT, CHECKOUT, SKILLS
+from agent_skill.layout import ABSTRACT, CHECKOUT, SKILLS, documents
 from agent_skill.model import Skill, Tree, discover
 from agent_skill.revise.corpus import files
 from agent_skill.revise.renames import heading
@@ -41,17 +41,18 @@ from support import seeded, snapshot
 lazy from agent_skill.doc.chapter import Becomes
 
 #: The parts of the repository a revision reads and rewrites.
-PARTS = ("plugins", "src", "tests", "abstract")
+PARTS = ("plugins", "src", "tests", "abstract", "docs")
 
 
 @pytest.fixture(scope="module")
 def shipped(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Return the standards, sources, tests and README, copied once."""
+    """Return the standards, code, tests and documents, copied once."""
     root = tmp_path_factory.mktemp("shipped")
     for part in PARTS:
         ignore = shutil.ignore_patterns("__pycache__")
         shutil.copytree(CHECKOUT / part, root / part, ignore=ignore)
-    shutil.copy(CHECKOUT / "README.md", root / "README.md")
+    for path in documents(CHECKOUT):
+        shutil.copy(path, root / path.relative_to(CHECKOUT))
     return root
 
 

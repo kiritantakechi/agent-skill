@@ -9,7 +9,7 @@ by file, and a selection that names nothing a case can be built from
 fails where it is made.
 
 Nothing here runs the suite: each run is a model session on the owner's
-credential, and the README gives the command.
+credential, and `docs/harness.md` gives the command.
 """
 
 lazy from collections.abc import Iterator

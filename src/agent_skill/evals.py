@@ -26,7 +26,7 @@ which a run comparing the plugin with no plugin leaves out of the score,
 since without the plugin it cannot pass.
 
 Nothing here runs the suite: each run is a model session on the owner's
-credential, and the README gives the command.
+credential, and `docs/harness.md` gives the command.
 """
 
 import json
