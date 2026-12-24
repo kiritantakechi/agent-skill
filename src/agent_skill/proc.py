@@ -96,11 +96,9 @@ def tool_path(tool: str) -> str | None:
     """Return where this tool is: the pinned copy before the host's.
 
     `shutil.which` answers "what would a shell run", which is the host's
-    binary whenever `PATH` puts it first. Measured: with `ripgrep-bin`
-    pinned into the environment, `which("rg")` still resolved to
-    `/run/current-system/sw/bin/rg` outside an activated venv. A tool is
-    pinned so that *it* runs; a pin that does not decide which binary
-    executes describes an install nobody uses.
+    binary wherever the environment is not activated. A tool is pinned
+    so that *it* runs; a pin that does not decide which binary executes
+    describes an install nobody uses.
     """
     local = Path(sysconfig.get_path("scripts")) / tool
     if local.is_file() and os.access(local, os.X_OK):

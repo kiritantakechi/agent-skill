@@ -1,12 +1,13 @@
 """rust-style: its own `[M]` rules, applied to its own examples."""
 
 import re
-from dataclasses import replace
+from types import MappingProxyType
 lazy from collections.abc import Iterable, Iterator
 
 from agent_skill.ids import RuleId, Version
-from agent_skill.lang.rust import EDITION, RUST_STYLE
+from agent_skill.lang.rust import ATTRIBUTE_LINTS, EDITION, RustCrate
 from agent_skill.profiles.record import (
+    ABOUT_THE_EXAMPLE,
     Evals,
     LineRule,
     Near,
@@ -21,17 +22,70 @@ from agent_skill.report import Level, declare, fail, note
 lazy from agent_skill.model import Block
 lazy from agent_skill.report import Branch, Finding
 
-#: A doc comment inside an example explains the API, not the skill.
-META = (
-    r"\b(this example|this rule|the wrapper|as shipped|the block|"
-    r"what makes .* testable|for the purposes of)\b"
+#: Why an example is excused from `missing_docs`.
+DOCUMENTS = "a block documents the items its rule is about, not every item"
+
+#: The crate the examples are compiled as, under the lint table the
+#: standard ships (`assets/Cargo.toml`) less the entries an example
+#: cannot satisfy (`unverifiable`).
+CRATE = RustCrate(
+    name="rust-style-verify",
+    dependencies=('thiserror = "2"', 'log = "0.4"'),
+    unsafe_calls={
+        "env::remove_var": 'std::env::remove_var("KEY")',
+        "env::set_var": 'std::env::set_var("KEY", "value")',
+    },
+    clippy={
+        "avoid-breaking-exported-api": False,
+        "allow-unwrap-in-tests": True,
+        "allow-expect-in-tests": True,
+        "upper-case-acronyms-aggressive": True,
+    },
+    unverifiable=ATTRIBUTE_LINTS | {"rust.missing_docs", "rust.unsafe_code"},
+    excused=MappingProxyType(
+        {
+            "missing_docs": DOCUMENTS,
+            "unsafe_code": "the `unsafe` chapter's examples are the code it is about",
+        }
+    ),
+    lints={
+        "rust": {
+            "missing_debug_implementations": '"deny"',
+            "unreachable_pub": '"warn"',
+            "unused_qualifications": '"warn"',
+            "elided_lifetimes_in_paths": '"warn"',
+            "explicit_outlives_requirements": '"warn"',
+        },
+        "clippy": {
+            "pedantic": '{ level = "warn", priority = -1 }',
+            "unwrap_used": '"deny"',
+            "expect_used": '"deny"',
+            "panic": '"deny"',
+            "todo": '"deny"',
+            "unimplemented": '"deny"',
+            "indexing_slicing": '"deny"',
+            "dbg_macro": '"deny"',
+            "undocumented_unsafe_blocks": '"deny"',
+            "multiple_unsafe_ops_per_block": '"deny"',
+            "mem_forget": '"deny"',
+            "exit": '"deny"',
+            "deprecated_attributes_without_note": '"warn"',
+            "redundant_test_prefix": '"warn"',
+            "mod_module_files": '"warn"',
+            "wildcard_enum_match_arm": '"warn"',
+            "redundant_pub_crate": '"allow"',
+        },
+        "rustdoc": {
+            "broken_intra_doc_links": '"deny"',
+        },
+    },
 )
 
 #: The item a line belongs to is declared `#[repr(C)]`: one of the
 #: thirteen lines above it says so, before the `}` that closes the item
 #: above. Per line, not per block, so a block that mixes a
-#: layout-sensitive type with an ordinary one still reports the
-#: ordinary one.
+#: layout-sensitive type with an ordinary one still reports the ordinary
+#: one.
 REPR_C = Near(r"repr\(C\)", above=13, stop=r"^\s*\}", own=False)
 #: A setter's first lines assign a field of `self`, or build `Self` from
 #: it; the method after it is not read.
@@ -109,7 +163,7 @@ CONVENTIONS = (
     ),
     LineRule(
         META_DOC,
-        rf"(?i)^\s*///.*{META}",
+        rf"(?i)^\s*///.*{ABOUT_THE_EXAMPLE}",
         "doc comment discusses the example rather than the API",
         comments=True,
     ),
@@ -173,7 +227,7 @@ SECOND_PATH = "gives its items a second path; keep it private, re-export from th
 UNHIDDEN = "puts macro support on the surface without `#[doc(hidden)]`"
 GLOB = "re-exports a glob, which publishes whatever the module grows"
 LONELY = "re-exports `{}`, which the root can publish itself"
-CRATE = "`pub use {}` publishes a whole crate as a module, a second path (RS-API-04)"
+WHOLE_CRATE = "publishes a whole crate as a module, a second path to its items"
 
 
 def public_modules(b: Block) -> Iterator[Finding]:
@@ -189,7 +243,7 @@ def public_modules(b: Block) -> Iterator[Finding]:
     line up to its closing brace, and a brace in a comment is none of
     it.
     """
-    code = INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), b.code)
+    code = _blanked(b.code)
     namespaces: dict[re.Match[str], dict[str, str]] = {}
     for m in PUB_MOD.finditer(code):
         indent, attributes, name, opens = m.groups()
@@ -225,14 +279,19 @@ def public_crates(b: Block) -> Iterator[Finding]:
     A path with no `::` names a crate, and re-exported whole it is a
     module of this one, with every item of it a second path.
     """
-    code = INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), b.code)
+    code = _blanked(b.code)
     for m in PUB_CRATE.finditer(code):
         if _top(code, m.start()):
             yield fail(
-                CRATE.format(m.group(0).removeprefix("pub use ").rstrip(";")),
+                f"`{m.group().rstrip(';')}` {WHOLE_CRATE} (RS-API-04)",
                 b.where_at(code.count("\n", 0, m.start())),
                 PUBLIC_MODULE,
             )
+
+
+def _blanked(code: str) -> str:
+    """Return `code`, each comment, string and character as spaces."""
+    return INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), code)
 
 
 def _top(code: str, start: int) -> bool:
@@ -324,88 +383,13 @@ PROFILE = Profile(
     language="Rust",
     verified_as="compiles as written against Rust {toolchain}, edition 2024",
     strict_scope="library and high-reliability",
-    # Each `env` function edition 2024 made `unsafe`, as a call: the
-    # migration table's `gone` row names it, and its probe compiles the
-    # call outside `unsafe`.
-    toolchain=replace(
-        RUST_STYLE,
-        unsafe_calls={
-            "env::remove_var": 'std::env::remove_var("KEY")',
-            "env::set_var": 'std::env::set_var("KEY", "value")',
-        },
-    ),
+    toolchain=CRATE,
     edition=Version.parse(EDITION),
-    # Each snippet is the defect its rule forbids, written the way it
-    # turns up in real code. A fixture shaped to match proves the
-    # fixture, not the pattern.
     fires=keyed(
         {
-            # A dependency the standard library replaced, one per
-            # pattern.
-            "RS-MIG-03": ('lazy_static = "1.5"', 'fd-lock = "4"'),
-            # A grab-bag module, declared inline and from a file.
-            "RS-NAME-04": ("pub mod utils;", "mod helpers {"),
-            "RS-DATA-07": ("pub fn items(&self) -> &Vec<Item> {",),
-            "RS-OUT-02": ('    print!("{name}: ");',),
-            "RS-OUT-03": ("        std::process::exit(2);",),
-            "RS-OUT-07": ("    env_logger::init();",),
-            "RS-BUILD-13": ('serde = { version = "1", optional = true }',),
-            "RS-BUILD-46": (
-                "- uses: actions/checkout@v7",
-                "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-            ),
-            "RS-BUILD-20": ('serde = "=1.0.200"',),
-            "RS-BUILD-22": ("#![deny(missing_docs)]",),
-            "RS-BUILD-23": ('pedantic = "allow"',),
-            "RS-BUILD-25": (
-                'RUSTFLAGS="-Dwarnings" cargo build',
-                'RUSTDOCFLAGS="-D warnings" cargo doc',
-            ),
-            "RS-CONC-24": (
-                "let guard = state.lock().unwrap();",
-                "if let Ok(mut guard) = cache.lock() {",
-            ),
-            "RS-CONC-27": (
-                "static mut COUNTER: u32 = 0;",
-                "static CACHE: Mutex<Option<Config>> = Mutex::new(None);",
-            ),
-            "RS-DOC-25": ("    // TODO: handle the empty case",),
-            "RS-ERR-08": ("let n = s.parse::<u32>().map_err(|_| Error::Parse)?;",),
-            "RS-ERR-26": ('panic = "abort"',),
-            "RS-API-05": ("pub use crate::matcher::*;",),
-            "RS-NAME-06": ("use-simd = []",),
-            "RS-NAME-15": ("pub fn get_name(&self) -> &str {",),
-            "RS-NAME-20": ("pub fn new_with_capacity(capacity: usize) -> Self {",),
-            "RS-NAME-28": ("pub trait ParserTrait {",),
-            "RS-NAME-32": ("fn first<'life>(items: &'life [u8]) -> &'life u8 {",),
-            "RS-NAME-34": (
-                (
-                    'let message = format!("the connection to {host} was closed by '
-                    'the peer before the handshake finished");'
-                ),
-            ),
-            "RS-OWN-29": ("let shared: Arc<String> = Arc::new(name);",),
-            "RS-PERF-19": ("reader.read(&mut [0u8; 1])?;",),
-            "RS-TEST-18": ('let path = Path::new("/tmp/out.txt");',),
-            "RS-TRAIT-25": (
-                "default fn describe(&self) -> String {",
-                "#![feature(specialization)]",
-            ),
-            "RS-MIG-04": (
-                "counter.fetch_update(Ordering::SeqCst, Ordering::SeqCst, step)",
-                "let zeros = std::vec::from_elem(0_u8, len);",
-                "let ceiling = std::i32::MAX;",
-            ),
-            "RS-DOC-19": ("    // let unused = compute_total(&items);",),
-            "RS-DOC-27": ("/// See [the guide](https://docs.rs/serde/latest/serde/).",),
-            "RS-ERR-34": ("    type Err = Infallible;", "pub enum Never {}"),
-            "RS-FUNC-08": (
-                'let name = line.strip_prefix("> ").unwrap_or(line);',
-                'path.strip_suffix(".tmp").unwrap_or(path)',
-            ),
-            "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
             # A whole crate on the surface, and a module of the crate.
             "RS-API-04": ("pub use grep_regex as regex;", "pub mod config;"),
+            "RS-API-05": ("pub use crate::matcher::*;",),
             # A free function, static and constant on the surface, an
             # `extern "C"` function no symbol attribute exports, and a
             # function or constant re-exported alone and in the group
@@ -419,6 +403,52 @@ PROFILE = Profile(
                 "pub use config::DEFAULT_PORT;",
                 "pub use config::{Config, parse_config};",
             ),
+            # A builder's `set_` setter, and a by-value one not spelled
+            # `with_*`.
+            "RS-API-42": (
+                "pub fn set_limit(&mut self, limit: usize) -> &mut Self {",
+                "pub fn depth(self, depth: usize) -> Self { Self { depth, ..self } }",
+            ),
+            "RS-BUILD-13": ('serde = { version = "1", optional = true }',),
+            "RS-BUILD-20": ('serde = "=1.0.200"',),
+            "RS-BUILD-22": ("#![deny(missing_docs)]",),
+            "RS-BUILD-23": ('pedantic = "allow"',),
+            "RS-BUILD-25": (
+                'RUSTFLAGS="-Dwarnings" cargo build',
+                'RUSTDOCFLAGS="-D warnings" cargo doc',
+            ),
+            "RS-BUILD-46": (
+                "- uses: actions/checkout@v7",
+                "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            ),
+            "RS-CONC-24": (
+                "let guard = state.lock().unwrap();",
+                "if let Ok(mut guard) = cache.lock() {",
+            ),
+            "RS-CONC-27": (
+                "static mut COUNTER: u32 = 0;",
+                "static CACHE: Mutex<Option<Config>> = Mutex::new(None);",
+            ),
+            "RS-DATA-07": ("pub fn items(&self) -> &Vec<Item> {",),
+            "RS-DOC-19": ("    // let unused = compute_total(&items);",),
+            "RS-DOC-25": ("    // TODO: handle the empty case",),
+            "RS-DOC-27": ("/// See [the guide](https://docs.rs/serde/latest/serde/).",),
+            "RS-ERR-08": ("let n = s.parse::<u32>().map_err(|_| Error::Parse)?;",),
+            "RS-ERR-26": ('panic = "abort"',),
+            "RS-ERR-34": ("    type Err = Infallible;", "pub enum Never {}"),
+            "RS-FUNC-08": (
+                'let name = line.strip_prefix("> ").unwrap_or(line);',
+                'path.strip_suffix(".tmp").unwrap_or(path)',
+            ),
+            "RS-FUNC-24": ("    pub const fn attempts() -> u32 {",),
+            # A dependency the standard library replaced, one per
+            # pattern.
+            "RS-MIG-03": ('lazy_static = "1.5"', 'fd-lock = "4"'),
+            "RS-MIG-04": (
+                "counter.fetch_update(Ordering::SeqCst, Ordering::SeqCst, step)",
+                "let zeros = std::vec::from_elem(0_u8, len);",
+                "let ceiling = std::i32::MAX;",
+            ),
             # A platform test as an attribute, as a `cfg!` and nested,
             # and the `cfg_select!` that holds one arm per platform.
             "RS-MOD-07": (
@@ -427,27 +457,36 @@ PROFILE = Profile(
                 '#[cfg(all(feature = "simd", not(windows)))]',
                 "cfg_select! {",
             ),
-            # A builder's `set_` setter, and a by-value one not spelled
-            # `with_*`.
-            "RS-API-42": (
-                "pub fn set_limit(&mut self, limit: usize) -> &mut Self {",
-                "pub fn depth(self, depth: usize) -> Self { Self { depth, ..self } }",
+            # A grab-bag module, declared inline and from a file.
+            "RS-NAME-04": ("pub mod utils;", "mod helpers {"),
+            "RS-NAME-06": ("use-simd = []",),
+            "RS-NAME-15": ("pub fn get_name(&self) -> &str {",),
+            "RS-NAME-20": ("pub fn new_with_capacity(capacity: usize) -> Self {",),
+            "RS-NAME-28": ("pub trait ParserTrait {",),
+            "RS-NAME-32": ("fn first<'life>(items: &'life [u8]) -> &'life u8 {",),
+            "RS-NAME-34": (
+                (
+                    'let message = format!("the connection to {host} was closed by '
+                    'the peer before the handshake finished");'
+                ),
             ),
-            "RS-FUNC-24": ("    pub const fn attempts() -> u32 {",),
+            "RS-OUT-02": ('    print!("{name}: ");',),
+            "RS-OUT-03": ("        std::process::exit(2);",),
+            "RS-OUT-07": ("    env_logger::init();",),
+            "RS-OWN-29": ("let shared: Arc<String> = Arc::new(name);",),
+            "RS-OWN-35": ('scopeguard = "1.2"', 'defer = { version = "0.2" }'),
+            "RS-PERF-19": ("reader.read(&mut [0u8; 1])?;",),
+            "RS-TEST-18": ('let path = Path::new("/tmp/out.txt");',),
+            "RS-TRAIT-25": (
+                "default fn describe(&self) -> String {",
+                "#![feature(specialization)]",
+            ),
         }
     ),
-    # Each of these ships an `rg` pattern that no fixture in `fires`
-    # proves yet. Giving one a fixture means deleting it here, which
-    # `sensitivity` insists on, so the list only shrinks.
     unproven=rules(
         "RS-API-18",
         "RS-OWN-33",
     ),
-    # Measured, not judged: each of these, promoted to accuse, would hit
-    # the standard's own compliant examples. The reason names what the
-    # span finds and what, outside the match, decides whether the hit is
-    # a defect — never a count of hits, which `_render` prints live two
-    # fields away and nothing re-measures.
     not_decisive=keyed(
         {
             "RS-API-42": NotDecisive(
@@ -481,12 +520,12 @@ PROFILE = Profile(
     ),
     exempt=keyed(
         {
-            # RS-API-18: "Every hit that is not on a `#[repr(C)]` type
-            # is a defect"
-            "RS-API-18": Unless(near=(REPR_C,)),
             # RS-API-11: "each hit outside `__private` and without a
             # `#[proc_macro*]` or `#[unsafe(no_mangle)]` attribute"
             "RS-API-11": Unless(near=(BY_SYMBOL,)),
+            # RS-API-18: "Every hit that is not on a `#[repr(C)]` type
+            # is a defect"
+            "RS-API-18": Unless(near=(REPR_C,)),
             # RS-FUNC-24: "each hit that returns anything but `Self`"
             "RS-FUNC-24": Unless(near=(Near(r"->\s*Self\s*(\{|where\b|$)"),)),
         }
@@ -499,8 +538,6 @@ PROFILE = Profile(
         "unsafe": "unsafe code and the soundness it takes on",
         "cli": "a binary's command line: arguments, environment and signals",
     },
-    # The eval suite's cases: two BAD examples to review, two spellings
-    # the target rejects.
     evals=Evals(
         review=listed("RS-OUT-02", "RS-OUT-03"),
         migrate=("#[no_mangle]", "gen"),

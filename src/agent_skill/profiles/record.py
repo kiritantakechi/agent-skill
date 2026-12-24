@@ -17,8 +17,15 @@ lazy from agent_skill.report import Finding
 
 #: A rule of a standard's own that reads an example's structure rather
 #: than its lines: a derive list, or which of two imports comes first.
-#: Named in its standard's module, and each one listed in the design.
 type Structural = Callable[[Block], Iterable[Finding]]
+
+
+#: What a comment says when it is about the example rather than the API
+#: the example documents.
+ABOUT_THE_EXAMPLE = (
+    r"\b(this example|this rule|the snippet|the wrapper|as shipped|the block|"
+    r"what makes .* testable|for the purposes of)\b"
+)
 
 
 def keyed[T](spelled: Mapping[str, T]) -> Mapping[RuleId, T]:
@@ -89,8 +96,8 @@ class LineRule:
     branch: Branch
     #: searched in each line
     pattern: str
-    #: `{0}` is what the pattern matched and `{1}`, `{2}`… its groups;
-    #: a brace meant as itself is doubled
+    #: `{0}` is what the pattern matched and `{1}`, `{2}`… its groups; a
+    #: brace meant as itself is doubled
     message: str
     #: read an example's line as written, its comment too, rather than
     #: with its comment taken out
@@ -130,9 +137,9 @@ class Delta:
     #: The standard this one is a delta on, by name.
     #:
     #: Declared rather than read from the override table, because the
-    #: table is what `crossref` checks: with the anchor derived from
-    #: its rows, deleting the table would delete the anchor too, turn
-    #: off the sweep of the anchor's patterns and leave only a note.
+    #: table is what `crossref` checks: with the anchor derived from its
+    #: rows, deleting the table would delete the anchor too, turn off
+    #: the sweep of the anchor's patterns and leave only a note.
     anchor: str
     #: The extra reading step in `SKILL.md`.
     step: str
@@ -164,7 +171,7 @@ class Profile:
     name: str
     prefix: str
     languages: tuple[str, ...] = ()
-    #: fence tags that carry markers but are not compiled
+    #: fence tags that carry markers but are not compiled: `toml`
     marked_languages: tuple[str, ...] = ()
     #: the tools a `rejected` block may name as the one that rejects it
     tools: tuple[str, ...] = ()
@@ -206,27 +213,25 @@ class Profile:
     #: Rule id -> what, around a hit of its pattern, makes the hit the
     #: case the rule permits.
     exempt: Mapping[RuleId, Unless] = field(default_factory=dict)
+    #: Rule id -> why its pattern's hits are candidates. A reason names
+    #: what the pattern finds and what, outside the match, decides
+    #: whether a hit is a defect; never how many hits there are, which
+    #: the report counts anew each run.
     not_decisive: Mapping[RuleId, NotDecisive] = field(default_factory=dict)
-    #: Rule id -> snippets containing the defects that rule exists to
-    #: catch.
+    #: Rule id -> snippets of the defects that rule exists to catch,
+    #: each written the way it turns up in real code: a fixture shaped
+    #: to match proves the fixture, not the pattern.
     #:
     #: The self-application check proves a pattern does not fire on
-    #: compliant code. That says nothing of whether it fires at all, and
-    #: a pattern that cannot match looks exactly like a pattern that
-    #: correctly found nothing. An entry here is the other half: the
-    #: pattern must hit this.
+    #: compliant code, which says nothing of whether it fires at all: a
+    #: pattern that cannot match looks exactly like one that correctly
+    #: found nothing. An entry here is the other half.
     #:
-    #: Several snippets, not one, because a rule's Check may ship
-    #: several patterns and one snippet cannot exhibit them all: a
-    #: migration rule can cover several disjoint families of dead API.
-    #: With one snippet the assertion could only be `any`, and a pattern
-    #: the snippet does not match would count as proven.
-    #:
-    #: Matched as a cover in both directions: every command pattern hits
-    #: some snippet, and every snippet is hit by some pattern. The
-    #: second direction is what keeps the first honest — without it, a
-    #: pattern narrowed until it stops matching can be "fixed" by adding
-    #: a snippet nothing relates to the rule.
+    #: Matched as a cover in both directions, since a Check may ship
+    #: several patterns: each one hits some snippet, and each snippet is
+    #: hit by some pattern. Without the second, a pattern narrowed until
+    #: it stops matching could be "fixed" with a snippet that has
+    #: nothing to do with the rule.
     fires: Mapping[RuleId, tuple[str, ...]] = field(default_factory=dict)
     #: Rule ids whose Check ships an `rg` pattern that no entry in
     #: `fires` proves yet.

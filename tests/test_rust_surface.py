@@ -18,7 +18,7 @@ def test_a_crate_published_whole_is_a_second_path() -> None:
     assert found == [
         (
             "`pub use regex as re` publishes a whole crate as a module, "
-            "a second path (RS-API-04)"
+            "a second path to its items (RS-API-04)"
         )
     ]
 

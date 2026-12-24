@@ -21,11 +21,11 @@ from agent_skill.lang import (
     rust,
     toolchain_for,
 )
-from agent_skill.lang.python import PYTHON_STYLE
-from agent_skill.lang.rust import RUST_STYLE, rebase
-from agent_skill.lang.zig import SENTINEL, ZIG_STYLE, throwaway
+from agent_skill.lang.rust import rebase
+from agent_skill.lang.zig import SENTINEL, ZigBuild, throwaway
 from agent_skill.layout import SKILLS
 from agent_skill.model import discover
+from agent_skill.profiles import python_style, rust_style
 from structure_fixture import DEMO, build, reparse
 lazy from agent_skill.lang import Toolchain
 lazy from agent_skill.model import Skill
@@ -68,8 +68,8 @@ def test_a_unit_is_a_file_of_one_block_line_for_line(
 @pytest.mark.parametrize(
     ("config", "fence", "body"),
     [
-        (PYTHON_STYLE, "python", "# verified\nx = 1\n"),
-        (RUST_STYLE, "rust", "// verified\nfn a() {}\n"),
+        (python_style.SNIPPET, "python", "# verified\nx = 1\n"),
+        (rust_style.CRATE, "rust", "// verified\nfn a() {}\n"),
     ],
     ids=["python", "rust"],
 )
@@ -89,9 +89,9 @@ def test_a_verified_block_in_skill_md_is_extracted(
 
 def test_zig_restores_what_its_formatter_wrote(tmp_path: Path) -> None:
     """The trailer the extractor adds is cut, blank line or none."""
-    zig = toolchain_for(ZIG_STYLE)
+    zig = toolchain_for(ZigBuild())
     assert zig is not None
-    skill = build(tmp_path, replace(DEMO, languages=("zig",), toolchain=ZIG_STYLE))
+    skill = build(tmp_path, replace(DEMO, languages=("zig",), toolchain=ZigBuild()))
     chapter = skill.root / "references" / "errors.md"
     block = "```zig\n// verified\nfn f() void {}\n```\n"
     chapter.write_text(f"{chapter.read_text()}\n{block}")
@@ -190,7 +190,7 @@ def test_rust_leaves_its_build_directory_at_the_dependencies(
     dependencies' files are the build worth keeping.
     """
     monkeypatch.setattr(rust, "CACHE", tmp_path)
-    debug = tmp_path / RUST_STYLE.name / "debug"
+    debug = tmp_path / rust_style.CRATE.name / "debug"
     own = [
         "deps/rust_style_verify-0123456789abcdef",
         "deps/librust_style_verify-0123456789abcdef.rlib",
@@ -206,10 +206,10 @@ def test_rust_leaves_its_build_directory_at_the_dependencies(
     for rel in (*own, *kept, rust.CARGO_LOCK):
         (debug / rel).parent.mkdir(parents=True, exist_ok=True)
         (debug / rel).write_text("")
-    rust._tidy(RUST_STYLE)
+    rust._tidy(rust_style.CRATE)
     assert [rel for rel in own if (debug / rel).exists()] == []
     assert [rel for rel in kept if not (debug / rel).exists()] == []
-    assert RUST_STYLE.env["CARGO_INCREMENTAL"] == "0"
+    assert rust_style.CRATE.env["CARGO_INCREMENTAL"] == "0"
 
 
 @pytest.mark.parametrize(
@@ -224,7 +224,7 @@ def test_rust_tidies_only_once_cargo_lets_go_of_the_build(
     there does: shared since fine-grained locking, exclusive before.
     """
     monkeypatch.setattr(rust, "CACHE", tmp_path)
-    debug = tmp_path / RUST_STYLE.name / "debug"
+    debug = tmp_path / rust_style.CRATE.name / "debug"
     own = debug / "deps" / "librust_style_verify-0123456789abcdef.rlib"
     own.parent.mkdir(parents=True)
     own.write_text("")
@@ -241,7 +241,7 @@ def test_rust_tidies_only_once_cargo_lets_go_of_the_build(
     building = threading.Thread(target=cargo)
     building.start()
     assert holding.wait(timeout=30)
-    tidying = threading.Thread(target=rust._tidy, args=(RUST_STYLE,))
+    tidying = threading.Thread(target=rust._tidy, args=(rust_style.CRATE,))
     tidying.start()
     tidying.join(timeout=0.5)
     assert tidying.is_alive(), "the cleanup did not wait for the build"

@@ -66,15 +66,11 @@ def declared_pins() -> str | None:
     """Return the file declaring the tool pins, or None if unreadable.
 
     It sits beside the package in the source tree and nowhere at all
-    once the package is installed: `uv build --wheel` does not ship
-    `pyproject.toml`. Reading it unguarded raised `FileNotFoundError`
-    out of `searcher_problem`, so `agent-skill check` from an installed
-    distribution died with a traceback instead of reporting — and
-    `[project.scripts]` declares that entry point, so that is a
-    supported way to run it.
-
-    Not being able to read the pins is a complaint, not a crash and not
-    a pass.
+    once the package is installed: a wheel does not ship
+    `pyproject.toml`. `[project.scripts]` declares the entry point, so
+    an installed distribution is a supported way to run the checks, and
+    pins that cannot be read are a complaint: neither a crash nor a
+    pass.
     """
     try:
         return (CHECKOUT / HARNESS.declared_in).read_text()

@@ -25,21 +25,22 @@ def help_text(capsys: pytest.CaptureFixture[str], *argv: str) -> str:
     return " ".join(capsys.readouterr().out.split())
 
 
-def test_the_description_names_every_subcommand(
+def test_every_subcommand_says_what_it_does(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     usage = help_text(capsys)
     commands = re.search(r"\{([a-z,]+)\}", usage)
     assert commands is not None
     for command in commands.group(1).split(","):
-        assert re.search(rf"\b{command}\b", cli.DESCRIPTION), command
+        said = help_text(capsys, command)
+        assert re.search(r"\w\. (?:positional arguments|options):", said), command
 
 
-def test_every_option_and_rewrite_is_described(
+def test_the_formatter_says_everything_it_rewrites(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert "directory the packages are written to" in help_text(capsys, "build")
     rewrites = help_text(capsys, "fmt")
+    assert "verified example as its formatter would have it" in rewrites
     assert "shared passage from its template" in rewrites
     assert "prose to the line limit" in rewrites
 

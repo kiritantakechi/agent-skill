@@ -21,15 +21,17 @@ from agent_skill.ids import Version
 from agent_skill.lang import toolchain_for
 from agent_skill.lang.python import PythonSnippet, listed
 from agent_skill.lang.rust import RustCrate
-from agent_skill.profiles import PROFILES
+from agent_skill.profiles import PROFILES, Profile
 from agent_skill.sections import gone_rows
 lazy from agent_skill.model import Skill
 
 PROFILED = list(PROFILES.values())
 
+each_profile = pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
 
-@pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_a_delta_is_on_a_standard_the_harness_knows(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
+
+@each_profile
+def test_a_delta_is_on_a_standard_the_harness_knows(profile: Profile) -> None:
     """An anchor is another standard; the delta says how to read it."""
     if profile.delta is None:
         return
@@ -38,25 +40,32 @@ def test_a_delta_is_on_a_standard_the_harness_knows(profile) -> None:  # noqa: A
     assert profile.delta.step.strip(), f"{profile.name} has no reading step"
 
 
-@pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_a_delta_names_the_language_its_anchor_sweeps(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
+@each_profile
+def test_a_delta_names_the_language_its_anchor_sweeps(profile: Profile) -> None:
     """The anchor sweep reads a language the delta names."""
     if profile.delta is not None:
         assert profile.languages, profile.name
 
 
-@pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_fixtures_are_prepared_as_a_language(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
+@each_profile
+def test_fixtures_are_prepared_as_a_language(profile: Profile) -> None:
     """A fixture stands in a corpus, so it is prepared as a language."""
     if profile.fires:
         assert profile.languages, profile.name
 
 
-@pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_every_rule_with_fixtures_has_one(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
+@each_profile
+def test_every_rule_with_fixtures_has_one(profile: Profile) -> None:
     """An entry with no fixture proves nothing."""
     empty = sorted(rid for rid, fixtures in profile.fires.items() if not fixtures)
     assert not empty, f"{profile.name} lists {empty} with no fixture"
+
+
+@each_profile
+def test_a_profile_lists_its_rules_in_order(profile: Profile) -> None:
+    """A reader finds an entry by its rule, not by when it was added."""
+    for listed_rules in (profile.fires, profile.not_decisive, profile.exempt):
+        assert list(listed_rules) == sorted(listed_rules), profile.name
 
 
 def _configs[T](kind: type[T]) -> list[tuple[str, T]]:
@@ -107,8 +116,8 @@ def test_every_profile_names_a_toolchain_the_harness_has() -> None:
             assert toolchain_for(profile.toolchain) is not None, profile.name
 
 
-@pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
-def test_a_domain_chapter_is_a_word_and_names_its_owner(profile) -> None:  # noqa: ANN001 — a profile, as parametrized
+@each_profile
+def test_a_domain_chapter_is_a_word_and_names_its_owner(profile: Profile) -> None:
     """What `concepts` cannot read wrong: the word, and the owner.
 
     That the chapter exists, and is no abstract chapter's, is the

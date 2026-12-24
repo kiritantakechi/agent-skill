@@ -15,10 +15,9 @@ import pytest
 
 from agent_skill.checks.toolchain import mutate, verify
 from agent_skill.lang import Extraction, toolchain_for
-from agent_skill.lang.python import PYTHON_STYLE
-from agent_skill.lang.rust import RUST_STYLE
-from agent_skill.lang.zig import ZIG_STYLE
+from agent_skill.lang.zig import ZigBuild
 from agent_skill.proc import Ran
+from agent_skill.profiles import python_style, rust_style
 from agent_skill.report import Level
 from structure_fixture import DEMO, build, reparse
 lazy from agent_skill.lang import Config, Toolchain
@@ -81,9 +80,9 @@ def test_bump() -> None:
 #: Each toolchain's settings, its fence, and a block that ships a test
 #: with one statement outside it worth deleting, on body line 2 or 3.
 KINDS = {
-    "python": (PYTHON_STYLE, "python", PYTHON_BLOCK),
-    "rust": (RUST_STYLE, "rust", RUST_BLOCK),
-    "zig": (ZIG_STYLE, "zig", ZIG_BLOCK),
+    "python": (python_style.SNIPPET, "python", PYTHON_BLOCK),
+    "rust": (rust_style.CRATE, "rust", RUST_BLOCK),
+    "zig": (ZigBuild(), "zig", ZIG_BLOCK),
 }
 
 
