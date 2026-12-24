@@ -71,7 +71,7 @@ class Corpus:
         return len(self.units)
 
     def add(self, unit: Unit, tests: Iterable[int] = ()) -> None:
-        """Write `unit` as the last, its lines at `tests` inside a test."""
+        """Write `unit` as the last, `tests` its lines in a test."""
         base = self.starts[-1] + len(self.units[-1].raw) if self.units else 0
         name = f"{len(self.units):04d}{language(self.lang).suffix}"
         for directory, lines in ((self.raw_dir, unit.raw), (self.code_dir, unit.code)):
