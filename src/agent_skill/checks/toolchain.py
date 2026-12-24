@@ -28,9 +28,9 @@ from agent_skill.lang import (
     toolchain_for,
 )
 from agent_skill.report import Finding, Level, declare, fail, note, unrun
-lazy from agent_skill.checks.skeleton import gone_rows
 lazy from agent_skill.lang import Extraction, Step, Toolchain, Unit
 lazy from agent_skill.model import Skill
+lazy from agent_skill.sections import gone_rows
 
 #: What every toolchain asks `have` for. Each declares it beside its
 #: `missing`, because a toolchain's `tool` does not say it — Python's is

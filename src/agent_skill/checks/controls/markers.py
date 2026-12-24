@@ -7,7 +7,7 @@ lazy from agent_skill.checks.controls.record import Defect
 
 
 def _marked(marker: str) -> Defect:
-    """Open an example of `CONCURRENCY` with `marker` for its own."""
+    """Replace the marker of an example of `CONCURRENCY`."""
     verified = f"# verified — GOOD\n{BUILD_CONSTANT}"
     return edit(CONCURRENCY, verified, f"{marker}\n{BUILD_CONSTANT}")
 

@@ -8,6 +8,7 @@ lazy from collections.abc import Iterable, Iterator
 from agent_skill import shared, vocabulary
 from agent_skill.checks import check, per_skill
 from agent_skill.doc import (
+    CODE_SPAN,
     Divider,
     Fence,
     Heading,
@@ -18,7 +19,7 @@ from agent_skill.doc import (
     printed,
     text_of,
 )
-from agent_skill.doc.chapter import LABEL, ORDER, WHY, Element, citing
+from agent_skill.doc.chapter import LABEL, ORDER, RELAXED, WHY, Element, citing
 from agent_skill.doc.normal import qualified, quoted, runs
 from agent_skill.ids import (
     DASH,
@@ -207,11 +208,10 @@ def _opens_bold_id(text: str, prefix: str) -> bool:
     return rid is not None and rid.standard == prefix
 
 
-#: How a rule states what an `[M!]` relaxes to: one label, in the
-#: statement, so a reader meets the relaxed reading before the reason.
-#: It may open a paragraph or sit inside one, so it is looked for in
-#: the text of each block.
-RELAXED = "*Relaxed form:*"
+#: How a rule states what an `[M!]` relaxes to, in any spelling. The one
+#: right is `RELAXED`, in the statement, so a reader meets the relaxed
+#: reading before the reason. It may open a paragraph or sit inside one,
+#: so it is looked for in the text of each block.
 _RELAXED = re.compile(r"\*{1,2}Relaxed\s+form:?\*{1,2}:?")
 
 
@@ -393,7 +393,7 @@ def _counts(skill: Skill) -> Iterator[Finding]:
     """
     pre = skill.prefix
     total = len(skill.chapter_rules)
-    section = next((s for s in skill.typed.sections if s.title == shared.MAP), None)
+    section = skill.typed.section(shared.MAP)
     text = "\n".join(_prose(section.lead)) if section is not None else ""
     found = re.findall(rf"`{re.escape(pre)}-({FAMILY})` \((\d+)\)", text)
     per = [int(n) for _, n in found]
@@ -438,13 +438,6 @@ def _near_duplicates(
 WHY_LINES = 3
 
 
-#: An inline code span, which is content rather than prose: `"1.2"` as
-#: a caret requirement, `from_secs_f32(0.5)` as a literal. Filling keeps
-#: a span on one line. A run of backticks closes only on a run of the
-#: same length, as in CommonMark, so a ``x`y`` span holds a backtick.
-_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
-
-
 def _prose(blocks: Iterable[Block]) -> Iterator[str]:
     """Yield the running text of `blocks`, every example left out.
 
@@ -487,7 +480,7 @@ def _below_target(skill: Skill) -> Iterator[Finding]:
     for rule, where in rules:
         prose = "\n".join([rule.title, *_prose(rule.body)])
         older = sorted(
-            {v for v in releases(_SPAN.sub(" ", prose), major) if v < target}
+            {v for v in releases(CODE_SPAN.sub(" ", prose), major) if v < target}
         )
         if older:
             yield fail(
@@ -675,7 +668,7 @@ def _checked(rule: Rule, where: Location) -> Iterator[Finding]:
     reports. "grep for `X`" is neither: it reads like a command, and no
     one runs it, `self-application` included.
     """
-    said = _SPAN.sub(" ", text_of(rule.check))
+    said = CODE_SPAN.sub(" ", text_of(rule.check))
     if (m := _SEARCH.search(said)) is not None:
         yield fail(
             f"{rule.id}'s Check says `{m.group(0)}` and runs nothing; give the "

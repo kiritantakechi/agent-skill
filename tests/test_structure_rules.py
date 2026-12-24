@@ -11,7 +11,7 @@ import pytest
 
 from agent_skill.checks import by_name
 from agent_skill.checks.anatomy import structural
-from agent_skill.checks.citations import Row, row_shape, rows_of
+from agent_skill.checks.citations import row_shape
 from agent_skill.checks.skeleton import skeleton
 from agent_skill.doc import text_of
 from agent_skill.doc.chapter import DECIDED, LintRow
@@ -20,7 +20,7 @@ from agent_skill.lang.python import python_rows
 from agent_skill.lang.rust import rust_catalog, rust_rows
 from agent_skill.model import Tree
 from structure_fixture import DEMO, build, edit, reparse
-lazy from agent_skill.model import Skill
+lazy from agent_skill.model import Skill, ToolRow
 
 #: The demo's errors chapter.
 ERRORS = "references/errors.md"
@@ -264,7 +264,7 @@ def test_lint_rows_are_parsed_and_are_not_rules(demo: Skill) -> None:
     rules = skill.chapter_rules
     assert [str(r.id) for r in rules] == ["DS-ERR-01", "DS-ERR-02", "DS-MIG-01"]
     assert all(DECIDED not in text_of(r.body) for r in rules)
-    typed = rows_of(skill)
+    typed = skill.tool_rows
     assert [(r.tool, r.lint, r.level) for _, r in typed] == [
         (r.tool, r.lint, r.level) for r in rows
     ]
@@ -273,18 +273,18 @@ def test_lint_rows_are_parsed_and_are_not_rules(demo: Skill) -> None:
 
 def test_a_row_for_a_tool_the_standard_does_not_require(demo: Skill) -> None:
     skill = rowed(demo)
-    found = [f.message for f in row_shape(rows_of(skill), ("python", "ruff"))]
+    found = [f.message for f in row_shape(skill.tool_rows, ("python", "ruff"))]
     assert found == ["`ty` is not a tool this standard requires"]
 
 
 def test_a_row_at_a_level_that_fails_nothing(demo: Skill) -> None:
     skill = rowed(demo, ROWS.replace("| warn |", "| ignore |"))
-    found = [f.message for f in row_shape(rows_of(skill), ("ruff", "ty"))]
+    found = [f.message for f in row_shape(skill.tool_rows, ("ruff", "ty"))]
     assert any("fails no run" in m for m in found)
 
 
 def test_python_rows_against_the_shipped_configuration(demo: Skill) -> None:
-    rows = rows_of(rowed(demo))
+    rows = rowed(demo).tool_rows
     assert (
         list(python_rows(rows, {"B006"}, {"possibly-unresolved-reference": "warn"}))
         == []
@@ -409,7 +409,7 @@ def test_skill_md_does_not_name_renames_md(demo: Skill) -> None:
 
 
 def test_rust_rows_against_the_shipped_lint_table() -> None:
-    def row(tool: str, lint: str, level: str) -> Row:
+    def row(tool: str, lint: str, level: str) -> ToolRow:
         return Location("demo-style", "references/errors.md", 1), LintRow(
             tool, lint, level, "x"
         )

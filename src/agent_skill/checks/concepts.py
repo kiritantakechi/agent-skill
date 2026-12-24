@@ -17,16 +17,16 @@ from collections import defaultdict
 from dataclasses import dataclass
 lazy from collections.abc import Iterator, Mapping
 
-from agent_skill import shared, vocabulary
+from agent_skill import vocabulary
 from agent_skill.abstract import PRINCIPLES, Concept, abstract_of, questions, tier_cell
 from agent_skill.checks import check
 from agent_skill.checks.anatomy import overlap
-from agent_skill.checks.skeleton import SCOPE, coded, is_scope
 from agent_skill.doc import Table, canonical, walk
-from agent_skill.doc.chapter import departures, departures_header
+from agent_skill.doc.chapter import SCOPE, departures, departures_header, is_scope
 from agent_skill.ids import Breach, Location, Relation, RuleId, breaches, cited_lines
 from agent_skill.model import SKILL_MD
 from agent_skill.report import Level, declare, fail, note
+from agent_skill.sections import numbered
 lazy from agent_skill.abstract import Abstract, Realization
 lazy from agent_skill.doc.chapter import Rule
 lazy from agent_skill.model import Chapter, Skill, Tree
@@ -134,7 +134,7 @@ def _template(abstract: Abstract, chapter: Chapter) -> Iterator[Finding]:
     typed = chapter.typed
     where = abstract.at(chapter.path)
     said: list[str] = []
-    if not typed.title or coded(typed.title, abstract.prefix):
+    if not typed.title or vocabulary.coded(typed.title, abstract.prefix):
         said.append("a title naming the concept, with no family code")
     if not (typed.scope and is_scope(typed.scope[0])):
         said.append(f"a `{SCOPE}` paragraph saying what it owns")
@@ -475,8 +475,7 @@ def _principles(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
     for skill in tree:
         if skill.profile.anchor:
             continue
-        title = shared.skill_sections(skill)[3]
-        section = next((s for s in skill.typed.sections if s.title == title), None)
+        section = numbered(skill.typed, skill, 3)
         if section is None:
             continue  # `skeleton.section` reports a missing section 3
         own = questions(section.lead)

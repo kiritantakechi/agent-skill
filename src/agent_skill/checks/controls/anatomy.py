@@ -69,7 +69,7 @@ def _why(root: Path, rel: str, rid: str, why: str) -> Edited:
 
 @defect
 def _why_copied(root: Path, rel: str, source: str, rid: str) -> Edited:
-    """Give rule `rid` the Why of rule `source`."""
+    """Replace rule `rid`'s Why with rule `source`'s."""
     text, start, end = _why_at(root, rel, source)
     said = " ".join(text[start:end].split()).removeprefix("**Why:** ")
     return _why(rel, rid, said)(root)

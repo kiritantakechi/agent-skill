@@ -284,6 +284,10 @@ class Chapter:
         ]
 
 
+#: A row of a chapter's `Decided by tools` table, and where it is.
+type ToolRow = tuple[Location, layer.LintRow]
+
+
 class Skill:
     """A skill directory, parsed once."""
 
@@ -376,6 +380,19 @@ class Skill:
         return [
             Chapter(p, self.name) for p in sorted((self.root / REFERENCES).glob("*.md"))
         ]
+
+    def chapter(self, stem: str) -> Chapter | None:
+        """Return the chapter whose file is `stem`.md, if it is here."""
+        return next((c for c in self.chapters if c.path.stem == stem), None)
+
+    @cached_property
+    def tool_rows(self) -> tuple[ToolRow, ...]:
+        """Each `Decided by tools` row and where, chapter by chapter."""
+        return tuple(
+            (chapter.where(row.line), row)
+            for chapter in self.chapters
+            for row in chapter.typed.tools
+        )
 
     @cached_property
     def documents(self) -> list[Chapter]:

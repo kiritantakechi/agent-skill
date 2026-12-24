@@ -36,10 +36,9 @@ from agent_skill.lang import Extraction, Language, Step, Unit, extracted
 from agent_skill.layout import CHECKOUT
 from agent_skill.proc import have, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
-lazy from agent_skill.checks.citations import Row, rows_of
 lazy from agent_skill.doc import text_of
 lazy from agent_skill.ids import Location
-lazy from agent_skill.model import Block, Skill
+lazy from agent_skill.model import Block, Skill, ToolRow
 lazy from agent_skill.proc import Ran
 
 # The branches of `citations` Python's citations and rows report
@@ -708,7 +707,7 @@ def _catalog() -> dict[str, str] | None:
 
 
 def python_rows(
-    rows: Iterable[Row], enabled: set[str], ty_levels: dict[str, str]
+    rows: Iterable[ToolRow], enabled: set[str], ty_levels: dict[str, str]
 ) -> Iterator[Finding]:
     """Yield each python row not enforced as the row states.
 
@@ -756,7 +755,7 @@ def _rows_and_codes(skill: Skill, ruff_toml: Path, ty_toml: Path) -> Iterator[Fi
             TY_RULES_UNREAD,
         )
         ty_levels = {}
-    yield from python_rows(rows_of(skill), enabled, ty_levels)
+    yield from python_rows(skill.tool_rows, enabled, ty_levels)
 
     catalog = _catalog()
     if catalog is None:

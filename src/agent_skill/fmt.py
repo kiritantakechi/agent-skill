@@ -12,26 +12,28 @@ rather than merely correct.
 """
 
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 lazy from collections.abc import Iterable, Mapping
 
 from agent_skill import shared
 from agent_skill.abstract import with_tiers
 from agent_skill.doc import Doc, Fence, Item, ListBlock, Quote, walk
-from agent_skill.doc.chapter import Section, SkillMd, migration_header
+from agent_skill.doc.chapter import SkillMd, migration_header
 from agent_skill.doc.normal import listed, normal, projection, with_command
 from agent_skill.lang import execute, judged, toolchain_for
 from agent_skill.model import Block, Skill
 from agent_skill.report import Finding, Level, declare, fail, note
-lazy from agent_skill import doc
-lazy from agent_skill.abstract import Abstract
-lazy from agent_skill.checks.skeleton import (
-    MIGRATION_STEM,
-    chapters_mapped,
+from agent_skill.sections import (
+    numbered,
     reality_rendered,
+    rules_mapped,
     subsections,
     target,
 )
+from agent_skill.vocabulary import MIGRATION
+lazy from agent_skill import doc
+lazy from agent_skill.abstract import Abstract
 
 # The branches `fmt` reports through. It is a command rather than a
 # check, so no control is owed them.
@@ -81,7 +83,7 @@ def _reprint(skill: Skill) -> list[Finding]:
             tree, unrendered = _projected(skill, tree)
             changed += unrendered
             tree = _reality_rendered(skill, tree)
-        if path.stem == MIGRATION_STEM:
+        if path.stem == MIGRATION:
             tree = with_command(tree, migration_header(target(skill)))
         if (printed := str(tree)) != text:
             path.write_text(printed)
@@ -125,12 +127,10 @@ def _projected(skill: Skill, tree: Doc) -> tuple[Doc, list[Finding]]:
     meant is a person's to say, through `revise`.
     """
     md = SkillMd.read(tree)
-    title = shared.skill_sections(skill)[4]
-    at = next((i for i, s in enumerate(md.sections) if s.title == title), None)
-    if at is None:
+    section = numbered(md, skill, 4)
+    if section is None:
         return tree, []
-    section = md.sections[at]
-    chapters = chapters_mapped(skill)
+    chapters = rules_mapped(skill)
     ids = listed(section.blocks()[1:])
     known = {e.id for _, entries in chapters for e in entries}
     if ids is None or any(rid not in known for rid in ids):
@@ -142,9 +142,8 @@ def _projected(skill: Skill, tree: Doc) -> tuple[Doc, list[Finding]]:
                 CORE_UNRENDERED,
             )
         ]
-    rendered = Section(section.title, projection(ids, chapters), (), section.line)
-    sections = (*md.sections[:at], rendered, *md.sections[at + 1 :])
-    return SkillMd(md.frontmatter, md.title, md.preamble, sections).doc(), []
+    rendered = replace(section, lead=projection(ids, chapters), rules=())
+    return md.replacing(section, rendered).doc(), []
 
 
 def _reality_rendered(skill: Skill, tree: Doc) -> Doc:
@@ -158,23 +157,16 @@ def _reality_rendered(skill: Skill, tree: Doc) -> Doc:
     """
     rendered = reality_rendered(skill)
     md = SkillMd.read(tree)
-    title = shared.skill_sections(skill)[2]
-    at = next((i for i, s in enumerate(md.sections) if s.title == title), None)
-    if rendered is None or at is None:
+    section = numbered(md, skill, 2)
+    if rendered is None or section is None:
         return tree
-    section = md.sections[at]
-    before, parts = subsections(section.lead)
-    lead = (
-        *before,
-        *(
-            b
-            for heading, blocks in parts
-            for b in (heading, *rendered.get(heading.text, blocks))
-        ),
+    before, parts = subsections(section)
+    under = (
+        block
+        for heading, held in parts
+        for block in (heading, *rendered.get(heading.text, held))
     )
-    sections = list(md.sections)
-    sections[at] = Section(section.title, lead, section.rules, section.line)
-    return SkillMd(md.frontmatter, md.title, md.preamble, tuple(sections)).doc()
+    return md.replacing(section, replace(section, lead=(*before, *under))).doc()
 
 
 def _examples(skill: Skill) -> list[Finding]:

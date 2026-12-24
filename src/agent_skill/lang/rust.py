@@ -26,10 +26,9 @@ from agent_skill.layout import CHECKOUT
 from agent_skill.proc import have, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
 from agent_skill.text import group, unquoted
-lazy from agent_skill.checks.citations import Row, rows_of
 lazy from agent_skill.checks.lints import CARGO, table
 lazy from agent_skill.ids import Location
-lazy from agent_skill.model import Block, Skill
+lazy from agent_skill.model import Block, Skill, ToolRow
 
 # The branches of `citations` Rust's lint rows report through.
 TOOL_ABSENT = declare("citations", "rust_tool_absent", Level.UNRUN)
@@ -578,7 +577,7 @@ class Rust:
                     TOOL_ABSENT,
                 )
                 return
-        rows = [(where, row) for where, row in rows_of(skill) if row.tool in SECTION]
+        rows = [(where, row) for where, row in skill.tool_rows if row.tool in SECTION]
         manifest = skill.root / CARGO
         if not rows:
             return
@@ -965,7 +964,7 @@ INJECTED = "#![allow(dead_code, unused_imports)]"
 
 
 def rust_rows(
-    rows: Iterable[Row],
+    rows: Iterable[ToolRow],
     shipped: dict[str, str],
     catalog: dict[str, tuple[str, set[str]]],
 ) -> Iterator[Finding]:

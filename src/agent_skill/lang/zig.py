@@ -22,9 +22,8 @@ from agent_skill.ids import Pin
 from agent_skill.lang import Extraction, Language, Step, Unit, extracted
 from agent_skill.proc import have, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
-lazy from agent_skill.checks.citations import Row, rows_of
 lazy from agent_skill.ids import Location, Version
-lazy from agent_skill.model import Block, Skill
+lazy from agent_skill.model import Block, Skill, ToolRow
 lazy from agent_skill.proc import Ran
 
 # The branches of `citations` a compiler row reports through.
@@ -287,7 +286,7 @@ class Zig:
                 ROWS_ABSENT,
             )
             return
-        rows = [(where, row) for where, row in rows_of(skill) if row.tool in self.rows]
+        rows = [(where, row) for where, row in skill.tool_rows if row.tool in self.rows]
         yield from zig_rows(rows, skill.profile.probes, compile_errors, skill.at())
 
     def pins(self, skill: Skill) -> Iterator[Finding]:
@@ -404,7 +403,7 @@ def phrase(lint: str) -> re.Pattern[str]:
 
 
 def zig_rows(
-    rows: Iterable[Row],
+    rows: Iterable[ToolRow],
     probes: Mapping[str, str],
     compile_errors: Callable[[str], list[str] | None],
     profile: Location,

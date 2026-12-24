@@ -276,6 +276,13 @@ def words(text: str) -> tuple[str, ...]:
     return tuple(out)
 
 
+#: An inline code span in running text, which is content rather than
+#: prose: `"1.2"` as a requirement, `from_secs_f32(0.5)` as a literal. A
+#: run of backticks closes only on a run of the same length, as in
+#: CommonMark, so a ``x`y`` span holds a backtick.
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
+
+
 def opening_span(text: str) -> str | None:
     """Return the code of the span `text` opens with, or None.
 

@@ -15,6 +15,8 @@ from agent_skill.fmt import format_skill
 from agent_skill.ids import DASH, RuleId
 from agent_skill.layout import SKILLS
 from agent_skill.model import Skill, Tree
+from agent_skill.revise.chapters import COMPILER_LEAD, LEAD
+from agent_skill.revise.renames import TITLE, heading
 from structure_fixture import DEMO, build
 lazy from agent_skill.doc.chapter import Becomes, RenameTable
 
@@ -193,7 +195,7 @@ def test_the_rename_table_starts_renames_md_and_migration_names_it_once(
 ) -> None:
     run(repo, chapters=THREADS)
     renames = text(repo, "renames.md")
-    assert renames.startswith(f"# {revise.TITLE}\n")
+    assert renames.startswith(f"# {TITLE}\n")
     assert "## Rule IDs before" not in text(repo, "migration.md")
     assert text(repo, "migration.md").count("renames.md") == 1
     assert "renames.md" not in (repo / SKILLS / "demo-style/SKILL.md").read_text()
@@ -204,7 +206,7 @@ def test_the_rename_table_starts_renames_md_and_migration_names_it_once(
 
 def test_the_table_is_named_by_the_target_not_the_patch(repo: Path) -> None:
     """A patch release moves the pin and is not a new revision."""
-    assert revise.heading(demo(repo)) == "Rule IDs before the Demo 1.2 revision"
+    assert heading(demo(repo)) == "Rule IDs before the Demo 1.2 revision"
 
 
 def test_a_run_that_changes_nothing_starts_no_table(repo: Path) -> None:
@@ -364,17 +366,16 @@ def test_text_outside_the_standards_keeps_its_line_breaks(repo: Path) -> None:
     assert readme.read_text() == "A line  with two spaces,\nbroken early: DS-CONC-01.\n"
 
 
-def test_the_counts_skill_md_states_follow_the_rules(repo: Path) -> None:
+def test_the_counts_the_reference_map_states_follow_the_rules(repo: Path) -> None:
     skill_md = repo / SKILLS / "demo-style/SKILL.md"
     skill_md.write_text(
-        "---\nname: demo-style\ndescription: >-\n  A 9-rule library.\n---\n\n"
+        "---\nname: demo-style\ndescription: >-\n  A demo.\n---\n\n"
         "| File | Rule IDs | Covers |\n|---|---|---|\n"
         "| `references/errors.md` | `DS-ERR` (7) | x |\n"
         "| `references/free-threading.md` | `DS-FT` (3) | x |\n"
     )
     run(repo, chapters=THREADS)
     written = skill_md.read_text()
-    assert "A 4-rule library." in written
     assert "`DS-ERR` (2)" in written
     assert "`DS-CONC` (1)" in written
 
@@ -827,7 +828,7 @@ def test_removing_a_rule_takes_its_whole_example_with_it(planned: Path) -> None:
     assert written.count("**Why:**") == 2
 
 
-@pytest.mark.parametrize("lead", ["", f"\n{revise.LEAD}\n"])
+@pytest.mark.parametrize("lead", ["", f"\n{LEAD}\n"])
 def test_rows_go_under_a_decided_by_tools_heading_with_no_table(
     planned: Path, lead: str
 ) -> None:
@@ -839,7 +840,7 @@ def test_rows_go_under_a_decided_by_tools_heading_with_no_table(
     (row,) = tools(demo(planned))
     assert (row.tool, row.lint) == ("clippy", "unwrap_used")
     written = errors.read_text()
-    assert written.count(revise.LEAD) == 1
+    assert written.count(LEAD) == 1
     assert "\n\n\n" not in written
 
 
@@ -849,8 +850,8 @@ def test_a_compiler_row_opens_its_table_with_the_compiler_lead(planned: Path) ->
     run(planned, {rid("DS-ERR-02"): row})
 
     errors = text(planned, "errors.md")
-    assert revise.COMPILER_LEAD in errors
-    assert revise.LEAD not in errors
+    assert COMPILER_LEAD in errors
+    assert LEAD not in errors
 
 
 def test_a_row_listed_already_with_other_words_stops_the_run(planned: Path) -> None:

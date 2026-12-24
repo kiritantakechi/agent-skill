@@ -42,11 +42,11 @@ from agent_skill.doc.chapter import ELIDED
 from agent_skill.ids import Location, RuleId, cited_lines
 from agent_skill.layout import EVALS, RESULTS
 from agent_skill.model import SKILL_MD
-lazy from agent_skill.checks.skeleton import gone_rows, target
 lazy from agent_skill.doc import Block
 lazy from agent_skill.doc.chapter import Migration
 lazy from agent_skill.model import Skill, Tree
 lazy from agent_skill.profiles import Evals, Profile
+lazy from agent_skill.sections import gone_rows, target
 
 #: The case format `prompt.md` declares.
 SCHEMA = "1.1"

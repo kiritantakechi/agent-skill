@@ -18,7 +18,7 @@ CONTROLS = (
     # Frontmatter with no name. Misspelling the key instead also adds a
     # key the spec does not have.
     Control(frontmatter.REQUIRED, edit(_MD, _NAME, "")),
-    Control(frontmatter.NAME, edit(_MD, _NAME, _NAME.replace("rust", "rusty"))),
+    Control(frontmatter.NAME, edit(_MD, _NAME, "name: another-style\n")),
     Control(frontmatter.FOLDED, edit(_MD, "description: >-\n", "description: >\n")),
     Control(frontmatter.ANGLE_BRACKET, edit(_MD, "an async task", "an <async> task")),
     on_demo(

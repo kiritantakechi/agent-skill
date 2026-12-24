@@ -36,6 +36,8 @@ from agent_skill.doc.chapter import (
 from agent_skill.ids import RuleId, cited, uncited
 from agent_skill.layout import ABSTRACT, SKILLS
 from agent_skill.model import Skill, Tree, discover
+from agent_skill.revise.corpus import files
+from agent_skill.revise.renames import heading
 lazy from agent_skill.doc.chapter import Becomes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -374,7 +376,7 @@ def corpus_citations(repo: Path, prefix: str) -> dict[Path, list[RuleId]]:
     left out: they list old IDs on purpose.
     """
     out: dict[Path, list[RuleId]] = {}
-    for path in revise.corpus(repo):
+    for path in files(repo):
         text = path.read_text()
         if path.suffix == ".md" and repo / SKILLS in path.parents:
             doc = Doc.parse(text)
@@ -397,8 +399,7 @@ def history(standard: Skill) -> dict[RuleId, Becomes]:
     A target with no table yet has changed no ID: each rule is itself.
     """
     renames = Chapter.read(Doc.parse(standard.renames_md.read_text())).renames
-    heading = revise.heading(standard)
-    table = next((t for t in renames if t.heading == heading), None)
+    table = next((t for t in renames if t.heading == heading(standard)), None)
     if table is None:
         return {r.id: r.id for r in (*standard.chapter_rules, *standard.core)}
     return mapped(table)

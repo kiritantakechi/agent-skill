@@ -79,7 +79,7 @@ def each(*defects: Defect) -> Defect:
 
 
 def untouched(_: Path) -> Edited:
-    """Change nothing: the defect is in the profile read with."""
+    """Leave the copy as it is: the defect is in the profile."""
     return ()
 
 

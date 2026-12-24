@@ -12,11 +12,11 @@ lazy from collections.abc import Callable, Iterator
 
 from agent_skill.checks import check, per_skill
 from agent_skill.checks.lines import prose as own_rules
-from agent_skill.doc import Fence, ListBlock, Quote, Table, text_of, walk
+from agent_skill.doc import CODE_SPAN, Fence, ListBlock, Quote, Table, text_of, walk
 from agent_skill.doc.chapter import citing, migration_header
 from agent_skill.ids import cited_at
 from agent_skill.report import Finding, Level, declare, fail
-lazy from agent_skill.checks.skeleton import target
+from agent_skill.sections import target
 lazy from agent_skill.doc import Doc
 lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Skill
@@ -80,10 +80,6 @@ DATE = re.compile(
     r"August|September|October|November|December)\s+\d{4}\b"
 )
 
-#: An inline code span, which is content rather than prose. A run of
-#: backticks closes only on a run of the same length, as in CommonMark.
-_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
-
 
 @check("prose", "no build provenance, one legend, unbroken quotes")
 @per_skill
@@ -124,7 +120,7 @@ def dated(skill: Skill) -> Iterator[Finding]:
             for block in walk((top,)):
                 if isinstance(block, (Fence, ListBlock, Quote)):
                     continue  # code; or blocks walked on their own
-                text = _SPAN.sub(" ", text_of((block,)))
+                text = CODE_SPAN.sub(" ", text_of((block,)))
                 found = DATING.search(text)
                 keyed = isinstance(block, Table) and block.header == migration
                 if found is None and not keyed:

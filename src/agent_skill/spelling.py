@@ -24,6 +24,7 @@ from itertools import product
 lazy from collections.abc import Iterable, Iterator, Mapping
 lazy from pathlib import Path
 
+from agent_skill.doc import CODE_SPAN
 lazy from agent_skill.lang import toolchains
 
 #: Words that are spelled `-our` in British English and `-or` here.
@@ -456,10 +457,6 @@ def americanize(text: str) -> str:
 # what a person reads as English
 
 
-#: An inline code span. A run of backticks closes only on a run of the
-#: same length, as in CommonMark.
-_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
-
 #: Where a link points, and a bare address: neither is prose.
 _TARGET = re.compile(r"\]\([^)]*\)|<https?://[^>]*>|https?://\S+")
 
@@ -521,7 +518,7 @@ def prose(line: str) -> str:
     def blank(match: re.Match[str]) -> str:
         return " " * len(match.group(0))
 
-    return _TARGET.sub(blank, _SPAN.sub(blank, line))
+    return _TARGET.sub(blank, CODE_SPAN.sub(blank, line))
 
 
 def code(lines: Iterable[str], language: str) -> Iterator[str]:

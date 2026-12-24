@@ -14,10 +14,10 @@ numbered sections, and states its core rules as list items in section 4.
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Self
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterable, Iterator
 
 from agent_skill.doc import (
     Block,
@@ -225,6 +225,11 @@ class Section:
     rules: tuple[Rule, ...]
     line: int = field(default=0, compare=False)
 
+    @property
+    def tables(self) -> tuple[Table, ...]:
+        """Each table the section holds before its first rule."""
+        return tuple(b for b in self.lead if isinstance(b, Table))
+
     def blocks(self) -> tuple[Block, ...]:
         """Return the section as blocks, its heading first."""
         rules = (b for r in self.rules for b in (r.heading(), *r.body))
@@ -239,7 +244,7 @@ def _sections(blocks: tuple[Block, ...]) -> tuple[Section, ...]:
     """
     out: list[Section] = []
     for block in blocks:
-        if isinstance(block, Heading) and block.level == _SECTION:
+        if isinstance(block, Heading) and block.level == SECTION_LEVEL:
             out.append(Section(block.text, (), (), block.line))
         elif not out:
             msg = f"line {block.line}: a block before the first `##` section"
@@ -247,6 +252,18 @@ def _sections(blocks: tuple[Block, ...]) -> tuple[Section, ...]:
         else:
             out[-1] = _grow(out[-1], block)
     return tuple(out)
+
+
+def _titled(sections: Iterable[Section], title: str) -> Section | None:
+    """Return the section titled `title`, if there is one."""
+    return next((s for s in sections if s.title == title), None)
+
+
+def _replaced(
+    sections: Iterable[Section], old: Section, new: Section
+) -> tuple[Section, ...]:
+    """Return `sections`, `new` where `old` is."""
+    return tuple(new if s is old else s for s in sections)
 
 
 def _grow(section: Section, block: Block) -> Section:
@@ -263,13 +280,14 @@ def _grow(section: Section, block: Block) -> Section:
     return Section(section.title, section.lead, (*done, grown), section.line)
 
 
-#: The heading levels of a section and of a rule.
-_SECTION, _RULE = 2, 3
+#: The heading levels of a section, and of what divides one: a rule, or
+#: a subsection of `SKILL.md`.
+SECTION_LEVEL, SUBSECTION_LEVEL = 2, 3
 
 
 def _rule_heading(block: Block) -> tuple[RuleId, Tier, str] | None:
     """Return the ID, tier and title a `###` heading names, if any."""
-    if not isinstance(block, Heading) or block.level != _RULE:
+    if not isinstance(block, Heading) or block.level != SUBSECTION_LEVEL:
         return None
     found = entry(words(block.text))
     return found if found and found[2] else None
@@ -547,6 +565,14 @@ class Chapter:
             head += [Heading(2, CONTENTS), self.contents.block(), Divider()]
         return Doc(None, (*head, *(b for s in self.sections for b in s.blocks())))
 
+    def section(self, title: str) -> Section | None:
+        """Return the section titled `title`, if there is one."""
+        return _titled(self.sections, title)
+
+    def replacing(self, old: Section, new: Section) -> Self:
+        """Return this chapter, `new` in place of its section `old`."""
+        return replace(self, sections=_replaced(self.sections, old, new))
+
     @property
     def rules(self) -> tuple[Rule, ...]:
         """Every rule the chapter states, in order."""
@@ -575,9 +601,18 @@ class Chapter:
         )
 
 
+#: What a chapter's scope opens with.
+SCOPE = "Scope:"
+
+
+def is_scope(block: Block) -> bool:
+    """Return whether `block` is the paragraph that scopes a chapter."""
+    return isinstance(block, Paragraph) and block.text.startswith(SCOPE)
+
+
 def _is_h2(block: Block) -> bool:
     """Return whether `block` is a section heading."""
-    return isinstance(block, Heading) and block.level == _SECTION
+    return isinstance(block, Heading) and block.level == SECTION_LEVEL
 
 
 def _rows(block: Block) -> tuple[tuple[int, tuple[str, ...]], ...]:
@@ -622,6 +657,14 @@ class SkillMd:
         head.extend(self.preamble)
         body = (b for s in self.sections for b in s.blocks())
         return Doc(self.frontmatter, (*head, *body))
+
+    def section(self, title: str) -> Section | None:
+        """Return the section titled `title`, if there is one."""
+        return _titled(self.sections, title)
+
+    def replacing(self, old: Section, new: Section) -> Self:
+        """Return this file, `new` in place of its section `old`."""
+        return replace(self, sections=_replaced(self.sections, old, new))
 
     @property
     def core_rules(self) -> tuple[Rule, ...]:
@@ -761,7 +804,11 @@ ARROW = "\u2192"
 
 
 def departures_header(anchor: str, delta: str) -> tuple[str, ...]:
-    """Return a delta's departures: anchor rule, relation, rule, why."""
+    """Return a delta's departures columns.
+
+    The anchor's rule, the relation, the delta's rule, the tier before
+    and after, and the reason.
+    """
     return (f"{anchor} rule", "Relation", f"{delta} rule", "Tier", "Reason")
 
 
@@ -814,8 +861,9 @@ def history(doc: Doc) -> Iterator[tuple[Block, bool]]:
     """
     renamed = False
     for block in doc.blocks:
-        if isinstance(block, Heading) and block.level <= _SECTION:
-            renamed = block.level == _SECTION and bool(RENAMED.fullmatch(block.text))
+        if isinstance(block, Heading) and block.level <= SECTION_LEVEL:
+            section = block.level == SECTION_LEVEL
+            renamed = section and RENAMED.fullmatch(block.text) is not None
         yield block, renamed
 
 
@@ -833,14 +881,16 @@ def owned(doc: Doc) -> Iterator[tuple[Block, RuleId | None]]:
         if isinstance(block, Heading):
             if (found := _rule_heading(block)) is not None:
                 rule = found[0]
-            elif block.level <= _SECTION:
+            elif block.level <= SECTION_LEVEL:
                 rule = None
         yield block, rule
 
 
 def citing(doc: Doc) -> Iterator[Block]:
-    """Return each top-level block of `doc` whose IDs are citations.
+    """Yield each top-level block of `doc` whose IDs are citations.
 
     That is every block but the history a rename table's section holds.
     """
-    return (block for block, held in history(doc) if not held)
+    for block, held in history(doc):
+        if not held:
+            yield block

@@ -57,17 +57,15 @@ DEPARTS = declare("crossref", "departs", Level.FAIL)
 REDEFINES = declare("crossref", "redefines", Level.FAIL)
 
 
-#: Everything outside the skills that names a rule. `assets.py`
-#: validates the ids a skill ships; these are checked here, or
-#: renumbering a chapter would leave a comment pointing at a rule that
-#: moved.
+#: Everything outside the skills that names a rule. `assets` validates
+#: the IDs a skill ships; these are checked here, or renumbering a
+#: chapter would leave a comment pointing at a rule that moved.
 APPARATUS = ("src", "tests", "README.md")
 
-#: Two files hold ids that are *meant* to be invalid: the negative
-#: controls inject an out-of-range number precisely to prove a check
-#: fires on it. Scanning those would turn each fixture into a failure.
-#: (Naming one here would too — this comment is inside a scanned file.)
-FIXTURES = ("checks/controls.py", "tests/test_crossref.py")
+#: What holds IDs that are meant to name no rule: the negative controls,
+#: and the tests of this check. Each is there to prove that a check
+#: fires on it, so reading them would turn each fixture into a failure.
+FIXTURES = ("src/agent_skill/checks/controls/", "tests/test_crossref.py")
 
 
 def _apparatus_citations(
@@ -86,7 +84,7 @@ def _apparatus_citations(
         files += sorted(target.rglob("*.py")) if target.is_dir() else [target]
     for path in files:
         rel = path.relative_to(root).as_posix()
-        if not path.exists() or any(rel.endswith(f) for f in FIXTURES):
+        if not path.exists() or rel.startswith(FIXTURES):
             continue
         for rid, line in cited_lines(path.read_text()):
             if rid.standard in known and rid not in known[rid.standard]:
@@ -155,7 +153,7 @@ def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Findin
 
     Only the anchor's **decisive** patterns are run — the ones it ships
     as a literal `rg` command. Its prose spans are far too broad to
-    travel: `assert_eq!` and `.iter()` matched a third of the corpus.
+    travel: `assert_eq!` and `.iter()` are in a third of any corpus.
 
     A hit is allowed when the delta's `SKILL.md` names that rule
     anywhere: in the departures table, or in the prose that says why a

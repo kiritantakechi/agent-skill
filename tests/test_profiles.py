@@ -17,12 +17,12 @@ import pytest
 import agent_skill
 from agent_skill import vocabulary
 from agent_skill.checks import all_checks
-from agent_skill.checks.skeleton import gone_rows
 from agent_skill.ids import Version
 from agent_skill.lang import toolchain_for
 from agent_skill.lang.python import PythonSnippet, listed
 from agent_skill.lang.rust import RustCrate
 from agent_skill.profiles import PROFILES
+from agent_skill.sections import gone_rows
 lazy from agent_skill.model import Skill
 
 PROFILED = list(PROFILES.values())
