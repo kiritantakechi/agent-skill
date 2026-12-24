@@ -220,6 +220,8 @@ def _renames(skill: Skill) -> Iterator[Finding]:
                         where,
                         RENAME_REASON,
                     )
+                case RuleId() | Demoted() | Removed():
+                    pass  # a reader can follow it
         for before, now in table.unread:
             yield fail(
                 f"{before.strip('`')} became `{now}`; a rename is a rule ID, "

@@ -250,6 +250,7 @@ class PythonSnippet:
             "mismatched-sentinel-name": "error",
             "mismatched-enum-name": "error",
             "mismatched-namedtuple-name": "error",
+            "non-exhaustive-match": "error",
             "invalid-legacy-positional-parameter": "warn",
             "division-by-zero": "warn",
             "possibly-missing-attribute": "warn",

@@ -1,4 +1,4 @@
-# Validated against ty 1.4.0. Pin this version exactly: by ty's versioning policy
+# Validated against ty 1.5.0. Pin this version exactly: by ty's versioning policy
 # a minor release may change its rules, configuration and CLI, and REPORT NEW TYPE
 # ERRORS. Moving the pin is a reviewed event.
 [environment]
@@ -30,6 +30,8 @@ mismatched-sentinel-name = "error"
 # leaves off because it judges only a name it can infer as one string literal.
 mismatched-enum-name = "error"
 mismatched-namedtuple-name = "error"
+# PS-TYPE-14: a `match` that can leave a value unhandled needs the missing case.
+non-exhaustive-match = "error"
 # Was warn by default until 0.0.84; kept at warn rather than lost to the move.
 invalid-legacy-positional-parameter = "warn"
 
