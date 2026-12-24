@@ -674,8 +674,7 @@ The prose of every standard and the comments and docstrings of its examples and 
 English the American way: `color`, `behavior`, `-ize`, `analyze`, `labeled`, `canceled`, `center`,
 `catalog`. So SHALL the abstract standard, the shared templates, the repository's documents, the
 specs and the harness's own prose, comments, docstrings and names. Code an example writes against an
-API SHALL keep the spelling that API gives it, and an archived change SHALL keep the spelling it was
-written in.
+API SHALL keep that API's spelling, and an archived change SHALL keep its own.
 
 #### Scenario: A standard spells a word the British way
 
