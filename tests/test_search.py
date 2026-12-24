@@ -133,11 +133,11 @@ def test_stripping_follows_the_language() -> None:
 
 
 def test_a_comment_is_the_language_s_own() -> None:
-    """A Python pattern over `# noqa` could never fire.
+    """A pattern means the comment when it holds its language's token.
 
-    Whether a pattern meant the comment was asked as `"//" in text`
-    whatever the language, so `# noqa` was searched for in the code
-    with every comment stripped from it.
+    Asked as `"//" in text` whatever the language, `# noqa` would be
+    searched for in code with every comment stripped from it, and could
+    never fire.
     """
     noqa = Pattern(r"# noqa: [A-Z]+[0-9]+$", "-E", "command")
     assert noqa.over_comments("python") is True

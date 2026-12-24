@@ -22,9 +22,9 @@ class Unit:
     """One example, written as its own file.
 
     Its own file, and not a region of a shared one, because a multi-line
-    pattern matches across whatever it is given. Measured on the
-    concatenated corpus: a `try:` in one example paired with a
-    `finally:` in the next and reported a hit neither example contains.
+    pattern matches across whatever it is given: over a concatenated
+    corpus, a `try:` in one example pairs with a `finally:` in the next
+    and reports a hit neither example contains.
     A file boundary is the only separator a pattern cannot cross — no
     sentinel line survives `(?s).*`.
     """

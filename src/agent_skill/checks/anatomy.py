@@ -303,9 +303,8 @@ def _shape(rule: Rule, where: Location) -> Iterator[Finding]:
     """Check that a rule states its own Why and Check.
 
     A rule that only names the rule owning its topic is a second place
-    to read and keep in step: a zig-style rule pointed at the migration
-    chapter, then kept a two-row copy of that chapter's table whose rows
-    were already in it. Such a rule merges into its owner.
+    to read and keep in step, and whatever it copies from its owner is
+    stated twice. Such a rule merges into its owner.
     """
     if not (rule.why and rule.check):
         which = "Why" if not rule.why else "Check"
@@ -320,8 +319,8 @@ def _references(skill: Skill, seen: dict[RuleId, str]) -> Iterator[Finding]:
 
 #: A rule ID followed by a bare number that leans on it: `ZS-ASSERT-03,
 #: -07 and -20`, or the range `ZS-PERF-09..23`. `renumber` rewrites
-#: whole IDs only, so the bare ones kept their old numbers and named
-#: other rules. Matched in a block's text, which the document model
+#: whole IDs only, so a bare one would keep its old number and name
+#: another rule. Matched in a block's text, which the document model
 #: keeps whole.
 _ABBREVIATED = re.compile(
     rf"\b{rule_id()}"

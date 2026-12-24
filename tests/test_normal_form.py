@@ -340,7 +340,7 @@ def test_a_cell_holding_a_pipe_is_rendered_as_one_cell(built: Skill) -> None:
     """A pipe in a cell is escaped in the rendering, as in its row.
 
     A cell is read with its escaped pipes as pipes, so a rendering that
-    printed it as read split `errdefer |err|` into three cells.
+    prints it as read splits `errdefer |err|` into three cells.
     """
     edited = edit(
         built,

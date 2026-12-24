@@ -1,11 +1,10 @@
 """What a profile and the harness declare, held where it is declared.
 
-A check reads the tree; these read the records. Each of the first group
-was a branch of a check that fired only on a value a profile or the
-harness declared, and so had no negative control: no edit of the tree
-reaches it. Asked of the records instead, it fails the suite the moment
-a declaration is wrong, rather than standing as an exemption nobody can
-exercise.
+A check reads the tree; these read the records. A branch of a check that
+fires only on a value a profile or the harness declares can have no
+negative control, since no edit of the tree reaches it. Asked of the
+records instead, it fails the suite the moment a declaration is wrong,
+rather than standing as an exemption nobody can exercise.
 """
 
 import ast

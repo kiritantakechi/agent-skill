@@ -38,7 +38,7 @@ def test_marker_grammar(raw: str, kind: str, verdict: str, *, bad: bool) -> None
 
 @pytest.mark.parametrize("rid", ["DS-DATA-17", "DS-DATA-17a", "DS-CORE-12b"])
 def test_a_rename_row_reads_every_rule_id_as_its_target(rid: str) -> None:
-    """Every other rule-ID pattern took the letter; this one did not."""
+    """An inserted rule keeps its letter as the target of a rename."""
     assert parse_becomes(f"`{rid}`") == RuleId.parse(rid)
 
 

@@ -122,7 +122,7 @@ ZIG_STYLE = ZigBuild(Pin.parse("zig==0.17.1"))
 
 #: What a block names that only libc supplies. macOS links libc into
 #: everything and Linux into nothing, so a block calling `std.c`
-#: verified on one and failed on the other with the error interop.md
+#: verifies on one and fails on the other with the error interop.md
 #: quotes — "dependency on libc must be explicitly specified in the
 #: build command". Such a block is verified with libc linked; every
 #: other block without, so `// verified` still proves it needs none.

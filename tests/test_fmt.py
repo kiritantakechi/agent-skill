@@ -188,7 +188,7 @@ UNFORMATTED = {
 @pytest.mark.toolchain
 @pytest.mark.parametrize("kind", UNFORMATTED)
 def test_fmt_writes_back_what_each_formatter_prints(tmp_path: Path, kind: str) -> None:
-    """`restore ∘ format ∘ extract`; Zig had no write-back before it."""
+    """`restore ∘ format ∘ extract` writes back in every language."""
     config, body, formatted = UNFORMATTED[kind]
     tc = toolchain_for(config)
     assert tc is not None

@@ -217,7 +217,7 @@ def test_an_exact_pin_is_quiet() -> None:
     "requirement", ["ty>=0.0.60", "ty", "ty~=0.0.95", "ty==0.0.95,<1", "ty==0.0.60"]
 )
 def test_anything_but_the_exact_pin_fails(requirement: str) -> None:
-    """A floor passed: only a requirement spelled `==` was compared."""
+    """A floor is a finding: only `==` holds a tool to its pin."""
     [found] = python.project_pins(groups(typecheck=[requirement]), HARNESS, HERE)
     assert f"requires `{requirement}`" in found.message
 

@@ -1,8 +1,7 @@
 """Every block declares what it is exactly once, led by its marker.
 
-Ran for one language only until a sweep found 56 blocks spelling the
-marker across two lines (`// fragment` then `// BAD`), which left the
-tools unable to recognize the illustration blocks they exist to exempt.
+A marker spelled across two lines, `// fragment` then `// BAD`, leaves
+the tools unable to recognize the illustration blocks they exempt.
 """
 
 import re

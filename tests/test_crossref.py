@@ -1,10 +1,11 @@
 """The anchor sweep: that it runs, and what it does with no answer.
 
-Both cases here shipped. The sweep was unreachable — a `return` above it
-and the loop indented into its branch — for as long as its negative
-control passed through a different branch of the same check. And the
-surviving call site read `find`'s `None` as an empty hit set, which is
-the failure the `UNRUN` level exists to make impossible everywhere else.
+Neither defect shows in a run. A sweep left unreachable — a `return`
+above it and the loop indented into its branch — reports nothing, and
+its negative control still passes through another branch of the same
+check. A call site that reads `find`'s `None` as an empty hit set
+reports a pass, which is the failure the `UNRUN` level exists to make
+impossible.
 """
 
 import ast
@@ -39,10 +40,9 @@ def bevy(skills: list[Skill]) -> Bevy:
 def test_the_sweep_is_reachable() -> None:
     """Asserted on the syntax tree; it reads correct everywhere else.
 
-    The loop is indented, spelled and typed exactly as it would be if it
-    ran. Nothing short of asking where it sits relative to the `return`
-    above it can tell the difference, which is why reading the function
-    did not.
+    An unreachable loop is indented, spelled and typed exactly as one
+    that runs. Only asking where it sits relative to the `return` above
+    it can tell the difference.
     """
     tree = ast.parse(SOURCE.read_text())
     fn = next(

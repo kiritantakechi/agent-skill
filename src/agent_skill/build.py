@@ -11,9 +11,8 @@ lazy from agent_skill.model import Skill
 
 #: What a package leaves out, as globs matched against each part of a
 #: path below the skill: what `.gitignore` keeps out of the repository,
-#: and `.git` and `.DS_Store` besides. It stopped at five names while
-#: `.gitignore` kept caches and bytecode out, so a skill that a tool had
-#: run in shipped its `.ruff_cache`.
+#: and `.git` and `.DS_Store` besides. A name `.gitignore` has and this
+#: lacks is a cache that ships with every skill a tool has run in.
 EXCLUDE = (
     ".DS_Store",
     ".git",
