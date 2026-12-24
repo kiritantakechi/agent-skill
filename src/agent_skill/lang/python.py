@@ -157,7 +157,7 @@ LANGUAGE = Language(
 #: free-threading rules against one is the shape of failure the README
 #: records for `zig --version`: a probe that cannot fail reports
 #: success.
-INTERPRETER = Pin.parse("cpython-3.15.2+freethreaded")
+INTERPRETER = Pin.parse("cpython-3.15.3+freethreaded")
 
 #: A venv on that interpreter, holding the pinned `pytest`. Persistent
 #: for the same reason `.cache/target` is: resolving it per run costs

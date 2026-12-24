@@ -1615,7 +1615,7 @@ CONTROLS: list[Control] = [
         lambda t: edit(
             t,
             f"{PY}/assets/ci.yml",
-            "uv python install cpython-3.15.2+freethreaded",
+            f"uv python install {INTERPRETER}",
             "uv python install 3.15t",
         ),
     ),
