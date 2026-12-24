@@ -1,10 +1,8 @@
 """The README's claims about the checks, compared against the checks.
 
-`README.md` is where this repository keeps the answer to why each check
-exists, and it says so: *"Every one was added because a real defect
-shipped past the checks that existed at the time."* A claim about every
-check is held to every check: a registered check with no row, or a row
-with no reason, fails.
+`README.md` says of each check what it catches and why that is worth a
+check. A table of every check is held to every check: a registered check
+with no row, or a row with no reason, fails.
 
 The row describing `controls` states its scope as the check states it: a
 claim about "every other check" would be false while any check is
@@ -35,11 +33,13 @@ lazy from agent_skill.checks import all_checks
 lazy from agent_skill.model import Tree
 lazy from agent_skill.report import Finding
 
+#: The header of the table of checks, which tells it from any other.
+HEADER = ("Check", "Catches", "Why")
+
 #: The first cell of a row naming a check: its name in a code span.
 NAME = re.compile(r"`([a-z-]+)`")
 
-#: The cells a row needs after the name: what it catches, and why it was
-#: added.
+#: The cells a row needs after the name: what it catches, and why.
 MIN_CELLS = 2
 
 #: The file this check reads, where every finding of it lies.
@@ -66,26 +66,25 @@ def readme(tree: Tree) -> Path:
 
 
 def documented_rows(text: str) -> dict[str, tuple[str, str]]:
-    r"""Return each documented check: what it catches, and why added.
+    r"""Return each documented check: what it catches, and why.
 
-    Both as the table states them, read from the README's tree, whose
-    table cells are split only at an unescaped `|`. A GFM table needs
-    `\|` for a literal pipe, code span or not, and a cell scanned as
-    `[^|]*` stops at the escape: the `dialect` row's reason, which opens
-    with `` `\|` is alternation to `grep` ``, would come back as the two
-    characters `` ` \ `` and satisfy "every row carries a reason" on
-    them.
+    Both as the table of checks states them, read from the README's
+    tree, whose table cells are split only at an unescaped `|`. A GFM
+    table needs `\|` for a literal pipe, code span or not, and a cell
+    scanned as `[^|]*` stops at the escape: a reason that opens with
+    `` `\|` `` would come back as two characters, and pass for one.
 
     A row with fewer than two cells after the name is not a row this can
     read, and is left out — which surfaces as the check it names being
     undocumented, rather than as silence.
     """
-    found: dict[str, tuple[str, str]] = {}
-    for table in (b for b in walk(Doc.parse(text).blocks) if isinstance(b, Table)):
-        for first, *cells in table.rows:
-            if (m := NAME.fullmatch(first)) and len(cells) >= MIN_CELLS:
-                found[m[1]] = (cells[0], cells[-1])
-    return found
+    return {
+        m[1]: (cells[0], cells[-1])
+        for table in walk(Doc.parse(text).blocks)
+        if isinstance(table, Table) and table.header == HEADER
+        for first, *cells in table.rows
+        if (m := NAME.fullmatch(first)) and len(cells) >= MIN_CELLS
+    }
 
 
 @check("documented", "the README's claims about the checks, against the checks")
@@ -104,7 +103,7 @@ def documented(tree: Tree) -> Iterator[Finding]:
     for name in sorted(registered - set(rows)):
         yield fail(
             f"`{name}` is registered and the README documents no row for it — "
-            "the file that promises a reason for every check is missing one",
+            "the table that gives a reason for every check is missing one",
             where,
             UNDOCUMENTED,
         )
@@ -119,7 +118,7 @@ def documented(tree: Tree) -> Iterator[Finding]:
     for name in sorted(set(rows) & registered):
         if not rows[name][1].strip():
             yield fail(
-                f"`{name}` is documented with no reason it was added — the table's "
+                f"`{name}` is documented with no reason it exists — the table's "
                 "claim is that every check has one. Whether the reason is true is a "
                 "reviewer's call; whether there is one is this check's",
                 where,
