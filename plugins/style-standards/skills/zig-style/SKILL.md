@@ -204,7 +204,7 @@ see is not worth the name it costs.
 
 ## 4. Core rules
 
-- **Naming, Files, Formatting**
+- **Naming: Casing, Word Choice, Formatting, and Symmetry**
   - ZS-NAME-01 [M] Apply the official casing rules exactly
   - ZS-NAME-02 [M] Capitalize acronyms as ordinary English words
   - ZS-NAME-04 [M] Spell names out unless the scope is a few lines or a convention fixes the name
@@ -213,34 +213,34 @@ see is not worth the name it costs.
   - ZS-NAME-14 [M] Name a file `TitleCase.zig` if and only if it has top-level fields
   - ZS-NAME-15 [M] Let the trailing comma decide when a list explodes; `zig fmt` does the rest
   - ZS-NAME-16 [M] Hard-limit every line to 100 columns
-  - ZS-NAME-17 [M!] Hard limit of 70 lines per function
-- **Types**
+  - ZS-NAME-17 [M!] Keep every function within 70 lines
+- **Types: Interfaces, Closed Sets, and Generics**
   - ZS-TYPE-01 [M] Pick the interface shape from this table before writing any dispatch code
-  - ZS-TYPE-02 [M] A closed set of implementations is a tagged union, not an interface
-- **Type selection, integers, structs, data layout**
+  - ZS-TYPE-02 [M] Model a closed set of implementations as a tagged union, not an interface
+- **Data: Integers, Structs, Layout, Containers, and Text**
   - ZS-DATA-26 [M] Return the lowest-dimensionality type that can carry the answer
-- **Memory, allocators, ownership lifetimes**
+- **Memory: Allocators, Ownership, Lifetimes, and Static Allocation**
   - ZS-MEM-05 [M] Pass the allocator per call; do not store it in a field
   - ZS-MEM-06 [M] Name the allocator for its role — `gpa`, `arena`, `scratch` — and place it after the receiver
-  - ZS-MEM-12 [M] Pointers into container storage die on any capacity change
-  - ZS-MEM-13 [M] If you need stable pointers, use `std.heap.MemoryPool(T)` or store indices
+  - ZS-MEM-12 [M] Never hold a pointer into container storage across a capacity change
+  - ZS-MEM-13 [M] Get stable pointers from `std.heap.MemoryPool(T)`, or store indices
   - ZS-MEM-15 [M] Allocate all memory at startup where every bound is known then; otherwise name the rung
-- **comptime, generics, and interfaces**
-  - ZS-COMPTIME-09 [M] A `comptime` parameter the body does not depend on is a bug
-  - ZS-COMPTIME-12 [M] The runtime vtable is two fields; recover the impl by `@ptrCast(@alignCast(…))`
-  - ZS-COMPTIME-13 [M] Embed a stateful interface as field `interface`; recover owner by `@fieldParentPtr`
-- **Errors, control flow, assertions vs errors vs panics**
+- **Comptime: Evaluation, Generics, Introspection, and Interfaces**
+  - ZS-COMPTIME-09 [M] Delete a `comptime` parameter the body does not depend on
+  - ZS-COMPTIME-12 [M] Build a runtime vtable from two fields, and recover the impl by `@ptrCast(@alignCast(…))`
+  - ZS-COMPTIME-13 [M] Embed a stateful interface as the field `interface`, and recover its owner by `@fieldParentPtr`
+- **Errors: Error Sets, Propagation, Cleanup, and Control Flow**
   - ZS-ERR-01 [M] Classify a failure as a programmer error or an operating condition first
   - ZS-ERR-04 [M] Never put `anyerror` in a public signature
-  - ZS-ERR-09 [M] Every error is handled somewhere; `catch {}` needs a justification comment
+  - ZS-ERR-09 [M] Handle every error somewhere, and justify a `catch {}` in a comment
   - ZS-ERR-10 [M] Put `defer` / `errdefer` on the line immediately after the acquisition
   - ZS-ERR-17 [M] Split compound conditions into separate checks
   - ZS-ERR-18 [S] Prefer a `switch` to an `else if` chain; if you flatten chains into trees, say why
   - ZS-ERR-19 [M] State invariants positively when an `if`/`else` splits the input space
-  - ZS-ERR-20 [S] An `if` with no `else` over a validated domain carries a comment or an assertion
-  - ZS-ERR-22 [M!] No recursion; where recursion is allowed, bound the depth explicitly
+  - ZS-ERR-20 [S] Give an `if` with no `else` over a validated domain a comment or an assertion
+  - ZS-ERR-22 [M!] Never recurse; where recursion is allowed, bound the depth explicitly
   - ZS-ERR-23 [M!] Push `if`s up and `for`s down
-- **Assertions, invariants, and putting a limit on everything**
+- **Assertions: Invariants, Contracts, and a Limit on Everything**
   - ZS-ASSERT-02 [M] Never put a side effect in an `assert`, and never claim it is compiled out
   - ZS-ASSERT-04 [M!] Ship `safe` builds, or define a project-local always-on assert
   - ZS-ASSERT-08 [M!] Average at least two assertions per function
@@ -252,16 +252,16 @@ see is not worth the name it costs.
   - ZS-ASSERT-19 [M] Put a limit on everything, and give the limit a name ending in `_max`
   - ZS-ASSERT-22 [M] Give every loop a provable bound; an unbounded loop must say so and assert it
   - ZS-ASSERT-23 [M] Fail fast: check the bound at the boundary where untrusted input enters
-- **Performance and the discipline of locality**
+- **Performance: Design, Locality, Mechanics, and Measurement**
   - ZS-PERF-20 [S] Shape functions like an inverted hourglass: narrow in, narrow out, wide inside
   - ZS-PERF-24 [M] Spell out the options that decide behavior; never inherit their defaults
 - **Modules: Boundaries, Layout, Imports, Order, and Orthogonality**
   - ZS-MOD-08 [M] Keep the `@This()` alias and the whole import block in one place
   - ZS-MOD-10 [S] Put the entry point and the most important declarations first
   - ZS-MOD-11 [S] Order a struct body: fields → types → `init`/`deinit` → methods → tests
-- **Documentation: Doc Comments, Comments, and the Documents Beside the Code**
+- **Documentation: Doc Comments, Comments, and the Documents beside the Code**
   - ZS-DOC-07 [M] Say why, not what — including at the top of every test
-  - ZS-DOC-08 [S] Comment typography: space after the slashes, capital letter, full stop
+  - ZS-DOC-08 [S] Write a comment as a sentence: space after the slashes, capital letter, full stop
 
 ## 5. Review checklist
 

@@ -1,4 +1,4 @@
-# Documentation: Doc Comments, Comments, and the Documents Beside the Code
+# Documentation: Doc Comments, Comments, and the Documents beside the Code
 
 Scope: what a Zig declaration says about itself in its `///` and `//!` comments (every `pub` item,
 the summary sentence, the errors it returns, std's contract phrasings, examples as tests), the `//`
@@ -6,7 +6,7 @@ comments that explain the code and their typography, and the documents beside th
 changelog and the README. Which of the three comment forms may stand where is the compiler's, and
 its rows are at the end. What a name is called, and the file and declaration order, are the naming
 chapter's; the `test` mechanics are the testing chapter's; the ownership phrasings std puts on
-allocating functions are the memory chapter's (ZS-API-05).
+allocating functions are the API chapter's (ZS-API-05).
 
 Unless a block shows its own imports, it assumes the preamble `const std = @import("std");`.
 
@@ -21,7 +21,7 @@ Unless a block shows its own imports, it assumes the preamble `const std = @impo
   - ZS-DOC-06 [M] Write an example as a `test` block, never as a code block in a `///` comment
 - **Comments**
   - ZS-DOC-07 [M] Say why, not what — including at the top of every test
-  - ZS-DOC-08 [S] Comment typography: space after the slashes, capital letter, full stop
+  - ZS-DOC-08 [S] Write a comment as a sentence: space after the slashes, capital letter, full stop
   - ZS-DOC-09 [M] Delete commented-out code
   - ZS-DOC-10 [M] Change the comment in the same edit as the code it describes
 - **Documents beside the code**
@@ -184,11 +184,10 @@ test parseU8 {
 
 ### ZS-DOC-05 [M] Use std's contract phrasings verbatim
 
-Reuse the house sentences rather than inventing synonyms:
-
-Counts are occurrences of the **bolded stem** of each phrase over `lib/zig/std/**/*.zig` at 0.17.1,
-case-sensitive — reproduce any row with `rg -I -o '<stem>' -g '*.zig' . | wc -l`. They count the
-phrase family, not the full sentence in the left column.
+Reuse the house sentences rather than inventing synonyms. Counts are occurrences of the **bolded
+stem** of each phrase over `lib/zig/std/**/*.zig` at 0.17.1, case-sensitive — reproduce any row with
+`rg -I -o '<stem>' -g '*.zig' . | wc -l`. They count the phrase family, not the full sentence in the
+left column.
 
 | Phrase | Meaning | std count |
 |---|---|---|
@@ -206,9 +205,6 @@ The full invalidation sentence, `Invalidates element pointers if additional memo
 appears 33 times across std, 24 of them in `array_list.zig`. Cross-reference by backticked
 identifier always: only backticks become links in generated docs, and 5482 `///` lines in std carry
 a backticked identifier (lines matching `^\s*///` that contain `` `name` ``, 0.17.1).
-
-Omit doc comments that restate the name (langref rule 1). `handle: Handle` is undocumented in
-`Io/File.zig` for a reason.
 
 **Why:** these are pattern-matched, not read: a reader who has seen the invalidation sentence across
 std recognizes the pointer-invalidation hazard at a glance, while a paraphrase forces them to parse
@@ -289,15 +285,14 @@ journal.sector_count += 1;
 // the alignment downcast works around a 0.16.0 codegen bug.
 ```
 
-### ZS-DOC-08 [S] Comment typography: space after the slashes, capital letter, full stop
+### ZS-DOC-08 [S] Write a comment as a sentence: space after the slashes, capital letter, full stop
 
 Comments are sentences: `// Like this.` A colon replaces the full stop when the comment introduces
 what follows: `// Two cases:`. End-of-line comments may be unpunctuated phrases:
 `+ two index blocks`.
 
-**Why:** TigerStyle N19. Sentence-shaped comments force the author to state a complete thought;
-fragments let half-formed ones through. The cost is zero and the consistency is visible at a
-distance.
+**Why:** sentence-shaped comments force the author to state a complete thought; fragments let
+half-formed ones through. The cost is zero and the consistency is visible at a distance.
 
 **Check:** `rg -n '//[^ /!\n]'` catches the missing space. Then scan standalone comment lines for a
 lower-case first word or a missing `.`/`:` terminator. End-of-line comments are exempt, so restrict

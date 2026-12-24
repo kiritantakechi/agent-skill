@@ -1,61 +1,61 @@
-# Errors, control flow, assertions vs errors vs panics
+# Errors: Error Sets, Propagation, Cleanup, and Control Flow
 
 Scope: how a Zig 0.17 function reports failure (error sets, optionals, assertions, panics), how a
 caller consumes it (`try`, `catch`, `defer` after an acquisition, `errdefer`, a `deinit` that cannot
 fail, error return traces, `*Diagnostics` out-parameters), and the shape of the control flow in
-between (conditions, loops, `switch`, labeled constructs, `@branchHint`, and the 70-line function
-limit). Assertion *density* and the design of bounded limits are ZS-ASSERT-08 and ZS-ASSERT-22;
-allocator ownership and OOM lifetimes are the memory chapter's; `std.Io` stream errors and
-cancellation the concurrency chapter's; error-name formatting with `{t}` is ZS-OUT-05, and logging
-the output chapter's.
+between (conditions, loops, `switch`, labeled constructs, `@branchHint`). Assertion *density* and
+the design of bounded limits are ZS-ASSERT-08 and ZS-ASSERT-19; the 70-line function limit is
+ZS-NAME-17; allocator ownership and OOM lifetimes are the memory chapter's; `std.Io` stream errors
+and cancellation the concurrency chapter's; error-name formatting with `{t}` is ZS-OUT-05, and
+logging the output chapter's.
 
 Blocks that do not declare their own imports assume a file opening with
 `const std = @import("std");` and `const assert = std.debug.assert;`.
 
 ## Contents
 
-- **1. The decision table: error vs assert vs panic vs unreachable vs optional**
+- **Error, assertion, panic, `unreachable`, or optional**
   - ZS-ERR-01 [M] Classify a failure as a programmer error or an operating condition first
-- **2. Error sets**
+- **Error sets**
   - ZS-ERR-02 [M] Name the error set of every public function; infer only for private helpers
   - ZS-ERR-03 [S] Compose sets with `||`; name a composed set after the verb it belongs to
   - ZS-ERR-04 [M] Never put `anyerror` in a public signature
   - ZS-ERR-05 [S] Use `error{}!T` to state that a path cannot fail
-- **3. `try`, `catch`, and `catch unreachable`**
+- **`try`, `catch`, and `catch unreachable`**
   - ZS-ERR-06 [M] Make `try` the default, and take every other form from this table
   - ZS-ERR-07 [M] Switch on the captured error, and omit `else` when the set is explicit
   - ZS-ERR-08 [M!] Keep `catch unreachable` off every runtime path
-  - ZS-ERR-09 [M] Every error is handled somewhere; `catch {}` needs a justification comment
-- **4. `defer` and `errdefer`**
+  - ZS-ERR-09 [M] Handle every error somewhere, and justify a `catch {}` in a comment
+- **`defer` and `errdefer`**
   - ZS-ERR-10 [M] Put `defer` / `errdefer` on the line immediately after the acquisition
   - ZS-ERR-11 [M] Order `defer`/`errdefer` so LIFO teardown cannot outrun what a handler reads
   - ZS-ERR-12 [M] Stop the `errdefer` at the point ownership transfers
-  - ZS-ERR-13 [M] A `defer` in a loop body runs each iteration, not at function exit
+  - ZS-ERR-13 [M] Put a `defer` in a loop body only for what dies each iteration
   - ZS-ERR-14 [S] Log the unwinding error in the caller's `catch`; keep `errdefer` uniform
-  - ZS-ERR-15 [M] `deinit` never fails, never allocates, and poisons the struct
-- **5. Error return traces**
+  - ZS-ERR-15 [M] Write a `deinit` that never fails, never allocates, and poisons the struct
+- **Error return traces**
   - ZS-ERR-16 [M] Propagate with `try` or `return err`; never launder an error through an optional
-- **6. Simple, explicit control flow (TigerStyle)**
+- **Simple, explicit control flow (TigerStyle)**
   - ZS-ERR-17 [M] Split compound conditions into separate checks
   - ZS-ERR-18 [S] Prefer a `switch` to an `else if` chain; if you flatten chains into trees, say why
   - ZS-ERR-19 [M] State invariants positively when an `if`/`else` splits the input space
-  - ZS-ERR-20 [S] An `if` with no `else` over a validated domain carries a comment or an assertion
-  - ZS-ERR-21 [M] Braces, unless the whole statement fits on one line
-  - ZS-ERR-22 [M!] No recursion; where recursion is allowed, bound the depth explicitly
+  - ZS-ERR-20 [S] Give an `if` with no `else` over a validated domain a comment or an assertion
+  - ZS-ERR-21 [M] Write braces, unless the whole statement fits on one line
+  - ZS-ERR-22 [M!] Never recurse; where recursion is allowed, bound the depth explicitly
   - ZS-ERR-23 [M!] Push `if`s up and `for`s down
-- **7. Modern Zig control flow the standard prefers**
+- **Zig's own control-flow constructs**
   - ZS-ERR-24 [S] Use labeled `switch` with `continue :label` for state machines and dispatch loops
   - ZS-ERR-25 [S] Use a labeled block to compute a value that needs statements
   - ZS-ERR-26 [M] Unwrap optionals with `orelse` or a capture, never with `.?`
   - ZS-ERR-27 [S] Mark cold and likely paths with `@branchHint`
-- **8. Function shape, user-facing diagnostics, and stack traces**
+- **User-facing diagnostics and stack traces**
   - ZS-ERR-28 [S] Report position and context through a `*Diagnostics`, not the error set
   - ZS-ERR-29 [S] Capture a stack trace with `captureCurrentStackTrace` into a caller-owned buffer
 - Decided by tools
 
 ---
 
-## 1. The decision table: error vs assert vs panic vs unreachable vs optional
+## Error, assertion, panic, `unreachable`, or optional
 
 ### ZS-ERR-01 [M] Classify a failure as a programmer error or an operating condition first
 
@@ -150,7 +150,7 @@ fn messageParse(bytes: []const u8) ParseError!Header {
 }
 ```
 
-## 2. Error sets
+## Error sets
 
 ### ZS-ERR-02 [M] Name the error set of every public function; infer only for private helpers
 
@@ -259,7 +259,7 @@ fn cannotFail(value: u8) error{}!u8 {
 }
 ```
 
-## 3. `try`, `catch`, and `catch unreachable`
+## `try`, `catch`, and `catch unreachable`
 
 ### ZS-ERR-06 [M] Make `try` the default, and take every other form from this table
 
@@ -384,11 +384,11 @@ pub const blocks_total_max: u32 =
     std.math.mul(u32, blocks_per_message_max, messages_max) catch unreachable;
 ```
 
-### ZS-ERR-09 [M] Every error is handled somewhere; `catch {}` needs a justification comment
+### ZS-ERR-09 [M] Handle every error somewhere, and justify a `catch {}` in a comment
 
-No dropped errors. `catch {}` and `_ = f() catch {};` are silent discards, and empty `catch` blocks
-are the highest-yield thing to look for in review. Turning the error into `null` or `false` instead
-is laundering, which ZS-ERR-16 owns.
+`catch {}` and `_ = f() catch {};` are silent discards, and empty `catch` blocks are the
+highest-yield thing to look for in review. Turning the error into `null` or `false` instead is
+laundering, which ZS-ERR-16 owns.
 
 A justified `catch` is on a call that can actually fail. `Io.File.close` is
 `pub fn close(file: File, io: Io) void` — it returns no error at all, so `file.close(io) catch …` is
@@ -420,7 +420,7 @@ writer.flush() catch {}; // Data loss, silently.
 dir.deleteFile(io, scratch_path) catch |err| log.warn("removing scratch file: {t}", .{err});
 ```
 
-## 4. `defer` and `errdefer`
+## `defer` and `errdefer`
 
 ### ZS-ERR-10 [M] Put `defer` / `errdefer` on the line immediately after the acquisition
 
@@ -540,7 +540,7 @@ fn takeAll(gpa: Allocator, count: usize) Allocator.Error![][]u8 {
 }
 ```
 
-### ZS-ERR-13 [M] A `defer` in a loop body runs each iteration, not at function exit
+### ZS-ERR-13 [M] Put a `defer` in a loop body only for what dies each iteration
 
 If the resource must outlive the loop, hoist the release out and track every instance. If it must
 not, keep the `defer` inside the loop body.
@@ -617,7 +617,7 @@ fn openInner(gpa: Allocator, size: usize) Allocator.Error![]u8 {
 }
 ```
 
-### ZS-ERR-15 [M] `deinit` never fails, never allocates, and poisons the struct
+### ZS-ERR-15 [M] Write a `deinit` that never fails, never allocates, and poisons the struct
 
 Signature `pub fn deinit(x: *T, gpa: Allocator) void`. It returns `void`, performs no fallible work,
 and ends with `x.* = undefined;`, as std's `MemoryPool.deinit` and `ArrayList.deinit` do. Zig has no
@@ -633,7 +633,7 @@ use-after-deinit into a detectable "branch on undefined value" in `debug` and `s
 Exception, and it is a real trap: `ArenaAllocator.deinit` takes the arena **by value**
 (`pub fn deinit(arena: ArenaAllocator) void`), not by pointer.
 
-## 5. Error return traces
+## Error return traces
 
 ### ZS-ERR-16 [M] Propagate with `try` or `return err`; never launder an error through an optional
 
@@ -695,7 +695,7 @@ fn caller() void {
 }
 ```
 
-## 6. Simple, explicit control flow (TigerStyle)
+## Simple, explicit control flow (TigerStyle)
 
 ### ZS-ERR-17 [M] Split compound conditions into separate checks
 
@@ -794,7 +794,7 @@ fn atIndex(items: []const u32, index: usize) ?u32 {
 }
 ```
 
-### ZS-ERR-20 [S] An `if` with no `else` over a validated domain carries a comment or an assertion
+### ZS-ERR-20 [S] Give an `if` with no `else` over a validated domain a comment or an assertion
 
 For every `if` without an `else` where the negative case is a deliberate no-op, write that down: a
 one-line comment in the empty half, or an assertion stating what is true when the condition is
@@ -825,7 +825,7 @@ fn admit(status: Status, budget: *u32, inflight: u32) void {
 }
 ```
 
-### ZS-ERR-21 [M] Braces, unless the whole statement fits on one line
+### ZS-ERR-21 [M] Write braces, unless the whole statement fits on one line
 
 `if (x) return;` on one line is fine. Anything that wraps gets braces. Never a braceless body on the
 following line.
@@ -849,7 +849,7 @@ fn clamp(value: u32, limit: u32) u32 {
 }
 ```
 
-### ZS-ERR-22 [M!] No recursion; where recursion is allowed, bound the depth explicitly
+### ZS-ERR-22 [M!] Never recurse; where recursion is allowed, bound the depth explicitly
 
 Write the iterative form, with an explicit worklist of fixed size. A recursive descent over
 attacker-controlled nesting depth is a remote crash primitive.
@@ -939,7 +939,7 @@ fn copyIfRoom(target: []u8, source: []const u8) bool {
 }
 ```
 
-## 7. Modern Zig control flow the standard prefers
+## Zig's own control-flow constructs
 
 ### ZS-ERR-24 [S] Use labeled `switch` with `continue :label` for state machines and dispatch loops
 
@@ -1084,7 +1084,7 @@ fn decodeTag(byte: u8) error{ReservedTag}!u8 {
 }
 ```
 
-## 8. Function shape, user-facing diagnostics, and stack traces
+## User-facing diagnostics and stack traces
 
 ### ZS-ERR-28 [S] Report position and context through a `*Diagnostics`, not the error set
 

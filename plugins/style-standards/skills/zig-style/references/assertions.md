@@ -1,4 +1,4 @@
-# Assertions, invariants, and putting a limit on everything
+# Assertions: Invariants, Contracts, and a Limit on Everything
 
 Scope: what to assert, where to put the assertion, what `std.debug.assert` compiles to in each
 optimize mode, how to keep assertions alive in a release build, and the discipline of bounding every
@@ -24,14 +24,14 @@ ever find.
 
 ## Contents
 
-- **Part 1 — What an assertion is, and what it compiles to**
+- **What an assertion is, and what it compiles to**
   - ZS-ASSERT-01 [M] Alias `assert` at the top of the file, never call it qualified
   - ZS-ASSERT-02 [M] Never put a side effect in an `assert`, and never claim it is compiled out
   - ZS-ASSERT-03 [M] Never make an assertion the last line of defense for memory or security safety
   - ZS-ASSERT-04 [M!] Ship `safe` builds, or define a project-local always-on assert
   - ZS-ASSERT-05 [S] Confine `@setRuntimeSafety(false)` to the narrowest block, and prove it
-  - ZS-ASSERT-06 [M] In doc comments, "assert" means safety-checked and "assume" means unchecked
-- **Part 2 — Where the assertions go**
+  - ZS-ASSERT-06 [M] Say "assert" in a doc comment for what is safety-checked, and "assume" for what is not
+- **Where the assertions go**
   - ZS-ASSERT-07 [M!] Assert arguments at entry and results before return
   - ZS-ASSERT-08 [M!] Average at least two assertions per function
   - ZS-ASSERT-09 [M] Split compound assertions
@@ -42,22 +42,22 @@ ever find.
   - ZS-ASSERT-14 [S] Give each stateful type one `assertInvariants`, and bracket mutators with it
   - ZS-ASSERT-15 [M] Check every persisted or transmitted structure on its write path and its read path
   - ZS-ASSERT-16 [M] Assert unconditionally when O(1), and gate an O(N) check of O(1) work behind `verify`
-- **Part 3 — Compile-time contracts**
+- **Compile-time contracts**
   - ZS-ASSERT-17 [M] Assert the relationships between compile-time constants in a `comptime` block
   - ZS-ASSERT-18 [M] Give every wire, disk, C-ABI, and comptime-built type a layout `comptime` block
-- **Part 4 — Put a limit on everything**
+- **Put a limit on everything**
   - ZS-ASSERT-19 [M] Put a limit on everything, and give the limit a name ending in `_max`
   - ZS-ASSERT-20 [M] Keep all limits in one `constants.zig`: why, value, comptime relationships
   - ZS-ASSERT-21 [M] Derive dependent limits; never hand-copy a number
   - ZS-ASSERT-22 [M] Give every loop a provable bound; an unbounded loop must say so and assert it
   - ZS-ASSERT-23 [M] Fail fast: check the bound at the boundary where untrusted input enters
-  - ZS-ASSERT-24 [S] Bounded containers assert on overflow; only caller-supplied sizes return errors
-- **Part 5 — Assertions, tests, and fuzzing**
-  - ZS-ASSERT-25 [M] A fuzzer finds only what an assertion can catch — write the assertion first
+  - ZS-ASSERT-24 [S] Assert on a bounded container's overflow; return an error only for a caller-supplied size
+- **Assertions, tests, and fuzzing**
+  - ZS-ASSERT-25 [M] Write the assertion before the fuzz target; a fuzzer finds only what one can catch
 
 ---
 
-## Part 1 — What an assertion is, and what it compiles to
+## What an assertion is, and what it compiles to
 
 ### ZS-ASSERT-01 [M] Alias `assert` at the top of the file, never call it qualified
 
@@ -253,7 +253,7 @@ fn sumUnchecked(values: []const u8) u32 {
 }
 ```
 
-### ZS-ASSERT-06 [M] In doc comments, "assert" means safety-checked and "assume" means unchecked
+### ZS-ASSERT-06 [M] Say "assert" in a doc comment for what is safety-checked, and "assume" for what is not
 
 The langref style guide makes this a lexical rule: use the word **assert** to describe an invariant
 whose violation is safety-checked illegal behavior, and **assume** for one whose violation is
@@ -276,7 +276,7 @@ pub fn get(ring: *const Ring, index: u32) u8 { ... }
 pub fn headerCast(bytes: []align(@alignOf(Header)) const u8) *const Header { ... }
 ```
 
-## Part 2 — Where the assertions go
+## Where the assertions go
 
 ### ZS-ASSERT-07 [M!] Assert arguments at entry and results before return
 
@@ -311,10 +311,10 @@ fn writeBlock(target: []u8, header: *const Header, body: []const u8) void {
 
 ### ZS-ASSERT-08 [M!] Average at least two assertions per function
 
-The assertion density of the codebase averages at least two assertions per function. TigerBeetle's
-control plane runs well above that floor: at its commit 97c7a8e, `rg -c 'assert\('` over
-`rg -c '^[ \t]*(pub )?fn '` gives `src/vsr/replica.zig` 5.90 per function (1582/268, one per 7.8
-lines), `src/vsr/journal.zig` 4.15 and `src/state_machine.zig` 3.87.
+Take the average over the codebase, not function by function. TigerBeetle's control plane runs well
+above that floor: at its commit 97c7a8e, `rg -c 'assert\('` over `rg -c '^[ \t]*(pub )?fn '` gives
+`src/vsr/replica.zig` 5.90 per function (1582/268, one per 7.8 lines), `src/vsr/journal.zig` 4.15
+and `src/state_machine.zig` 3.87.
 
 std is far sparser than two per function, and deliberately so — it prefers error unions and
 documented illegal behavior at public boundaries. Do not "fix" std-style code by sprinkling asserts
@@ -628,7 +628,7 @@ pub fn push(queue: *Queue, link: *Link) void {
 }
 ```
 
-## Part 3 — Compile-time contracts
+## Compile-time contracts
 
 ### ZS-ASSERT-17 [M] Assert the relationships between compile-time constants in a `comptime` block
 
@@ -742,7 +742,7 @@ comptime {
 }
 ```
 
-## Part 4 — Put a limit on everything
+## Put a limit on everything
 
 ### ZS-ASSERT-19 [M] Put a limit on everything, and give the limit a name ending in `_max`
 
@@ -981,7 +981,7 @@ function past it asserts, which makes ZS-ASSERT-08's density affordable.
 **Check:** a `_max` constant that appears only at the point of use and never in the function that
 first reads the socket, opens the file, or parses `argv`.
 
-### ZS-ASSERT-24 [S] Bounded containers assert on overflow; only caller-supplied sizes return errors
+### ZS-ASSERT-24 [S] Assert on a bounded container's overflow; return an error only for a caller-supplied size
 
 A fixed-capacity `push` asserts `!full()` rather than returning `error.Overflow`. Return an error
 only from operations whose length comes from *outside* — `fromSlice`, `resize`, a decoder. On a
@@ -1026,9 +1026,9 @@ fn batchFrom(backing: *[blocks_per_batch_max]u32, blocks: []const u32) error{Out
 }
 ```
 
-## Part 5 — Assertions, tests, and fuzzing
+## Assertions, tests, and fuzzing
 
-### ZS-ASSERT-25 [M] A fuzzer finds only what an assertion can catch — write the assertion first
+### ZS-ASSERT-25 [M] Write the assertion before the fuzz target; a fuzzer finds only what one can catch
 
 Before adding a fuzz target, ask what failure it could possibly report. A fuzzer detects a crash; if
 no assertion turns "wrong answer" into a crash, the fuzzer will run for a week and report success.

@@ -1,4 +1,4 @@
-# C interop and cross-target builds
+# Interop: The C Boundary and Cross-Target Builds
 
 Scope: everything that happens where Zig stops. Exporting Zig functions to C (`export fn`,
 `@export`, `callconv(.c)`); declaring C functions in Zig (`extern "c" fn`, `@extern`); the types
@@ -8,12 +8,11 @@ memory that crosses. Then the target axis: `builtin.target` branching, `-fsingle
 freestanding and WebAssembly — including the places where the rest of this standard **does not
 apply** because there is no operating system to apply it to.
 
-Layout and string rules for the types themselves live in the data chapter (ZS-DATA-19, ZS-DATA-20,
-ZS-DATA-28), with their layout assertions in ZS-ASSERT-18 and alignment in ZS-MEM-19; allocator
-selection and ownership vocabulary live in the memory chapter; wiring `link_libc` and C sources into
-a build lives in the build chapter (ZS-BUILD-05). This chapter cites those rather than repeating
-them, and adds only what is specific to the boundary, including translating C headers in the build
-(ZS-INTEROP-15).
+Layout and string rules for the types themselves are the data chapter's (ZS-DATA-19, ZS-DATA-20,
+ZS-DATA-28), their layout assertions ZS-ASSERT-18's and their alignment ZS-MEM-19's; allocator
+selection and ownership vocabulary are the memory chapter's; wiring `link_libc` and C sources into a
+build is ZS-BUILD-05's. What is specific to the boundary is here, including translating C headers in
+the build (ZS-INTEROP-15).
 
 Every example assumes a file opening with `const std = @import("std");`,
 `const builtin = @import("builtin");` and `const assert = std.debug.assert;` — assertions are called
@@ -26,31 +25,31 @@ target set matters to the rule, the block's marker names it.
 ## Contents
 
 - **The boundary contract**
-  - ZS-INTEROP-01 [M] A Zig error set cannot cross a C boundary — return a status code
+  - ZS-INTEROP-01 [M] Return a status code across a C boundary, never a Zig error set
   - ZS-INTEROP-02 [M!] Validate everything C hands you; do not assert it
 - **Exporting Zig to C**
-  - ZS-INTEROP-03 [M] `export fn` when the Zig name is the symbol; `@export(&f, …)` when it is not
+  - ZS-INTEROP-03 [M] Use `export fn` when the Zig name is the symbol, and `@export(&f, …)` when it is not
   - ZS-INTEROP-04 [M] Spell the C calling convention `.c`, never one architecture's member
   - ZS-INTEROP-05 [S] Prefix every exported symbol with the library name
 - **Calling C from Zig**
-  - ZS-INTEROP-06 [M] `extern "c" fn` for libc; bare `extern fn` for objects you link yourself
+  - ZS-INTEROP-06 [M] Declare libc functions with `extern "c" fn`, and your own objects with a bare `extern fn`
   - ZS-INTEROP-07 [M] Use `@extern` only for what a declaration cannot express
   - ZS-INTEROP-08 [M] Confine C types to one boundary module
 - **Pointers, strings, and integers**
-  - ZS-INTEROP-09 [M] A `[*c]` pointer dies at the first Zig function; convert it to a slice or `?*T`
-  - ZS-INTEROP-10 [M] `span` in, `[]const u8` inside, `dupeSentinel` out, `sliceTo` for fixed arrays
+  - ZS-INTEROP-09 [M] Convert a `[*c]` pointer to a slice or `?*T` in the first Zig function
+  - ZS-INTEROP-10 [M] Take strings in with `span` or `sliceTo`, and hand them out with `dupeSentinel`
   - ZS-INTEROP-11 [M] Convert a C integer to a fixed-width Zig integer with a checked cast
 - **Structs, callbacks, and ownership**
-  - ZS-INTEROP-12 [M] A C callback cannot capture; all state travels through `userdata`
-  - ZS-INTEROP-13 [M] A callback parks its failure in `userdata` for the caller to check
-  - ZS-INTEROP-14 [M] Whoever calls `free` picks the allocator: `std.heap.c_allocator` if C does
+  - ZS-INTEROP-12 [M] Carry a C callback's state through `userdata`; it cannot capture
+  - ZS-INTEROP-13 [M] Park a callback's failure in `userdata` for the caller to check
+  - ZS-INTEROP-14 [M] Allocate with `std.heap.c_allocator` what C will `free`
 - **Getting the declarations**
   - ZS-INTEROP-15 [S] Hand-write `extern` declarations; use `b.addTranslateC` for large headers
 - **Targets**
-  - ZS-INTEROP-16 [M] On freestanding there is no `std.process.Init` — export your entry points instead
-  - ZS-INTEROP-17 [M] Freestanding supplies its own panic handler, as a namespace
+  - ZS-INTEROP-16 [M] Export your entry points on freestanding, where there is no `std.process.Init`
+  - ZS-INTEROP-17 [M] Supply a panic handler on freestanding, as a namespace
   - ZS-INTEROP-18 [M] Branch on `builtin.target` at comptime; `@compileError` the unhandled target
-  - ZS-INTEROP-19 [M] `-fsingle-threaded` removes task concurrency and cancellation
+  - ZS-INTEROP-19 [M] Rely on no task overlap or cancellation under `-fsingle-threaded`
   - ZS-INTEROP-20 [M] On WASI, resolve directories through `init.preopens`, never `Io.Dir.cwd()`
   - ZS-INTEROP-21 [M] Derive `link_libc`, `single_threaded`, and `entry` from the resolved target
 - Decided by tools
@@ -59,12 +58,11 @@ target set matters to the rule, the block's marker names it.
 
 ## The boundary contract
 
-### ZS-INTEROP-01 [M] A Zig error set cannot cross a C boundary — return a status code
+### ZS-INTEROP-01 [M] Return a status code across a C boundary, never a Zig error set
 
 An exported function returns either a status `enum(c_int)` or a `bool`, never `!T`. When it also
 produces a value, the value leaves through a pointer parameter that is written **only** on success.
-This is the single most important rule in the chapter: a wrapper that tries to return `!T` to C is
-not a style mistake, it is a category error.
+A wrapper that returns `!T` to C is not a style mistake but a category error.
 
 Convert in one `fromError` switch; it is exhaustive, so a new Zig error fails the build until it is
 given a status. Never smuggle the error out as an `int` either: the error set is a
@@ -205,7 +203,7 @@ test "hostile inputs produce a status, not a panic" {
 
 ## Exporting Zig to C
 
-### ZS-INTEROP-03 [M] `export fn` when the Zig name is the symbol; `@export(&f, …)` when it is not
+### ZS-INTEROP-03 [M] Use `export fn` when the Zig name is the symbol, and `@export(&f, …)` when it is not
 
 `export fn foo` gives the symbol the target's C calling convention automatically and names it `foo`.
 When the exported symbol must differ from the Zig declaration — a C prefix, a versioned alias, weak
@@ -315,7 +313,7 @@ project's agreed prefix. A generic-sounding exported symbol — `init`, `open`, 
 
 ## Calling C from Zig
 
-### ZS-INTEROP-06 [M] `extern "c" fn` for libc; bare `extern fn` for objects you link yourself
+### ZS-INTEROP-06 [M] Declare libc functions with `extern "c" fn`, and your own objects with a bare `extern fn`
 
 `extern "c" fn` names libc as the providing library and requires `link_libc`. For a symbol coming
 from a `.c` file you compile into the same artifact — or any object you link — write `extern fn`
@@ -412,7 +410,7 @@ the designated boundary module is the finding, and more than one file per C libr
 
 ## Pointers, strings, and integers
 
-### ZS-INTEROP-09 [M] A `[*c]` pointer dies at the first Zig function; convert it to a slice or `?*T`
+### ZS-INTEROP-09 [M] Convert a `[*c]` pointer to a slice or `?*T` in the first Zig function
 
 `[*c]T` may appear as a parameter of an exported function and nowhere else. The first statement that
 touches it turns it into `[]T` (with the length C also gave you), `?*T`, or `[:0]const u8`. It is
@@ -457,7 +455,7 @@ test "null C pointer becomes an empty slice, not a crash" {
 }
 ```
 
-### ZS-INTEROP-10 [M] `span` in, `[]const u8` inside, `dupeSentinel` out, `sliceTo` for fixed arrays
+### ZS-INTEROP-10 [M] Take strings in with `span` or `sliceTo`, and hand them out with `dupeSentinel`
 
 ZS-DATA-28 already sets the policy: `[]const u8` is the internal string type and the NUL lives only
 at the edge. The boundary mechanics are these four cases:
@@ -571,7 +569,7 @@ test "checked narrowing rejects what @intCast would corrupt" {
 
 ## Structs, callbacks, and ownership
 
-### ZS-INTEROP-12 [M] A C callback cannot capture; all state travels through `userdata`
+### ZS-INTEROP-12 [M] Carry a C callback's state through `userdata`; it cannot capture
 
 A function passed to C is a top-level or namespaced function with `callconv(.c)`, never a closure
 and never a nested function that refers to an enclosing local. State reaches it through the
@@ -620,7 +618,7 @@ test "C calls back into Zig and userdata survives the round trip" {
 }
 ```
 
-### ZS-INTEROP-13 [M] A callback parks its failure in `userdata` for the caller to check
+### ZS-INTEROP-13 [M] Park a callback's failure in `userdata` for the caller to check
 
 A `callconv(.c)` callback cannot return an error (ZS-INTEROP-01) and must not `try` past the C
 frame. Give the userdata struct a `failure: ?SomeError = null` field, `catch` into it, make
@@ -684,7 +682,7 @@ test "callback failure surfaces after the C call returns" {
 }
 ```
 
-### ZS-INTEROP-14 [M] Whoever calls `free` picks the allocator: `std.heap.c_allocator` if C does
+### ZS-INTEROP-14 [M] Allocate with `std.heap.c_allocator` what C will `free`
 
 Decide, per function, which side owns each buffer, and write it in the doc comment (ZS-API-05). If C
 will call `free()` on it, allocate it with `std.heap.c_allocator`. If your library will free it,
@@ -819,7 +817,7 @@ b.getInstallStep().dependOn(&check.step);
 
 ## Targets
 
-### ZS-INTEROP-16 [M] On freestanding there is no `std.process.Init` — export your entry points instead
+### ZS-INTEROP-16 [M] Export your entry points on freestanding, where there is no `std.process.Init`
 
 **This rule is an explicit exemption from ZS-MEM-01 and ZS-CONC-01.** Both are `[M]` and both say to
 take `std.process.Init` in `main` and use the `gpa`, `arena`, and `io` it hands you. On
@@ -841,7 +839,7 @@ A `main` written there anyway fails two ways on 0.17.1:
 
 **Why:** `std.process.Init` is populated by `std/start.zig`, which runs only when there *is* a
 start, so on bare metal a `main` silently yields a binary that never runs your code. Firmware is
-code section 1's scope reaches, so the exemption is stated rather than left implicit.
+within this standard's scope, so the exemption is stated rather than left implicit.
 
 **Check:** in any file reachable from a `*-freestanding` build: `pub fn main(`, `std.process.Init`,
 `init.io`, `Io.Dir`, `Io.File`, `io.async`, `io.sleep`, or `Io.Threaded`. Conversely, a freestanding
@@ -872,7 +870,7 @@ comptime {
 }
 ```
 
-### ZS-INTEROP-17 [M] Freestanding supplies its own panic handler, as a namespace
+### ZS-INTEROP-17 [M] Supply a panic handler on freestanding, as a namespace
 
 Declare `pub const panic = std.debug.FullPanic(myPanicFn);` at the root of a freestanding program,
 where `myPanicFn` has the signature `fn (msg: []const u8, first_trace_address: ?usize) noreturn`.
@@ -954,7 +952,7 @@ comptime {
 }
 ```
 
-### ZS-INTEROP-19 [M] `-fsingle-threaded` removes task concurrency and cancellation
+### ZS-INTEROP-19 [M] Rely on no task overlap or cancellation under `-fsingle-threaded`
 
 A single-threaded build is not "the same program with one thread". Behavior on 0.17.1:
 
@@ -1082,7 +1080,7 @@ whose `entry` is never set. Also `link_libc` or `single_threaded` set on the art
 the module.
 
 ```zig
-// verified — `zig build` succeeds for the host, wasm32-wasi
+// verified — `zig build` succeeds for the host, wasm32-wasi,
 // wasm32-freestanding, and thumb-freestanding-eabi
 const std = @import("std");
 

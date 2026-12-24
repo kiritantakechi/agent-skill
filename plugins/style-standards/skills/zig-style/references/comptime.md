@@ -1,4 +1,4 @@
-# comptime, generics, and interfaces
+# Comptime: Evaluation, Generics, Introspection, and Interfaces
 
 Scope: compile-time evaluation (`comptime` params, blocks, `inline`, `@setEvalBranchQuota`), generic
 type functions, `anytype` and its costs, type introspection with the 0.17 builtins, and how the
@@ -20,8 +20,7 @@ and one compiled copy of every consumer, which is why ZS-COMPTIME-08 takes them 
 interfaces. TigerBeetle, which predates `std.Io`, parameterizes its whole storage and replica stack
 on comptime types instead, so every call is direct.
 
-Unlike the other chapters, the blocks here carry their own `const std = @import("std");` rather than
-assuming a file-scope preamble — several of them are whole files, and the point of a type function
+The blocks here carry their own `const std = @import("std");`, because the point of a type function
 is often what it does at the top of a file.
 
 Each symptom below, and the rule it breaks:
@@ -48,20 +47,20 @@ Each symptom below, and the rule it breaks:
   - ZS-COMPTIME-02 [M] Use `comptime var` only as an accumulator driven by an `inline` loop
 - **`inline` and its real costs**
   - ZS-COMPTIME-03 [S] Treat `inline fn` as a semantic guarantee, not an optimizer hint
-  - ZS-COMPTIME-04 [M] `inline for`/`inline while` only over comptime-known heterogeneous sequences
+  - ZS-COMPTIME-04 [M] Use `inline for`/`inline while` only over comptime-known heterogeneous sequences
   - ZS-COMPTIME-05 [M] Scale `@setEvalBranchQuota` to the input; never hardcode a large constant
 - **Generic type functions**
   - ZS-COMPTIME-06 [M] Write `comptime` on the type parameters of a type function
   - ZS-COMPTIME-07 [M!] Validate a caller's comptime parameters with `@compileError`, before any use
   - ZS-COMPTIME-08 [M] Consume the std interface; never parameterize over it
-  - ZS-COMPTIME-09 [M] A `comptime` parameter the body does not depend on is a bug
+  - ZS-COMPTIME-09 [M] Delete a `comptime` parameter the body does not depend on
 - **`anytype`**
   - ZS-COMPTIME-10 [S] Use `anytype` where std uses it, and constrain it with `std.meta` predicates
 - **Type introspection**
   - ZS-COMPTIME-11 [M] Use `@typeInfo` only to walk lists, and use the 0.17 spellings and accessors
 - **Interfaces**
-  - ZS-COMPTIME-12 [M] The runtime vtable is two fields; recover the impl by `@ptrCast(@alignCast(…))`
-  - ZS-COMPTIME-13 [M] Embed a stateful interface as field `interface`; recover owner by `@fieldParentPtr`
+  - ZS-COMPTIME-12 [M] Build a runtime vtable from two fields, and recover the impl by `@ptrCast(@alignCast(…))`
+  - ZS-COMPTIME-13 [M] Embed a stateful interface as the field `interface`, and recover its owner by `@fieldParentPtr`
   - ZS-COMPTIME-14 [S] Give vtable members defaults so implementations only override what they must
 - **Debugging comptime**
   - ZS-COMPTIME-15 [M] Debug comptime errors with `-freference-trace`, and delete every `@compileLog`
@@ -172,7 +171,7 @@ test "an inline call with comptime-known arguments can size an array" {
 }
 ```
 
-### ZS-COMPTIME-04 [M] `inline for`/`inline while` only over comptime-known heterogeneous sequences
+### ZS-COMPTIME-04 [M] Use `inline for`/`inline while` only over comptime-known heterogeneous sequences
 
 Legitimate operands: `@typeInfo(T).@"struct".field_names` / `.field_types`, tuples, `[]const type`,
 enum field lists. Illegitimate: a homogeneous `[N]u8`, a range whose bound is a plain `usize`
@@ -275,10 +274,9 @@ const crc_table: [256]u32 = blk: {
 
 ### ZS-COMPTIME-06 [M] Write `comptime` on the type parameters of a type function
 
-Write the `comptime` keyword on type parameters even though `T: type` also compiles. std writes it
-on ~94% of type parameters; the 52 bare `X: type` occurrences are the outliers. Inside the returned
-anonymous struct the type has no name, so `const Self = @This();` and a `self` receiver are where
-ZS-NAME-13 allows them.
+A bare `T: type` also compiles, but std writes the keyword on ~94% of type parameters; the 52 bare
+`X: type` occurrences are the outliers. Inside the returned anonymous struct the type has no name,
+so `const Self = @This();` and a `self` receiver are where ZS-NAME-13 allows them.
 
 **Why:** it is std's spelling, and it states at the declaration that the parameter is resolved at
 compile time, which `T: type` leaves the reader to infer from the type.
@@ -420,7 +418,7 @@ test "printReport composes with any std writer" {
 }
 ```
 
-### ZS-COMPTIME-09 [M] A `comptime` parameter the body does not depend on is a bug
+### ZS-COMPTIME-09 [M] Delete a `comptime` parameter the body does not depend on
 
 If deleting the `comptime T: type` parameter and substituting the one type actually used leaves the
 body unchanged, delete it. Same for a `comptime` value parameter that is only ever passed one value.
@@ -542,7 +540,7 @@ test "the accessors read a field's default, its type and its value" {
 
 ## Interfaces
 
-### ZS-COMPTIME-12 [M] The runtime vtable is two fields; recover the impl by `@ptrCast(@alignCast(…))`
+### ZS-COMPTIME-12 [M] Build a runtime vtable from two fields, and recover the impl by `@ptrCast(@alignCast(…))`
 
 Fields are a type-erased context pointer plus `vtable: *const VTable`. `std.mem.Allocator` spells it
 `ptr: *anyopaque, vtable: *const VTable`; `std.Io` spells it
@@ -604,10 +602,10 @@ pub const CountingSink = struct {
 };
 ```
 
-### ZS-COMPTIME-13 [M] Embed a stateful interface as field `interface`; recover owner by `@fieldParentPtr`
+### ZS-COMPTIME-13 [M] Embed a stateful interface as the field `interface`, and recover its owner by `@fieldParentPtr`
 
-This is the modern std house pattern. The implementation struct declares `interface: std.Io.Writer`
-(or `Reader`) as a field **by value**, hands out `&self.interface`, and every vtable function starts
+This is std's own pattern. The implementation struct declares `interface: std.Io.Writer` (or
+`Reader`) as a field **by value**, hands out `&self.interface`, and every vtable function starts
 with `const self: *Impl = @alignCast(@fieldParentPtr("interface", io_w));`. `Io.Writer` and
 `Io.Reader` carry no userdata pointer — a vtable function receives only the interface pointer — so
 `@fieldParentPtr` is the whole mechanism, and it works only on a by-value field.
@@ -701,10 +699,10 @@ It is the single highest-value flag for this chapter's failure surface: ZS-COMPT
 unguarded type parameters, and every `@compileError` you emit are all reported at a line the caller
 did not write.
 
-`@compileLog` needs its own discipline. `@compileLog` is not a print statement: reaching one is
-itself `error: found compile log statement`, and the values are dumped in a `Compile Log Output:`
-block after the error. So the build fails by design, a `@compileLog` left in a shared branch breaks
-everyone's build, and it can never be committed. Three consequences:
+`@compileLog` is not a print statement: reaching one is itself `error: found compile log statement`,
+and the values are dumped in a `Compile Log Output:` block after the error. So the build fails by
+design, a `@compileLog` left in a shared branch breaks everyone's build, and it can never be
+committed. Three consequences:
 
 - Treat it exactly like a debugger breakpoint — add, read, delete, in one sitting. Never commit one.
 - It renders comptime *values*, not types: log `@typeName(T)` rather than `T`, and `@sizeOf(T)`
