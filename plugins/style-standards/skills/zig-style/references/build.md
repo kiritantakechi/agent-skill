@@ -834,8 +834,7 @@ manifests under a release memory layout while keeping safety checks armed.
 cache-key expression mentions every `matrix.*` key the job declares.
 
 ```yaml
-# fragment — illustrative only, not a workflow to copy wholesale.
-# Verify the action names and versions yourself; only the `run:` lines are rules.
+# fragment — the gates of `assets/ci.yml`, out of their jobs
 - run: zig fmt --check --ast-check --exclude zig-pkg --exclude .zig-cache .
 - run: zig build --fetch                  # dependency resolution as its own step
 - run: zig build test -Doptimize=${{ matrix.optimize }} --summary all
@@ -1085,7 +1084,7 @@ guessed API is not early, it is wrong.
 Three details that are easy to get wrong:
 
 - `init.minimal.args.toSlice(arena)` returns `[]const [:0]const u8` — sentinel-terminated elements,
-  because they may be handed to a `execve`-shaped API. Match that type in your signatures.
+  because they may be handed to an `execve`-shaped API. Match that type in your signatures.
 - **`std.process.fatal` has no exit-code and no writer parameter**: it logs an error and exits 1,
   with the signature ZS-OUT-21 gives.
 - `argv[0]` is the program name. Start the loop at index 1.

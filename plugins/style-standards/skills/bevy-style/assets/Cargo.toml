@@ -8,7 +8,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.100"               # a tested MSRV, verified by a CI job
+rust-version = "1.101"               # a tested MSRV, verified by a CI job
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
@@ -76,6 +76,7 @@ allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
 
 # Restriction lints that decide a rule of this standard on their own.
+deprecated_attributes_without_note = "warn"  # a `note` says what to use instead (RS-API-48)
 redundant_test_prefix = "warn"       # a `test_` prefix on a function `#[test]` already marks
 mod_module_files = "warn"            # `foo.rs` beside `foo/`, never `foo/mod.rs`
 wildcard_enum_match_arm = "warn"     # no `_` arm over an enum, so a new variant breaks the match
@@ -110,6 +111,7 @@ opt-level = 3                        # BV-BUILD-07
 # Release must trap wherever debug traps, for any game with replays, rollback,
 # lockstep networking or golden vectors. See BV-BUILD-09.
 overflow-checks = true
+trim-paths = "object"                # no path of the build machine ships (RS-BUILD-48)
 # lto = "thin"                       # usually a good trade, once a benchmark says so
 # codegen-units = 1                  # a few percent, and much slower builds of a
                                      # dependency tree that is already the slow

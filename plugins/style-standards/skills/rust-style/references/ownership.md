@@ -560,7 +560,8 @@ that needed it runs: a bug that compiles and looks correct. rustc rejects it for
 (`let_underscore_lock`), not for a `RefCell`'s or another crate's lock; `let _guard = …` holds both.
 
 **Check:** `rg -n 'let _ = .*\.(borrow|borrow_mut|enter|read|write)\('`. A std `Mutex` or `RwLock`
-guard is rustc's `let_underscore_lock`; any other hit compiles, and is the defect.
+guard is rustc's `let_underscore_lock`, and a `mem::DropGuard` its `let_underscore_drop_guard`; any
+other hit compiles, and is the defect.
 
 ```rust
 // rejected — rustc: non-binding let on a synchronization lock (`let_underscore_lock`)

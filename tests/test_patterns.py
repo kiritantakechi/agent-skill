@@ -50,8 +50,7 @@ def test_a_filename_argument_is_not_a_pattern() -> None:
     """A filename read as a pattern is a build break, not a missed hit.
 
     A command-kind hit is tier 1, so every example naming the file would
-    fail the standard. `*.c` and `*.h` were missing from the list and
-    did exactly that once the dialect stopped tolerating a leading `*`.
+    fail the standard, a `*.c` or `*.h` as much as the language's own.
     """
     assert [p.text for p in patterns_of("`rg -n 'pub fn' src/ -g '*.zig'`")] == [
         "pub fn"
@@ -112,7 +111,7 @@ def test_the_prose_fallback_has_something_to_fall_back_on(
 
 
 def test_a_filter_is_not_a_pattern_to_find() -> None:
-    """`| rg -v` drops hits; read whole, it was one more to find."""
+    """`| rg -v` drops hits; read whole, it is one more to find."""
     found, filters = filtered_of(
         r"**Check:** `rg -n 'pub use' -g '*.rs' src/ | rg -v '^src/lib\.rs'`."
     )

@@ -1,11 +1,11 @@
 """A GitHub Actions workflow, read as far as the checks read one.
 
 The harness depends on no YAML parser, and what the checks ask of a
-workflow is written in a small part of YAML: each `uses:`, and each
-step's `uses:`, `with:` and `run:`. That part is read here, once, for
-`pins` and `self-application` both. Nothing else of a workflow is
-read, and a step written as a flow mapping (`- { uses: … }`) is not
-read as a step.
+workflow is written in a small part of YAML: each `uses:`, each version
+given as a number, and each step's `uses:`, `with:` and `run:`. That
+part is read here, once, for `pins` and `self-application` both.
+Nothing else of a workflow is read, and a step written as a flow
+mapping (`- { uses: … }`) is not read as a step.
 """
 
 import re
@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 lazy from collections.abc import Iterator
 lazy from pathlib import Path
 
+from agent_skill.ids import Version
 from agent_skill.layout import WORKFLOWS
 from agent_skill.text import group, strip_comment
 
@@ -28,6 +29,10 @@ _USES = re.compile(
     r"(?P<value>\"[^\"]*\"|'[^']*'|[^\s#]+)"
     r" *(?:# *(?P<comment>.*?))? *$"
 )
+
+#: What a workflow asks an action to install, unquoted, on its own line
+#: or in a flow mapping: `toolchain: 1.100`, `python-version: 3.15`.
+_UNQUOTED = re.compile(r"\b(?:[\w-]*version|toolchain): +(?P<value>[^\s,}#\"']+)")
 
 #: A key and what follows it, after a step's `- ` if there is one.
 _KEY = re.compile(r"^ *(?:- +)?(?P<key>[\w-]+):(?: +(?P<value>.*))?$")
@@ -102,7 +107,7 @@ class Step:
         The action, for a step that uses one. For a step that runs a
         command, the words up to the first that holds a digit, which
         is where a command names what it pins: `uv python install
-        cpython-3.15.2+freethreaded` is the interpreter step, at
+        cpython-3.15.3+freethreaded` is the interpreter step, at
         whatever release it names. A command that pins nothing is the
         same step only as itself.
         """
@@ -149,6 +154,20 @@ def uses(text: str) -> Iterator[Uses]:
     for number, line in enumerate(text.split("\n"), 1):
         if (found := _uses_on(line, number)) is not None:
             yield found
+
+
+def decimals(text: str) -> Iterator[tuple[int, str]]:
+    """Yield the line and text of each version YAML reads as a number.
+
+    Unquoted and in two parts: `1.100.1` has too many dots to be one.
+    One in a commented-out step counts, as its `uses:` does.
+    """
+    for number, line in enumerate(text.split("\n"), 1):
+        for found in _UNQUOTED.finditer(line):
+            value = group(found, "value")
+            version = Version.try_parse(value)
+            if version and not version.edition and version == version.series:
+                yield number, value
 
 
 def steps(text: str) -> list[Step]:

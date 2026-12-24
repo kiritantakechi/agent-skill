@@ -130,10 +130,10 @@ def plugin(tree: Tree) -> Iterator[Finding]:
     claude, unread_claude = _load(root / PLUGIN / CLAUDE_MANIFEST)
     antigravity, unread_antigravity = _load(root / PLUGIN / ANTIGRAVITY_MANIFEST)
     market, unread_market = _load(root / MARKETPLACE)
-    # Every path that read nothing is reported. Only a missing file used
-    # to be: one that was there and did not parse, or parsed to a list,
-    # returned with no finding at all, and the check passed having held
-    # nothing to the layout.
+    # Every path that read nothing is reported, a file that is there and
+    # does not parse, or parses to a list, as much as a missing one:
+    # returned in silence, it would pass the check with nothing held to
+    # the layout.
     for where, problem in (
         (AT_CLAUDE, unread_claude),
         (AT_ANTIGRAVITY, unread_antigravity),

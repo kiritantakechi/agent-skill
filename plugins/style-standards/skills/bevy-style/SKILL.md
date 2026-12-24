@@ -21,7 +21,7 @@ replays are data others cannot reconstruct. A plugin crate others depend on is l
 prototype, editor scratch, an example scene and a throwaway tool are none of these, and take each
 `[M!]` rule's relaxed form.
 
-**Target: Bevy 0.20 on Rust 1.100, edition 2024.** Bevy's API turns over faster than any other
+**Target: Bevy 0.20 on Rust 1.101, edition 2024.** Bevy's API turns over faster than any other
 dependency a game has, and most Bevy code on the public internet — and most of what a language model
 has read — is 0.15 or older. Section 2 and the migration chapter exist for that reason.
 
@@ -50,7 +50,7 @@ the tool enforces them, so they carry no Why and no Check. When rules are renumb
 chapter names the file that maps every old ID to its new one.
 
 Every fenced example carries a marker on its first line. `// verified` — the block compiles as
-written against Bevy 0.20.1 on Rust 1.100, edition 2024, and any test it ships passes. `// fragment`
+written against Bevy 0.20.1 on Rust 1.101, edition 2024, and any test it ships passes. `// fragment`
 — shown in context rather than run as a unit, usually because it uses names the chapter declares
 around it. `// rejected — <tool>: …` — the rejection is the point, and the marker names the tool
 that rejects it: `rustc`, `clippy`, `rustdoc`. A trailing `— GOOD` or `— BAD` names which side of
@@ -147,25 +147,17 @@ release, except a shape; the type checker finds each `gone` member the code reac
 
 ### 2.3 What Bevy 0.20 gained
 
-- `#[require(…)]` required components, in place of a `*Bundle` type (BV-ECS-06).
-- `ChildOf` and `Children`, and relationships of a game's own, in place of a hand-kept `Vec<Entity>`
-  (BV-ECS-11).
-- A system that returns `Result` and uses `?`, in place of `unwrap()` on `Query::single`
-  (BV-ERR-01); `.context(…)` on a `Result` or an `Option`, in place of `ok_or(…)` (BV-ERR-03).
-- `Message` for buffered fan-out and `Event` for a reaction, in place of one word for both
-  (BV-EVENT-01), and `.run_if(…)` on an observer, in place of an early `return` (BV-SCHED-16).
-- The `2d`, `3d` and `ui` feature collections, in place of a hand-kept list of features
-  (BV-BUILD-02).
-- `bsn!`, in place of nested `with_children` closures (BV-VIEW-09).
-- `commands.delayed()`, in place of a `Timer` whose only job is to postpone a spawn (BV-SCHED-05).
-- `DiagnosticsOverlayPlugin`, in place of a hand-written FPS `Text` system (BV-BUILD-11).
-- `Gizmos::text()` and `text_2d()`, in place of a spawned `Text2d` for a debug value (BV-VIEW-19).
+- `.context(…)` on a `Result` or an `Option`, in place of `ok_or(…)` (BV-ERR-03).
 - `TextInput`, in place of a third-party text-input crate (BV-VIEW-08).
-- `#[derive(SettingsGroup)]`, in place of hand-rolled settings load and save (BV-STATE-09).
-- `Query::contiguous_iter()`, in place of a hand-kept structure of arrays (BV-ECS-23).
+- `Val::Em` and `Val::Rem`, in place of scaling a node by hand with the text size (BV-VIEW-02).
 - `chain_weak()` and `after_weak()`, in place of strong ordering between systems that never conflict
   (BV-SCHED-14).
-- `Val::Em` and `Val::Rem`, in place of scaling a node by hand with the text size (BV-VIEW-02).
+- `#[component(summary_tick)]`, so a `Changed` filter on a component written rarely skips whole
+  columns (BV-ECS-25).
+- `&mut World` as a `SystemParam`, beside other parameters (BV-ECS-29).
+
+What 0.15 through 0.19 gained, `bsn!` and `Message` among it, is in the migration chapter under
+"When an API arrived", with what each replaces (BV-MIG-01).
 
 ## 3. Design principles
 

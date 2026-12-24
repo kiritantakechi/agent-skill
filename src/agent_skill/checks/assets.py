@@ -152,6 +152,8 @@ def _kind(skill: Skill, path: Path, text: str) -> Iterator[Finding]:
                 yield from _build(data, text, tag)
         case ".yml" | ".yaml":
             yield from _workflow(text, partial(skill.at, path))
+        case _:
+            pass  # its toolchain, where it has one, is all that reads it
 
 
 def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:

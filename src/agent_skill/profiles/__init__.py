@@ -50,8 +50,8 @@ __all__ = [
 #: Every profile this build knows, by its skill's name.
 #:
 #: A check that needs the roster asks for it rather than restating it:
-#: the empty-corpus guard named two toolchains literally, so a third
-#: that silently extracted nothing would have reported clean.
+#: an empty-corpus guard that names two toolchains literally reports
+#: clean on a third that silently extracts nothing.
 PROFILES: Mapping[str, Profile] = {
     p.name: p
     for p in (

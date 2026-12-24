@@ -15,6 +15,7 @@ import pytest
 from agent_skill import workflow
 from agent_skill.checks.pins import _actions
 from agent_skill.checks.self_application import _workflows
+from agent_skill.lang.python import INTERPRETER
 from agent_skill.layout import SKILLS, root_of
 from agent_skill.model import Tree, discover
 from agent_skill.profiles import PROFILES
@@ -113,8 +114,8 @@ def test_the_shipped_workflow_takes_each_shared_step_as_the_asset_does(
 @pytest.mark.parametrize(
     ("old", "new"),
     [
-        ("cpython-3.15.2+freethreaded", "cpython-3.15.1+freethreaded"),
-        ("cpython-3.15.2+freethreaded", "3.15t"),
+        (str(INTERPRETER), "cpython-3.15.1+freethreaded"),
+        (str(INTERPRETER), "3.15t"),
         (f"checkout@{COMMIT}", f"checkout@{'0' * 40}"),
         ("persist-credentials: false", "persist-credentials: true"),
     ],
@@ -129,10 +130,7 @@ def test_a_shared_step_moved_fails_on_each_job_it_moved_in(
 
 def test_a_step_of_the_repository_s_own_is_not_compared(scratch: Path) -> None:
     assert _drift(scratch, "check --fast", "check --fast --verbose") == []
-    assert (
-        _drift(scratch, "toolchain: 1.100.1, components: clippy", "toolchain: 1.99")
-        == []
-    )
+    assert _drift(scratch, "components: clippy }", "components: rustfmt }") == []
 
 
 def test_pins_reads_the_repository_s_workflow_as_it_reads_an_asset(
@@ -149,3 +147,19 @@ def test_pins_reads_the_repository_s_workflow_as_it_reads_an_asset(
         (f.branch.name, str(f.where)) for f in _actions(Tree.of(discover(scratch)))
     ]
     assert found == [("movable_action", f"./.github/workflows/check.yml:{line}")]
+
+
+@pytest.mark.parametrize(
+    ("line", "found"),
+    [
+        ("        with: { toolchain: 1.100 }  # the MSRV", ["1.100"]),
+        ("          python-version: 3.10", ["3.10"]),
+        ("  #       with: { components: miri, toolchain: 1.99 }", ["1.99"]),
+        ('        with: { toolchain: "1.100" }', []),
+        ("        with: { toolchain: 1.100.1, components: clippy }", []),
+        ("      - run: cargo +1.100 check --all-features", []),
+    ],
+)
+def test_a_version_yaml_reads_as_a_number_is_found(line: str, found: list[str]) -> None:
+    """Unquoted, `1.100` is a number and reaches the action as `1.1`."""
+    assert [value for _, value in workflow.decimals(line)] == found

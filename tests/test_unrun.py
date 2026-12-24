@@ -39,8 +39,8 @@ lazy from agent_skill.ids import Branch
 lazy from agent_skill.model import Skill
 lazy from agent_skill.report import Result
 
-#: What the audit that motivated this found. The declared set may grow;
-#: it may not shrink past this. A derivation that quietly stops finding
+#: The checks known to need a tool. The declared set may grow; it may
+#: not shrink past this. A derivation that quietly stops finding
 #: subjects passes every assertion made about it, which is the failure a
 #: derived list introduces and the reason this floor is written down
 #: rather than computed.
@@ -156,7 +156,7 @@ def test_a_declaration_is_not_missing_a_tool(check: str) -> None:
     """Every tool the source visibly asks for must be declared.
 
     Every check, not only those that already declare something: a check
-    that grew its first `have("x")` was exactly the one nobody read.
+    that grows its first `have("x")` is exactly the one nobody reads.
     Inspection is the weaker of the two cross-checks — `pins` asks
     `have(tool)` in a loop, so reading it finds `uv` and nothing else —
     and the recording below is the stronger one.

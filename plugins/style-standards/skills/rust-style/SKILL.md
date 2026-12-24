@@ -5,22 +5,22 @@ description: >-
   codebase, choosing between design alternatives, or moving code to edition 2024 or a newer
   toolchain, even when no one asks for "style", "idiomatic" or "production-grade" code. Applies to a
   crate, a function, a trait, an async task, an `unsafe` block, a CLI, `Cargo.toml`, `clippy.toml`,
-  `rustfmt.toml` and a CI workflow. Targets Rust 1.100.
+  `rustfmt.toml` and a CI workflow. Targets Rust 1.101.
 ---
 
-# Rust Style — 1.100
+# Rust Style — 1.101
 
 A single standard formed from three sources: the **Rust API Guidelines** (the public surface,
 naming, trait impls), the **empirical conventions of ripgrep and the BurntSushi crates** (crate
 architecture, disciplined performance, CLI shape), and a **functional-first default** for function
 bodies. Where they disagree, this standard picks a side and says why.
 
-**Target: Rust 1.100 stable, edition 2024.** The bar is not "compiles and passes clippy". It is: a
+**Target: Rust 1.101 stable, edition 2024.** The bar is not "compiles and passes clippy". It is: a
 reviewer who maintains `regex`, `ignore`, or `tokio` would merge this without comment.
 
 ## How to use this standard
 
-1. **Read section 2** before emitting Rust code. It is the Rust 1.100 reality check, and some of its
+1. **Read section 2** before emitting Rust code. It is the Rust 1.101 reality check, and some of its
    entries change behavior without producing an error, so nothing else will catch them.
 2. **Apply section 4.** Those core rules bind on their own and reach nearly every file.
 3. **Load one chapter** from the reference map in section 6 — the one that matches the task. Each
@@ -39,7 +39,7 @@ the tool enforces them, so they carry no Why and no Check. When rules are renumb
 chapter names the file that maps every old ID to its new one.
 
 Every fenced example carries a marker on its first line. `// verified` — the block compiles as
-written against Rust 1.100, edition 2024, and any test it ships passes. `// fragment` — shown in
+written against Rust 1.101, edition 2024, and any test it ships passes. `// fragment` — shown in
 context rather than run as a unit, usually because it uses names the chapter declares around it.
 `// rejected — <tool>: …` — the rejection is the point, and the marker names the tool that rejects
 it: `rustc`, `clippy`, `rustdoc`. A trailing `— GOOD` or `— BAD` names which side of the rule the
@@ -67,27 +67,23 @@ and the relaxed form given with each rule is acceptable.
 When you cannot tell which category the code is in, ask, or state your assumption in one line and
 proceed with the stricter reading.
 
-## 2. Rust 1.100 reality check
+## 2. Rust 1.101 reality check
 
 ### 2.1 Compiles, and behaves differently
 
-| Old | Rust 1.100 | Rule |
+| Old | Rust 1.101 | Rule |
 |---|---|---|
 | `$e:expr` | matches `_` and `const { … }` as well, so a later `_` arm stops firing; `expr_2021` keeps the old fragment | RS-MACRO-09 |
 | `-> impl Trait` | captures every lifetime in scope, so a caller can fail to borrow; narrow it with `+ use<'a, T>` | RS-OWN-21 |
 | `Box<[T]>::into_iter` | yields `T`, by value, where it yielded `&T` | RS-BUILD-01 |
 | `if let` | a temporary in the scrutinee drops before the `else` block, which shortens a lock guard's life | RS-BUILD-01 |
-| `Iterator::min` | with an `Ord` whose methods disagree with one another, may pick a different element; `max`, `min_by_key` and `max_by_key` likewise | RS-MIG-05 |
-| `str::escape_debug` | escapes a grapheme extender wherever it stands, not only at the start | RS-MIG-05 |
-| `ErrorKind::Unsupported` | matches an `ENOTSUP` from the OS as well | RS-MIG-05 |
-| `ExitCode` | is `#[must_use]` itself, so dropping one warns, and a `#[must_use]` on a function returning one is clippy's `double_must_use` | RS-OUT-09 |
 
 A `changed` row of an earlier release is in the migration table, `RS-MIG` in section 6, with its
 Since. Its owning rule's Check finds it.
 
 ### 2.2 No longer compiles
 
-| Old | Rust 1.100 | Rule |
+| Old | Rust 1.101 | Rule |
 |---|---|---|
 | `#[no_mangle]` | `#[unsafe(no_mangle)]`; `#[export_name]` and `#[link_section]` likewise | RS-BUILD-01 |
 | `env::remove_var` | an `unsafe fn`, so a call outside `unsafe` is rejected, and `unsafe_code = "forbid"` rejects one inside; pass the code under test a lookup | RS-TEST-16 |
@@ -100,16 +96,16 @@ The `rg` command after that table finds each `gone` and `alias` spelling the cod
 whatever its release, except a shape; the type checker finds each `gone` member the code reaches
 through a value.
 
-### 2.3 What Rust 1.100 gained
+### 2.3 What Rust 1.101 gained
 
-- `!`, the never type, in place of `Infallible` and an empty enum, for an error that cannot happen
-  (RS-ERR-34), and as the field of a namespace type that has no values (RS-API-11).
-- `mem::DropGuard`, in place of `scopeguard` and a guard struct written for one scope (RS-OWN-35).
-- `str::trim_prefix` and `trim_suffix`, in place of `strip_prefix(..).unwrap_or(..)`;
-  `Vec::from_fn`, in place of `(0..n).map(f).collect()` (RS-FUNC-08).
-- `registry.global-min-publish-age`, a cooldown Cargo's resolver keeps (RS-BUILD-47); and Cargo's
-  `unused_dependencies` lint, on by default (RS-BUILD-18).
-- The `Allocator` trait, so an arena serves `Vec::new_in` and `Box::new_in` (RS-PERF-10).
+- `split_once` on a slice, `Vec::try_remove` and `String::into_chars`, in place of an index, a
+  bounds check and a collected `Vec<char>` (RS-FUNC-08).
+- `try_cast_aligned` on a pointer, in place of a cast and an alignment check (RS-UNSAFE-16).
+- `sync::SyncView`, in place of an `unsafe impl Sync` for a field reached only through `&mut self`
+  (RS-UNSAFE-21).
+- `CStr::display`, in place of `to_string_lossy` in a message (RS-UNSAFE-27).
+- `trim-paths` in a profile, so a shipped binary names no path of the machine that built it
+  (RS-BUILD-48).
 
 ## 3. Design principles
 
@@ -238,7 +234,7 @@ protocol — severity model, mechanical pass, output format — in `references/r
 
 Load the chapter you need; do not load all of them. Every chapter opens with a table of contents
 listing each rule it owns, so a cited ID can be resolved without reading the chapter through. All
-592 rules live here; section 4 lists by ID those that bind on their own.
+593 rules live here; section 4 lists by ID those that bind on their own.
 
 | File | Rule IDs | Covers |
 |---|---|---|
@@ -249,7 +245,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/ownership.md` | `RS-OWN` (36) | Borrow-vs-own signatures, clone discipline, `Cow`, lifetimes and elision, arenas, smart pointers, interior mutability, `Drop` and RAII |
 | `references/traits.md` | `RS-TRAIT` (42) | Trait design and contracts, static vs dynamic dispatch, dyn compatibility, coherence and blanket impls, sealing, bounds, associated types, GATs, const generics, typestate |
 | `references/modules.md` | `RS-MOD` (36) | Module boundaries and crate names, `foo.rs` + `foo/`, the library/binary split, workspace layout and facades, imports and in-file declaration order |
-| `references/build.md` | `RS-BUILD` (47) | Manifest and metadata, docs.rs, additive features, dependency discipline, the `[lints]` table, supply chain and semver, toolchain, profiles, CI |
+| `references/build.md` | `RS-BUILD` (48) | Manifest and metadata, docs.rs, additive features, dependency discipline, the `[lints]` table, supply chain and semver, toolchain, profiles, CI |
 | `references/testing.md` | `RS-TEST` (35) | Unit/integration/doc test split, table-driven tests, property and differential testing, fuzzing, snapshots, CLI end-to-end, flakes |
 | `references/documentation.md` | `RS-DOC` (34) | Crate and module docs, the section order, `# Errors`/`# Panics`/`# Safety`, prose style, the changelog, intra-doc links, README |
 | `references/performance.md` | `RS-PERF` (35) | Measure-first discipline, allocation and buffer reuse, collection choice and layout, buffered I/O and syscalls, monomorphization and `#[inline]`, SIMD, benchmarking |
@@ -259,7 +255,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/data.md` | `RS-DATA` (10) | Enums and sum types, records over tuples, indices over references, unrepresentable and rejected values, views over containers, equality and hashing, integer widths and explicit overflow |
 | `references/types.md` | `RS-TYPE` (4) | The capability named as a trait before the type that provides it, a closed set kept an enum, a trait's contract written down, and how far a parameter is generic |
 | `references/output.md` | `RS-OUT` (12) | Results to stdout and diagnostics to stderr, one record per write, the flush before exit, color, logging from a binary and from a library, printing a failure and the exit status, `Debug` and `Display` |
-| `references/migration.md` | `RS-MIG` (5) | Every old spelling the 2024 edition and the releases through 1.100 left behind, with its status and owning rule; the command the table generates; when each API arrived; and what changed silently by release |
+| `references/migration.md` | `RS-MIG` (5) | Every old spelling the 2024 edition and the releases through 1.101 left behind, with its status and owning rule; the command the table generates; when each API arrived; and what changed silently by release |
 | `references/macros.md` | `RS-MACRO` (22) | When not to write a macro, `macro_rules!` hygiene and fragment specifiers, proc-macro crate split, spans and diagnostics, `trybuild` |
 | `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, mechanical greps, output format, and the order in which to refactor an existing codebase |
 

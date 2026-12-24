@@ -122,17 +122,17 @@ class Delta:
     """A standard that defers to another except where it departs.
 
     Both halves at once, so a delta cannot declare one without the
-    other: the anchor without the reading step left `SKILL.md` silent
-    about the second standard, and the step without the anchor turned
-    off the sweep of the anchor's patterns.
+    other: the anchor without the reading step leaves `SKILL.md` silent
+    about the second standard, and the step without the anchor turns off
+    the sweep of the anchor's patterns.
     """
 
     #: The standard this one is a delta on, by name.
     #:
     #: Declared rather than read from the override table, because the
-    #: table is what `crossref` checks: deriving the anchor from its
-    #: rows meant deleting the table deleted the anchor, which turned
-    #: off the sweep of the anchor's patterns and left a note.
+    #: table is what `crossref` checks: with the anchor derived from
+    #: its rows, deleting the table would delete the anchor too, turn
+    #: off the sweep of the anchor's patterns and leave only a note.
     anchor: str
     #: The extra reading step in `SKILL.md`.
     step: str

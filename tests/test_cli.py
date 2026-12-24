@@ -1,6 +1,9 @@
 """`agent-skill` itself: what it refuses, and what each check reads."""
 
+import os
 import re
+import subprocess
+import sys
 lazy from collections.abc import Iterator
 lazy from pathlib import Path
 
@@ -235,3 +238,22 @@ def test_a_chapter_rename_without_its_new_name_is_a_usage_error(
     with pytest.raises(SystemExit, match=r"^2$"):
         cli.main(["renumber", "--chapters", "errors", "python-style", "--dry-run"])
     assert "is not OLD=NEW" in capsys.readouterr().err
+
+
+def test_a_reader_that_stops_early_ends_the_run_quietly() -> None:
+    """Under `| head`, no traceback and no status that claims a pass."""
+    read, write = os.pipe()
+    os.close(read)
+    try:
+        done = subprocess.run(
+            [sys.executable, "-m", "agent_skill", "list"],
+            stdout=write,
+            stderr=subprocess.PIPE,
+            check=False,
+            encoding="utf-8",
+            timeout=60,
+        )
+    finally:
+        os.close(write)
+    assert done.stderr == ""
+    assert done.returncode == 1

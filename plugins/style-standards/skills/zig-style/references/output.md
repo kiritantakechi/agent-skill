@@ -730,16 +730,21 @@ try locked.file_writer.interface.writeAll("done\n");
 is silently discarded — no error, no diagnostic, exit code 0.
 
 Prefer `try w.flush()` as a real statement over `defer w.flush() catch {}`: the deferred form
-swallows `error.WriteFailed`, which is exactly the disk-full / broken-pipe case you needed to know
-about. A zero-length buffer (`&.{}`) means unbuffered and makes `flush` a no-op — use it
-deliberately, never by accident.
+swallows `error.WriteFailed`, which is exactly the full disk you needed to know about. A zero-length
+buffer (`&.{}`) means unbuffered and makes `flush` a no-op — use it deliberately, never by accident.
+
+On stdout, one such failure is none: a reader that closes the pipe early, as `tool | head` does, has
+what it asked for, so `error.BrokenPipe` ends the run quietly. `std` ignores `SIGPIPE`, so the write
+fails where the signal would have ended the process, and a `main` that returns the error prints a
+trace.
 
 **Why:** it is the commonest bug in new code. The program below compiles cleanly, runs cleanly,
 exits 0, and prints nothing.
 
 **Check:** for every `writerStreaming(`, `.writer(io,`, or `Io.File.Writer.init(` in a diff, a
 `flush()` on every success path leaving that scope. Also any `defer w.flush() catch {}`, and any
-`return` between the last `print`/`writeAll` and the `flush`.
+`return` between the last `print`/`writeAll` and the `flush`; and anything on stderr from
+`tool | head -1`.
 
 ```zig
 // fragment — BAD: compiles, runs, exits 0, prints NOTHING
@@ -752,12 +757,27 @@ pub fn main(init: std.process.Init) !void {
 ```
 
 ```zig
-// fragment — GOOD
-var buffer: [stdout_buffer_max]u8 = undefined;
-var fw = Io.File.stdout().writerStreaming(io, &buffer);
-const stdout = &fw.interface;
-try stdout.print("visible\n", .{});
-try fw.flush(); // last statement of the writer's lifetime
+// verified — GOOD
+const std = @import("std");
+const Io = std.Io;
+
+/// Bytes of output held before they reach stdout.
+const stdout_buffer_max = 4096;
+
+pub fn main(init: std.process.Init) !void {
+    var buffer: [stdout_buffer_max]u8 = undefined;
+    var fw = Io.File.stdout().writerStreaming(init.io, &buffer);
+    // The concrete error is on the file's writer (ZS-CONC-07).
+    writeRows(&fw.interface) catch |err| switch (fw.err orelse err) {
+        error.BrokenPipe => {},
+        else => |cause| return cause,
+    };
+}
+
+fn writeRows(stdout: *Io.Writer) Io.Writer.Error!void {
+    for (0..3) |row| try stdout.print("row {d}\n", .{row});
+    try stdout.flush(); // last statement of the writer's lifetime
+}
 ```
 
 ### ZS-OUT-19 [M] A library never ends the process and never prints

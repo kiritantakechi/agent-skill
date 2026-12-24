@@ -218,7 +218,7 @@ def test_a_rule_naming_an_older_release(twenty: Skill) -> None:
 
 @pytest.mark.parametrize("prose", ["stable since 1.9.", "1.9 and 1.13 added it."])
 def test_a_one_digit_minor_is_an_older_release(twenty: Skill, prose: str) -> None:
-    """Two digits were needed: `since 3.9` passed, `since 3.13` not."""
+    """`since 3.9` names a release as `since 3.13` does."""
     broken = edit(twenty, ERRORS, REASON, prose)
     assert any("DS-ERR-01 names 1.9" in m for m in structural_messages(broken)), (
         structural_messages(broken)

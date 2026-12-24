@@ -536,13 +536,15 @@ fn contains(sorted: &[u32], needle: u32) -> bool {
 
 ### RS-PERF-19 [M] Always buffer, read in large chunks, and batch syscalls
 
-A file, socket, pipe or standard stream read or written more than once goes through a `BufReader` or
-`BufWriter`, and stdout is locked once rather than per line: `println!` locks, formats and writes on
-every call, and Rust's stdout is line-buffered whether it is a terminal, a pipe or a file. Read in
-large chunks, never byte-at-a-time: `read_until`, `read_to_end` and `fill_buf`/`consume` give you
-the bytes without a call per byte, and `skip_until` passes over them without copying. Batch the
-syscalls that remain: `write_vectored` for scattered buffers, one `stat` instead of `exists()`
-followed by `metadata()`, and a traversal crate (`ignore`, `walkdir`) that already minimizes them.
+A file, a socket or a pipe read or written more than once goes through a `BufReader` or `BufWriter`,
+and stdout or stderr through a `BufWriter`; `stdin().lock()` is a buffered reader already, and
+clippy's `bufreader_stdin` warns on wrapping it. Stdout is locked once rather than per line:
+`println!` locks, formats and writes on every call, and Rust's stdout is line-buffered whether it is
+a terminal, a pipe or a file. Read in large chunks, never byte-at-a-time: `read_until`,
+`read_to_end` and `fill_buf`/`consume` give you the bytes without a call per byte, and `skip_until`
+passes over them without copying. Batch the syscalls that remain: `write_vectored` for scattered
+buffers, one `stat` instead of `exists()` followed by `metadata()`, and a traversal crate (`ignore`,
+`walkdir`) that already minimizes them.
 
 **Why:** a syscall costs microseconds against nanoseconds for a memcpy into a buffer, so a million
 unbuffered lines are a million `write`s, and the kernel becomes the bottleneck for work that never

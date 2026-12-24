@@ -49,7 +49,7 @@ Unless a block shows its own imports, it assumes `from typing import …` for th
 
 ### PS-TYPE-01 [M] Run `ty` at the pinned version, with the shipped configuration
 
-`ty==1.4.0`, `assets/ty.toml`, in CI, as a gate. Not as an editor convenience. The pin is exact, and
+`ty==1.5.0`, `assets/ty.toml`, in CI, as a gate. Not as an editor convenience. The pin is exact, and
 moving it is a reviewed change: bump it, run the suite, read what moved, and update the
 configuration in the same commit — never let a resolver do it. Mandated means required, not
 exclusive: a second checker is permitted, nothing here promises the two agree, and **no rule is
@@ -332,12 +332,14 @@ assert width(255) == 8
 Every `match` and every `if`/`elif` chain over a closed set ends with a branch that asserts the
 remainder is `Never`.
 
-**Why:** without it, a new variant is silently accepted wherever the set is consumed, and falls
-through to whatever the last branch happens to do. With it, adding a variant is a type error at
-every consumption site, which is the whole value of modeling the set as closed.
+**Why:** without it, a new variant is silently accepted wherever the set is consumed. With it,
+adding one is a type error at every consumption site, which is the whole value of modeling the set
+as closed, and a value the types did not foresee raises where it arrives.
 
-**Check:** every `match` over an enum or a literal union. A missing `case _:` that calls
-`assert_never` is the finding.
+**Check:** `ty`'s `non-exhaustive-match`, which the shipped configuration enables, flags a `match`
+that can leave a value unhandled; over an open type, `case _:` is where the rest is dealt with. The
+lint reads no `if`/`elif` chain, and a `match` that lists every member passes it: there, a missing
+branch that calls `assert_never` is the finding.
 
 ```python
 # verified — GOOD
@@ -652,6 +654,7 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | ty | `unsupported-dynamic-base` | error | a class built by `type()` on a base the checker cannot model |
 | ty | `disjoint-cast` | error | a `cast` to a type no value of the source's type can have |
 | ty | `mismatched-sentinel-name` | error | a `sentinel` bound to a name other than the one it was given (PS-TYPE-20) |
+| ty | `non-exhaustive-match` | error | a `match` that can leave a value of its subject unhandled (PS-TYPE-14) |
 | ty | `possibly-missing-attribute` | warn | an attribute that may not exist on every path to it |
 | ty | `possibly-unresolved-reference` | warn | a name that may not be bound where it is read |
 | ty | `truthiness-test-of-none-union` | warn | `if value:` on an optional type whose own values can be falsy, an `int` or a `str` |

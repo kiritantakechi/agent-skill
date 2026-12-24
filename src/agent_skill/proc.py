@@ -1,8 +1,8 @@
 """Subprocesses whose timeout is a result, not an exception.
 
-Deleting a loop increment turns a test into a hang. Handled on one side
-and left to raise on the other, that asymmetry aborted a whole mutation
-pass on the first hanging mutant and skipped every one after it.
+Deleting a loop increment turns a test into a hang. Left to raise, one
+hanging mutant would abort a whole mutation pass and skip every mutant
+after it.
 """
 
 import os

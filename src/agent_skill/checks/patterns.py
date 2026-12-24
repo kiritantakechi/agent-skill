@@ -56,15 +56,13 @@ class Pattern:
         """Return whether this Check means the comment, not the code.
 
         A fact about the pattern in `lang`, so it is asked here once.
-        `hits` and `lines_for` each spelled it, ten lines apart, and
-        they have to agree: the exemption hook reads line `n` of
-        whichever list `lines_for` returns, numbered by whichever file
-        `hits` searched.
+        `hits` and `lines_for` both need it, and have to agree: the
+        exemption hook reads line `n` of whichever list `lines_for`
+        returns, numbered by whichever file `hits` searched.
 
-        The language's own comment token. This asked for `//` whatever
-        the language, so a Python pattern over a comment — `# noqa` —
-        was run over the code with every comment stripped, and could
-        never fire.
+        The comment token is the language's own. Asked for `//` whatever
+        the language, a Python pattern over a comment — `# noqa` — would
+        run over code with every comment stripped, and could never fire.
         """
         return language(lang).comment in self.text
 
@@ -87,8 +85,8 @@ def dialect_of(command: str) -> str:
     read in the wrong one match nothing while reporting clean.
 
     Both spellings of the fixed-string flag count. Reading only the
-    short one made `rg --fixed-strings 'a|b'` a regex, which turns a
-    literal pipe the author asked for into an alternation.
+    short one would make `rg --fixed-strings 'a|b'` a regex, which turns
+    a literal pipe the author asked for into an alternation.
     """
     flags = "".join(re.findall(r"(?<!\S)-([a-zA-Z]+)(?!\S)", command))
     if "F" in flags or "--fixed-strings" in command:
@@ -102,9 +100,8 @@ def patterns_of(check_text: str) -> list[Pattern]:
     A pattern quoted inside an `rg` command is what the Check tells the
     reader to run, in the dialect that command selects. A backticked
     span in prose is literal text the reader is told to look for, so it
-    is a fixed string — compiling it as a regex turned `|x| f(x)` into
-    an alternation that matched every line, which is how the first
-    version produced five thousand hits.
+    is a fixed string — compiled as a regex, `|x| f(x)` is an
+    alternation with an empty branch, which matches every line.
     """
     out: list[Pattern] = []
     for command in COMMAND.findall(check_text):

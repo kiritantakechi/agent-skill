@@ -167,9 +167,9 @@ Simplicity is the hardest revision, not the first attempt.
 **Symmetry** is how simplicity survives a second contributor. A simple design that is applied
 irregularly stops being simple: operations that come in pairs but are named differently, siblings
 that take their parameters in a different order, two mechanisms for one concept, a branch that
-exists for a single input. None of those is a bug, and each is locally defensible, which is why a
-codebase accretes them one reasonable-looking patch at a time, which is why it needs a standing
-question in the same pass as the assertion review, not an occasional cleanup.
+exists for a single input. None of those is a bug, and each is locally defensible, so a codebase
+accretes them one reasonable-looking patch at a time. Symmetry therefore needs a standing question
+in the same pass as the assertion review, not an occasional cleanup.
 
 **Zero technical debt.** Solve a problem in design, where it is cheap, rather than in production,
 where it is not. Code, like steel, is least expensive to change while it is hot. In practice this
@@ -334,4 +334,4 @@ asset and the rule cannot drift apart.
 |---|---|
 | `assets/build.zig` | The complete library + CLI `build.zig` from ZS-BUILD-01, at 0.17.1: module-level `target`/`optimize`, one test binary per module, a separate `test-integration` step, a host-only codegen tool, and the `fmt` and `check` steps |
 | `assets/build.zig.zon` | The annotated manifest from ZS-BUILD-09…12: enum-literal `.name`, the `.fingerprint` warning, what `.minimum_zig_version` does and does not do, and `.paths` as the thing that defines the package hash |
-| `assets/ci.yml` | The five CI requirements of ZS-BUILD-26 as a workflow — pinned toolchain, `fmt --check --ast-check`, `debug` and `safe`, the cross-compile matrix of ZS-BUILD-25, and a cache key naming every matrix axis. Only the `run:` lines are rules; verify the action versions yourself |
+| `assets/ci.yml` | The five CI requirements of ZS-BUILD-26 as a workflow — pinned toolchain, `fmt --check --ast-check`, `debug` and `safe`, the cross-compile matrix of ZS-BUILD-25, and a cache key naming every matrix axis. Every action is pinned as ZS-BUILD-29 asks |

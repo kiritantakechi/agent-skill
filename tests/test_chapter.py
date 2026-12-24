@@ -1,9 +1,9 @@
 """The chapter layer: lossless over the tree, complete on the corpus.
 
-It is the one reader of a standard's rules, tables and rename history.
-The line-wise readers it was first held to are gone, so it is held here
-to the tree it reads: every heading that names a rule is a rule, every
-row of a rename table is read, and every example is a fence of the tree.
+It is the one reader of a standard's rules, tables and rename history,
+so it is held here to the tree it reads: every heading that names a rule
+is a rule, every row of a rename table is read, and every example is a
+fence of the tree.
 """
 
 import pytest

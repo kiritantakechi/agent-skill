@@ -3,11 +3,11 @@
 A rule ID and a version are read by `ids`; the column limit, a fence
 and a heading by `doc`. A second spelling agrees with the first on the
 files it was written against and on nothing else: a rule-ID pattern
-that left out the inserted letter read an inserted rule as no rule, a
-`## ` scanner that knew nothing of fences cut a rule in half at a
-heading inside its own example, and two fillers at one width made a
-renumbering and its inverse disagree. This reads every module of the
-harness as source and fails on a new spelling wherever it is written.
+without the inserted letter reads an inserted rule as no rule, a `## `
+scanner that knows nothing of fences cuts a rule in half at a heading
+inside its own example, and two fillers at one width make a renumbering
+and its inverse disagree. This reads every module of the harness as
+source and fails on a new spelling wherever it is written.
 
 A spelling is found as the literal it is written in: a regex, a prefix
 test, an assignment. Docstrings are not read. A pattern composed from
@@ -256,9 +256,9 @@ def test_the_composed_citation_patterns_are_the_two_in_anatomy() -> None:
     assert built == COMPOSED
 
 
-#: The spellings this change deleted, each as it was written, and what
-#: each spelled. The test above must catch every one of them.
-DELETED = [
+#: Second spellings, each as a module would write it, and what each
+#: spells. The test above must catch every one of them.
+SECOND = [
     (
         "model.py",
         'head = re.compile(rf"^### ({rule_id(self.prefix)}) \\[(M!|M|S)\\] (.+)$")',
@@ -307,7 +307,7 @@ DELETED = [
 ]
 
 
-@pytest.mark.parametrize(("module", "source", "spelled"), DELETED)
+@pytest.mark.parametrize(("module", "source", "spelled"), SECOND)
 def test_a_deleted_spelling_would_be_caught(
     module: str, source: str, spelled: set[str]
 ) -> None:

@@ -107,7 +107,7 @@ CARGO_LOCK = ".cargo-lock"
 
 
 #: The Rust release a crate is compiled under unless it says otherwise.
-RUST_RELEASE = Pin.parse("rust==1.100")
+RUST_RELEASE = Pin.parse("rust==1.101")
 
 
 @dataclass(frozen=True, slots=True)
@@ -329,6 +329,7 @@ RUST_STYLE = RustCrate(
             "multiple_unsafe_ops_per_block": '"deny"',
             "mem_forget": '"deny"',
             "exit": '"deny"',
+            "deprecated_attributes_without_note": '"warn"',
             "redundant_test_prefix": '"warn"',
             "mod_module_files": '"warn"',
             "wildcard_enum_match_arm": '"warn"',
@@ -409,6 +410,7 @@ BEVY_STYLE = RustCrate(
             "multiple_unsafe_ops_per_block": '"deny"',
             "mem_forget": '"deny"',
             "exit": '"deny"',
+            "deprecated_attributes_without_note": '"warn"',
             "redundant_test_prefix": '"warn"',
             "mod_module_files": '"warn"',
             "wildcard_enum_match_arm": '"warn"',
@@ -784,8 +786,8 @@ def _defines(name: str) -> str:
 
     A public item, an exported macro, or a method of a trait or impl —
     in code, not in a comment: a doc example's `/// pub struct Parent`
-    defines nothing the crate exports, and read as a definition it kept
-    a removed name alive. So nothing before the item may be a `/`.
+    defines nothing the crate exports, and read as a definition it would
+    keep a removed name alive. So nothing before the item may be a `/`.
     """
     item = r"(?:fn|struct|enum|trait|type|const|static|mod|union)"
     qualifiers = r"(?:(?:const|async|unsafe|extern)\s+)*"

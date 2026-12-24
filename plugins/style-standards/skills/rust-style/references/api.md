@@ -1528,7 +1528,9 @@ impl Report {
 search the changelog, and many will simply pin the old version. Keep the item for at least one minor
 cycle so upgraders get a warning rather than a compile error.
 
-**Check:** does every `#[deprecated]` carry both `since` and a `note` naming the replacement?
+**Check:** does each `note` name the replacement? A missing `note` is clippy's
+`deprecated_attributes_without_note`, and a missing `since` its
+`deprecated_attributes_without_since`.
 
 ### RS-API-49 [S] Prefer additive evolution; batch the breaking changes
 
@@ -1747,3 +1749,4 @@ A tool settles these on its own; the shipped configuration enables each at the l
 | Tool | Lint | Level | Forbids |
 |---|---|---|---|
 | clippy | `float_cmp` | warn | `==` or `!=` between floats, where `total_cmp` or a tolerance says what equal means — listed because a float's `PartialEq` is exact, which two ways of computing one value seldom are |
+| clippy | `deprecated_attributes_without_note` | warn | a `#[deprecated]` with no `note` to say what replaces the item (RS-API-48) |

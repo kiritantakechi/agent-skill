@@ -393,6 +393,7 @@ PROFILE = Profile(
             ),
             "RS-MIG-04": (
                 "counter.fetch_update(Ordering::SeqCst, Ordering::SeqCst, step)",
+                "let zeros = std::vec::from_elem(0_u8, len);",
                 "let ceiling = std::i32::MAX;",
             ),
             "RS-DOC-19": ("    // let unused = compute_total(&items);",),
