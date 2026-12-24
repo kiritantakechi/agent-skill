@@ -1,9 +1,9 @@
 # Cargo: Features, Version Pinning, Lints, CI
 
 Scope: the manifest of a project that depends on Bevy — which features to turn on, how tightly to
-pin the engine, which of the other standard's lints have to be relaxed and why, and what CI runs.
-Everything general about manifests, features, semver and CI is unchanged and lives in the other
-standard; this chapter is the Bevy delta.
+pin the engine, which of `rust-style`'s lints have to be relaxed and why, and what CI runs.
+Everything general about manifests, features, semver and CI is `rust-style`'s and holds unchanged;
+this chapter is the part Bevy shapes.
 
 ## Contents
 
@@ -19,7 +19,7 @@ standard; this chapter is the Bevy delta.
   - BV-BUILD-08 [S] Keep `dynamic_linking` off the committed manifest
   - BV-BUILD-09 [M] Keep `overflow-checks` on in release where release must match debug
   - BV-BUILD-10 [M] Keep tracing and dev tooling behind off-by-default features
-  - BV-BUILD-11 [S] Take the overlays from `bevy_dev_tools`, behind the feature BV-BUILD-10 asks for
+  - BV-BUILD-11 [S] Take debug overlays from `bevy_dev_tools`, behind a dev feature
 - **Lints**
   - BV-BUILD-12 [M] Relax `elided_lifetimes_in_paths` and `needless_pass_by_value`, and nothing else
 - **CI**
@@ -183,7 +183,7 @@ configuration the one built by accident, which is the right way round.
 **Check:** read the default feature list. Anything whose name mentions trace, debug, remote,
 inspector or editor is on by default and should not be.
 
-### BV-BUILD-11 [S] Take the overlays from `bevy_dev_tools`, behind the feature BV-BUILD-10 asks for
+### BV-BUILD-11 [S] Take debug overlays from `bevy_dev_tools`, behind a dev feature
 
 `DiagnosticsOverlayPlugin`, `FpsOverlayPlugin` and `RenderDebugOverlayPlugin` all live in
 `bevy_dev_tools`. Name its feature alongside the collection, inside the dev feature — never in the

@@ -1,9 +1,9 @@
 # Scheduling: Schedules, Sets, Ordering, Run Conditions, Time
 
 Scope: which schedule a system belongs in, how systems are ordered relative to one another, how a
-system is prevented from running, and where the frame's elapsed time comes from. What a system
-*reads* is in the ECS chapter; state transitions are in the state chapter; reacting to a single
-event is in the events chapter.
+system is prevented from running, and where the frame's elapsed time comes from. What a system reads
+is the ECS chapter's; state transitions are the state chapter's; reacting to a single event is the
+events chapter's.
 
 ## Contents
 
@@ -580,7 +580,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_joining_plugin_lands_inside_the_owner_s_order() {
+    fn a_joining_plugin_lands_inside_the_owners_order() {
         let mut app = App::new();
         // Deliberately the wrong way round. The ordering lives in one place, so
         // the order the plugins were added in cannot reach it.

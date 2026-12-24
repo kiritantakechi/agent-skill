@@ -619,7 +619,7 @@ the one most often reproduced from memory. The component form also overrides one
 in the spawn tuple without restating the rest.
 
 **Check:** read each camera spawn: `Camera2d` or `Camera3d`, plus only the components it overrides.
-A `Camera2dBundle` or `Camera3dBundle` is a removed bundle, which BV-ECS-06's table replaces.
+A `Camera2dBundle` or `Camera3dBundle` is a row of the migration chapter's table.
 
 ### BV-VIEW-13 [M] Give every camera an explicit `order` once there are two
 
@@ -973,4 +973,4 @@ full-screen effect has no mesh, so it would land on the node that rule warns aga
 components fill that gap with no dependency the game does not already have.
 
 **Check:** for each custom full-screen pass, name the shipped component it reimplements. If there is
-none, that is the case BV-VIEW-17 was talking about.
+none, the pass is a render node, which BV-VIEW-17 covers.

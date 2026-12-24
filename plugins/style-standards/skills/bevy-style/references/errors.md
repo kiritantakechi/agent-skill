@@ -2,8 +2,8 @@
 
 Scope: what a Bevy system does when something goes wrong, where that failure ends up, and which half
 of Bevy's paired APIs to call. The general rules about error *types* — one enum per failure mode,
-carry the source, `thiserror` in libraries and not in public APIs — are unchanged and live in the
-other standard; this chapter is about the paths Bevy adds.
+carry the source, `thiserror` in libraries and not in public APIs — are `rust-style`'s and hold
+unchanged; this chapter is about the paths Bevy adds.
 
 A system may return `Result`, which removes the last reason for `unwrap` in game code. What it
 returns goes to the fallback error handler that `App::set_error_handler` installs. Its default

@@ -2,8 +2,8 @@
 
 Scope: the three ways one part of a game tells another that something happened, which to choose, and
 how to write each. Bevy has two traits, `Message` and `Event`, for what used to be one concept, and
-most code and most documentation on the internet predates the split. State changes are in the state
-chapter; when a reader runs is in the scheduling chapter.
+most code and most documentation on the internet predates the split. State changes are the state
+chapter's; when a reader runs is the scheduling chapter's.
 
 ## Contents
 
@@ -675,9 +675,9 @@ mod tests {
 
 ### BV-EVENT-16 [M] Never depend on the order two observers run in
 
-Several observers for one event run in an unspecified order. If B must follow A, that is not two
-observers: it is one observer that does both things in order, or an observer that triggers a second
-event which the second observer handles, so the dependency is explicit in the types.
+Bevy specifies none. If B must follow A, that is not two observers: it is one observer that does
+both things in order, or an observer that triggers a second event which the second observer handles,
+so the dependency is explicit in the types.
 
 **Why:** the order is an implementation detail of registration and is not part of the API, so code
 that works today breaks when a plugin is added earlier.

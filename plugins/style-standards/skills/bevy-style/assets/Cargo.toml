@@ -22,8 +22,8 @@ license = "MIT OR Apache-2.0"
 #
 # `default-features = false` is required for the collection to mean anything:
 # `default` is already `["2d", "3d", "ui", "audio"]`, so naming `2d` on top of
-# it selects nothing and excludes nothing. Note also that since 0.19 `audio` is
-# not implied by `2d`, `3d` or `ui` — a game with sound names it.
+# it selects nothing and excludes nothing. None of `2d`, `3d` and `ui` implies
+# `audio`: a game with sound names it.
 bevy = { version = "=0.20.1", default-features = false, features = ["2d", "ui", "audio"] }
 
 # ---------------------------------------------------------------------------

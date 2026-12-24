@@ -41,8 +41,8 @@ Section 6 maps each family to its chapter, so cite the ID when justifying a chan
 can find the full rule and its rationale. When two rules appear to conflict, sections 1 and 3 govern
 how to break the tie.
 
-Rules from the other standard keep their own prefix, so an `RS-` citation is always a pointer out of
-this document.
+A `rust-style` rule keeps its own prefix, so an `RS-` citation is always a pointer out of this
+document.
 
 A chapter ends with **Decided by tools** when a tool settles part of its subject on its own: each
 lint or compiler error, the level it fails a build at, and what it forbids. Those are not rules —
