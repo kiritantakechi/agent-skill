@@ -147,3 +147,19 @@ def test_pins_reads_the_repository_s_workflow_as_it_reads_an_asset(
         (f.branch.name, str(f.where)) for f in _actions(Tree.of(discover(scratch)))
     ]
     assert found == [("movable_action", f"./.github/workflows/check.yml:{line}")]
+
+
+@pytest.mark.parametrize(
+    ("line", "found"),
+    [
+        ("        with: { toolchain: 1.100 }  # the MSRV", ["1.100"]),
+        ("          python-version: 3.10", ["3.10"]),
+        ("  #       with: { components: miri, toolchain: 1.99 }", ["1.99"]),
+        ('        with: { toolchain: "1.100" }', []),
+        ("        with: { toolchain: 1.100.1, components: clippy }", []),
+        ("      - run: cargo +1.100 check --all-features", []),
+    ],
+)
+def test_a_version_yaml_reads_as_a_number_is_found(line: str, found: list[str]) -> None:
+    """Unquoted, `1.100` is a number and reaches the action as `1.1`."""
+    assert [value for _, value in workflow.decimals(line)] == found

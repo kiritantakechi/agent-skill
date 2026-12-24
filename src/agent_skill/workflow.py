@@ -1,8 +1,9 @@
 """A GitHub Actions workflow, read as far as the checks read one.
 
 The harness depends on no YAML parser, and what the checks ask of a
-workflow is written in a small part of YAML: each `uses:`, and each
-step's `uses:`, `with:` and `run:`. That part is read here, once, for
+workflow is written in a small part of YAML: each `uses:`, each version
+given as a number, and each step's `uses:`, `with:` and `run:`. That
+part is read here, once, for
 `pins` and `self-application` both. Nothing else of a workflow is
 read, and a step written as a flow mapping (`- { uses: … }`) is not
 read as a step.
@@ -27,6 +28,12 @@ _USES = re.compile(
     r"^ *(?:# *)*(?:- +)?uses: *"
     r"(?P<value>\"[^\"]*\"|'[^']*'|[^\s#]+)"
     r" *(?:# *(?P<comment>.*?))? *$"
+)
+
+#: A version YAML reads as a number: `toolchain: 1.100`, unquoted and in
+#: two parts, on its own line or in a flow mapping.
+_DECIMAL = re.compile(
+    r"\b(?:[\w-]*version|toolchain): +(?P<value>\d+\.\d+)(?= *(?:[,}#]|$))"
 )
 
 #: A key and what follows it, after a step's `- ` if there is one.
@@ -149,6 +156,16 @@ def uses(text: str) -> Iterator[Uses]:
     for number, line in enumerate(text.split("\n"), 1):
         if (found := _uses_on(line, number)) is not None:
             yield found
+
+
+def decimals(text: str) -> Iterator[tuple[int, str]]:
+    """Yield the line and text of each version YAML reads as a number.
+
+    One in a commented-out step counts, as its `uses:` does.
+    """
+    for number, line in enumerate(text.split("\n"), 1):
+        for found in _DECIMAL.finditer(line):
+            yield number, found["value"]
 
 
 def steps(text: str) -> list[Step]:

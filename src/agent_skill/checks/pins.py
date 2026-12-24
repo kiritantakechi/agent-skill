@@ -13,7 +13,8 @@ The harness's own tool pins are compared here. A skill's pins are its
 toolchain's to compare (`Toolchain.pins`): what a release of Rust, of
 CPython or of Zig is, and where to ask for the newest, differs for each.
 So is every action a workflow names, shipped or run here: by the commit
-it runs, with the release that commit is beside it.
+it runs, with the release that commit is beside it. And a version it
+hands an action is a string, since YAML reads `1.100` as the number 1.1.
 """
 
 import re
@@ -41,6 +42,7 @@ INDEX_UNORDERED = declare("pins", "index_unordered", Level.UNRUN)
 TOOL_STALE = declare("pins", "tool_stale", Level.FAIL)
 MOVABLE_ACTION = declare("pins", "movable_action", Level.FAIL)
 UNVERSIONED_ACTION = declare("pins", "unversioned_action", Level.FAIL)
+NUMERIC_VERSION = declare("pins", "numeric_version", Level.FAIL)
 
 
 def _tool_pins() -> Iterator[Finding]:
@@ -141,7 +143,7 @@ def pins(tree: Tree) -> Iterator[Finding]:
 
 
 def _actions(tree: Tree) -> Iterator[Finding]:
-    """Check each action a workflow names, shipped or run, by commit.
+    """Check each action and version a workflow names, shipped or run.
 
     The workflows a skill ships in `assets/`, and the repository's own.
     A tag or a branch can be moved after review, and the commit it
@@ -166,10 +168,18 @@ def _actions(tree: Tree) -> Iterator[Finding]:
 
 
 def _actions_in(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
-    """Yield each `uses:` of a workflow not named by commit and release.
+    """Yield what a workflow names loosely: an action, or a version.
 
-    `at` locates a line of the workflow.
+    Each `uses:` not named by commit and release, and each version that
+    reaches its action as a number. `at` locates a line of the workflow.
     """
+    for line, value in workflow.decimals(text):
+        yield fail(
+            f"`{value}` is a number to YAML, which drops a trailing zero, so "
+            f'`1.100` installs 1.1; quote it (`"{value}"`)',
+            at(line=line),
+            NUMERIC_VERSION,
+        )
     for uses in workflow.uses(text):
         if not uses.third_party:
             continue

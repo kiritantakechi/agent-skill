@@ -67,6 +67,7 @@ lazy from agent_skill.checks import Check, by_name
 lazy from agent_skill.harness import pinned
 lazy from agent_skill.lang import toolchain_for
 lazy from agent_skill.lang.python import INTERPRETER
+lazy from agent_skill.lang.rust import RUST_RELEASE
 lazy from agent_skill.model import Skill, Tree, discover
 lazy from agent_skill.profiles import PROFILES, Profile
 lazy from agent_skill.report import Finding, Result
@@ -1653,6 +1654,15 @@ CONTROLS: list[Control] = [
     # named by a bare commit says nothing of the release a bump leaves.
     Control(pins.MOVABLE_ACTION, _by_tag),
     Control(pins.UNVERSIONED_ACTION, _no_release),
+    Control(
+        pins.NUMERIC_VERSION,
+        lambda t: edit(
+            t,
+            f"{RS}/assets/ci.yml",
+            f'toolchain: "{RUST_RELEASE.version}"',
+            f"toolchain: {RUST_RELEASE.version}",
+        ),
+    ),
     Control(
         python_style.FUTURE,
         lambda t: edit(
