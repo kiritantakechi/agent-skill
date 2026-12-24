@@ -308,8 +308,8 @@ pub const escaping = struct {
 stops `sector_count` and `sector_size_bytes` being swapped the way `n` and `len` can.
 
 **Check:** any new constant, field, or option that *begins* with `max`, `min`, `num`, `default`, or
-`total`, and any name where the unit precedes the qualifier (`max_latency_ms`, `total_size_bytes`).
-Both the unit and the extremum belong at the end, extremum last.
+`total`, and any name where a qualifier precedes the noun it qualifies (`max_latency_ms`,
+`total_size_bytes`). The unit and the extremum both belong at the end, the extremum last.
 
 The word has to be *qualifying* a noun to be a hit. Where it **is** the noun it is already
 big-endian and stays: `total_before` / `total_after` name a total taken at two points in time, and

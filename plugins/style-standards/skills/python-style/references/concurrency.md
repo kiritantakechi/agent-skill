@@ -4,9 +4,9 @@ Scope: writing Python that is correct when work runs at the same time — what t
 unlikely, which standard-library objects hold their own locks and which do not, how to share an
 iterator, how caches and context behave, how to ask which build is running, and, for `asyncio`, how
 a program starts and owns its tasks, cancels them, bounds its waits and keeps blocking work off the
-loop. The shape of the data being shared is in the data chapter; interpreter and allocator overhead,
-and when threads beat processes, are in the performance chapter; what a free-threaded wheel declares
-is in the build chapter; what only `asyncio` has is in the async chapter.
+loop. The shape of the data being shared is the data chapter's; interpreter and allocator overhead,
+and when threads beat processes, are the performance chapter's; what a free-threaded wheel declares
+is the build chapter's; what only `asyncio` has is the async chapter's.
 
 Unless a block shows its own imports, it assumes `import threading` and that the module runs on the
 free-threaded build. Where a rule depends on the build, the block probes it rather than assuming.
@@ -31,12 +31,12 @@ free-threaded build. Where a rule depends on the build, the block probes it rath
   - PS-CONC-13 [M] Serialize a shared iterator with `threading.serialize_iterator`
   - PS-CONC-14 [M] Give each consumer a full stream with `threading.concurrent_tee`
   - PS-CONC-15 [S] Publish a thread-safe iterator factory with `threading.synchronized_iterator`
-- **Caches, memoization, and context**
+- **Caches, context, and randomness**
   - PS-CONC-16 [M] Put a lock around a memo whose miss has an effect
   - PS-CONC-17 [M] Create every `ContextVar` at module scope
   - PS-CONC-18 [M] Never rely on a thread inheriting context; the default differs by build
-- **Randomness and hold times**
   - PS-CONC-19 [M] Give each thread its own `random.Random`
+- **Hold times**
   - PS-CONC-20 [M] Hold a context in a generator with `with`, not with a decorator
   - PS-CONC-21 [M] Never hold a lock across a call you do not control
 - **Files shared with other processes**
@@ -108,7 +108,7 @@ threads each adding one to a shared attribute 200,000 times finish around 73% sh
 attribute of a shared instance, and any dict or list that a worker was handed all are.
 
 ```python
-# verified — BAD: the race behind the measured loss
+# verified — BAD: another thread lands inside the update
 import threading
 
 counter = 0
@@ -197,10 +197,10 @@ assert (id_of("a"), id_of("b")) == (0, 1)
 ### PS-CONC-04 [S] Accumulate per thread on a hot path, and merge once
 
 A worker that touches shared state on every iteration spends its time on cache-line ping-pong: give
-each thread a local accumulator, and merge once at the end. Off the hot path, one lock held across
-the whole read-modify-write is enough. The lock is what makes an update *right* and the accumulator
-what makes it *scale*; an update with neither is PS-CONC-02's defect. One lock held across the whole
-update on a hot path too is correct and only slower.
+each thread a local accumulator, and merge once at the end. The lock is what makes an update *right*
+and the accumulator what makes it *scale*. One lock held across the whole read-modify-write is
+enough off the hot path, and correct but slower on it; an update with neither is PS-CONC-02's
+defect.
 
 **Why:** every write to an object shared across cores is an atomic operation on its reference count
 as well as its value, which the free-threaded build pays on a slow path: a documented four-thread
@@ -684,7 +684,7 @@ for thread in threads:
 assert sorted(i for part in got.values() for i in part) == list(range(30))
 ```
 
-## Caches, memoization, and context
+## Caches, context, and randomness
 
 ### PS-CONC-16 [M] Put a lock around a memo whose miss has an effect
 
@@ -784,8 +784,6 @@ assert seen == ["abc"]
 assert request_id.get() == "-", "leaving the block reset the variable"
 ```
 
-## Randomness and hold times
-
 ### PS-CONC-19 [M] Give each thread its own `random.Random`
 
 The module-level functions all share one instance. Seed each thread's from the operating system, as
@@ -831,6 +829,8 @@ for thread in threads:
     thread.join()
 assert len(set(draws)) == 4, "four threads, four independent streams"
 ```
+
+## Hold times
 
 ### PS-CONC-20 [M] Hold a context in a generator with `with`, not with a decorator
 

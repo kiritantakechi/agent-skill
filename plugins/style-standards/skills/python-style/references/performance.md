@@ -2,8 +2,7 @@
 
 Scope: deciding what to make faster and how to know it worked — the profiling tools 3.15 ships, how
 a benchmark is timed, the costs that are structural rather than local, and what the free-threaded
-build charges you. Blocking the event loop is the async chapter; lock contention is the concurrency
-chapter.
+build charges you. Blocking the event loop and lock contention are the concurrency chapter's.
 
 Unless a block shows its own imports, it assumes nothing beyond the standard library.
 
@@ -337,8 +336,8 @@ workload, and closer to 30% for allocation-heavy code. Budget from your own meas
 benchmark you re-run on each interpreter upgrade: these numbers move every release.
 
 **Why:** the documentation quotes "about 1% on macOS aarch64 to 8% on x86-64 Linux" for
-pyperformance, whose daily runs have sat near 1.10x on Linux x86_64 through 2026. But refcount- and
-allocation-heavy code pays much more: every reference to another thread's object takes a slow path.
+pyperformance, an average over a suite that is not your workload. Refcount- and allocation-heavy
+code pays much more: every reference to another thread's object takes a slow path.
 
 **Check:** benchmark the same workload on both builds before committing to free threading. A
 decision made on the doc's number rather than on yours is the finding.

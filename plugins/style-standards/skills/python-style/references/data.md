@@ -2,8 +2,8 @@
 
 Scope: choosing the shape a value takes — dataclass, enum, `TypedDict`, `NamedTuple`, plain class —
 and what each obliges you to. How to spell the annotation on a field, and the `Protocol` that names
-an interface, are the types chapter; whether the value is safe to share is the concurrency chapter;
-what a constructor should accept is the API chapter.
+an interface, are the types chapter's; whether the value is safe to share is the concurrency
+chapter's; what a constructor should accept is the API chapter's.
 
 Unless a block shows its own imports, it assumes `from dataclasses import dataclass`.
 

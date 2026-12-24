@@ -1,7 +1,7 @@
-# Documentation: Docstrings, Comments in Public Places, and What Ships
+# Documentation: Docstrings, Comments, and the Documents beside the Code
 
 Scope: what a docstring must say and how it is shaped, which convention this standard picks and why,
-the comments that explain the code, and the documents that live outside it. What a name is called is
+the documents that live outside the code, and the comments that explain it. What a name is called is
 the naming chapter's; what a signature must promise is the API chapter's.
 
 Unless a block shows its own imports, it assumes nothing beyond the standard library.

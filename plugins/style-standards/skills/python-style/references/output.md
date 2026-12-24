@@ -3,8 +3,8 @@
 Scope: what a string is encoded as, which interpolation form to reach for, template strings
 included, how to log, which stream program output and diagnostics go to and how a record reaches a
 shared one whole, what a library may not do, how a type renders, how a failure is reported and which
-status the run exits with. Docstring content is the documentation chapter; whether a stream may be
-shared by threads at all is the concurrency chapter.
+status the run exits with. What a docstring says is the documentation chapter's; whether threads may
+share a stream at all is the concurrency chapter's.
 
 Unless a block shows its own imports, it assumes nothing beyond the standard library.
 
@@ -31,6 +31,7 @@ Unless a block shows its own imports, it assumes nothing beyond the standard lib
   - PS-OUT-15 [M] Never print, and never end the process, from a library
   - PS-OUT-16 [M] Flush standard output before `main` returns, so a failure to write raises
   - PS-OUT-17 [M] Color only a terminal, and honor `NO_COLOR` and `CLICOLOR_FORCE`
+- **Rendering a value**
   - PS-OUT-18 [M] Give a type a `__repr__` that says what it is
   - PS-OUT-19 [S] Give a type a `__str__` only when it has a human form
   - PS-OUT-20 [S] Offer a second rendering through `__format__`'s spec, never a second `__str__`
@@ -249,9 +250,9 @@ every thread that prints already shares. `print` is not one call to it: it write
 each separator and then `end` separately, so another thread's output lands inside the line. Send a
 record as one `write` of the whole line, or through `logging`, whose handlers lock around each emit.
 
-**Why:** the `io` docs call `TextIOWrapper` "not thread-safe" and promise nothing finer. On `3.15t`
-eight threads printing 20,000 lines each garbled thousands of the 160,000, while the same lines sent
-as single `write` calls arrived whole; under the GIL, `print` garbled a handful.
+**Why:** the `io` docs call `TextIOWrapper` "not thread-safe" and promise nothing finer. Lines that
+several threads `print` at once are garbled by the thousand on the free-threaded build and by the
+handful under the GIL, while the same lines sent as single `write` calls arrive whole.
 
 **Check:** `rg -n '\bprint\(|\.write\(' src/` inside any thread target. A `print` is the finding,
 and so is a `write` that sends part of a record.
@@ -412,6 +413,8 @@ assert use_color(auto, Pipe(), {"CLICOLOR_FORCE": "1"})
 assert not use_color(auto, Pipe(), {"NO_COLOR": "1", "CLICOLOR_FORCE": "1"})
 assert not use_color(ColorChoice.NEVER, Pipe(), {"CLICOLOR_FORCE": "1"})
 ```
+
+## Rendering a value
 
 ### PS-OUT-18 [M] Give a type a `__repr__` that says what it is
 
