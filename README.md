@@ -118,7 +118,7 @@ src/agent_skill/
   measure.py                       `measure`: the counts of the normal form's checks
   build.py                         `build` and `install`
 openspec/                          the changes planned here, and the specs they leave behind
-.claude/skills/openspec-*/         OpenSpec's workflow, as skills
+.agents/skills/                    OpenSpec's workflow, as skills; `.claude/skills/` links to them
 ```
 
 A skill's directory holds nothing but the skill, because the directory is what ships: copied with
@@ -281,7 +281,7 @@ A check earns its place by catching what every other check lets pass.
 | `toolchain` | a `// verified` block that does not compile, with every declaration analyzed, or whose tests fail; a `gone` migration row that the pinned release still provides | The marker is a claim. Only the compiler can say that the API an example teaches exists. |
 | `citations` | a cited lint that the shipped configuration does not enable; a lint the configuration sets one by one without exactly one row; a row of a default lint that does not say why it is listed; a Check that is only a lint; a lint the examples are excused from without a reason | A cited code can be one the configuration disables, one its tool withdrew or one that never existed, and each of them reads as enforced. |
 | `plugin` | each host's manifest and the marketplace, against the layout and the skills: `claude plugin validate`, Antigravity's closed schema, the fields the two manifests share, the icon and the logo; and, as a note, a `SKILL.md` body Antigravity would cut when inlined | These files decide what a reader installs, and their mistakes are silent: an icon no field names, or a version left behind in one of the two manifests. |
-| `pins` | a superseded pin of a Python tool or interpreter, of the Rust toolchain or of Bevy; a Zig pin that is not the local compiler; an asset installing a build the harness did not verify against; an action named by a ref that can move (`movable_action`), by a commit with no release beside it (`unversioned_action`), or handed a version YAML reads as a number (`numeric_version`) | A pin goes stale on a day nobody is watching for, and a note to move it is read by nobody. |
+| `pins` | a superseded pin of a Python tool or interpreter, of the Rust toolchain or of Bevy; a Zig pin that is not the local compiler; an asset installing a build the harness did not verify against; a range of `uv_build` that leaves out the uv its workflow installs; an action named by a ref that can move (`movable_action`), by a commit with no release beside it (`unversioned_action`), or handed a version YAML reads as a number (`numeric_version`) | A pin goes stale on a day nobody is watching for, and a note to move it is read by nobody. |
 | `dialect` | a pattern carrying syntax from a grammar it will not be read in | `\|` is alternation to `grep` and a literal pipe to `rg`, so a pattern carried over from one to the other matches nothing, and a pattern that matches nothing reports clean. |
 | `sensitivity` | an `rg` pattern that none of its rule's fixtures shows to fire, and a fixture that no pattern hits; a rule shipping a pattern with no fixture is listed in its profile as unproven, and an entry that stopped being true fails | `self-application` shows that a pattern stays silent on compliant code, which a pattern that can never fire does perfectly. One fixture for a rule of four patterns proves one of them. |
 | `evals` | an eval case that is not as the standards generate it, and a selection no case can be built from: a rule with no verified BAD example, or an old spelling that is no `gone` row of the target | A suite kept by hand goes on testing a rule that has changed under it, and a grader seeking text its own prompt holds passes with no work done. |
@@ -424,12 +424,16 @@ record in `src/agent_skill/profiles/` named in `PROFILES`, says what is particul
 
 ## Planning a change
 
-A change is planned with OpenSpec 1.16.0 in `openspec/changes/<name>/`, as a proposal, a design, the
-specs it changes and its tasks, and archived into `openspec/specs/` when it is done. OpenSpec's
-workflow reaches Claude Code as the skills under `.claude/skills/openspec-*/`, which
-`openspec update` writes. `openspec config set delivery skills` makes skills its one delivery, so no
-second copy of the instructions stands in `.claude/commands/opsx/`; `tests/test_openspec.py` holds
-both the release and that.
+A change is planned with OpenSpec 2.4.1 in `openspec/changes/<name>/`, as a proposal, a design, the
+specs it changes and its tasks, and archived into `openspec/specs/` when it is done. The workflow is
+a set of skills: `/openspec-propose` starts a change, and `/openspec` says where one stands and
+routes any other request to the skill that does it. `openspec/config.yaml` keeps the skills in this
+repository, and holds what every artifact keeps to.
+
+`openspec update` writes the skills under `.agents/skills/` and links each into `.claude/skills/`,
+where Claude Code reads it, so an edit to one is lost at the next update. `tests/test_openspec.py`
+holds that each has one copy and a link. An upgrade is the new release's `openspec update`, and its
+version here.
 
 ## Releasing
 

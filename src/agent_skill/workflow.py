@@ -300,7 +300,7 @@ def _scalar(text: str) -> str:
 
 
 def _flow(text: str) -> dict[str, str]:
-    """Return a flow mapping's pairs: `{ version: "0.13.7" }`."""
+    """Return a flow mapping's pairs: `{ version: "0.14.0" }`."""
     inner = _uncommented(f" {text}").strip().removeprefix("{").removesuffix("}")
     pairs: dict[str, str] = {}
     for item in _items(inner):

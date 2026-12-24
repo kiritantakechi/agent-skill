@@ -27,6 +27,7 @@ from typing import Any
 lazy from collections.abc import Iterable, Iterator, Mapping
 lazy from pathlib import Path
 
+from agent_skill import workflow
 from agent_skill.harness import HARNESS, pinned
 from agent_skill.ids import Pin, Version
 from agent_skill.lang import Extraction, Language, Step, standalone
@@ -65,6 +66,7 @@ PROJECT_PIN = declare("pins", "project_pin", Level.FAIL)
 PROJECT_INEXACT = declare("pins", "project_inexact", Level.FAIL)
 COOLDOWN_MISSING = declare("pins", "cooldown_missing", Level.FAIL)
 COOLDOWN_EXEMPT = declare("pins", "cooldown_exempt", Level.FAIL)
+BACKEND_RANGE = declare("pins", "backend_range", Level.FAIL)
 UV_ABSENT = declare("pins", "uv_absent", Level.UNRUN)
 UV_SILENT = declare("pins", "uv_silent", Level.UNRUN)
 RELEASE_UNORDERED = declare("pins", "release_unordered", Level.UNRUN)
@@ -763,11 +765,10 @@ def _asset_pins(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
     # The harness verifies against its own pins and the reader installs
     # the assets', so an asset naming another version hands the reader a
     # build these examples were never checked on.
-    workflow = skill.root / WORKFLOW
-    if workflow.exists():
-        yield from workflow_pins(
-            workflow.read_text(), str(interpreter), skill.at(WORKFLOW)
-        )
+    path = skill.root / WORKFLOW
+    steps = path.read_text() if path.exists() else ""
+    if path.exists():
+        yield from workflow_pins(steps, str(interpreter), skill.at(WORKFLOW))
 
     shipped = skill.root / PROJECT
     if shipped.exists():
@@ -786,6 +787,7 @@ def _asset_pins(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
         }
         yield from project_pins(project, harness, skill.at(PROJECT))
         yield from cooldown(project, skill.at(PROJECT))
+        yield from backend(project, steps, skill.at(PROJECT))
 
 
 def cooldown(project: dict[str, Any], where: Location) -> Iterator[Finding]:
@@ -827,6 +829,46 @@ def cooldown(project: dict[str, Any], where: Location) -> Iterator[Finding]:
             where,
             COOLDOWN_EXEMPT,
         )
+
+
+#: The action that installs `uv`, and the range of `uv_build` a project
+#: asks for: a floor, then the bound a minor release of `uv` moves.
+SETUP_UV = "astral-sh/setup-uv"
+BACKEND = re.compile(r"uv[-_]build>=(?P<floor>[\d.]+),<(?P<bound>[\d.]+)")
+
+
+def backend(project: dict[str, Any], text: str, where: Location) -> Iterator[Finding]:
+    """Check PS-BUILD-13's range against the `uv` a workflow installs.
+
+    `uv` builds with the backend it bundles, whose version is its own,
+    while the project's range admits it. Outside the range it downloads
+    another, so moving the one pin and not the other leaves a build that
+    needs the network. A requirement with no upper bound is the same
+    finding: it admits a release nobody has built with.
+    """
+    installed = {
+        value
+        for step in workflow.steps(text)
+        if step.uses is not None and step.uses.action == SETUP_UV
+        for key, value in step.inputs
+        if key == "version"
+    }
+    for requirement in _requirements(project):
+        if not re.match(r"uv[-_]build\b", requirement):
+            continue
+        m = BACKEND.fullmatch("".join(requirement.split()))
+        for uv in sorted(installed):
+            if m is None or not (
+                Version.parse(m["floor"]) <= Version.parse(uv)
+                and Version.parse(uv) < Version.parse(m["bound"])
+            ):
+                yield fail(
+                    f"requires `{requirement}` where `{WORKFLOW}` installs uv {uv}: "
+                    "the range is a floor and a bound around that release, or uv "
+                    "downloads a backend instead of using its own",
+                    where,
+                    BACKEND_RANGE,
+                )
 
 
 def workflow_pins(text: str, interpreter: str, where: Location) -> Iterator[Finding]:

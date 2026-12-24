@@ -190,6 +190,12 @@ SHALL say so and SHALL give the procedure for moving the pin.
 - **WHEN** a mandated tool declares that its behavior may change between any two releases
 - **THEN** the standard states that policy, pins the version exactly, and gives the bump procedure
 
+#### Scenario: The package manager moves and the build backend does not
+
+- **WHEN** the shipped workflow installs a `uv` that the shipped project's `uv_build` range leaves
+  out
+- **THEN** the run fails: `uv` would download another backend rather than build with its own
+
 ### Requirement: Each tool role is filled by exactly one named tool
 
 Each role SHALL be filled by exactly one named tool: the standard SHALL NOT offer alternatives for a
