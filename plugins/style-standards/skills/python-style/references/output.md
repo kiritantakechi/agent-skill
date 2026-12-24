@@ -305,24 +305,34 @@ def port(raw: str) -> int:
 entry point, inside the code that can report a failure, rather than leaving the flush to the
 interpreter's shutdown.
 
+One such failure is none: a reader that closes the pipe early, as `tool | head` does, has what it
+asked for. Catch that `BrokenPipeError`, point standard output at `os.devnull`, where the flush at
+shutdown can still write, and end with `0`, unless the status is a verdict the run did not reach.
+
 **Why:** a flush that fails at shutdown, on a full disk or a closed pipe, is only reported as
 `Exception ignored while flushing sys.stdout`, and the process exits `120`. Flushed in `main`, it is
 an `OSError` the entry point can report and turn into the status it chose.
 
 **Check:** does the entry point flush `sys.stdout` after its last write? Run it with `> /dev/full`:
-the status should be the one the program chose for a failure, not `120`.
+the status should be the one the program chose for a failure, not `120`. Run it with `| head -1`:
+any traceback is the finding.
 
 ```python
 # verified — GOOD
+import os
 import sys
 lazy from collections.abc import Iterable
 
 
 def main(lines: Iterable[str]) -> int:
-    for line in lines:
-        sys.stdout.write(f"{line}\n")
-    # Failing here, the write is an OSError we can handle.
-    sys.stdout.flush()
+    try:
+        for line in lines:
+            sys.stdout.write(f"{line}\n")
+        # Failing here, the write is an OSError we can handle.
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # The reader has what it wanted; shutdown flushes to devnull.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
     return 0
 
 

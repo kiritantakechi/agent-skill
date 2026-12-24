@@ -7,6 +7,7 @@ docstring, so rewrapping one never rewords the other.
 
 import argparse
 import json
+import os
 import sys
 from functools import partial
 from pathlib import Path
@@ -29,9 +30,9 @@ lazy from agent_skill.report import Finding
 
 DEFAULT_SKILLS = CHECKOUT / SKILLS
 
-#: What `--help` says the command is for. It names every subcommand: it
-#: named three of seven, and `fmt` and `revise`, with its aliases
-#: `renumber` and `demote`, are the ones a person needs telling of.
+#: What `--help` says the command is for. It names every subcommand,
+#: since `fmt` and `revise`, with its aliases `renumber` and `demote`,
+#: are the ones a person needs telling of.
 DESCRIPTION = (
     "`agent-skill` — check the skills in this repository; fmt them; revise "
     "their rules, or renumber and demote, which are revise by other names; "
@@ -470,7 +471,15 @@ def main(argv: list[str] | None = None) -> int:
     if not args.skills.is_dir():
         print(f"--skills: {args.skills} is not a directory", file=sys.stderr)
         return 2
-    return args.func(args)
+    try:
+        status = args.func(args)
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # Nothing reads the rest, so the flush at shutdown goes
+        # nowhere. The run did not finish, so it claims no pass.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 1
+    return status
 
 
 if __name__ == "__main__":

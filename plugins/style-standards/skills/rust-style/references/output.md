@@ -153,11 +153,12 @@ impl Summary {
 
 ### RS-OUT-04 [M] Flush explicitly before exiting, and check the result
 
-`BufWriter` flushes on drop but swallows the error (RS-ERR-30).
+`BufWriter` flushes on drop but swallows the error (RS-ERR-30). A closed pipe is the one error the
+program drops itself (RS-CLI-17).
 
 **Why:** buffering means the last write is still in memory when `main` returns, and `Drop` cannot
-report a failure. A full disk or a closed pipe silently truncates the output — the failure
-introduced by the optimization in RS-PERF-19.
+report a failure. A full disk silently truncates the output — the failure introduced by the
+optimization in RS-PERF-19.
 
 **Check:** is there an explicit `flush()` whose `Result` is handled before exit?
 

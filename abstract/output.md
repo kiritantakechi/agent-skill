@@ -69,7 +69,8 @@ passed in, or logs through the host's facade.
 
 Output that is buffered is flushed by an explicit step before the program ends, and the result of
 that step is checked. A flush left to the program's teardown cannot report its failure, so a full
-disk or a closed pipe silently truncates the output, or is reported where nothing can act on it.
+disk silently truncates the output, or is reported where nothing can act on it. A pipe whose reader
+closed it early is no failure: the reader has what it asked for, and the run ends quietly.
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
