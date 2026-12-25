@@ -1,12 +1,17 @@
 """The changelog, by version: what a release publishes as its notes."""
 
+import sys
 from itertools import pairwise
 lazy from typing import Final
 
-from agent_skill.doc import Doc, Heading
+from agent_skill.doc import Doc, Heading, text_of
 
 #: The level a version's heading has: `## 3.0.0`.
 _VERSION: Final = 2
+
+#: The width of a release's notes: GitHub shows a line break in them as
+#: one, so each paragraph is a single line.
+_UNFILLED: Final = sys.maxsize
 
 
 def notes(text: str, version: str) -> str | None:
@@ -23,5 +28,5 @@ def notes(text: str, version: str) -> str | None:
     ]
     for (start, named), (end, _) in pairwise([*versions, (len(blocks), "")]):
         if named == version and end > start + 1:
-            return str(Doc(None, blocks[start + 1 : end]))
+            return text_of(blocks[start + 1 : end], _UNFILLED) + "\n"
     return None

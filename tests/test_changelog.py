@@ -34,7 +34,8 @@ What changed.
 
 ## 1.0.0
 
-The first release.
+The first release, in a paragraph
+of two lines.
 """
 
 
@@ -42,12 +43,13 @@ The first release.
     ("version", "said"),
     [
         ("1.1.0", "### Added\n\n- A rule.\n"),
-        ("1.0.0", "The first release.\n"),
+        ("1.0.0", "The first release, in a paragraph of two lines.\n"),
         ("1.0.1", None),
         ("0.9.0", None),
     ],
 )
 def test_the_notes_of_a_version_are_its_section(version: str, said: str | None) -> None:
+    """Each paragraph on one line, as a release page needs it."""
     assert notes(LOG, version) == said
 
 

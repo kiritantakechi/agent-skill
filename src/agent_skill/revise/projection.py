@@ -20,7 +20,7 @@ lazy from agent_skill.revise.standard import Standard
 
 
 def reprojected(std: Standard, writes: Mapping[Path, str]) -> str | None:
-    """Return `SKILL.md`, section 4 rendered from the chapters as is.
+    """Return `SKILL.md`, section 4 rendered from the revised chapters.
 
     As `fmt` renders it: the rules section 4 lists, grouped by chapter
     in section 6's order, each line its rule's. None when section 4 is

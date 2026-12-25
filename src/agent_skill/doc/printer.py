@@ -45,14 +45,16 @@ def printed(block: Block, width: int = WIDTH) -> list[str]:
     return out
 
 
-def text_of(blocks: Iterable[Block]) -> str:
-    """Return the canonical text of `blocks`, a blank line between two.
+def text_of(blocks: Iterable[Block], width: int = WIDTH) -> str:
+    """Return the text of `blocks`, a blank line between each two.
+
+    Canonical, unless it is filled to another `width`.
 
     For reading what the tree keeps whole: a citation inside a
     paragraph, a path in a table cell, a pattern in a Check. A block's
     first line is its `line`, as it is in a canonical file.
     """
-    return "\n\n".join("\n".join(printed(block)) for block in blocks)
+    return "\n\n".join("\n".join(printed(block, width)) for block in blocks)
 
 
 def entry(words: Sequence[str]) -> tuple[RuleId, Tier, str] | None:
