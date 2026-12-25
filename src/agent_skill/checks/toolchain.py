@@ -5,9 +5,9 @@ it. Extraction is also the only place that can tell "no defects" from
 "no input": an empty crate builds, lints, tests and mutates clean.
 
 A toolchain supplies data and the maps between markdown and files
-(`lang.Toolchain`); this module is the only code that runs one, so every
-language's steps and mutants run through one loop: a timeout is a
-failure in each, a surviving mutant is a note in each, a mutant is
+(`agent_skill.toolchains`); this module is the only code that runs one,
+so every language's steps and mutants run through one loop: a timeout is
+a failure in each, a surviving mutant is a note in each, a mutant is
 reported in the markdown's lines, and every language draws its mutants
 with one grammar.
 """

@@ -1,9 +1,5 @@
 """python-style's examples, one file each, run on the pinned build.
 
-Rust compiles its blocks as modules of one crate; Python, like Zig, has
-no such container, so each block becomes a standalone file, which is
-also the stronger claim: this text runs as written.
-
 Two tools verify it, because neither alone is enough. Running a block
 covers only the lines it reaches, so an error in a branch not taken goes
 unseen. A type checker analyzes every declaration whether or not it

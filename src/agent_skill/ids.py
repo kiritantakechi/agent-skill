@@ -1,11 +1,10 @@
 """The values the harness reasons about, each with one spelling.
 
-A rule ID, a tier, a location, a version, a pin, the answer a tool did
-or did not give, and the branch a finding came from. Each is a frozen
-value with one parser and one printer, and every other module reads and
-writes them through these. A concept spelled in two places is read two
-ways, and a defect in one reading is invisible to every check written
-against the other.
+A rule ID, a tier, a location, a version, a pin, and the answer a tool
+did or did not give. Each is a frozen value with one parser and one
+printer, and every other module reads and writes them through these. A
+concept spelled in two places is read two ways, and a defect in one
+reading is invisible to every check written against the other.
 
 A parser raises `ValueError` on text that is not the value: reading
 input is not asking a question of the world, so its failure is not a

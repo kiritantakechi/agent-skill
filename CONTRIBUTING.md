@@ -18,6 +18,7 @@ uv run agent-skill measure           # count how far each standard is from the n
 uv run agent-skill evals             # write the plugin's eval suite, and run nothing
 uv run agent-skill build             # package each skill as dist/<name>.skill and .zip
 uv run agent-skill install           # link each skill into every agent on this machine
+uv run agent-skill notes VERSION     # print what the changelog says of a version
 uv run pytest                        # the harness's tests, every check among them
 ```
 
@@ -81,6 +82,7 @@ src/agent_skill/
   cli.py                           the commands
   doc/                             markdown: one parser, one printer, chapters, the normal form
   ids.py                           one type each for a rule ID, a tier, a version, a pin
+  examples.py                      a fenced example, and what its marker says of it
   model.py                         a skill's files, each parsed once, and where each example sits
   sections.py                      the sections of a `SKILL.md`, read in one place
   abstract.py                      the abstract standard, read as a standard's chapters are
@@ -92,15 +94,18 @@ src/agent_skill/
   text.py                          code told apart from its comments and strings
   proc.py                          every subprocess, whose timeout is a result
   report.py                        what a check produces, and how it is shown
-  shared/                          the passages every standard carries, as templates
+  errors.py                        the base of every exception the harness defines
+  passages/                        the passages every standard carries, as templates
   profiles/<name>.py               what the harness needs to know of one skill
-  lang/<language>.py               one toolchain: extracting, verifying and formatting its examples
-  checks/<name>.py                 one check
+  lang/<language>.py               one language: its comments and strings, and a skill's settings
+  toolchains/<language>.py         one toolchain: extracting, verifying and formatting its examples
+  checks/<name>.py                 one check, listed in `checks/registry.py`
   checks/controls/                 the defects each check must fail on, and those exempt
   fmt.py                           `fmt`: shared passages, the normal form, examples
   revise/                          `revise`: one map from old IDs to new, over every citation
   evals.py                         `evals`: the suite the standards and their profiles generate
   measure.py                       `measure`: the counts of the normal form's checks
+  changelog.py                     `notes`: one version's section of the changelog
   build.py                         `build` and `install`
 tests/                             the harness's tests, every check among them
 openspec/                          the changes planned here, and the specs they leave behind
@@ -110,6 +115,33 @@ openspec/                          the changes planned here, and the specs they 
 A skill's directory holds nothing but the skill, because the directory is what ships: copied with
 the plugin, linked into each agent, packed into its archive. What the harness needs to know of a
 skill is in its profile, and `layout.py` alone spells where the plugin and its skills live.
+
+Imports run one way. `doc/` and `ids.py` know of no skill; `lang/` describes a language to the
+profiles, and knows of no toolchain; and a check names neither a skill nor a language, but asks the
+skill's profile and toolchain what is particular to it.
+
+## Changing a rule
+
+A rule is written once, in its chapter under `references/`. Edit it there and run
+`uv run agent-skill fmt`, which renders what repeats it: the chapter's contents, section 4 of
+`SKILL.md`, section 6's count, and, for a row of the migration table, section 2 and the command
+under the table. What a program cannot render, a check asks for:
+
+- a new `rg` pattern in a Check has a fixture in the standard's profile that shows it fire
+  (`sensitivity`), and finds nothing in the standard's own examples (`self-application`);
+- a rule for a concept another standard states has a row in the concept's entry under `abstract/`,
+  and a concept two standards come to share has an entry (`concepts`);
+- a changed example that a review case sends, or a migration row that a case asks about, changes the
+  eval suite, which `uv run agent-skill evals` writes again (`evals`).
+
+Numbers run in the order of the file, with no gap. So a new rule goes last in its chapter, under the
+next number. Written anywhere else, it takes that number too, and `uv run agent-skill renumber NAME`
+then numbers the chapter again and rewrites every citation, which makes the release a major one.
+Merging, removing and moving a rule, or making it a lint's row, is a plan for `revise`:
+[Revising rules](docs/harness.md#revising-rules) gives its form.
+
+A change a user of the standard would notice has a line in `CHANGELOG.md`, under the version it
+ships in.
 
 ## Adding a skill
 
@@ -141,10 +173,12 @@ version here.
 ## Releasing
 
 A release bumps `version` in both `plugin.json` files, which `plugin` holds to one value, and an
-install stays on its version until that changes. `claude plugin tag plugins/style-standards` tags
-the commit `style-standards--v<version>`, and the tag runs `package.yml`, which attaches each skill
-to the tag's release as `<name>.skill` and `<name>.zip`: one archive under two names, a folder named
-after the skill with `SKILL.md` directly in it, the shape a skill upload takes.
+install stays on its version until that changes. The version has a section in `CHANGELOG.md`, for
+whoever follows the standards: rules by ID, targets, and what they have to change.
+`claude plugin tag plugins/style-standards` tags the commit `style-standards--v<version>`, and the
+tag runs `package.yml`, which publishes that section as the release's notes and attaches each skill
+as `<name>.skill` and `<name>.zip`: one archive under two names, a folder named after the skill with
+`SKILL.md` directly in it, the shape a skill upload takes.
 
 The major version moves when an ID cited under the last one may name another rule or none: a
 renumbering, a family removed, or a rule moved to another chapter.

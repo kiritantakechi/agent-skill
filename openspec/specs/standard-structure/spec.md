@@ -206,6 +206,9 @@ Every chapter SHALL open with a title naming its concept and no family code, the
 paragraph, then its contents list, then its sections, with a `Decided by tools` section last when it
 has one. Outside section 6, a chapter SHALL be named only in a `Scope:` paragraph.
 
+The contents list SHALL be the rendering of the chapter's sections and the rules under each, and
+section 6's count of a family the number of its rules, so a tier and a title are written once.
+
 #### Scenario: A title carrying the family code
 
 - **WHEN** a chapter opens `# RS-BUILD — Cargo, dependencies, lints, toolchain`
@@ -215,6 +218,11 @@ has one. Outside section 6, a chapter SHALL be named only in a `Scope:` paragrap
 
 - **WHEN** a chapter has no `Scope:` paragraph before its contents list
 - **THEN** the run fails
+
+#### Scenario: A rule added, retitled or moved to another tier
+
+- **WHEN** a contents line or a family's count no longer matches the chapter's rules
+- **THEN** `fmt` renders it again, and the run fails until it has
 
 ### Requirement: Every standard ships a review protocol and a migration chapter
 

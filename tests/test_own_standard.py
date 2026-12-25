@@ -338,14 +338,16 @@ def test_the_shape_checks_fail_on_a_finding() -> None:
 
 
 def test_one_exception_is_the_base_of_every_other() -> None:
-    roots = [
-        node.name
+    """Every other error the harness defines derives from that one."""
+    bases = {
+        node.name: {ast.unparse(base) for base in node.bases}
         for source in sources("src").values()
         for node in ast.walk(ast.parse(source))
-        if isinstance(node, ast.ClassDef)
-        and "Exception" in {ast.unparse(base) for base in node.bases}
+        if isinstance(node, ast.ClassDef) and node.name.endswith("Error")
+    }
+    assert [name for name, above in bases.items() if not above & bases.keys()] == [
+        "HarnessError"
     ]
-    assert roots == ["HarnessError"]
 
 
 def test_the_ruff_configuration_is_the_shipped_one() -> None:

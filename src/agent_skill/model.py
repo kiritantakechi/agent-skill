@@ -289,7 +289,7 @@ class Skill:
 
 
 def load(root: Path) -> Skill:
-    """Return the skill at `root`, read with its registered profile."""
+    """Return the skill at `root`, read with the profile of its name."""
     return Skill(root)
 
 

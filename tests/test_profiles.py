@@ -199,7 +199,7 @@ def test_the_names_are_read_off_the_profiles() -> None:
 
 
 def test_no_generic_module_names_a_skill_or_a_toolchain() -> None:
-    """Per-skill facts live in profiles, per-toolchain ones in `lang/`.
+    """Per-skill facts live in profiles, a language's in its modules.
 
     A skill's name in a check is a table keyed by it, or a branch on it,
     and the next standard added is the one it forgets.
@@ -233,11 +233,11 @@ def _compared(path: Path) -> Iterator[tuple[int, str]]:
 
 
 def test_no_module_branches_on_a_check_name() -> None:
-    """A fact about one check is a field of its registration.
+    """A fact about one check is a field of its record.
 
     A module asking `if "controls" in rows` forgets the next check whose
-    documented row states a scope. A check's name is spelled where it is
-    registered and where a branch is declared under it; nothing compares
+    documented row states a scope. A check's name is spelled on its
+    decorator and where a branch is declared under it; nothing compares
     against it.
     """
     names = CHECKS.keys()

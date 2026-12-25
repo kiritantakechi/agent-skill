@@ -1,9 +1,5 @@
 """zig-style's examples, one standalone file each.
 
-Zig has no container to compile blocks in, so each block becomes a
-standalone file, which is also the stronger claim: this text compiles as
-written.
-
 Here too is everything else the harness knows about Zig: that a compiler
 row is proved by a probe the compiler rejects, that the pin follows this
 machine's `zig`, and that a shipped `build.zig` is `zig fmt` clean and

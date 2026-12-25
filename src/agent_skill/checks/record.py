@@ -110,7 +110,7 @@ def check(
     """Make the decorated function of the tree the check called `name`.
 
     A check of one skill is lifted first: `@check(...)` above
-    `@per_skill`. Nothing is registered: `CHECKS` lists every check.
+    `@per_skill`. `CHECKS` lists every check.
     """
 
     def wrap(fn: Callable[..., Iterable[Finding]]) -> Check:

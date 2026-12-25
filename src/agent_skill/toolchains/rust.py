@@ -608,7 +608,7 @@ def rust_rows(
     """Yield each Rust row not enforced as the row states.
 
     The shipped `[workspace.lints]` is what enforces them. `shipped` is
-    the asset's table as `lints.table` reads it (`clippy.unwrap_used` ->
+    the asset's table as `lint_table` reads it (`clippy.unwrap_used` ->
     `"deny"`). `catalog` maps every lint the pinned toolchain knows,
     spelled as a `[lints]` key under its tool's section, to its default
     level and its groups. A lint's level is its own entry, else the

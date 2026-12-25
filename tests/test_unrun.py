@@ -143,7 +143,7 @@ def source_of(check: Check) -> Path:
     """Return the file a check was defined in, asked of the function.
 
     Not searched for as the literal `@check("<name>"`: a decorator
-    spelled across two lines would not match, and the check it registers
+    spelled across two lines would not match, and the check it makes
     would go silently uncovered.
 
     A subject that cannot be located is a failure of the guarantee, not
