@@ -1,9 +1,10 @@
 # Every skill as `<name>.skill` and `<name>.zip`, one archive under both names:
 # one folder named after the skill, `SKILL.md` directly in it, the shape a skill
 # upload takes. `agent-skill build` writes them, so what a package holds has one
-# owner, `build.shipped`. A release tag attaches each file to the tag's release;
-# a dispatch uploads them as one artifact. The setup steps are python-style's,
-# which `self-application` holds.
+# owner, `build.shipped`. A release tag attaches each file to the tag's release,
+# whose notes are the version's section of CHANGELOG.md; a dispatch uploads them
+# as one artifact. The setup steps are python-style's, which `self-application`
+# holds.
 name: package
 
 on:
@@ -42,5 +43,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes "Each skill as <name>.skill and <name>.zip, one archive under both names, ready to upload: a folder named after the skill, SKILL.md directly in it. bevy-style is a delta on rust-style and is read with it."
+          uv run agent-skill notes "${TAG#style-standards--v}" > notes.md
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
           gh release upload "$TAG" dist/*.skill dist/*.zip --clobber

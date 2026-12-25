@@ -49,6 +49,11 @@ README: Final = Path("README.md")
 CONTRIBUTING: Final = Path("CONTRIBUTING.md")
 DOCS: Final = Path("docs")
 
+#: What each version changed, for whoever follows the standards. History
+#: rather than one of `documents`: an entry cites a rule by the ID it
+#: had, which no revision rewrites.
+CHANGELOG: Final = Path("CHANGELOG.md")
+
 #: The file every skill is read from first.
 SKILL_MD: Final = "SKILL.md"
 

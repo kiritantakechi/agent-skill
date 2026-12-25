@@ -8,7 +8,7 @@ import pytest
 
 from agent_skill.checks import plugin as mod
 from agent_skill.ids import Location
-from agent_skill.layout import PLUGIN, SKILLS
+from agent_skill.layout import CHANGELOG, PLUGIN, SKILLS
 from agent_skill.model import Skill, Tree
 from agent_skill.report import Level
 from support import build
@@ -43,6 +43,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     write(tmp_path / PLUGIN / mod.ANTIGRAVITY_MANIFEST, ANTIGRAVITY)
     write(tmp_path / mod.MARKETPLACE, {"name": "m", "owner": {}, "plugins": [ENTRY]})
     (tmp_path / "LICENSE").write_text("MIT\n")
+    (tmp_path / CHANGELOG).write_text(f"## {CLAUDE['version']}\n\nThe demo.\n")
     (tmp_path / PLUGIN / "icon.png").write_bytes(b"\x89PNG")
     monkeypatch.setattr(mod, "have", lambda _tool: False)
     return tmp_path
@@ -88,6 +89,18 @@ def test_a_version_stated_twice(repo: Path) -> None:
     market = {"name": "m", "owner": {}, "plugins": [ENTRY | {"version": "1.0.0"}]}
     write(repo / mod.MARKETPLACE, market)
     assert any("states a `version` for the plugin" in m for m in failures(repo))
+
+
+def test_a_version_the_changelog_says_nothing_of(repo: Path) -> None:
+    both(repo, {"version": "1.1.0"})
+    [found] = failed(repo)
+    assert "has nothing under `## 1.1.0`" in found.message
+    assert found.branch == mod.CHANGELOG_ENTRY
+
+
+def test_no_changelog(repo: Path) -> None:
+    (repo / CHANGELOG).unlink()
+    assert [f.branch for f in failed(repo)] == [mod.CHANGELOG_ENTRY]
 
 
 def test_no_license_file(repo: Path) -> None:

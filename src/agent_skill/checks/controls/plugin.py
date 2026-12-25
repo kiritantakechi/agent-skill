@@ -6,7 +6,7 @@ lazy from typing import Final
 from agent_skill.checks import plugin
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import LICENSE, drop_line, edit, remove
-from agent_skill.layout import PLUGIN, SKILL_MD, SKILLS
+from agent_skill.layout import CHANGELOG, PLUGIN, SKILL_MD, SKILLS
 lazy from agent_skill.checks.controls.record import Edited
 
 _CLAUDE: Final = (PLUGIN / plugin.CLAUDE_MANIFEST).as_posix()
@@ -52,6 +52,9 @@ CONTROLS: Final = (
         drop_line(_CLAUDE, '  "version": '),
         also={plugin.CLAUDE_VALIDATE: _STRICT, plugin.ANTIGRAVITY_DRIFT: _SHARED},
     ),
+    # A version bumped with nothing said of it: the newest heading goes,
+    # and what stood under it is above every version.
+    Control(plugin.CHANGELOG_ENTRY, drop_line(CHANGELOG.as_posix(), "## ")),
     Control(plugin.CLAUDE_LICENSE, remove(LICENSE)),
     Control(
         plugin.CLAUDE_DISPLAY_NAME,

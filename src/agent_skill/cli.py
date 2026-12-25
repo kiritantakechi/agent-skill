@@ -16,12 +16,20 @@ lazy from typing import Final
 
 from agent_skill import build
 from agent_skill.abstract import abstract_of
+from agent_skill.changelog import notes
 from agent_skill.checks import CHECKS
 from agent_skill.doc.chapter import print_becomes
 from agent_skill.evals import generate, write
 from agent_skill.fmt import format_abstract, format_skill
 from agent_skill.ids import RuleId
-from agent_skill.layout import CHECKOUT, EVALS, SKILLS, in_repository, root_of
+from agent_skill.layout import (
+    CHANGELOG,
+    CHECKOUT,
+    EVALS,
+    SKILLS,
+    in_repository,
+    root_of,
+)
 from agent_skill.model import Skill, Tree, discover
 from agent_skill.report import Level, Result
 from agent_skill.toolchains import toolchain_for
@@ -161,6 +169,19 @@ def cmd_build(args: argparse.Namespace) -> int:
             )
             print(f"  {shown}")
     return 1 if failed else 0
+
+
+def cmd_notes(args: argparse.Namespace) -> int:
+    """Print what the changelog says of a version, as its release does.
+
+    Exit 1 when it says nothing of that version.
+    """
+    said = notes((CHECKOUT / CHANGELOG).read_text(), args.version)
+    if said is None:
+        print(f"notes: {CHANGELOG} has nothing of {args.version}", file=sys.stderr)
+        return 1
+    print(said, end="")
+    return 0
 
 
 def cmd_install(args: argparse.Namespace) -> int:
@@ -460,6 +481,9 @@ def _parser() -> argparse.ArgumentParser:
         default=CHECKOUT / "dist",
         help="directory the packages are written to (default: dist/)",
     )
+
+    changed = command("notes", "Print what the changelog says of a version", cmd_notes)
+    changed.add_argument("version", help="the version, such as 3.0.0")
 
     install = command(
         "install", "Symlink each skill into every agent that reads skills", cmd_install

@@ -16,6 +16,7 @@ from agent_skill.checks import plugin
 from agent_skill.errors import HarnessError
 from agent_skill.layout import (
     ABSTRACT,
+    CHANGELOG,
     CONTRIBUTING,
     DOCS,
     EVALS,
@@ -234,7 +235,16 @@ def _beside(root: Path) -> Iterator[Path]:
     the eval suite and the manifests, then each file the plugin keeps at
     its own root, such as the icon its manifest names.
     """
-    yield from (README, CONTRIBUTING, DOCS, Path(LICENSE), ABSTRACT, WORKFLOWS, EVALS)
+    yield from (
+        README,
+        CONTRIBUTING,
+        CHANGELOG,
+        DOCS,
+        Path(LICENSE),
+        ABSTRACT,
+        WORKFLOWS,
+        EVALS,
+    )
     yield plugin.MARKETPLACE.parent
     yield PLUGIN / plugin.CLAUDE_MANIFEST.parent
     yield PLUGIN / plugin.ANTIGRAVITY_MANIFEST.parent

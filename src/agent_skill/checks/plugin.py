@@ -21,10 +21,11 @@ from pathlib import Path
 lazy from collections.abc import Iterator
 lazy from typing import Final
 
+from agent_skill.changelog import notes
 from agent_skill.checks.record import check
 from agent_skill.doc import Doc
 from agent_skill.ids import Location
-from agent_skill.layout import PLUGIN, SKILL_MD, SKILLS
+from agent_skill.layout import CHANGELOG, PLUGIN, SKILL_MD, SKILLS
 from agent_skill.proc import have, run
 from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.model import Tree
@@ -104,6 +105,7 @@ UNREAD: Final = Branch("plugin", "unread", Level.FAIL)
 SKILLS_DIFFER: Final = Branch("plugin", "skills", Level.FAIL)
 CLAUDE_NAME: Final = Branch("plugin", "claude_name", Level.FAIL)
 CLAUDE_VERSION: Final = Branch("plugin", "claude_version", Level.FAIL)
+CHANGELOG_ENTRY: Final = Branch("plugin", "changelog_entry", Level.FAIL)
 CLAUDE_LICENSE: Final = Branch("plugin", "claude_license", Level.FAIL)
 CLAUDE_DISPLAY_NAME: Final = Branch("plugin", "claude_display_name", Level.FAIL)
 CLAUDE_ICON: Final = Branch("plugin", "claude_icon", Level.FAIL)
@@ -173,6 +175,12 @@ def _load(path: Path) -> tuple[dict[str, object] | None, str]:
     return {str(key): value for key, value in loaded.items()}, ""
 
 
+def _changelog(root: Path) -> str:
+    """Return the changelog's text, "" when there is none."""
+    path = root / CHANGELOG
+    return path.read_text() if path.is_file() else ""
+
+
 def _claude(claude: Mapping[str, object], root: Path) -> Iterator[Finding]:
     """Check Claude Code's manifest: its fields, license and icon."""
     where = AT_CLAUDE
@@ -182,11 +190,19 @@ def _claude(claude: Mapping[str, object], root: Path) -> Iterator[Finding]:
             where,
             CLAUDE_NAME,
         )
-    if not claude.get("version"):
+    version = claude.get("version")
+    if not isinstance(version, str) or not version:
         yield Finding(
             "states no `version`, so an update cannot reach anyone",
             where,
             CLAUDE_VERSION,
+        )
+    elif notes(_changelog(root), version) is None:
+        yield Finding(
+            f"has nothing under `## {version}`, the version the plugin is at, so "
+            "its release would say nothing of what changed",
+            Location(file=CHANGELOG.as_posix()),
+            CHANGELOG_ENTRY,
         )
     if not claude.get("license") or not (root / "LICENSE").is_file():
         yield Finding(
