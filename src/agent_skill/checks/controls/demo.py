@@ -9,15 +9,16 @@ check or a command on a standard small enough to read whole.
 There are three parts: the standard, a delta on it, and the abstract
 standard it realizes. Each is written into a throwaway tree and read
 with a profile no skill ships with. Its shared passages are filled by
-`shared.rewrite`, as `fmt` fills a shipped standard's, and every file is
-printed canonically.
+`passages.rewrite`, as `fmt` fills a shipped standard's, and every file
+is printed canonically.
 """
 
 import shutil
 lazy from collections.abc import Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
-from agent_skill import shared
+from agent_skill import passages
 from agent_skill.abstract import PRINCIPLES
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import each
@@ -25,12 +26,12 @@ from agent_skill.doc import canonical
 from agent_skill.doc.normal import older
 from agent_skill.ids import Pin
 from agent_skill.lang.python import PythonSnippet
-from agent_skill.layout import ABSTRACT, SKILLS
-from agent_skill.model import REFERENCES, SKILL_MD, Skill
+from agent_skill.layout import ABSTRACT, REFERENCES, SKILL_MD, SKILLS
+from agent_skill.model import Skill
 from agent_skill.profiles import Delta, Evals, Profile
 from agent_skill.profiles.record import listed, rules
 lazy from agent_skill.checks.controls.record import Defect, Edited
-lazy from agent_skill.ids import Branch
+lazy from agent_skill.report import Branch
 
 # ------------------------------------------------------------------
 # the standard
@@ -42,7 +43,7 @@ lazy from agent_skill.ids import Branch
 #: configuration is a `ty.toml`, read as Python's toolchain reads one,
 #: so the lint bijection has a configuration to hold its rows to; it
 #: ships no `ruff.toml`, so nothing is asked of `ruff`.
-PROFILE = Profile(
+PROFILE: Final = Profile(
     name="demo-style",
     prefix="DS",
     marked_languages=("text",),
@@ -57,14 +58,14 @@ PROFILE = Profile(
 )
 
 #: The stages of the review, in §5 and in the protocol's review order.
-_STAGES = "1. **Soundness.** Look.\n2. **Errors.** Look.\n"
+_STAGES: Final = "1. **Soundness.** Look.\n2. **Errors.** Look.\n"
 
 #: The lines sections 2.1 and 2.2 close with, as `fmt` renders them:
 #: where the rows of an older release are.
-OLDER_CHANGED = older("DS-MIG", "changed").text
-OLDER_GONE = older("DS-MIG", "gone").text
+OLDER_CHANGED: Final = older("DS-MIG", "changed").text
+OLDER_GONE: Final = older("DS-MIG", "gone").text
 
-_SKILL_MD = f"""---
+_SKILL_MD: Final = f"""---
 name: {PROFILE.name}
 description: >-
   Use when writing or reviewing Demo code. Applies to a demo program and its tests.
@@ -125,14 +126,14 @@ Subtract.
 |---|---|---|
 | `{REFERENCES}/errors.md` | `DS-ERR` (2) | errors |
 | `{REFERENCES}/migration.md` | `DS-MIG` (1) | migration |
-| `{shared.REVIEW}` | — | the protocol |
+| `{passages.REVIEW}` | — | the protocol |
 
 ## 7. Bundled assets
 
 None.
 """
 
-_ERRORS = """# Errors
+_ERRORS: Final = """# Errors
 
 Scope: what a function does when it fails, and how its caller learns of it.
 Naming a failure is the naming chapter's.
@@ -142,7 +143,6 @@ Naming a failure is the naming chapter's.
 - **Failing**
   - DS-ERR-01 [M!] Return an error for a failure the caller can handle
   - DS-ERR-02 [M] Never stop the program from a library
-
 - Decided by tools
 
 ---
@@ -187,13 +187,14 @@ that can make it.
 | ty | `division-by-zero` | error | a division the checker proves is by zero |
 """
 
-_MIGRATION = """# Migration
+_MIGRATION: Final = """# Migration
 
 Scope: the spellings Demo 1.1 and 1.2 renamed or changed, and what replaces each.
 
 ## Contents
 
-- DS-MIG-01 [M] Write the new name of a renamed function
+- **Renamed**
+  - DS-MIG-01 [M] Write the new name of a renamed function
 
 ---
 
@@ -223,11 +224,11 @@ release stops at it.
 """
 
 #: The shared severity model's rows, each with an example of its own.
-_SEVERITIES = "\n".join(
-    f"| **{label}** | {said} | an example |" for label, said in shared.SEVERITIES
+_SEVERITIES: Final = "\n".join(
+    f"| **{label}** | {said} | an example |" for label, said in passages.SEVERITIES
 )
 
-_REVIEW = f"""# Review protocol
+_REVIEW: Final = f"""# Review protocol
 
 ## Severity model
 
@@ -251,16 +252,18 @@ In order.
 """
 
 #: Each file of the demo, by its path in the skill.
-FILES = {
-    SKILL_MD: _SKILL_MD,
-    f"{REFERENCES}/errors.md": _ERRORS,
-    f"{REFERENCES}/migration.md": _MIGRATION,
-    shared.REVIEW: _REVIEW,
-}
+FILES: Final = frozendict(
+    {
+        SKILL_MD: _SKILL_MD,
+        f"{REFERENCES}/errors.md": _ERRORS,
+        f"{REFERENCES}/migration.md": _MIGRATION,
+        passages.REVIEW: _REVIEW,
+    }
+)
 
 #: The configuration the demo ships, by its path in the skill: one lint,
 #: set to fail a run, and listed by the errors chapter.
-ASSETS = {"assets/ty.toml": '[rules]\ndivision-by-zero = "error"\n'}
+ASSETS: Final = frozendict({"assets/ty.toml": '[rules]\ndivision-by-zero = "error"\n'})
 
 
 def build(tree: Path) -> Edited:
@@ -282,7 +285,7 @@ def _write(
         (root / rel).write_text(canonical(text))
     for rel, text in assets.items():
         (root / rel).write_text(text)
-    shared.rewrite(Skill(root, profile))
+    passages.rewrite(Skill(root, profile))
     return tuple(f"{profile.name}/{rel}" for rel in (*files, *assets))
 
 
@@ -293,7 +296,7 @@ def _write(
 #: defers to it for the rest. Its examples are `text`, the language the
 #: anchor's patterns are run over; its `[M!]` is the demo's, scope and
 #: all.
-DELTA = Profile(
+DELTA: Final = Profile(
     name="delta-style",
     prefix="DL",
     languages=("text",),
@@ -311,7 +314,7 @@ DELTA = Profile(
 )
 
 #: The delta's one departure, as its table states it.
-DEPARTURE = (
+DEPARTURE: Final = (
     f"| {PROFILE.name} rule | Relation | {DELTA.name} rule | Tier | Reason |\n"
     "|---|---|---|---|---|\n"
     "| DS-ERR-01 | tightens | DL-ERR-01 | [M!] → [M] | every delta program is a "
@@ -361,11 +364,13 @@ def _delta_files() -> dict[str, str]:
 
 #: The delta's configuration: the demo's lint, set as the demo sets it
 #: and so the demo's row, and one of its own, which its row lists.
-DELTA_ASSETS = {
-    "assets/ty.toml": (
-        '[rules]\ndivision-by-zero = "error"\npossibly-missing-attribute = "warn"\n'
-    )
-}
+DELTA_ASSETS: Final = frozendict(
+    {
+        "assets/ty.toml": (
+            '[rules]\ndivision-by-zero = "error"\npossibly-missing-attribute = "warn"\n'
+        )
+    }
+)
 
 
 def build_delta(tree: Path) -> Edited:
@@ -374,7 +379,7 @@ def build_delta(tree: Path) -> Edited:
 
 
 #: Every profile a demo standard is read with, by its name.
-PROFILES = {PROFILE.name: PROFILE, DELTA.name: DELTA}
+PROFILES: Final = frozendict({PROFILE.name: PROFILE, DELTA.name: DELTA})
 
 
 # ------------------------------------------------------------------
@@ -382,7 +387,7 @@ PROFILES = {PROFILE.name: PROFILE, DELTA.name: DELTA}
 
 #: The demo's abstract errors chapter: three entries, the demo's two
 #: rules and its one lint row each realizing one, in the template.
-_ABSTRACT_ERRORS = f"""# Errors
+_ABSTRACT_ERRORS: Final = f"""# Errors
 
 Scope: what a unit does when it meets a failure, and how its caller learns of it.
 
@@ -423,13 +428,13 @@ A division whose divisor is known to be zero is a defect wherever it stands.
 """
 
 #: The demo's abstract migration chapter: the template, no entry yet.
-_ABSTRACT_MIGRATION = """# Migration
+_ABSTRACT_MIGRATION: Final = """# Migration
 
 Scope: the spellings a release removed or changed, and what replaces each.
 
 ## Contents
 
-- **Concepts**
+- Concepts
 
 ---
 
@@ -437,7 +442,7 @@ Scope: the spellings a release removed or changed, and what replaces each.
 """
 
 #: The questions the demo's section 3 opens with.
-_PRINCIPLES = """# Design principles
+_PRINCIPLES: Final = """# Design principles
 
 Scope: the questions section 3 of every base standard opens with, in this
 order, each answered in the standard's own terms.
@@ -446,11 +451,13 @@ order, each answered in the standard's own terms.
 """
 
 #: Each file of the demo abstract standard, by its path in `abstract/`.
-ABSTRACT_FILES = {
-    "errors.md": _ABSTRACT_ERRORS,
-    "migration.md": _ABSTRACT_MIGRATION,
-    PRINCIPLES: _PRINCIPLES,
-}
+ABSTRACT_FILES: Final = frozendict(
+    {
+        "errors.md": _ABSTRACT_ERRORS,
+        "migration.md": _ABSTRACT_MIGRATION,
+        PRINCIPLES: _PRINCIPLES,
+    }
+)
 
 
 def build_abstract(root: Path) -> Edited:
@@ -473,21 +480,21 @@ def build_abstract(root: Path) -> Edited:
 # a control on the demo
 
 # The demo's files and the delta's, each by its path from the root.
-DEMO = (SKILLS / PROFILE.name).as_posix()
-DEMO_MD = f"{DEMO}/{SKILL_MD}"
-DEMO_ERRORS = f"{DEMO}/{REFERENCES}/errors.md"
-DEMO_MIGRATION = f"{DEMO}/{REFERENCES}/migration.md"
-DELTA_MD = f"{SKILLS / DELTA.name}/{SKILL_MD}"
-DELTA_ERRORS = f"{SKILLS / DELTA.name}/{REFERENCES}/errors.md"
+DEMO: Final = (SKILLS / PROFILE.name).as_posix()
+DEMO_MD: Final = f"{DEMO}/{SKILL_MD}"
+DEMO_ERRORS: Final = f"{DEMO}/{REFERENCES}/errors.md"
+DEMO_MIGRATION: Final = f"{DEMO}/{REFERENCES}/migration.md"
+DELTA_MD: Final = f"{SKILLS / DELTA.name}/{SKILL_MD}"
+DELTA_ERRORS: Final = f"{SKILLS / DELTA.name}/{REFERENCES}/errors.md"
 
 #: The Check of the demo's DS-ERR-02.
-EXIT_CHECK = (
+EXIT_CHECK: Final = (
     "**Check:** `rg -n 'process::exit' src/` — every hit in library code is the "
     "finding."
 )
 
 #: The one row of the demo's `Decided by tools`.
-DECIDED_ROW = (
+DECIDED_ROW: Final = (
     "| ty | `division-by-zero` | error | a division the checker proves is by zero |\n"
 )
 

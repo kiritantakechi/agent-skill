@@ -7,10 +7,11 @@ run leaves alone.
 """
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill.checks import by_name
+from agent_skill.checks import CHECKS
 from agent_skill.checks.anatomy import disorder, restates
 from agent_skill.doc import Doc, Fence, text_of, walk, words
 from agent_skill.doc.chapter import Element, Rule
@@ -24,7 +25,7 @@ lazy from agent_skill.model import Skill
 #: The checks the demo is held to whole, so that each control of the
 #: normal form breaks it in one place: the two the controls target, its
 #: canonical print, and its shared passages.
-HELD = (
+HELD: Final = (
     "anatomy",
     "skeleton",
     "layout",
@@ -35,7 +36,7 @@ HELD = (
 )
 
 #: The demo's chapter of rules.
-ERRORS = "references/errors.md"
+ERRORS: Final = "references/errors.md"
 
 
 @pytest.fixture
@@ -46,16 +47,14 @@ def built(tmp_path: Path) -> Skill:
 
 def fired(skill: Skill, name: str) -> list[str]:
     """Return the branch of each failure `name` reports in `skill`."""
-    check = by_name(name)
-    assert check is not None, name
-    return [str(f.branch) for f in check.run(Tree.of([skill])).fails]
+    check = CHECKS[name]
+    return [str(f.branch) for f in check.run(Tree.of([skill]), CHECKS).fails]
 
 
 def fails(skill: Skill, name: str) -> list[str]:
     """Return what `name` fails or could not look at in `skill`."""
-    check = by_name(name)
-    assert check is not None, name
-    result = check.run(Tree.of([skill]))
+    check = CHECKS[name]
+    result = check.run(Tree.of([skill]), CHECKS)
     return [str(f) for f in (*result.fails, *result.unrun)]
 
 
@@ -75,9 +74,9 @@ def said(r: Rule) -> list[str]:
     return [text_of((b,)).split("\n")[0] for b in r.body]
 
 
-GOOD = "```text\n// verified — GOOD\nok\n```"
-FRAGMENT = "```text\n// fragment\npart\n```"
-BAD = "```text\n// verified — BAD\nno\n```"
+GOOD: Final = "```text\n// verified — GOOD\nok\n```"
+FRAGMENT: Final = "```text\n// fragment\npart\n```"
+BAD: Final = "```text\n// verified — BAD\nno\n```"
 
 
 def test_a_rule_reads_as_the_elements_it_states() -> None:
@@ -208,7 +207,7 @@ def test_the_normal_form_is_a_law_abiding_map_on_every_shipped_file(
 
 
 #: The demo's section 4, as `fmt` renders it from the rules it lists.
-CORE = (
+CORE: Final = (
     "## 4. Core rules\n\n"
     "- **Errors**\n"
     "  - DS-ERR-01 [M!] Return an error for a failure the caller can handle\n"
@@ -257,7 +256,7 @@ def test_fmt_leaves_a_section_4_it_cannot_project_as_it_is(built: Skill) -> None
 
 
 #: The demo's migration chapter.
-MIGRATION = "references/migration.md"
+MIGRATION: Final = "references/migration.md"
 
 
 def test_fmt_writes_the_command_the_migration_table_generates(built: Skill) -> None:
@@ -287,7 +286,8 @@ def _subsection(skill: Skill, title: str) -> str:
 
 
 #: Section 2's projected subsections, as the demo titles them.
-CHANGED, GONE = "2.1 Compiles, and behaves differently", "2.2 No longer compiles"
+CHANGED: Final = "2.1 Compiles, and behaves differently"
+GONE: Final = "2.2 No longer compiles"
 
 
 def test_fmt_renders_each_row_of_the_target_under_its_status(built: Skill) -> None:

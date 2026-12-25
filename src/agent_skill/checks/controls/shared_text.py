@@ -1,20 +1,22 @@
 """The controls of `shared-text`."""
 
-from agent_skill import shared
+lazy from typing import Final
+
+from agent_skill import passages
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import PY, drop_paragraph, edit
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
-        shared.MISSING,
+        passages.MISSING,
         drop_paragraph(f"{PY}/SKILL.md", "When you cannot tell which category"),
     ),
     Control(
-        shared.DIFFERS,
+        passages.DIFFERS,
         edit(f"{PY}/SKILL.md", "Apply it literally.", "Apply it with judgment."),
     ),
     Control(
-        shared.STRAY,
+        passages.STRAY,
         edit(
             f"{PY}/references/review-checklist.md",
             "\n## Review order\n",

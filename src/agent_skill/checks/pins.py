@@ -20,30 +20,30 @@ hands an action is a string, since YAML reads `1.100` as the number 1.1.
 import re
 from functools import partial
 lazy from collections.abc import Callable, Iterator
+lazy from typing import Final
 
 from agent_skill import workflow
-from agent_skill.checks import check, per_skill
+from agent_skill.checks.record import check, per_skill
 from agent_skill.harness import HARNESS, pinned, version_mismatch
 from agent_skill.ids import Location, Version
-from agent_skill.lang import needs, toolchain_for
 from agent_skill.proc import have, run, tool_path
-from agent_skill.report import Level, declare, fail, unrun
+from agent_skill.report import Branch, Finding, Level
+from agent_skill.toolchains import needs, toolchain_for
 lazy from agent_skill.harness import Tool
 lazy from agent_skill.model import Skill, Tree
-lazy from agent_skill.report import Finding
 
 # The branches a finding of this check comes from. Each toolchain
 # declares those its pins report through.
-TOOL_ABSENT = declare("pins", "tool_absent", Level.UNRUN)
-TOOL_SILENT = declare("pins", "tool_silent", Level.UNRUN)
-TOOL_MISMATCH = declare("pins", "tool_mismatch", Level.FAIL)
-INDEX_SILENT = declare("pins", "index_silent", Level.UNRUN)
-INDEX_UNREAD = declare("pins", "index_unread", Level.UNRUN)
-INDEX_UNORDERED = declare("pins", "index_unordered", Level.UNRUN)
-TOOL_STALE = declare("pins", "tool_stale", Level.FAIL)
-MOVABLE_ACTION = declare("pins", "movable_action", Level.FAIL)
-UNVERSIONED_ACTION = declare("pins", "unversioned_action", Level.FAIL)
-NUMERIC_VERSION = declare("pins", "numeric_version", Level.FAIL)
+TOOL_ABSENT: Final = Branch("pins", "tool_absent", Level.UNRUN)
+TOOL_SILENT: Final = Branch("pins", "tool_silent", Level.UNRUN)
+TOOL_MISMATCH: Final = Branch("pins", "tool_mismatch", Level.FAIL)
+INDEX_SILENT: Final = Branch("pins", "index_silent", Level.UNRUN)
+INDEX_UNREAD: Final = Branch("pins", "index_unread", Level.UNRUN)
+INDEX_UNORDERED: Final = Branch("pins", "index_unordered", Level.UNRUN)
+TOOL_STALE: Final = Branch("pins", "tool_stale", Level.FAIL)
+MOVABLE_ACTION: Final = Branch("pins", "movable_action", Level.FAIL)
+UNVERSIONED_ACTION: Final = Branch("pins", "unversioned_action", Level.FAIL)
+NUMERIC_VERSION: Final = Branch("pins", "numeric_version", Level.FAIL)
 
 
 def _tool_pins() -> Iterator[Finding]:
@@ -65,16 +65,16 @@ def _not_as_pinned(tool: str) -> Finding | None:
     """Return why `tool` is not known to run at its pin, or None."""
     where = HARNESS.where
     if not have(tool) or (located := tool_path(tool)) is None:
-        return unrun(
+        return Finding(
             f"`{tool}` is not available, so its pin was not verified",
             where,
             TOOL_ABSENT,
         )
     answered = run([located, "--version"], timeout=30)
     if not answered.ok:
-        return unrun(f"`{tool}` did not answer `--version`", where, TOOL_SILENT)
+        return Finding(f"`{tool}` did not answer `--version`", where, TOOL_SILENT)
     if complaint := version_mismatch(tool, answered.out):
-        return fail(complaint, where, TOOL_MISMATCH)
+        return Finding(complaint, where, TOOL_MISMATCH)
     return None
 
 
@@ -91,7 +91,7 @@ def _superseded(tool: Tool) -> Finding | None:
         stdin=package,
     )
     if not resolved.ok or not resolved.out.strip():
-        return unrun(
+        return Finding(
             f"the index did not answer for `{package}`, so its pin was not compared",
             where,
             INDEX_SILENT,
@@ -100,7 +100,7 @@ def _superseded(tool: Tool) -> Finding | None:
         rf"^{re.escape(package)}==(\S+)", resolved.out, re.MULTILINE | re.IGNORECASE
     )
     if not found:
-        return unrun(
+        return Finding(
             f"could not read a version for `{package}` from the index",
             where,
             INDEX_UNREAD,
@@ -110,7 +110,7 @@ def _superseded(tool: Tool) -> Finding | None:
     pinned_at = str(pin.version) if pin else ""
     here, there = Version.released(pinned_at), Version.released(newest)
     if here is None or there is None:
-        return unrun(
+        return Finding(
             f"`{package}` was not compared: "
             f"{(newest if there is None else pinned_at)!r} is not a version "
             "this can order, and a release it cannot order is not one it "
@@ -119,7 +119,7 @@ def _superseded(tool: Tool) -> Finding | None:
             INDEX_UNORDERED,
         )
     if there > here:
-        return fail(
+        return Finding(
             f"`{tool.binary}` is pinned to {pinned_at} and {newest} is available — "
             f"move the pin in `{HARNESS.declared_in}`, re-run the suite, and read "
             "what moved before trusting it",
@@ -182,7 +182,7 @@ def _actions_in(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
     reaches its action as a number. `at` locates a line of the workflow.
     """
     for line, value in workflow.decimals(text):
-        yield fail(
+        yield Finding(
             f"`{value}` is a number to YAML, which drops a trailing zero, so "
             f'`1.100` installs 1.1; quote it (`"{value}"`)',
             at(line=line),
@@ -192,7 +192,7 @@ def _actions_in(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
         if not uses.third_party:
             continue
         if not uses.commit:
-            yield fail(
+            yield Finding(
                 f"`uses: {uses.named}` names the action by a ref that can be moved "
                 "after review; name the commit, all 40 hexadecimal digits, with its "
                 "release in a comment",
@@ -200,7 +200,7 @@ def _actions_in(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
                 MOVABLE_ACTION,
             )
         elif not uses.comment:
-            yield fail(
+            yield Finding(
                 f"`uses: {uses.named}` names a commit and not the release it is; "
                 "give the release in a comment after it (`# v7.0.1`), or the branch "
                 "it was taken from for an action that publishes none",

@@ -1,6 +1,7 @@
 """The controls of `crossref`."""
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.checks import crossref
 from agent_skill.checks.controls.demo import (
@@ -20,30 +21,31 @@ from agent_skill.checks.controls.scratch import (
     edit,
     retype,
 )
-from agent_skill.layout import README
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import README, SKILL_MD
 from agent_skill.profiles import bevy_style, rust_style
 lazy from agent_skill.checks.controls.record import Edited
 
 #: A line citing what is no rule, which `crossref.apparatus` must report
 #: at the line it ends the README on.
-APPARATUS_CITED = "\nThe last assertion is ZS-ASSERT-93.\n"
+APPARATUS_CITED: Final = "\nThe last assertion is ZS-ASSERT-93.\n"
 
-_MD = f"{BV}/{SKILL_MD}"
+_MD: Final = f"{BV}/{SKILL_MD}"
 
 #: The head of bevy-style's departures table.
-_DEPARTURES = (
+_DEPARTURES: Final = (
     f"| {rust_style.PROFILE.name} rule | Relation | {bevy_style.PROFILE.name} rule "
     "| Tier | Reason |\n"
 )
 
 #: The demo delta's departure row: its rule here, and the two tiers.
-_DEPARTS = "| DL-ERR-01 | [M!] → [M] |"
+_DEPARTS: Final = "| DL-ERR-01 | [M!] → [M] |"
 
 #: A line of a bevy-style example, and the same line followed by the
 #: defect RS-OWN-33 forbids.
-_TEST_BODY = "        let mut app = App::new();\n        app.add_plugins(HealthPlugin);"
-_GUARD_HELD = (
+_TEST_BODY: Final = (
+    "        let mut app = App::new();\n        app.add_plugins(HealthPlugin);"
+)
+_GUARD_HELD: Final = (
     f"{_TEST_BODY}\n        let _ = app.world().resource::<AppTypeRegistry>().read();"
 )
 
@@ -85,7 +87,7 @@ def _no_departures(root: Path) -> Edited:
     return edit(_MD, table, f"{said}\n")(root)
 
 
-CONTROLS = (
+CONTROLS: Final = (
     # The copy's README cites a rule past zig-style's last assertion;
     # its finding is at the README's last line, as a test holds it.
     Control(crossref.APPARATUS_CITATION, append(README.as_posix(), APPARATUS_CITED)),

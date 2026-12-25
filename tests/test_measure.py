@@ -5,14 +5,15 @@ and its count cannot disagree.
 """
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
 from agent_skill.checks.controls import demo
 from agent_skill.ids import Relation
-from agent_skill.lang import toolchain_for
 from agent_skill.measure import concepts_measured, entries, found, measured, table
 from agent_skill.model import Skill
+from agent_skill.toolchains import toolchain_for
 from support import repository
 
 
@@ -68,7 +69,7 @@ def test_a_compiler_ships_no_configuration(skills: list[Skill]) -> None:
 
 
 #: The rows the abstract standard adds, as `measure` labels them.
-ABSTRACT_ROWS = (
+ABSTRACT_ROWS: Final = (
     *(f"realizations `{r}`" for r in Relation),
     "look-alike pairs no entry holds",
     "domain chapters",

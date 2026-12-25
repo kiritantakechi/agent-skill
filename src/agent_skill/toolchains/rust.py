@@ -1,0 +1,836 @@
+"""A skill's rust examples, as a crate of one module file per block.
+
+Here too is everything else the harness knows about Rust: how a `Decided
+by tools` row is checked against the shipped `[workspace.lints]`, and
+how the `rust-version` and a library's pin are compared with what runs
+and what is released.
+"""
+
+import fcntl
+import json
+import os
+import re
+import shutil
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+lazy import urllib.request
+lazy from collections.abc import Generator, Iterable, Iterator, Mapping, Sequence
+lazy from typing import ClassVar, Final
+
+from agent_skill.doc.chapter import ELIDED
+from agent_skill.ids import Pin, Version
+from agent_skill.lang.rust import (
+    CARGO,
+    CARGO_LOCK,
+    EDITION,
+    LANGUAGE,
+    PREVIOUS_EDITION,
+    Library,
+    RustCrate,
+    lint_table,
+)
+from agent_skill.proc import have, off_path, run
+from agent_skill.report import Branch, Finding, Level
+from agent_skill.text import group
+from agent_skill.toolchains.extraction import Extraction, Unit, extracted
+from agent_skill.toolchains.step import Step
+lazy from agent_skill.examples import Block
+lazy from agent_skill.ids import Location
+lazy from agent_skill.lang import Language
+lazy from agent_skill.model import Skill, ToolRow
+
+# The branches of `citations` Rust's lint rows report through.
+TOOL_ABSENT: Final = Branch("citations", "rust_tool_absent", Level.UNRUN)
+NO_CARGO_TOML: Final = Branch("citations", "no_cargo_toml", Level.FAIL)
+CATALOG_UNREAD: Final = Branch("citations", "rust_catalog_unread", Level.UNRUN)
+UNKNOWN_LINT: Final = Branch("citations", "rust_unknown_lint", Level.FAIL)
+LINT_LEVEL: Final = Branch("citations", "rust_level", Level.FAIL)
+
+# The branches of `pins` the Rust pin and a library's report through.
+RUSTC_SILENT: Final = Branch("pins", "rustc_silent", Level.UNRUN)
+RUSTC_DIFFERS: Final = Branch("pins", "rustc_differs", Level.FAIL)
+STABLE_SILENT: Final = Branch("pins", "stable_silent", Level.UNRUN)
+RUST_STALE: Final = Branch("pins", "rust_stale", Level.FAIL)
+CRATES_SILENT: Final = Branch("pins", "crates_silent", Level.UNRUN)
+LIBRARY_UNORDERED: Final = Branch("pins", "library_unordered", Level.UNRUN)
+LIBRARY_STALE: Final = Branch("pins", "library_stale", Level.FAIL)
+
+#: The `[lints]` table each Rust row's tool is configured under.
+SECTION: Final = frozendict({"rustc": "rust", "clippy": "clippy", "rustdoc": "rustdoc"})
+
+#: The levels at which a Rust lint fails a run, under `-D warnings`.
+LINT_LEVELS: Final = frozenset({"warn", "deny", "forbid"})
+
+
+@dataclass(frozen=True, slots=True)
+class Rust:
+    """The `cargo` toolchain: a crate of one module per block."""
+
+    name: ClassVar[str] = "rust"
+    tool: ClassVar[str] = "cargo"
+    language: ClassVar[Language] = LANGUAGE
+    needs: ClassVar[tuple[str, ...]] = ("cargo",)
+    #: Each row's tool, and the levels at which it fails a run.
+    rows: ClassVar[Mapping[str, frozenset[str]]] = frozendict(
+        dict.fromkeys(SECTION, LINT_LEVELS)
+    )
+    compilers: ClassVar[frozenset[str]] = frozenset[str]()
+    cites_with: ClassVar[tuple[str, ...]] = ("clippy-driver", "rustdoc")
+    pins_with: ClassVar[tuple[str, ...]] = ("rustc",)
+    asset_suffixes: ClassVar[tuple[str, ...]] = ()
+    assets_with: ClassVar[tuple[str, ...]] = ()
+    #: A mutant rebuilds the crate before its tests run.
+    mutant_timeout: ClassVar[float] = 180
+    outside: ClassVar[re.Pattern[str] | None] = None
+
+    def missing(self) -> list[str]:
+        """Return `cargo` itself, when it is not on PATH."""
+        return off_path(self.needs)
+
+    def extract(self, skill: Skill, out: Path) -> Extraction:
+        """Write each verified block as a module file of one crate.
+
+        `src/<chapter>/<rule>.rs`, holding the block as written, at
+        column zero, with its paths rebased (`rebase`). The block's own
+        file is what rustfmt and the compiler judge, so a diff or a
+        diagnostic is about the block a reader sees: inside a wrapping
+        `pub mod`, rustfmt would break lines four columns early and the
+        markdown would carry the wrap.
+        """
+        crate = _crate(skill)
+        _tidy(crate)
+        out = out.resolve()
+        src = out / "src"
+        # A module of a chapter since renamed would be one lib.rs does
+        # not declare, whose every mutant survives: nothing compiles it.
+        shutil.rmtree(src, ignore_errors=True)
+        src.mkdir(parents=True)
+
+        units: list[Unit] = []
+        #: each chapter's module, the document it is read from, and the
+        #: module of each of its blocks
+        chapters: dict[str, tuple[str, list[str]]] = {}
+        for b in extracted(skill, LANGUAGE):
+            stem = module_name(b.file)
+            _, mods = chapters.setdefault(stem, (b.file, []))
+            base = str(b.rule).lower().replace("-", "_") if b.rule else "block"
+            n = sum(1 for m in mods if m == base or m.startswith(f"{base}_"))
+            mod = base if n == 0 else f"{base}_{n}"
+            mods.append(mod)
+            path = src / stem / f"{mod}.rs"
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(rebase(b.body, crate, stem, mod))
+            units.append(Unit(path, b))
+
+        for stem, (document, mods) in chapters.items():
+            head = f"//! Blocks extracted from `{skill.at(document).file}`.\n\n"
+            (src / f"{stem}.rs").write_text(
+                head + "".join(f"pub mod {m};\n" for m in sorted(mods))
+            )
+        (src / "lib.rs").write_text(
+            f"//! Every `// verified` block in {skill.name}, extracted from the "
+            "markdown.\n\n"
+            # Once, for the crate: a block is an excerpt, so an item it
+            # declares for the reader is not one it must use.
+            f"{INJECTED}\n\n" + "".join(f"pub mod {s};\n" for s in sorted(chapters))
+        )
+        (out / "Cargo.toml").write_text(crate.manifest())
+        if crate.clippy:
+            (out / "clippy.toml").write_text(crate.clippy_toml())
+        return Extraction(out, skill, tuple(units))
+
+    def restore(self, ex: Extraction) -> dict[Block, str]:
+        """Return each block's module file, its paths rebased back."""
+        crate = _crate(ex.skill)
+        return {
+            u.block: unrebase(
+                u.path.read_text(), crate, u.path.parent.name, u.path.stem
+            )
+            for u in ex.units
+        }
+
+    def steps(self, ex: Extraction) -> Iterator[Step]:
+        """Build, lint, test and document the crate."""
+        yield self._cargo(ex, "compiles", "build", diagnostics=True)
+        # `-D warnings`, so the whole shipped table binds: clippy exits
+        # 0 on a warning, and half of the table is `warn`.
+        yield self._cargo(
+            ex, "clippy", "clippy", "--all-targets", diagnostics=True, then=DENY
+        )
+        yield self._cargo(ex, "tests", "test")
+        yield self._cargo(ex, "intra-doc links", "doc", "--no-deps", diagnostics=True)
+
+    def formatter(self, ex: Extraction) -> Step:
+        """Return `cargo fmt`, over every module file."""
+        return self._cargo(ex, "rustfmt", "fmt")
+
+    def tests(self, ex: Extraction, unit: Unit) -> Step:  # noqa: ARG002 — a crate's tests run whole
+        """Return the crate's tests: every unit's are one run."""
+        return self._cargo(ex, "tests", "test")
+
+    def _cargo(
+        self,
+        ex: Extraction,
+        name: str,
+        command: str,
+        *args: str,
+        diagnostics: bool = False,
+        then: tuple[str, ...] = (),
+    ) -> Step:
+        """Return `cargo command` over the crate, in its build cache.
+
+        A step whose tool names lines prints them one to a line
+        (`--message-format=short`), as `path:line:col: message`.
+        """
+        manifest = str(ex.root / "Cargo.toml")
+        short = ("--message-format=short",) if diagnostics else ()
+        return Step(
+            name,
+            (
+                "cargo",
+                command,
+                "--quiet",
+                *short,
+                *args,
+                "--manifest-path",
+                manifest,
+                *then,
+            ),
+            ex.root,
+            _STEP,
+            _crate(ex.skill).env,
+            diagnostics=diagnostics,
+        )
+
+    def cite(self, skill: Skill) -> Iterator[Finding]:
+        """Check the Rust rows against the shipped workspace lints."""
+        # Asked before looking for rows, so a skill with none is not
+        # reported clean by a check that could not have looked.
+        for tool in self.cites_with:
+            if not have(tool):
+                yield Finding(
+                    f"`{tool}` is not available, so no Rust lint row was compared",
+                    skill.at(),
+                    TOOL_ABSENT,
+                )
+                return
+        rows = [(where, row) for where, row in skill.tool_rows if row.tool in SECTION]
+        manifest = skill.root / CARGO
+        if not rows:
+            return
+        if not manifest.exists():
+            yield Finding(
+                f"Rust lint rows, and no `{CARGO}` to enforce them",
+                skill.at(),
+                NO_CARGO_TOML,
+            )
+            return
+        catalog = rust_catalog()
+        if catalog is None:
+            yield Finding(
+                "`clippy-driver` or `rustdoc` did not list its lints",
+                skill.at(),
+                CATALOG_UNREAD,
+            )
+            return
+
+        shipped = lint_table(manifest.read_text(), "workspace.")
+        yield from rust_rows(rows, shipped, catalog)
+
+    def pins(self, skill: Skill) -> Iterator[Finding]:
+        """Check the `rust-version`, and any pin of the library."""
+        crate = skill.profile.crate
+        if crate is None:
+            return
+        where = skill.at()
+        yield from rust_pin(crate.rust.version, _rustc(), _stable(), where)
+        if crate.library is not None:
+            pin = crate.library.pin
+            yield from library_pin(pin, _crates_io(pin.tool), where)
+
+    def asset(self, path: Path, where: Location) -> Iterator[Finding]:  # noqa: ARG002 — no asset is Rust's to read
+        """Return nothing: `assets` reads a manifest as TOML."""
+        return iter(())
+
+    def probe(
+        self, skill: Skill, spelling: str, out: Path, since: Version | None = None
+    ) -> Step | None:
+        """Compile the spelling, or search the pinned source for it.
+
+        An attribute is no item to find, so it is compiled; so is a
+        spelling whose row the edition made (`since`), since the edition
+        is what rejects it (`_compiled`): a function the edition made
+        `unsafe` as the call the crate gives for it (`unsafe_calls`), in
+        a function body. Any other is searched for in the source of the
+        release: the library's crates as the registry holds them at its
+        pin — `bevy-0.20.1` and every `bevy_*-0.20.1` — or, for a
+        standard about the language, the standard library's source when
+        the toolchain ships it. A path is looked up by its last segment:
+        `despawn_recursive` by a public `fn` of that name. A method of a
+        type is looked up where the type is implemented: `App::observe`
+        in the files holding an `impl` of `App`, so that
+        `EntityCommands::observe` does not keep it. A path that opens
+        with one of those crates' names is looked up in that crate
+        alone, as the compiler resolves it: `bevy_math::primitives`
+        moved out of `bevy_math`, and a `mod primitives` elsewhere does
+        not keep it there. None for any other spelling, or when no
+        source is there to search — a crate the registry does not hold
+        included.
+        """
+        if ATTRIBUTE.fullmatch(spelling):
+            return _compiled(f'{spelling}\npub extern "C" fn probe() {{}}\n', out)
+        if since is not None and since.edition:
+            call = _crate(skill).unsafe_calls.get(spelling)
+            if call is not None:
+                source = f"pub fn probe() {{\n    {call};\n}}\n"
+                return _compiled(source, out, UNSAFE_CALL)
+            source = _edition_source(spelling)
+            return None if source is None else _compiled(source, out)
+        name = spelling.removesuffix("()").removesuffix("!")
+        sources = _within(name, _sources(skill), _crate(skill).library)
+        if not PATH.fullmatch(name) or not sources:
+            return None
+        *_, owner, last = ("", *name.split("::"))
+        if owner[:1].isupper() and last[:1].islower():
+            args = (_implements(owner), _defines(last), *map(str, sources))
+            return Step("probe", ("sh", "-c", _METHOD, "probe", *args), out, 120)
+        cmd = ("rg", "-n", "-m1", "--no-heading", "-t", "rust", "-e", _defines(last))
+        return Step("probe", (*cmd, *map(str, sources)), out, 120)
+
+    def excused(self, skill: Skill) -> Mapping[str, str]:
+        """Return each lint `skill`'s examples break, and why."""
+        return _crate(skill).excused
+
+    def configured(self, skill: Skill) -> dict[tuple[str, str], str]:
+        """Return each lint the shipped workspace lints set, and level.
+
+        A table value, such as clippy's `pedantic` with its priority,
+        sets a group; a delta that ships no manifest applies its
+        anchor's.
+        """
+        manifest = skill.asset(CARGO)
+        if not manifest.exists():
+            return {}
+        tools = {section: tool for tool, section in SECTION.items()}
+        found: dict[tuple[str, str], str] = {}
+        for key, value in lint_table(manifest.read_text(), "workspace.").items():
+            section, _, lint = key.partition(".")
+            if section in tools and not value.startswith("{"):
+                found[tools[section], lint] = value.strip("\"'")
+        return found
+
+
+#: A name a probe can look up: a path of identifiers.
+PATH: Final = re.compile(r"[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*")
+
+#: A spelling a probe compiles rather than looks up: an outer attribute.
+ATTRIBUTE: Final = re.compile(r"#\[[^\[\]]+\]")
+
+#: What rustc reports for a call to an `unsafe fn` outside `unsafe`.
+UNSAFE_CALL: Final = "E0133"
+
+
+def _tidy(crate: RustCrate) -> None:
+    """Remove what earlier builds of `crate` left, before this builds.
+
+    So the shared build directory holds the dependencies and at most one
+    build of the crate itself, however many runs came before.
+
+    Under Cargo's own lock on each profile directory, held exclusively:
+    a Cargo building there, for another run over the same skill,
+    finishes before anything is removed, and one that starts waits until
+    the removal is done. No Cargo sees a build half removed. Taken in
+    one order, so two runs tidying at once cannot deadlock.
+    """
+    if not crate.target.is_dir():
+        return
+    with ExitStack() as held:
+        for profile in crate.profiles():
+            held.enter_context(_exclusive(profile / CARGO_LOCK))
+        for path in list(crate.superseded()):
+            if path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                path.unlink(missing_ok=True)
+
+
+@contextmanager
+def _exclusive(lock: Path) -> Generator[None]:
+    """Hold `lock` exclusively under `flock`, as Cargo locks it.
+
+    Waiting as long as another holder keeps it; closing the file
+    releases it.
+    """
+    with lock.open("rb") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+#: An identifier: a name an edition can reserve, as 2024 did `gen`.
+IDENT: Final = re.compile(r"[A-Za-z_]\w*")
+
+
+def _edition_source(spelling: str) -> str | None:
+    """Return `spelling` as a crate root an edition can reject, or None.
+
+    An item with its body left out, `extern "C" { … }`, with the body
+    empty; a name, as a function's. Any other spelling — a call, a path
+    — has no source the harness can write for it alone: a call needs its
+    arguments, which `RustCrate.unsafe_calls` gives.
+    """
+    if spelling.endswith(f"{{ {ELIDED} }}"):
+        return spelling.replace(ELIDED, "") + "\n"
+    if IDENT.fullmatch(spelling):
+        return f"pub fn {spelling}() {{}}\n"
+    return None
+
+
+def _compiled(source: str, out: Path, error: str | None = None) -> Step:
+    """Return a step exiting 0 while the target edition takes `source`.
+
+    The crate root is compiled under the edition before the target's,
+    then under the target's: 1 when only the older edition accepts it,
+    which is what `gone` claims, and 2 when neither does — the probe
+    itself is wrong, and the driver says so rather than reading a broken
+    probe as a verified row. With `error`, the target's rejection is 1
+    only when it reports that error code, and 2, its diagnostics on
+    stderr, when it reports another: a probe the target rejects for
+    another reason says nothing about the row.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"probe_{len(list(out.glob('probe_*.rs'))):03d}.rs"
+    path.write_text(source)
+    rustc = "rustc --crate-type lib --emit metadata --out-dir . --edition"
+    older = f'{rustc} {PREVIOUS_EDITION} "$1" 2>/dev/null || exit 2; '
+    if error is None:
+        script = older + f'exec {rustc} {EDITION} "$1"'
+    else:
+        script = older + (
+            f'{rustc} {EDITION} "$1" 2>"$1.err" && exit 0; '
+            f'grep -q "^error\\[{error}\\]" "$1.err" && exit 1; '
+            'cat "$1.err" >&2; exit 2'
+        )
+    return Step("probe", ("sh", "-c", script, "probe", path.name), out, 120)
+
+
+def _defines(name: str) -> str:
+    """Return a line defining `name` where the crate's readers can.
+
+    A public item, an exported macro, or a method of a trait or impl —
+    in code, not in a comment: a doc example's `/// pub struct Parent`
+    defines nothing the crate exports, and read as a definition it would
+    keep a removed name alive. So nothing before the item may be a `/`.
+    """
+    item = r"(?:fn|struct|enum|trait|type|const|static|mod|union)"
+    qualifiers = r"(?:(?:const|async|unsafe|extern)\s+)*"
+    return (
+        rf"^[^/]*\bpub(?:\([^)]*\))?\s+{qualifiers}{item}\s+{name}\b"
+        rf"|^[^/]*\bmacro_rules!\s*{name}\b"
+        rf"|^\s+{qualifiers}fn\s+{name}\b"
+    )
+
+
+def _implements(owner: str) -> str:
+    """Return a line opening an `impl` of `owner`, inherent or trait."""
+    return rf"^[^/]*\bimpl\b[^{{;]*\b{owner}\b"
+
+
+#: Searches the files that implement a type for its method: `$1` the
+#: `impl` line, `$2` the method's definition, then the directories.
+#: Exits as `rg` does — 1 when no file implements the type, or none of
+#: them defines the method.
+_METHOD: Final = (
+    'impl=$1; def=$2; shift 2; files=$(rg -l -t rust -e "$impl" -- "$@") || exit $?; '
+    'exec rg -n -m1 --no-heading -e "$def" -- $files'
+)
+
+
+def _within(
+    name: str, sources: Sequence[Path], library: Library | None
+) -> Sequence[Path]:
+    """Return where `name` can be defined: its crate, if it names one.
+
+    A crate's directory is `<crate>-<version>`; a path whose first
+    segment is a crate of the library (`bevy_math::curve`), but not the
+    facade, which re-exports them all, resolves in that crate only, and
+    in nothing when the registry does not hold it.
+    """
+    first = name.split("::", 1)[0]
+    if library is None or "::" not in name or not first.startswith(library.family):
+        return sources
+    return [p for p in sources if p.name.rpartition("-")[0] == first]
+
+
+def _sources(skill: Skill) -> list[Path]:
+    """Return the source of the release `skill` pins, as found here.
+
+    A library's crates in Cargo's registry at its pin; the standard
+    library's when the language itself is the subject and the toolchain
+    ships its source.
+    """
+    library = _crate(skill).library
+    if library is None:
+        std = _sysroot() / "lib" / "rustlib" / "src" / "rust" / "library"
+        return [std] if std.is_dir() else []
+    home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+    name, version = library.pin.tool, library.pin.version
+    found = (home / "registry" / "src").glob(f"*/{name}*-{version}")
+    return sorted(
+        p
+        for p in found
+        if p.name == f"{name}-{version}" or p.name.startswith(library.family)
+    )
+
+
+@cache
+def _sysroot() -> Path:
+    """Return where the toolchain here keeps its files, or "."."""
+    ran = run(["rustc", "--print", "sysroot"], timeout=60)
+    return Path(ran.out.strip()) if ran.ok and ran.out.strip() else Path()
+
+
+#: How long one cargo step may take: Bevy builds from cold in minutes.
+_STEP: Final = 900
+
+#: What clippy is given after `--`: every warning a failure.
+DENY: Final = ("--", "-D", "warnings")
+
+
+def _crate(skill: Skill) -> RustCrate:
+    """Return the crate `skill`'s examples are compiled as."""
+    crate = skill.profile.crate
+    if crate is None:
+        msg = f"{skill.name} compiles rust examples and its profile names no crate"
+        raise ValueError(msg)
+    return crate
+
+
+#: Words a chapter may be named that Rust will not take as a module
+#: name.
+KEYWORDS: Final = frozenset(
+    [
+        "as",
+        "async",
+        "await",
+        "break",
+        "const",
+        "continue",
+        "crate",
+        "dyn",
+        "else",
+        "enum",
+        "extern",
+        "false",
+        "fn",
+        "for",
+        "gen",
+        "if",
+        "impl",
+        "in",
+        "let",
+        "loop",
+        "match",
+        "mod",
+        "move",
+        "mut",
+        "pub",
+        "ref",
+        "return",
+        "self",
+        "static",
+        "struct",
+        "super",
+        "trait",
+        "true",
+        "type",
+        "unsafe",
+        "use",
+        "where",
+        "while",
+    ]
+)
+
+
+def module_name(chapter: str) -> str:
+    """Return the module a chapter's blocks are compiled as.
+
+    `unsafe.md` -> `unsafe_`: the shared vocabulary names a chapter
+    `unsafe`, and `pub mod unsafe;` does not parse. `SKILL.md` ->
+    `skill`, since a module's name is snake case.
+    """
+    stem = Path(chapter).stem.replace("-", "_").lower()
+    return f"{stem}_" if stem in KEYWORDS else stem
+
+
+def _rebasings(crate: RustCrate, stem: str, mod: str) -> tuple[tuple[str, str], ...]:
+    """Return each path a block spells, and what it is in its module.
+
+    `mycrate::` is the placeholder a reader replaces with their own
+    crate; it points at this one, so the doctest runs. `crate::` in a
+    block means the reader's own crate root, and a module file is not
+    that root, so it is rebased here rather than making the published
+    example spell a path it does not mean. `$crate::` names the same
+    root from inside a macro, so it moves with it.
+    """
+    here = f"{stem}::{mod}::"
+    return (("mycrate::", f"{crate.ident}::{here}"), ("crate::", f"crate::{here}"))
+
+
+def rebase(body: str, crate: RustCrate, stem: str, mod: str) -> str:
+    """Return `body` with its paths pointed into module `stem::mod`."""
+    for spelled, rebased in _rebasings(crate, stem, mod):
+        body = body.replace(spelled, rebased)
+    return body
+
+
+def unrebase(text: str, crate: RustCrate, stem: str, mod: str) -> str:
+    """Undo `rebase`: return the block's paths as the skill spells them.
+
+    Writing the rebased form back would store the harness's own path in
+    the skill, so `restore` inverts it, in the reverse order.
+    """
+    for spelled, rebased in reversed(_rebasings(crate, stem, mod)):
+        text = text.replace(rebased, spelled)
+    return text
+
+
+#: The line the extractor puts at the top of the crate.
+INJECTED: Final = "#![allow(dead_code, unused_imports)]"
+
+
+def rust_rows(
+    rows: Iterable[ToolRow],
+    shipped: Mapping[str, str],
+    catalog: Mapping[str, tuple[str, set[str]]],
+) -> Iterator[Finding]:
+    """Yield each Rust row not enforced as the row states.
+
+    The shipped `[workspace.lints]` is what enforces them. `shipped` is
+    the asset's table as `lint_table` reads it (`clippy.unwrap_used` ->
+    `"deny"`). `catalog` maps every lint the pinned toolchain knows,
+    spelled as a `[lints]` key under its tool's section, to its default
+    level and its groups. A lint's level is its own entry, else the
+    entry of a group it belongs to, else its default — the order Cargo
+    applies them in, given the groups' `priority = -1`.
+    """
+    for where, row in rows:
+        section = SECTION.get(row.tool)
+        if section is None:
+            continue
+        key = f"{section}.{row.lint}"
+        if key not in catalog:
+            yield Finding(
+                f"`{row.lint}` is not a {row.tool} lint the pinned toolchain knows",
+                where,
+                UNKNOWN_LINT,
+            )
+            continue
+        default, groups = catalog[key]
+        level = _level(shipped.get(key, "")) or next(
+            (
+                _level(shipped[f"{section}.{g}"])
+                for g in sorted(groups)
+                if f"{section}.{g}" in shipped
+            ),
+            default,
+        )
+        if level != row.level:
+            yield Finding(
+                f"`{row.lint}` is `{row.level}` in the row and `{level}` as shipped",
+                where,
+                LINT_LEVEL,
+            )
+
+
+def _level(value: str) -> str:
+    """Return the level a `[lints]` value sets, or "" for none."""
+    return group(re.search(r'"(allow|warn|deny|forbid)"', value))
+
+
+def rust_catalog() -> dict[str, tuple[str, set[str]]] | None:
+    """Return every lint the Rust toolchain knows, as a `[lints]` key.
+
+    As `clippy-driver` and `rustdoc` list them; None when either cannot.
+    """
+    out: dict[str, tuple[str, set[str]]] = {}
+    members: dict[str, set[str]] = {}
+    for tool in TOOLCHAIN.cites_with:
+        if not have(tool):
+            return None
+        answered = run([tool, "-W", "help"], timeout=60)
+        if not answered.ok:
+            return None
+        _read_help(answered.out, out, members)
+    for key, groups in members.items():
+        if key in out:
+            out[key] = (out[key][0], out[key][1] | groups)
+    return out
+
+
+def _read_help(
+    text: str,
+    out: dict[str, tuple[str, set[str]]],
+    members: dict[str, set[str]],
+) -> None:
+    """Fold one tool's `-W help` listing into `out` and `members`."""
+    in_groups = False
+    for line in text.split("\n"):
+        if line.startswith("Lint groups"):
+            in_groups = True
+        elif line.startswith("Lint checks"):
+            in_groups = False
+        if not in_groups:
+            if m := re.match(r"^\s+(\S+)\s+(allow|warn|deny|forbid)\s", line):
+                out[_key(m.group(1))] = (m.group(2), set())
+        elif m := re.match(r"^\s+(\S+)\s+(\S.*)$", line):
+            group, names = _key(m.group(1)), m.group(2)
+            for name in names.split(", "):
+                members.setdefault(_key(name.strip()), set()).add(
+                    group.split(".", 1)[1]
+                )
+
+
+def _key(name: str) -> str:
+    """Return a lint's name, spelled as a `[lints]` key.
+
+    `clippy::unwrap-used` -> `clippy.unwrap_used`; `unsafe-code` ->
+    `rust.unsafe_code`.
+    """
+    tool, _, lint = name.rpartition("::")
+    return f"{tool or SECTION['rustc']}.{lint.replace('-', '_')}"
+
+
+#: Where the Rust project publishes what the current stable release is.
+STABLE: Final = "https://static.rust-lang.org/dist/channel-rust-stable.toml"
+
+
+def rust_pin(
+    pinned: Version, running: str, newest: str, where: Location
+) -> Iterator[Finding]:
+    """Yield what is wrong with a `rust-version` pin, if anything.
+
+    Compared at the pin's own precision. `running` is what `rustc -V`
+    reports and `newest` what the stable channel names; either is ""
+    when it could not be asked.
+    """
+    want = pinned.series
+    if not running:
+        yield Finding(
+            "could not ask `rustc` its version, "
+            f"so the Rust pin {pinned} was not compared",
+            where,
+            RUSTC_SILENT,
+        )
+    elif _series(running) != want:
+        yield Finding(
+            f"the examples are pinned to Rust {pinned} and `rustc` here is {running}",
+            where,
+            RUSTC_DIFFERS,
+        )
+    if not newest:
+        yield Finding(
+            "the stable channel did not answer, "
+            "so the Rust pin was not compared with it",
+            where,
+            STABLE_SILENT,
+        )
+    elif (there := _series(newest)) is not None and there > want:
+        yield Finding(
+            f"the Rust pin is {pinned} and {newest} is stable — move "
+            "`RUST_RELEASE` in `lang/rust.py` and the assets, re-read the "
+            "release notes, and re-run the suite",
+            where,
+            RUST_STALE,
+        )
+
+
+def _series(answer: str) -> Version | None:
+    """Return the major.minor of a version `rustc` or a channel gave.
+
+    A Rust pin holds the minor, so a patch or a `-nightly` after it is
+    the same series. None for an answer that names no version.
+    """
+    found = Version.search(answer)
+    return found.series if found is not None else None
+
+
+def _rustc() -> str:
+    """Return the release `rustc -V` reports, or "" if it cannot."""
+    if not have("rustc"):
+        return ""
+    answered = run(["rustc", "-V"], timeout=30)
+    return group(re.match(r"^rustc (\S+)", answered.out)) if answered.ok else ""
+
+
+@cache
+def _stable() -> str:
+    """Return the release the stable channel names, or "" if silent.
+
+    Asked once a run: every Rust skill, and every control that runs
+    `pins`, has the same question for the network.
+    """
+    try:
+        with urllib.request.urlopen(STABLE, timeout=30) as response:
+            text = response.read().decode()
+    except OSError:
+        return ""
+    return group(re.search(r'^\[pkg\.rust\]\nversion = "(\S+)', text, re.MULTILINE))
+
+
+def library_pin(pin: Pin, newest: str, where: Location) -> Iterator[Finding]:
+    """Yield what is wrong with the pin on the library the examples use.
+
+    Exact by construction (`Library` refuses any other), so what is left
+    to ask is whether a newer release is out.
+    """
+    name, pinned = pin.tool, str(pin.version)
+    if not newest:
+        yield Finding(
+            f"crates.io did not answer, so the `{name}` pin {pinned} was not compared",
+            where,
+            CRATES_SILENT,
+        )
+        return
+    here, there = Version.released(pinned), Version.released(newest)
+    if here is None or there is None:
+        yield Finding(
+            f"`{name}` was not compared: {pinned} or {newest} is not a "
+            "version this orders",
+            where,
+            LIBRARY_UNORDERED,
+        )
+    elif there > here:
+        yield Finding(
+            f"`{name}` is pinned to {pinned} and {newest} is released — move "
+            "the pin in its profile and the assets, read the migration "
+            "guide, and re-run the suite",
+            where,
+            LIBRARY_STALE,
+        )
+
+
+@cache
+def _crates_io(name: str) -> str:
+    """Return the newest release of crate `name`, or "" if silent.
+
+    Asked once a run, as `_stable` is.
+    """
+    try:
+        with urllib.request.urlopen(
+            urllib.request.Request(
+                f"https://crates.io/api/v1/crates/{name}",
+                headers={"User-Agent": "agent-skill pins check"},
+            ),
+            timeout=30,
+        ) as response:
+            newest = json.load(response)["crate"]["max_stable_version"]
+    except OSError, KeyError, ValueError:
+        return ""
+    # An answer that is not a version string is no answer, the same as
+    # one that never arrived.
+    return newest if isinstance(newest, str) else ""
+
+
+TOOLCHAIN: Final = Rust()

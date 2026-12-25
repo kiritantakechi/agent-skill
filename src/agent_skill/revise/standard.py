@@ -16,7 +16,7 @@ from agent_skill.doc.chapter import (
     print_becomes,
 )
 from agent_skill.ids import RuleId
-from agent_skill.model import SKILL_MD, Skill
+from agent_skill.layout import SKILL_MD
 from agent_skill.revise.chapters import placed, with_rows, without
 from agent_skill.revise.plan import Moved, ReviseError
 from agent_skill.revise.renames import (
@@ -25,16 +25,16 @@ from agent_skill.revise.renames import (
     TITLE,
     carried,
     extended,
-    heading,
     rowed,
     started,
 )
 from agent_skill.revise.skill_md import core_edited, remapped
-lazy from agent_skill.model import Chapter
+lazy from agent_skill.model import Chapter, Skill
 lazy from agent_skill.revise.plan import Becomes, Plan
 
 
-@dataclass
+# Not frozen: `name_renames` edits the migration chapter after the rest.
+@dataclass(slots=True)
 class Standard:
     """One standard as the revision leaves it, before any respelling."""
 
@@ -79,12 +79,14 @@ class Standard:
             c.path: with_rows(
                 without(c.typed, [rid for rid in asked if home.get(rid) is c]),
                 rows.get(c.path, ()),
-                c.name,
             )
             for c in skill.chapters
             if any(home.get(rid) is c for rid in asked)
         }
-        created = placed(skill, moving, home, edited)
+        created = {
+            path: c.indexed() for path, c in placed(skill, moving, home, edited).items()
+        }
+        edited = {path: c.indexed() for path, c in edited.items()}
         deleted = frozenset(
             path for path, c in edited.items() if not c.rules and not c.sections
         )
@@ -183,17 +185,17 @@ class Standard:
         scope = (*typed.scope, Paragraph(words(NAMED)))
         self.edited[migration.path] = replace(typed, scope=scope)
 
-    def renames(self, doc: Doc | None) -> str | None:
+    def renames(self, doc: Doc | None, title: str) -> str | None:
         """Carry `renames.md` through the revision; None if unchanged.
 
         `doc` is the file as it stands with its prose respelled, or None
         when there is no file yet. Each table maps the IDs from before
-        one revision to the IDs now, so every change moves each of its
-        originals forward; the table for this revision is started if an
-        ID changed and it is missing, and goes again once its rows are
-        gone, as when a move is moved back: it records no change.
+        one version to the IDs now, so every change moves each of its
+        originals forward. The one under `title`, for the version this
+        revision ships in, is started if an ID changed and it is
+        missing, and goes again once its rows are gone, as when a move
+        is moved back: it records no change.
         """
-        title = heading(self.skill)
         if doc is None:
             if not self.renamed:
                 return None

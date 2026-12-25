@@ -1,0 +1,884 @@
+"""python-style's examples, one file each, run on the pinned build.
+
+Two tools verify it, because neither alone is enough. Running a block
+covers only the lines it reaches, so an error in a branch not taken goes
+unseen. A type checker analyzes every declaration whether or not it
+executes, and says nothing of what it does when it runs.
+
+Here too is everything else the harness knows about Python: how a rule's
+citation of a ruff code and a `Decided by tools` row are checked against
+the shipped `ruff.toml` and `ty.toml`, and how the interpreter pin is
+held against the assets that install it and against `uv`'s releases.
+"""
+
+import json
+import re
+import tomllib
+from dataclasses import dataclass
+from functools import cache
+from string import digits
+lazy from collections.abc import Iterable, Iterator, Mapping
+lazy from pathlib import Path
+lazy from typing import ClassVar, Final
+
+from agent_skill import workflow
+from agent_skill.harness import HARNESS, pinned
+from agent_skill.ids import Pin, Version
+from agent_skill.lang.python import INTERPRETER, LANGUAGE, PythonSnippet
+from agent_skill.layout import CHECKOUT
+from agent_skill.proc import have, off_path, run
+from agent_skill.report import Branch, Finding, Level
+from agent_skill.toolchains.extraction import Extraction, standalone
+from agent_skill.toolchains.step import Step
+lazy from agent_skill.doc import text_of
+lazy from agent_skill.examples import Block
+lazy from agent_skill.ids import Location
+lazy from agent_skill.lang import Language
+lazy from agent_skill.model import Skill, ToolRow
+lazy from agent_skill.proc import Ran
+lazy from agent_skill.text import Toml
+lazy from agent_skill.toolchains.extraction import Unit
+
+# The branches of `citations` Python's citations and rows report
+# through.
+RUFF_ABSENT: Final = Branch("citations", "ruff_absent", Level.UNRUN)
+TY_ABSENT: Final = Branch("citations", "ty_absent", Level.UNRUN)
+TY_UNKNOWN_SETTING: Final = Branch("citations", "ty_unknown_setting", Level.FAIL)
+ENABLED_UNREAD: Final = Branch("citations", "enabled_unread", Level.UNRUN)
+TY_RULES_UNREAD: Final = Branch("citations", "ty_rules_unread", Level.UNRUN)
+RUFF_ROW_DISABLED: Final = Branch("citations", "ruff_row_disabled", Level.FAIL)
+TY_ROW_UNKNOWN: Final = Branch("citations", "ty_row_unknown", Level.FAIL)
+TY_ROW_LEVEL: Final = Branch("citations", "ty_row_level", Level.FAIL)
+CATALOG_UNREAD: Final = Branch("citations", "catalog_unread", Level.UNRUN)
+UNKNOWN_CODE: Final = Branch("citations", "unknown_code", Level.FAIL)
+WITHDRAWN_CODE: Final = Branch("citations", "withdrawn_code", Level.FAIL)
+DISABLED_CODE: Final = Branch("citations", "disabled_code", Level.FAIL)
+TY_UNVERIFIED: Final = Branch("citations", "ty_unverified", Level.FAIL)
+TY_UNSHIPPED: Final = Branch("citations", "ty_unshipped", Level.FAIL)
+TY_LEVEL: Final = Branch("citations", "ty_level", Level.FAIL)
+
+# The branches of `pins` the interpreter pin reports through.
+WORKFLOW_NONE: Final = Branch("pins", "workflow_none", Level.FAIL)
+WORKFLOW_OTHER: Final = Branch("pins", "workflow_other", Level.FAIL)
+PROJECT_UNPARSED: Final = Branch("pins", "project_unparsed", Level.UNRUN)
+PROJECT_PIN: Final = Branch("pins", "project_pin", Level.FAIL)
+PROJECT_INEXACT: Final = Branch("pins", "project_inexact", Level.FAIL)
+COOLDOWN_MISSING: Final = Branch("pins", "cooldown_missing", Level.FAIL)
+COOLDOWN_EXEMPT: Final = Branch("pins", "cooldown_exempt", Level.FAIL)
+BACKEND_RANGE: Final = Branch("pins", "backend_range", Level.FAIL)
+UV_ABSENT: Final = Branch("pins", "uv_absent", Level.UNRUN)
+UV_SILENT: Final = Branch("pins", "uv_silent", Level.UNRUN)
+RELEASE_UNORDERED: Final = Branch("pins", "release_unordered", Level.UNRUN)
+INTERPRETER_STALE: Final = Branch("pins", "interpreter_stale", Level.FAIL)
+
+
+#: A venv on that interpreter, holding `pytest`. It outlives the run, as
+#: the Rust build directory does: making one costs more than a run
+#: takes.
+VENV: Final = CHECKOUT / ".cache" / "python315t"
+PYTHON: Final = VENV / "bin" / "python"
+
+
+#: A name a probe can look up: a module, then its attributes.
+DOTTED: Final = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
+
+#: What looks a name up on the pinned interpreter: exits 0 when it
+#: resolves, 1 when it does not, 2 when an import raised otherwise.
+#:
+#: A C API name, `Py_GetPath` as well as `PyWeakref_GetObject`, is
+#: looked up in the interpreter's headers, not its library: CPython
+#: removes a C API by dropping its declaration and keeps the symbol
+#: exported for the stable ABI, so every removed function still resolves
+#: through `ctypes`. The headers are what an extension compiles against
+#: — the question the Rust toolchain asks of the pinned crates' sources.
+PROBE: Final = """\
+import builtins, importlib, re, sys, sysconfig
+from pathlib import Path
+name = sys.argv[1]
+if re.fullmatch(r"_?Py_?[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*", name):
+    word = re.compile(rf"\\b{re.escape(name)}\\b")
+    headers = Path(sysconfig.get_paths()["include"]).rglob("*.h")
+    declared = any(word.search(h.read_text(errors="replace")) for h in headers)
+    sys.exit(0 if declared else 1)
+parts = name.split(".")
+found, rest = builtins, parts
+try:
+    for i in range(len(parts), 0, -1):
+        try:
+            found = importlib.import_module(".".join(parts[:i]))
+        except ImportError:
+            continue
+        rest = parts[i:]
+        break
+    for name in rest:
+        if not hasattr(found, name):
+            sys.exit(1)
+        found = getattr(found, name)
+except Exception:
+    sys.exit(2)
+"""
+
+#: The type checker's configuration, written into the extraction. Its
+#: diagnostics are asked for as `path:line:col: CODE message`, the one
+#: output shape both tools share, and the only `ty` format that keeps
+#: warn distinct from error.
+TY_CONFIG: Final = "ty.toml"
+
+
+def _last_line(ran: Ran) -> str:
+    """Return a failed run's last unindented line: the exception.
+
+    A traceback, or pytest's report, ends in what went wrong.
+    """
+    detail = (ran.err or ran.out).strip().split("\n")
+    last = next(
+        (ln for ln in reversed(detail) if ln.strip() and not ln.startswith(" ")),
+        detail[-1] if detail else "",
+    )
+    return last.strip() or f"exited {ran.rc} and said nothing"
+
+
+def _pinned() -> str:
+    """Return the pin's release, as `python --version` spells one."""
+    return str(INTERPRETER.version.public)
+
+
+def _running() -> str:
+    """Return the version the venv's interpreter reports."""
+    answered = run([str(PYTHON), "--version"], timeout=30)
+    return answered.out.strip().removeprefix("Python ") if answered.ok else "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class Python:
+    """The pinned free-threaded build, and `ty` and `ruff` with it."""
+
+    name: ClassVar[str] = "python"
+    tool: ClassVar[str] = "python"
+    language: ClassVar[Language] = LANGUAGE
+    needs: ClassVar[tuple[str, ...]] = ("ty", "ruff")
+    #: Each row's tool, and the levels at which it fails a run.
+    rows: ClassVar[Mapping[str, frozenset[str]]] = frozendict(
+        {"ruff": frozenset({"error"}), "ty": frozenset({"error", "warn"})}
+    )
+    compilers: ClassVar[frozenset[str]] = frozenset[str]()
+    cites_with: ClassVar[tuple[str, ...]] = ("ruff", "ty")
+    pins_with: ClassVar[tuple[str, ...]] = ("uv",)
+    asset_suffixes: ClassVar[tuple[str, ...]] = ()
+    assets_with: ClassVar[tuple[str, ...]] = ()
+    mutant_timeout: ClassVar[float] = 60
+    #: What a sealed temporary directory cannot give a block: the
+    #: network, the clock, stdin. Such a block is not eligible to be `#
+    #: verified`; the rule that shows it marks it `# fragment`.
+    outside: ClassVar[re.Pattern[str] | None] = re.compile(
+        r"\b(urlopen|requests\.|socket\.|time\.sleep|input\()"
+    )
+
+    def missing(self) -> list[str]:
+        """Return the interpreter, venv and tools it cannot find."""
+        absent: list[str] = []
+        rebuild = (
+            f"`uv venv --python {INTERPRETER} {VENV}` "
+            f"then `uv pip install --python {VENV} pytest`"
+        )
+        if not PYTHON.exists():
+            absent.append(f"the pinned interpreter is not built — {rebuild}")
+        elif (running := _running()) != (pinned := _pinned()):
+            # The venv outlives a pin move: without this, the examples
+            # would be verified on the old build while the harness
+            # reported the new.
+            absent.append(
+                f"the venv runs Python {running} and the pin is {pinned} — {rebuild}"
+            )
+        return absent + off_path(self.needs)
+
+    def extract(self, skill: Skill, out: Path) -> Extraction:
+        """Write each verified block to a file, and `ty.toml` beside."""
+        ex = standalone(skill, LANGUAGE, out)
+        (ex.root / TY_CONFIG).write_text(_snippet(skill).ty_config())
+        return ex
+
+    def restore(self, ex: Extraction) -> dict[Block, str]:
+        """Return each block's file as it stands: nothing was added."""
+        return {u.block: u.path.read_text() for u in ex.units}
+
+    def steps(self, ex: Extraction) -> Iterator[Step]:
+        """Run each block, then type-check and lint them all."""
+        for unit in ex.units:
+            if LANGUAGE.tests(unit.block.body):
+                yield self.tests(ex, unit)
+            else:
+                # cwd is the extraction directory, so a block that
+                # writes a file writes it somewhere the run owns and the
+                # caller deletes.
+                yield Step(
+                    "runs",
+                    (str(PYTHON), unit.path.name),
+                    ex.root,
+                    120,
+                    unit=unit,
+                    said=_last_line,
+                )
+        snippet = _snippet(ex.skill)
+        config = str(ex.root / TY_CONFIG)
+        ty = ("ty", "check", "--config-file", config, "--python", str(VENV))
+        yield Step("ty", (*ty, str(ex.root)), ex.root, 300, diagnostics=True)
+        shipped = _shipped(ex.skill)
+        linted = (str(ex.root),)
+        if shipped is not None:
+            # Evidence shows the shape a rule forbids, and the shipped
+            # configuration forbids it too: only advice is held to it.
+            advice = (u for u in ex.units if not u.block.marker.evidence)
+            linted = tuple(str(u.path) for u in advice)
+        if linted:
+            ruff = ("ruff", "check", *snippet.ruff_args(shipped), *linted)
+            yield Step("ruff", ruff, ex.root, 300, diagnostics=True)
+
+    def formatter(self, ex: Extraction) -> Step:
+        """Return `ruff format`, under the configuration shipped."""
+        shipped = ex.skill.root / RUFF_TOML
+        config = ("--config", str(shipped)) if shipped.exists() else ("--isolated",)
+        return Step(
+            "ruff format",
+            ("ruff", "format", "--no-cache", *config, str(ex.root)),
+            ex.root,
+            300,
+        )
+
+    def tests(self, ex: Extraction, unit: Unit) -> Step:
+        """Return `pytest` over the unit's file."""
+        pytest = (str(PYTHON), "-m", "pytest", "-q", "-p", "no:cacheprovider")
+        return Step(
+            "tests", (*pytest, unit.path.name), ex.root, 120, unit=unit, said=_last_line
+        )
+
+    def cite(self, skill: Skill) -> Iterator[Finding]:
+        """Check each python row and cited code against the assets."""
+        ruff_toml, ty_toml = skill.root / RUFF_TOML, skill.root / TY_TOML
+        if not ruff_toml.exists() or not ty_toml.exists():
+            return
+        if not have("ruff"):
+            yield Finding(
+                "`ruff` is not on PATH, so nothing compared the citations",
+                skill.at(),
+                RUFF_ABSENT,
+            )
+            return
+
+        yield from _rows_and_codes(skill, ruff_toml, ty_toml)
+
+        # The harness declares the ty levels it verifies under; the
+        # asset ships one for the reader. Two tables, compared: an asset
+        # that is also the configuration in force cannot be checked
+        # against anything.
+        shipped = tomllib.loads(ty_toml.read_text()).get("rules", {})
+        yield from _ty_tables(skill, shipped, _snippet(skill).ty_rules)
+
+        if not have("ty"):
+            yield Finding(
+                "`ty` is not on PATH, so no rule name was validated",
+                skill.at(),
+                TY_ABSENT,
+            )
+            return
+        if (known := _ty_rules()) is not None:
+            for name in sorted(set(shipped) - set(known)):
+                yield Finding(
+                    f"names `{name}`, which the pinned ty does not "
+                    "recognize — the setting silently does nothing",
+                    skill.at(TY_TOML),
+                    TY_UNKNOWN_SETTING,
+                )
+
+    def pins(self, skill: Skill) -> Iterator[Finding]:
+        """Check the interpreter against the assets and `uv`."""
+        interpreter = _snippet(skill).interpreter
+        yield from _asset_pins(skill, interpreter)
+        yield from _interpreter_pin(skill, interpreter)
+
+    def asset(self, path: Path, where: Location) -> Iterator[Finding]:  # noqa: ARG002 — no asset is Python's to read
+        """Return nothing: `assets` builds `pyproject.toml` as any."""
+        return iter(())
+
+    def probe(
+        self,
+        skill: Skill,  # noqa: ARG002 — one interpreter for every skill
+        spelling: str,
+        out: Path,
+        since: Version | None = None,  # noqa: ARG002 — a release, read as the pin's
+    ) -> Step | None:
+        """Import the longest module the name opens with, then the rest.
+
+        On the pinned interpreter: `glob.glob0` imports `glob` and asks
+        it for `glob0`. A name no module opens with is a builtin's:
+        `str.removeprefix`. Only a dotted name is looked up; a call
+        shape or a command line is not a name.
+        """
+        name = spelling.removesuffix("()")
+        if not DOTTED.fullmatch(name):
+            return None
+        return Step("probe", (str(PYTHON), "-I", "-c", PROBE, name), out, 60)
+
+    def excused(self, skill: Skill) -> Mapping[str, str]:
+        """Return what `skill`'s examples are excused from, and why."""
+        return _snippet(skill).allowlist
+
+    def configured(self, skill: Skill) -> dict[tuple[str, str], str]:
+        """Return each `ty` rule shipped `ty.toml` sets, at its level.
+
+        ruff's codes are not set one by one: the shipped `ruff.toml`
+        selects all of them and turns some off, and a row states what a
+        lint forbids at a level that fails a run.
+        """
+        ty_toml = skill.asset(TY_TOML)
+        if not ty_toml.exists():
+            return {}
+        rules = tomllib.loads(ty_toml.read_text()).get("rules", {})
+        return {("ty", str(name)): str(level) for name, level in rules.items()}
+
+
+def _shipped(skill: Skill) -> Path | None:
+    """Return the `ruff.toml` a standard's examples are linted with.
+
+    None when the standard ships none: its examples are linted with the
+    selection its snippet declares.
+    """
+    shipped = skill.asset(RUFF_TOML).resolve()
+    return shipped if shipped.exists() else None
+
+
+def _snippet(skill: Skill) -> PythonSnippet:
+    """Return how `skill`'s examples are checked, from its profile."""
+    config = skill.profile.toolchain
+    if not isinstance(config, PythonSnippet):
+        msg = f"{skill.name} is checked as Python and its profile names no snippet"
+        raise TypeError(msg)
+    return config
+
+
+#: A ruff code: `B008`, `ASYNC251`. Not `PS-CONC-02`, nor `3.15`.
+CODE: Final = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{1,5}[0-9]{3,4})(?![0-9])")
+
+#: The asset that enables ruff's rules.
+RUFF_TOML: Final = "assets/ruff.toml"
+
+#: The asset that sets ty's rule levels.
+TY_TOML: Final = "assets/ty.toml"
+
+
+def _codes_in(text: str, catalog: Mapping[str, str]) -> set[str]:
+    """Return every token in `text` spelled as a code of a ruff family.
+
+    A family is the letters a cataloged code starts with, read from
+    ruff's own catalog rather than written down here. A token is
+    classified by stripping its digits, which turns `C408` into `C` and
+    `T201` into `T`, so a list naming linters by their prefix — `C4`,
+    `T20` — would leave those families unproduced and drop every
+    citation of one as prose. Asked by family rather than by code, a
+    code ruff never had is still read as a citation, and reported as
+    one.
+    """
+    families = {code.rstrip(digits) for code in catalog}
+    return {code for code in CODE.findall(text) if code.rstrip(digits) in families}
+
+
+def _enabled(config: Path) -> tuple[set[str], str]:
+    """Return each code the asset turns on, as ruff resolves them."""
+    r = run(
+        [
+            "ruff",
+            "check",
+            "--no-cache",
+            "--config",
+            str(config),
+            "--show-settings",
+            ".",
+        ],
+        cwd=config.parent,
+        timeout=120,
+    )
+    if not r.out:
+        return set(), (r.err or "ruff produced no settings").strip()[:120]
+    codes: set[str] = set()
+    inside = False
+    for line in r.out.split("\n"):
+        if line.startswith("linter.rules.enabled = ["):
+            inside = True
+            continue
+        if inside:
+            if line.startswith("]"):
+                break
+            if m := re.search(r"\(([A-Z]+[0-9]+)\)", line):
+                codes.add(m.group(1))
+    return codes, ""
+
+
+@cache
+def _ty_rules() -> dict[str, str] | None:
+    """Return every rule the pinned ty knows, with its default level.
+
+    None if ty would not say.
+    """
+    r = run(["ty", "explain", "rule", "--output-format", "json"], timeout=120)
+    if not r.ok or not r.out:
+        return None
+    return {rule["name"]: rule["default_level"] for rule in json.loads(r.out)}
+
+
+def _ty_levels(ty_toml: Path) -> dict[str, str] | None:
+    """Return every rule the pinned ty knows, at its level as shipped.
+
+    The asset's own entry where it has one, ty's default otherwise.
+    """
+    if (rules := _ty_rules()) is None:
+        return None
+    shipped = tomllib.loads(ty_toml.read_text()).get("rules", {})
+    return {name: shipped.get(name, level) for name, level in rules.items()}
+
+
+@cache
+def _catalog() -> dict[str, str] | None:
+    """Return every code the pinned ruff has ever had, with its status.
+
+    None if ruff would not say. A status is `Stable`, `Preview` or
+    `Removed`; selecting a removed code is a hard failure, not a
+    warning.
+    """
+    r = run(["ruff", "rule", "--all", "--output-format", "json"], timeout=120)
+    if not r.ok or not r.out:
+        return None
+    return {
+        rule["code"]: str(rule.get("status", ""))
+        for rule in json.loads(r.out)
+        if rule.get("code")
+    }
+
+
+def python_rows(
+    rows: Iterable[ToolRow], enabled: set[str], ty_levels: Mapping[str, str]
+) -> Iterator[Finding]:
+    """Yield each python row not enforced as the row states.
+
+    The shipped configuration is what enforces them. `ty_levels` is
+    every rule ty knows, at the level the asset leaves it — its own
+    entry, or the default.
+    """
+    for where, row in rows:
+        if row.tool == "ruff" and row.lint not in enabled:
+            yield Finding(
+                f"`{row.lint}` is a row, and `{RUFF_TOML}` does not enable it",
+                where,
+                RUFF_ROW_DISABLED,
+            )
+        elif row.tool == "ty":
+            level = ty_levels.get(row.lint)
+            if level is None:
+                yield Finding(
+                    f"`{row.lint}` is not a rule the pinned ty recognizes",
+                    where,
+                    TY_ROW_UNKNOWN,
+                )
+            elif level != row.level:
+                yield Finding(
+                    f"`{row.lint}` is `{row.level}` in the row "
+                    f"and `{level}` as shipped",
+                    where,
+                    TY_ROW_LEVEL,
+                )
+
+
+def _rows_and_codes(skill: Skill, ruff_toml: Path, ty_toml: Path) -> Iterator[Finding]:
+    """Check the python rows and cited codes against those enabled."""
+    enabled, problem = _enabled(ruff_toml)
+    if problem:
+        yield Finding(
+            f"could not read the enabled set: {problem}", skill.at(), ENABLED_UNREAD
+        )
+        return
+    ty_levels = _ty_levels(ty_toml)
+    if ty_levels is None:
+        yield Finding(
+            "`ty` did not list its rules, so no ty row was compared",
+            skill.at(),
+            TY_RULES_UNREAD,
+        )
+        ty_levels = {}
+    yield from python_rows(skill.tool_rows, enabled, ty_levels)
+
+    catalog = _catalog()
+    if catalog is None:
+        yield Finding(
+            "`ruff` did not list its rules, so no cited code was told from prose",
+            skill.at(),
+            CATALOG_UNREAD,
+        )
+        return
+    # A rule's own body is where it cites its checks; the `**Check:**`
+    # section is part of it. Core rules in SKILL.md point at the chapter
+    # that owns them, so they carry no citation of their own.
+    cited = {
+        rule.id: _codes_in(text_of(rule.body), catalog) for rule in skill.chapter_rules
+    }
+    for rule_id, codes in sorted(cited.items()):
+        for code in sorted(codes):
+            if code not in catalog:
+                yield Finding(
+                    f"{rule_id} cites `{code}`, which is not a rule the pinned ruff "
+                    "has; the rule reads as enforced by a check that does not exist",
+                    skill.at(),
+                    UNKNOWN_CODE,
+                )
+            elif "Removed" in catalog[code]:
+                yield Finding(
+                    f"{rule_id} cites `{code}`, which ruff has withdrawn — "
+                    "selecting it is a hard failure, so the rule can never be "
+                    "enforced",
+                    skill.at(),
+                    WITHDRAWN_CODE,
+                )
+            elif code not in enabled:
+                yield Finding(
+                    f"{rule_id} cites `{code}`, which `{RUFF_TOML}` does not "
+                    "enable; the rule reads as enforced and is not",
+                    skill.at(),
+                    DISABLED_CODE,
+                )
+
+
+def _ty_tables(
+    skill: Skill, shipped: Mapping[str, object], declared: Mapping[str, str]
+) -> Iterator[Finding]:
+    """Check the asset's ty levels against those the harness checks."""
+    where = skill.at(TY_TOML)
+    for name in sorted(set(shipped) - set(declared)):
+        yield Finding(
+            f"enables `{name}` that the harness does not verify", where, TY_UNVERIFIED
+        )
+    for name in sorted(set(declared) - set(shipped)):
+        yield Finding(
+            f"the harness verifies `{name}` that the asset does not ship",
+            where,
+            TY_UNSHIPPED,
+        )
+    for name in sorted(set(shipped) & set(declared)):
+        if shipped[name] != declared[name]:
+            yield Finding(
+                f"`{name}` is {shipped[name]!r} in the asset "
+                f"and {declared[name]!r} in the harness",
+                where,
+                TY_LEVEL,
+            )
+
+
+#: The asset whose interpreter is compared.
+WORKFLOW: Final = "assets/ci.yml"
+
+#: The asset whose tool requirements are compared.
+PROJECT: Final = "assets/pyproject.toml"
+
+#: How many parts of a `uv python list` key name the platform after the
+#: release: the system, the architecture, the C library.
+_PLATFORM: Final = 3
+
+
+def listed(key: str) -> tuple[str, str, str] | None:
+    """Return the interpreter, release and build a uv key names.
+
+    `cpython-3.15.0rc1+freethreaded-macos-aarch64-none` is (`cpython`,
+    `3.15.0rc1`, `freethreaded`): the request an interpreter pin is
+    spelled as, then the platform. None for a key not of that shape. The
+    release is left as text, because one that is not a version is
+    reported rather than passed over.
+    """
+    request, *platform = key.rsplit("-", _PLATFORM)
+    implementation, dash, version = request.partition("-")
+    if len(platform) != _PLATFORM or not dash:
+        return None
+    release, _, build = version.partition("+")
+    return implementation, release, build
+
+
+def _asset_pins(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
+    """Check what the assets install against what the harness checks."""
+    # The harness verifies against its own pins and the reader installs
+    # the assets', so an asset naming another version hands the reader a
+    # build these examples were never checked on.
+    path = skill.root / WORKFLOW
+    steps = path.read_text() if path.exists() else ""
+    if path.exists():
+        yield from workflow_pins(steps, str(interpreter), skill.at(WORKFLOW))
+
+    shipped = skill.root / PROJECT
+    if shipped.exists():
+        try:
+            project = tomllib.loads(shipped.read_text())
+        except tomllib.TOMLDecodeError:
+            yield Finding(
+                "does not parse (`assets` says where), so no pin in it was compared",
+                skill.at(PROJECT),
+                PROJECT_UNPARSED,
+            )
+            return
+        harness = {
+            tool.package: str(pin.version) if (pin := pinned(tool.binary)) else ""
+            for tool in HARNESS.tools
+        }
+        yield from project_pins(project, harness, skill.at(PROJECT))
+        yield from cooldown(project, skill.at(PROJECT))
+        yield from backend(project, steps, skill.at(PROJECT))
+
+
+def cooldown(project: Toml, where: Location) -> Iterator[Finding]:
+    """Check PS-BUILD-11 in a `pyproject.toml`: the week, who skips it.
+
+    Nothing is locked younger than `exclude-newer`, except by name the
+    dependencies pinned with `==`: an exact pin is a review written
+    down. So the exempt names and the exact pins are one set, and a
+    difference either way is the finding — an exact pin left waiting, or
+    a floating requirement let through. The shipped template and the
+    harness's own project are both held to it.
+    """
+    uv = project.get("tool", {}).get("uv", {})
+    if "exclude-newer" not in uv:
+        yield Finding(
+            "has no `exclude-newer` under `[tool.uv]`, so a release published "
+            "an hour ago can be locked",
+            where,
+            COOLDOWN_MISSING,
+        )
+        return
+    exempt = {
+        name.lower().replace("_", "-")
+        for name, waits in uv.get("exclude-newer-package", {}).items()
+        if waits is False
+    }
+    exact = set()
+    for requirement in _requirements(project):
+        m = REQUIREMENT.match(requirement)
+        spec = "".join(m["spec"].split()) if m else ""
+        if m and spec.startswith("==") and "," not in spec:
+            exact.add(m["name"].lower().replace("_", "-"))
+    if exempt != exact:
+        waiting, floating = sorted(exact - exempt), sorted(exempt - exact)
+        yield Finding(
+            f"exempts {sorted(exempt)} from the cooldown where the `==` pins are "
+            f"{sorted(exact)}: pinned but waiting {waiting}, exempt but "
+            f"floating {floating}",
+            where,
+            COOLDOWN_EXEMPT,
+        )
+
+
+#: The action that installs `uv`, and the range of `uv_build` a project
+#: asks for: a floor, then the bound a minor release of `uv` moves.
+SETUP_UV: Final = "astral-sh/setup-uv"
+BACKEND: Final = re.compile(r"uv[-_]build>=(?P<floor>[\d.]+),<(?P<bound>[\d.]+)")
+
+
+def backend(project: Toml, text: str, where: Location) -> Iterator[Finding]:
+    """Check PS-BUILD-13's range against the `uv` a workflow installs.
+
+    `uv` builds with the backend it bundles, whose version is its own,
+    while the project's range admits it. Outside the range it downloads
+    another, so moving the one pin and not the other leaves a build that
+    needs the network. A requirement with no upper bound is the same
+    finding: it admits a release nobody has built with.
+    """
+    installed = {
+        value
+        for step in workflow.steps(text)
+        if step.uses is not None and step.uses.action == SETUP_UV
+        for key, value in step.inputs
+        if key == "version"
+    }
+    for requirement in _requirements(project):
+        if not re.match(r"uv[-_]build\b", requirement):
+            continue
+        m = BACKEND.fullmatch("".join(requirement.split()))
+        for uv in sorted(installed):
+            if m is None or not (
+                Version.parse(m["floor"]) <= Version.parse(uv)
+                and Version.parse(uv) < Version.parse(m["bound"])
+            ):
+                yield Finding(
+                    f"requires `{requirement}` where `{WORKFLOW}` installs uv {uv}: "
+                    "the range is a floor and a bound around that release, or uv "
+                    "downloads a backend instead of using its own",
+                    where,
+                    BACKEND_RANGE,
+                )
+
+
+def workflow_pins(text: str, interpreter: str, where: Location) -> Iterator[Finding]:
+    """Yield what is wrong with the interpreter a workflow installs.
+
+    It must install `interpreter` with `uv python install`, and nothing
+    else. A workflow with none would leave the runner's own interpreter
+    to run every job, which is the one build nobody verified anything
+    on.
+    """
+    stated = set(re.findall(r"uv python install (\S+)", text))
+    if not stated:
+        yield Finding(
+            f"installs no interpreter with `uv python install`, so a reader runs "
+            f"whatever the runner has rather than `{interpreter}`",
+            where,
+            WORKFLOW_NONE,
+        )
+    for named in sorted(stated - {interpreter}):
+        yield Finding(
+            f"installs `{named}` where the harness verifies against "
+            f"`{interpreter}` — a reader would not be running what this was "
+            "checked on",
+            where,
+            WORKFLOW_OTHER,
+        )
+
+
+#: `ty>=0.0.60`, `ruff [extra] == 0.17.3 ; python_version >= "3.15"`:
+#: the name, then the version clauses up to any marker.
+REQUIREMENT: Final = re.compile(
+    r"^\s*(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?P<spec>[^;]*)"
+)
+
+
+def project_pins(
+    project: Toml, harness: Mapping[str, str], where: Location
+) -> Iterator[Finding]:
+    """Yield each requirement on a harness tool that is not its pin.
+
+    `harness` maps a distribution to the version the harness verifies
+    against. Only `==` that version will do: a floor such as
+    `ty>=0.0.60` lets the resolver hand the reader any build at all, so
+    a floor is compared as an `==` is.
+    """
+    for requirement in _requirements(project):
+        m = REQUIREMENT.match(requirement)
+        if m is None:
+            continue
+        name = m["name"].lower().replace("_", "-")
+        want = harness.get(name)
+        if want is None:
+            continue
+        spec = "".join(m["spec"].split())
+        if spec == f"=={want}":
+            continue
+        # Two defects: a pin on another build, and a requirement that
+        # pins nothing.
+        if spec.startswith("==") and "," not in spec:
+            yield Finding(
+                f"requires `{requirement}` where the harness verifies against "
+                f"`{name}=={want}` — a reader installs a build this was never "
+                "checked on",
+                where,
+                PROJECT_PIN,
+            )
+        else:
+            yield Finding(
+                f"requires `{requirement}` where the harness verifies against "
+                f"`{name}=={want}` — anything but that exact pin lets a reader "
+                "resolve a build this was never checked on",
+                where,
+                PROJECT_INEXACT,
+            )
+
+
+def _requirements(project: Toml) -> Iterator[str]:
+    """Yield every requirement string a `pyproject.toml` declares.
+
+    The build system's, the project's, its extras' and its dependency
+    groups'. An `include-group` table is not a requirement.
+    """
+    lists: list[object] = [
+        project.get("build-system", {}).get("requires", []),
+        project.get("project", {}).get("dependencies", []),
+        *project.get("project", {}).get("optional-dependencies", {}).values(),
+        *project.get("dependency-groups", {}).values(),
+    ]
+    for entries in lists:
+        if isinstance(entries, list):
+            yield from (e for e in entries if isinstance(e, str))
+
+
+def _interpreter_pin(skill: Skill, interpreter: Pin) -> Iterator[Finding]:
+    """Check the interpreter pin against `uv`'s offer in its series."""
+    if not have("uv"):
+        yield Finding(
+            "`uv` is not on PATH, so no release list was consulted",
+            skill.at(),
+            UV_ABSENT,
+        )
+        return
+    r = run(["uv", "python", "list", "--all-versions"], timeout=120)
+    if not r.out:
+        yield Finding(
+            "`uv python list` returned nothing to compare against",
+            skill.at(),
+            UV_SILENT,
+        )
+        return
+
+    pinned = interpreter.version.public
+    here = Version.released(str(pinned))
+    if here is None:
+        # `tests/test_profiles.py` holds every interpreter pin to a
+        # release this can order, so the harness itself is misdeclared.
+        msg = f"the interpreter pin {pinned} is not a release this can order"
+        raise ValueError(msg)
+
+    # Scoped to the pinned minor series on purpose: a newer patch or
+    # candidate is a pin refresh, and a newer *minor* is a deliberate
+    # change of target that this check has no business demanding.
+    series = here.series
+    newer, unreadable = _releases(r.out, interpreter, here)
+    if unreadable:
+        yield Finding(
+            f"`uv python list` offers {', '.join(sorted(unreadable))} in the {series} "
+            f"series, which this cannot order against `{pinned}` — a release it cannot "
+            f"compare is not a release it has ruled out",
+            skill.at(),
+            RELEASE_UNORDERED,
+        )
+
+    if newer:
+        best = max(newer, key=newer.__getitem__)
+        yield Finding(
+            f"the interpreter pin is `{pinned}` and `{best}` is available — move it in "
+            "`lang/python.py` and `assets/ci.yml`, re-verify the PS-MIG table "
+            "against the released What's New, and re-run the suite",
+            skill.at(),
+            INTERPRETER_STALE,
+        )
+
+
+def _releases(
+    listing: str, interpreter: Pin, here: Version
+) -> tuple[dict[str, Version], set[str]]:
+    """Return newer releases in `here`'s series, and any unordered.
+
+    Of the interpreter and build `interpreter` names. Newer ones map to
+    their order, so the best is picked without ordering by a key
+    function that is allowed to answer `None`.
+    """
+    newer: dict[str, Version] = {}
+    unreadable: set[str] = set()
+    within = f"{here.series}."
+    for line in listing.split("\n"):
+        key = line.split(maxsplit=1)[0] if line.strip() else ""
+        found = listed(key)
+        if found is None:
+            continue
+        implementation, version, build = found
+        if (implementation, build) != (interpreter.tool, interpreter.version.local):
+            continue
+        if not version.startswith(within):
+            continue
+        order = Version.released(version)
+        if order is None:
+            unreadable.add(version)
+        elif order > here:
+            newer[version] = order
+    return newer, unreadable
+
+
+TOOLCHAIN: Final = Python()

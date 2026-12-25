@@ -8,10 +8,11 @@ the controls break it one property at a time.
 """
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill.checks import by_name
+from agent_skill.checks import CHECKS
 from agent_skill.checks.crossref import departs_from
 from agent_skill.doc import Doc
 from agent_skill.doc.chapter import Departure, Rule
@@ -20,7 +21,7 @@ from support import repository
 lazy from agent_skill.model import Tree
 
 #: The checks a delta is read by, beside the ones the demo is held to.
-HELD = (
+HELD: Final = (
     "anatomy",
     "skeleton",
     "layout",
@@ -43,9 +44,8 @@ def tree(tmp_path: Path) -> Tree:
 
 @pytest.mark.parametrize("name", HELD)
 def test_the_delta_holds_every_property(tree: Tree, name: str) -> None:
-    check = by_name(name)
-    assert check is not None
-    result = check.run(tree)
+    check = CHECKS[name]
+    result = check.run(tree, CHECKS)
     assert [str(f) for f in (*result.fails, *result.unrun)] == []
 
 

@@ -6,18 +6,21 @@ chapter's, and a link names a file that may move.
 
 import re
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
 from agent_skill.layout import CHECKOUT, README, SKILLS, documents
 
-DOCUMENTS = documents(CHECKOUT)
+DOCUMENTS: Final = documents(CHECKOUT)
 
 #: The rule the README shows, in a fence longer than those inside it.
-SHOWN = re.compile(r"^````markdown\n(?P<rule>.*?)^````$", re.DOTALL | re.MULTILINE)
+SHOWN: Final = re.compile(
+    r"^````markdown\n(?P<rule>.*?)^````$", re.DOTALL | re.MULTILINE
+)
 
 #: A link to a file of the repository: its path, less any anchor.
-LINKED = re.compile(r"\]\((?!https?:)(?P<path>[^)#]+)[^)]*\)")
+LINKED: Final = re.compile(r"\]\((?!https?:)(?P<path>[^)#]+)[^)]*\)")
 
 
 def test_the_readme_shows_a_rule_as_its_chapter_states_it() -> None:

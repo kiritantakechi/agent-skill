@@ -12,20 +12,19 @@ repository, so a few draws cover the laws without costing the run much.
 
 import shutil
 from collections import Counter
-lazy from collections.abc import Iterator
+from dataclasses import replace
+lazy from collections.abc import Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill import cli, revise, shared, vocabulary
+from agent_skill import cli, passages, revise, vocabulary
 from agent_skill.checks import skeleton
 from agent_skill.doc import Doc, text_of
 from agent_skill.doc.chapter import (
     Chapter,
-    Contents,
     Demoted,
-    Entry,
-    Group,
     LintRow,
     Removed,
     RenameTable,
@@ -35,13 +34,13 @@ from agent_skill.doc.chapter import (
 from agent_skill.ids import RuleId, cited, uncited
 from agent_skill.layout import ABSTRACT, CHECKOUT, SKILLS, documents
 from agent_skill.model import Skill, Tree, discover
-from agent_skill.revise.corpus import files
 from agent_skill.revise.renames import heading
+from agent_skill.revise.repository import files
 from support import seeded, snapshot
 lazy from agent_skill.doc.chapter import Becomes
 
 #: The parts of the repository a revision reads and rewrites.
-PARTS = ("plugins", "src", "tests", "abstract", "docs")
+PARTS: Final = ("plugins", "src", "tests", "abstract", "docs")
 
 
 @pytest.fixture(scope="module")
@@ -70,7 +69,7 @@ def apply(
     repo: Path,
     name: str,
     plan: revise.Plan | None = None,
-    chapters: dict[str, str] | None = None,
+    chapters: Mapping[str, str] | None = None,
 ) -> revise.Revision:
     revision = revise.revise(Tree.of([skill(repo, name)]), plan, chapters)
     revision.apply()
@@ -123,8 +122,8 @@ def test_renaming_errors_and_testing_then_back_restores_every_byte(
     """The chapters the shared how-to-use passage cites, by its map.
 
     A template spelling an ID of either chapter would be put back by
-    `shared.rewrite` after the renaming, and the inverse would refuse it
-    as a capture, so the passage reads its examples from the skill's
+    `passages.rewrite` after the renaming, and the inverse would refuse
+    it as a capture, so the passage reads its examples from the skill's
     own map.
     """
     stems = {c.path.stem for c in skill(repo, name).chapters}
@@ -135,7 +134,7 @@ def test_renaming_errors_and_testing_then_back_restores_every_byte(
     forward = apply(repo, name, chapters=renaming)
     renamed = skill(repo, name)
     assert {c.path.stem for c in renamed.chapters} >= set(renaming.values())
-    assert list(shared.compare(renamed)) == []
+    assert list(passages.compare(renamed)) == []
     apply(repo, name, chapters={new: old for old, new in renaming.items()})
 
     assert forward.renamed, renaming
@@ -245,10 +244,10 @@ def test_a_move_into_a_chapter_not_shipped_creates_it_and_back_removes_it(
     assert typed.title == target.capitalize()
     assert [s.title for s in typed.sections] == ["Moved here"]
     assert typed.contents is not None
-    assert [e.id for e in typed.contents.entries] == [r.id for r in typed.rules]
+    assert typed == typed.indexed()
     assert f"`references/{target}.md` | `ZS-{family}` (2) |" in created.text
     unscoped = [
-        f for f in skeleton.skeleton.each(created) if f.branch == skeleton.NO_SCOPE
+        f for f in skeleton.skeleton.of(created) if f.branch == skeleton.NO_SCOPE
     ]
     assert [f.where.file for f in unscoped] == [f"references/{target}.md"]
 
@@ -269,7 +268,7 @@ def test_a_move_into_a_chapter_not_shipped_creates_it_and_back_removes_it(
 
 
 #: An abstract entry naming one rule of each base standard, by title.
-NAMED = (
+NAMED: Final = (
     "Name the two halves of a pair symmetrically",
     "python-style",
     "rust-style",
@@ -386,13 +385,13 @@ def titled(standard: Skill) -> dict[RuleId, str]:
     return titles | {r.id: str(r.id) for r in standard.core}
 
 
-def history(standard: Skill) -> dict[RuleId, Becomes]:
-    """Return where the table for `standard`'s revision sends each ID.
+def history(repo: Path, standard: Skill) -> dict[RuleId, Becomes]:
+    """Return where the table for the coming version sends each ID.
 
-    A target with no table yet has changed no ID: each rule is itself.
+    With no table yet, no ID has changed: each rule is itself.
     """
     renames = Chapter.read(Doc.parse(standard.renames_md.read_text())).renames
-    table = next((t for t in renames if t.heading == heading(standard)), None)
+    table = next((t for t in renames if t.heading == heading(repo)), None)
     if table is None:
         return {r.id: r.id for r in (*standard.chapter_rules, *standard.core)}
     return mapped(table)
@@ -446,7 +445,7 @@ def test_every_citation_names_its_rule_after_or_the_table_says_why(
 ) -> None:
     name, plan = plans(repo, seed)
     before = skill(repo, name)
-    prefix, titles, table = before.prefix, titled(before), history(before)
+    prefix, titles, table = before.prefix, titled(before), history(repo, before)
     edited = {
         c.path.relative_to(repo)
         for c in before.chapters
@@ -469,7 +468,7 @@ def test_every_citation_names_its_rule_after_or_the_table_says_why(
             assert found == expected, path
 
     # The table: every original goes where the plan sent it.
-    for original, was in history(after).items():
+    for original, was in history(repo, after).items():
         prior = table[original]
         if not isinstance(prior, RuleId):
             assert was == prior, original
@@ -495,19 +494,7 @@ def deleted(text: str, rid: RuleId) -> str:
         Section(s.title, s.lead, tuple(r for r in s.rules if r.id != rid), s.line)
         for s in read.sections
     )
-    assert read.contents is not None
-    items = tuple(_listed(read.contents.items, rid))
-    contents = Contents(items, read.contents.loose, read.contents.line)
-    return str(Chapter(read.title, read.scope, contents, sections).doc())
-
-
-def _listed(items: tuple[Group | Entry, ...], rid: RuleId) -> Iterator[Group | Entry]:
-    """Yield contents `items` without the entry for `rid`."""
-    for item in items:
-        if isinstance(item, Group):
-            yield Group(item.label, tuple(_listed(item.children, rid)), item.line)
-        elif item.id != rid:
-            yield item
+    return str(replace(read, sections=sections).indexed().doc())
 
 
 def capture(repo: Path, seed: int) -> tuple[str, dict[str, str], RuleId, RuleId]:

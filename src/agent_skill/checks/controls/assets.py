@@ -1,6 +1,7 @@
 """The controls of `assets`."""
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.checks import assets
 from agent_skill.checks.controls.record import Control
@@ -15,10 +16,10 @@ from agent_skill.checks.controls.scratch import (
     remove,
     write,
 )
-from agent_skill.lang import zig
+from agent_skill.toolchains import zig
 lazy from agent_skill.checks.controls.record import Edited
 
-_RUSTFMT = f"{RS}/assets/rustfmt.toml"
+_RUSTFMT: Final = f"{RS}/assets/rustfmt.toml"
 
 
 @defect
@@ -42,7 +43,7 @@ def _unended(root: Path, rel: str) -> Edited:
     return write(rel, (root / rel).read_text().rstrip("\n"))(root)
 
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(assets.NO_DIRECTORY, remove(f"{RS}/assets")),
     Control(assets.EMPTY, _emptied(f"{RS}/assets")),
     Control(assets.TAB, append(_RUSTFMT, "#\tafter a tab\n")),

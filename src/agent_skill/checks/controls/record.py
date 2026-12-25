@@ -1,21 +1,21 @@
 """What a control is, and the branches `controls` reports through."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 lazy from collections.abc import Callable, Mapping
+lazy from typing import Final
 
-from agent_skill.report import Level, declare
-lazy from agent_skill.ids import Branch
+from agent_skill.report import Branch, Level
 lazy from agent_skill.profiles import Profile
 
 # The branches a finding of this check comes from. A finding of it is
 # about the controls in the harness, so it lies in no skill.
-GONE = declare("controls", "gone", Level.FAIL)
-UNEXERCISED = declare("controls", "unexercised", Level.UNRUN)
-SILENT = declare("controls", "silent", Level.FAIL)
-BESIDE = declare("controls", "beside", Level.FAIL)
-ELSEWHERE = declare("controls", "elsewhere", Level.FAIL)
-EMPTY_CORPUS = declare("controls", "empty_corpus", Level.FAIL)
+GONE: Final = Branch("controls", "gone", Level.FAIL)
+UNEXERCISED: Final = Branch("controls", "unexercised", Level.UNRUN)
+SILENT: Final = Branch("controls", "silent", Level.FAIL)
+BESIDE: Final = Branch("controls", "beside", Level.FAIL)
+ELSEWHERE: Final = Branch("controls", "elsewhere", Level.FAIL)
+EMPTY_CORPUS: Final = Branch("controls", "empty_corpus", Level.FAIL)
 
 #: The files a defect touched, each by its path from the root.
 type Edited = tuple[str, ...]
@@ -41,5 +41,5 @@ class Control:
 
     branch: Branch
     inject: Defect
-    also: Mapping[Branch, str] = field(default_factory=dict)
-    profiles: Mapping[str, Profile] = field(default_factory=dict)
+    also: Mapping[Branch, str] = frozendict()
+    profiles: Mapping[str, Profile] = frozendict()

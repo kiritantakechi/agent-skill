@@ -16,61 +16,61 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 lazy from collections.abc import Iterator, Mapping
+lazy from typing import Final
 
 from agent_skill import vocabulary
 from agent_skill.abstract import PRINCIPLES, Concept, abstract_of, questions, tier_cell
-from agent_skill.checks import check
 from agent_skill.checks.anatomy import overlap
+from agent_skill.checks.record import check
 from agent_skill.doc import Table, canonical, walk
 from agent_skill.doc.chapter import SCOPE, departures, departures_header, is_scope
 from agent_skill.ids import Breach, Location, Relation, RuleId, breaches, cited_lines
-from agent_skill.model import SKILL_MD
-from agent_skill.report import Level, declare, fail, note
+from agent_skill.layout import SKILL_MD
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.sections import numbered
 lazy from agent_skill.abstract import Abstract, Realization
 lazy from agent_skill.doc.chapter import Rule
 lazy from agent_skill.model import Chapter, Skill, Tree
-lazy from agent_skill.report import Finding
 
 # The branches of the abstract standard's own form.
-UNREAD = declare("concepts", "unread", Level.FAIL)
-TEMPLATE = declare("concepts", "template", Level.FAIL)
-CANONICAL = declare("concepts", "canonical", Level.FAIL)
-NUMBERING = declare("concepts", "numbering", Level.FAIL)
-WRONG_FAMILY = declare("concepts", "wrong_family", Level.FAIL)
-ENTRY_SHAPE = declare("concepts", "entry_shape", Level.FAIL)
-INLINE_CODE = declare("concepts", "inline_code", Level.FAIL)
+UNREAD: Final = Branch("concepts", "unread", Level.FAIL)
+TEMPLATE: Final = Branch("concepts", "template", Level.FAIL)
+CANONICAL: Final = Branch("concepts", "canonical", Level.FAIL)
+NUMBERING: Final = Branch("concepts", "numbering", Level.FAIL)
+WRONG_FAMILY: Final = Branch("concepts", "wrong_family", Level.FAIL)
+ENTRY_SHAPE: Final = Branch("concepts", "entry_shape", Level.FAIL)
+INLINE_CODE: Final = Branch("concepts", "inline_code", Level.FAIL)
 
 # The branches of the realization map.
-MISSING_ROW = declare("concepts", "missing_row", Level.FAIL)
-DELTA_ROW = declare("concepts", "delta_row", Level.FAIL)
-UNKNOWN_STANDARD = declare("concepts", "unknown_standard", Level.FAIL)
-TWO_RULES_ONE_ENTRY = declare("concepts", "two_rules_one_entry", Level.FAIL)
-TWO_ROWS_ONE_RULE = declare("concepts", "two_rows_one_rule", Level.FAIL)
-NOT_A_RULE = declare("concepts", "not_a_rule", Level.FAIL)
-RELATION = declare("concepts", "relation", Level.FAIL)
-NO_REASON = declare("concepts", "no_reason", Level.FAIL)
-STALE_TIER = declare("concepts", "stale_tier", Level.FAIL)
-WRONG_CHAPTER = declare("concepts", "wrong_chapter", Level.FAIL)
+MISSING_ROW: Final = Branch("concepts", "missing_row", Level.FAIL)
+DELTA_ROW: Final = Branch("concepts", "delta_row", Level.FAIL)
+UNKNOWN_STANDARD: Final = Branch("concepts", "unknown_standard", Level.FAIL)
+TWO_RULES_ONE_ENTRY: Final = Branch("concepts", "two_rules_one_entry", Level.FAIL)
+TWO_ROWS_ONE_RULE: Final = Branch("concepts", "two_rows_one_rule", Level.FAIL)
+NOT_A_RULE: Final = Branch("concepts", "not_a_rule", Level.FAIL)
+RELATION: Final = Branch("concepts", "relation", Level.FAIL)
+NO_REASON: Final = Branch("concepts", "no_reason", Level.FAIL)
+STALE_TIER: Final = Branch("concepts", "stale_tier", Level.FAIL)
+WRONG_CHAPTER: Final = Branch("concepts", "wrong_chapter", Level.FAIL)
 
 # The branches of what a skill may say about the abstract standard.
-ABSTRACT_CITED = declare("concepts", "abstract_cited", Level.FAIL)
+ABSTRACT_CITED: Final = Branch("concepts", "abstract_cited", Level.FAIL)
 
 # The branches of a standard's chapters: abstract, or declared domain.
-UNDECLARED_DOMAIN = declare("concepts", "undeclared_domain", Level.FAIL)
-DOMAIN_REALIZES = declare("concepts", "domain_realizes", Level.FAIL)
-DOMAIN_MISSING = declare("concepts", "domain_missing", Level.FAIL)
-DOMAIN_ABSTRACT = declare("concepts", "domain_abstract", Level.FAIL)
+UNDECLARED_DOMAIN: Final = Branch("concepts", "undeclared_domain", Level.FAIL)
+DOMAIN_REALIZES: Final = Branch("concepts", "domain_realizes", Level.FAIL)
+DOMAIN_MISSING: Final = Branch("concepts", "domain_missing", Level.FAIL)
+DOMAIN_ABSTRACT: Final = Branch("concepts", "domain_abstract", Level.FAIL)
 
 # The branch of the design questions every section 3 opens with.
-QUESTIONS = declare("concepts", "principles", Level.FAIL)
+QUESTIONS: Final = Branch("concepts", "principles", Level.FAIL)
 
 # The detector.
-LOOK_ALIKE = declare("concepts", "look_alike", Level.NOTE)
+LOOK_ALIKE: Final = Branch("concepts", "look_alike", Level.NOTE)
 
 #: Above this overlap between two titles' three-word runs, the rules
 #: look like one concept.
-LOOKS_ALIKE = 0.5
+LOOKS_ALIKE: Final = 0.5
 
 
 @check(
@@ -96,7 +96,7 @@ def _form(abstract: Abstract) -> Iterator[Finding]:
     """Check files are as `fmt` prints them, chapters as templated."""
     for chapter in [*abstract.chapters, *filter(None, (abstract.principles,))]:
         if chapter.text != canonical(chapter.text):
-            yield fail(
+            yield Finding(
                 f"`{chapter.name}` is not as `agent-skill fmt` prints it",
                 abstract.at(chapter.path),
                 CANONICAL,
@@ -105,7 +105,7 @@ def _form(abstract: Abstract) -> Iterator[Finding]:
         where = abstract.at(chapter.path)
         code = vocabulary.code_for(chapter.path.stem)
         if not code:
-            yield fail(
+            yield Finding(
                 f"`{chapter.name}` is no chapter the vocabulary names; an abstract "
                 "chapter is a vocabulary word's, as a standard's is",
                 where,
@@ -113,7 +113,7 @@ def _form(abstract: Abstract) -> Iterator[Finding]:
             )
             continue
         if chapter.refused is not None:
-            yield fail(
+            yield Finding(
                 f"`{chapter.name}` does not read as a chapter: {chapter.refused}",
                 where,
                 UNREAD,
@@ -128,8 +128,7 @@ def _template(abstract: Abstract, chapter: Chapter) -> Iterator[Finding]:
     """Check for a title naming the concept, a scope, agreeing contents.
 
     The template every standard's chapter is in: a title with no family
-    code, a `Scope:` paragraph, then a contents list that lists each
-    entry by its ID, tier and title, in order.
+    code, a `Scope:` paragraph, then the contents its sections give.
     """
     typed = chapter.typed
     where = abstract.at(chapter.path)
@@ -138,15 +137,10 @@ def _template(abstract: Abstract, chapter: Chapter) -> Iterator[Finding]:
         said.append("a title naming the concept, with no family code")
     if not (typed.scope and is_scope(typed.scope[0])):
         said.append(f"a `{SCOPE}` paragraph saying what it owns")
-    listed = (
-        None
-        if typed.contents is None
-        else [(e.id, e.tier, e.title) for e in typed.contents.entries]
-    )
-    if listed != [(r.id, r.tier, r.title) for r in typed.rules]:
-        said.append("contents listing each entry's ID, tier and title, in order")
+    if typed.contents is None or typed != typed.indexed():
+        said.append("contents listing each section's entries, as `fmt` renders them")
     if said:
-        yield fail(
+        yield Finding(
             f"`{chapter.name}` is not in the chapter template: it lacks "
             + "; ".join(said),
             where,
@@ -155,7 +149,7 @@ def _template(abstract: Abstract, chapter: Chapter) -> Iterator[Finding]:
 
 
 #: A code span: what names a construct of one language.
-_CODE = re.compile(r"`[^`]+`")
+_CODE: Final = re.compile(r"`[^`]+`")
 
 
 def _entry(
@@ -164,14 +158,14 @@ def _entry(
     """Check an entry's ID, shape, and language-neutral statement."""
     where = abstract.at(chapter.path, rule.line, rule.id)
     if rule.id.standard != abstract.prefix or rule.id.family != code:
-        yield fail(
+        yield Finding(
             f"{rule.id} stands in `{chapter.name}`, whose entries are "
             f"`{abstract.prefix}-{code}`",
             where,
             WRONG_FAMILY,
         )
     if rule.id.number != k or rule.id.suffix:
-        yield fail(
+        yield Finding(
             f"{rule.id} is entry {k} of `{chapter.name}`; an abstract chapter's IDs "
             "are dense, in order",
             where,
@@ -179,7 +173,7 @@ def _entry(
         )
     concept = Concept(rule)
     if not concept.shaped:
-        yield fail(
+        yield Finding(
             f"{rule.id} is not a statement and then one realization table; an entry "
             "has no Why, Check or example, which are each realization's own",
             where,
@@ -187,7 +181,7 @@ def _entry(
         )
     stated = [rule.title, *(p.text for p in concept.statement)]
     if spans := [m.group() for text in stated for m in _CODE.finditer(text)]:
-        yield fail(
+        yield Finding(
             f"{rule.id} states {spans[0]}, a construct of one language; the "
             "construct is a realizing rule's, and the concept all of theirs",
             where,
@@ -214,14 +208,14 @@ def _rows(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
         for row in concept.rows:
             where = abstract.at(chapter.path, row.line, concept.id)
             if row.standard in deltas:
-                yield fail(
+                yield Finding(
                     f"{concept.id} has a row for {row.standard}, a delta, which "
                     "realizes a concept through its anchor's row",
                     where,
                     DELTA_ROW,
                 )
             elif (skill := base.get(row.standard)) is None:
-                yield fail(
+                yield Finding(
                     f"{concept.id} has a row for {row.standard!r}, which is no "
                     "standard here",
                     where,
@@ -236,7 +230,7 @@ def _rows(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
     for (standard, named), entries in holders.items():
         if len(set(entries)) > 1:
             listed = ", ".join(str(e) for e in dict.fromkeys(entries))
-            yield fail(
+            yield Finding(
                 f"{standard}'s {named} is the row of {listed}; a rule realizes one "
                 "concept, so the entries are one, or the rule states two",
                 abstract.at(rule=entries[1]),
@@ -256,14 +250,14 @@ def _answered(
     for name in base:
         rows = found.get(name, [])
         if not rows:
-            yield fail(
+            yield Finding(
                 f"{concept.id} has no row for {name}; every base standard realizes "
                 "a concept, departs from it, or says why its domain has none",
                 where,
                 MISSING_ROW,
             )
         elif len(rows) > 1:
-            yield fail(
+            yield Finding(
                 f"{concept.id} has {len(rows)} rows for {name}; two rules stating one "
                 "concept are merged with `revise` before either is its row",
                 where,
@@ -315,7 +309,7 @@ def _row(
     where = abstract.at(chapter.path, row.line, concept.id)
     relation = row.related
     if relation is None:
-        yield fail(
+        yield Finding(
             f"{concept.id}'s row for {row.standard} says `{row.relation}`; a row "
             f"{', '.join(str(r) for r in list(Relation)[:-1])} or "
             f"{list(Relation)[-1]}",
@@ -328,7 +322,7 @@ def _row(
     if relation.ruled:
         found = home.get(row.rid) if row.rid is not None else None
         if found is None:
-            yield fail(
+            yield Finding(
                 f"{concept.id}'s row for {row.standard} names {row.rule or 'nothing'}, "
                 f"which is no rule of {skill.name}",
                 where,
@@ -340,7 +334,7 @@ def _row(
             if held.path.stem != stem:
                 yield _misplaced(skill, concept, rule, held, stem)
     elif relation is Relation.DECIDED and row.lint not in _lints(skill, stem):
-        yield fail(
+        yield Finding(
             f"{concept.id}'s row for {row.standard} is decided by "
             f"{row.rule or 'nothing'}, which no `Decided by tools` row of its "
             f"`{stem}.md` lists",
@@ -348,7 +342,7 @@ def _row(
             NOT_A_RULE,
         )
     elif relation is Relation.ABSENT and row.rule.strip():
-        yield fail(
+        yield Finding(
             f"{concept.id}'s row for {row.standard} is absent and names {row.rule}; "
             "a domain with no instance has no rule",
             where,
@@ -356,7 +350,7 @@ def _row(
         )
     tiers = {rid: rule.tier for rid, (rule, _) in home.items()}
     if (cell := tier_cell(row, tiers)) is not None and cell != row.tier:
-        yield fail(
+        yield Finding(
             f"{concept.id}'s row for {row.standard} shows `{row.tier}`, and what it "
             f"names is `{cell}` — `agent-skill fmt` renders the cell from the rule",
             where,
@@ -364,7 +358,7 @@ def _row(
         )
     for breach in breaches(relation, concept.tier, tier, row.reason):
         if breach is Breach.TIER:
-            yield fail(
+            yield Finding(
                 f"{concept.id} is {concept.tier}, and {row.standard} {relation} it by "
                 f"{row.rule} at {tier}; a rule that {relation} a concept takes "
                 f"{relation.asks}, or departs from it with its reason",
@@ -372,7 +366,7 @@ def _row(
                 RELATION,
             )
         else:
-            yield fail(
+            yield Finding(
                 f"{concept.id}'s row for {row.standard} says {relation} and gives no "
                 "reason; every relation but `realizes` says why",
                 where,
@@ -390,14 +384,14 @@ def _misplaced(
     """
     feature = skill.profile.domain.get(held.path.stem)
     if feature is not None:
-        return fail(
+        return Finding(
             f"{rule.id} realizes {concept.id} from `{held.name}`, a domain chapter "
             f"{feature} owns; a domain chapter realizes no concept, and the rule "
             f"belongs in `{stem}.md`",
             held.where(rule.line, rule.id),
             DOMAIN_REALIZES,
         )
-    return fail(
+    return Finding(
         f"{rule.id} realizes {concept.id} from `{held.name}`; a concept lives in one "
         f"chapter in every standard, `{stem}.md`, and `revise` moves it there",
         held.where(rule.line, rule.id),
@@ -427,7 +421,7 @@ def _domains(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
                 continue
             shipped[stem] = chapter
             if stem not in words and stem not in declared:
-                yield fail(
+                yield Finding(
                     f"`{chapter.name}` is no chapter of the abstract standard, and "
                     "the profile declares no domain feature that owns it",
                     chapter.where(),
@@ -435,7 +429,7 @@ def _domains(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
                 )
         for stem, feature in declared.items():
             if stem in words:
-                yield fail(
+                yield Finding(
                     f"the profile declares `{stem}.md` a domain chapter, owned by "
                     f"{feature}, and it is a chapter of the abstract standard; it is "
                     "one or the other",
@@ -443,7 +437,7 @@ def _domains(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
                     DOMAIN_ABSTRACT,
                 )
             elif stem not in shipped:
-                yield fail(
+                yield Finding(
                     f"the profile declares `{stem}.md` a domain chapter, owned by "
                     f"{feature}, and {skill.name} ships no such chapter",
                     skill.at(),
@@ -465,7 +459,7 @@ def _principles(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
     """
     asked = abstract.questions
     if not asked:
-        yield fail(
+        yield Finding(
             f"the abstract standard states no design questions: `{PRINCIPLES}` holds "
             "them, a numbered list, each item opening with its question in bold",
             abstract.at(PRINCIPLES),
@@ -484,7 +478,7 @@ def _principles(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
             if said is not None and said.question == shared_question.question:
                 continue
             found = f"asks {said.question!r}" if said else "asks nothing"
-            yield fail(
+            yield Finding(
                 f"section 3's question {k + 1} {found} where the abstract standard "
                 f"asks {shared_question.question!r}; the shared questions come first, "
                 "in order and word for word, and a standard's own follow them",
@@ -499,7 +493,9 @@ def _principles(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
 
 
 #: The suffixes of a skill's files a citation can be in, and none.
-_TEXT = {".md", ".toml", ".yml", ".yaml", ".zig", ".zon", ".py", ".rs", ".json", ""}
+_TEXT: Final = frozenset(
+    {".md", ".toml", ".yml", ".yaml", ".zig", ".zon", ".py", ".rs", ".json", ""}
+)
 
 
 def _cited(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
@@ -513,7 +509,7 @@ def _cited(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
             if not path.is_file() or path.suffix not in _TEXT:
                 continue
             for rid, line in cited_lines(path.read_text(), abstract.prefix):
-                yield fail(
+                yield Finding(
                     f"cites {rid}, of the abstract standard, which an installed skill "
                     "does not have; a skill cites only rules it ships or loads",
                     skill.at(path, line),
@@ -641,7 +637,7 @@ def look_alikes(
 def _look_alike(abstract: Abstract, tree: Tree) -> Iterator[Finding]:
     """Note each pair of rules that look alike, held by no entry."""
     for a, rule, b, other in look_alikes(abstract, tree):
-        yield note(
+        yield Finding(
             f"{rule.id} and {other.id} look alike ({rule.title!r}), and no entry "
             f"holds them; one concept of {a.name} and {b.name}, or two questions",
             Location(a.name, rule=rule.id),

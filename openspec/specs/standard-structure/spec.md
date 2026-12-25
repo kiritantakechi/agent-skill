@@ -206,6 +206,9 @@ Every chapter SHALL open with a title naming its concept and no family code, the
 paragraph, then its contents list, then its sections, with a `Decided by tools` section last when it
 has one. Outside section 6, a chapter SHALL be named only in a `Scope:` paragraph.
 
+The contents list SHALL be the rendering of the chapter's sections and the rules under each, and
+section 6's count of a family the number of its rules, so a tier and a title are written once.
+
 #### Scenario: A title carrying the family code
 
 - **WHEN** a chapter opens `# RS-BUILD — Cargo, dependencies, lints, toolchain`
@@ -215,6 +218,11 @@ has one. Outside section 6, a chapter SHALL be named only in a `Scope:` paragrap
 
 - **WHEN** a chapter has no `Scope:` paragraph before its contents list
 - **THEN** the run fails
+
+#### Scenario: A rule added, retitled or moved to another tier
+
+- **WHEN** a contents line or a family's count no longer matches the chapter's rules
+- **THEN** `fmt` renders it again, and the run fails until it has
 
 ### Requirement: Every standard ships a review protocol and a migration chapter
 
@@ -483,12 +491,11 @@ row SHALL have a probe, and every probe SHALL have a row.
 
 ### Requirement: Rule IDs are dense, and a renumbering ships its rename table
 
-Within a chapter, rule numbers SHALL run 01, 02, … with no gaps and no letter suffixes. Whenever IDs
-change, the standard's `references/renames.md` SHALL state the range each family ran before the
-revision, and SHALL carry a table mapping every old ID that changed to its new ID, or to the
-lint-table row or removal that replaced it. An old ID in range that the table does not list is
-unchanged. `migration.md` SHALL name `renames.md` once; nothing on the reading path in SKILL.md
-SHALL name it.
+Within a chapter, rule numbers SHALL run 01, 02, … with no gaps and no letter suffixes. For each
+major version that changed IDs, `references/renames.md` SHALL have a table named by that version:
+the range each family ran before it, and each old ID that changed, with its ID now or the lint-table
+row or removal that replaced it. An old ID in range that the table does not list is unchanged.
+`migration.md` SHALL name `renames.md` once; nothing on the reading path in SKILL.md SHALL name it.
 
 #### Scenario: A chapter has a gap
 
@@ -500,6 +507,12 @@ SHALL name it.
 - **WHEN** a rule is removed or demoted to a lint-table row
 - **THEN** the chapter is renumbered, and the rename table records the old ID with what replaced it,
   so a citation made before the change can still be resolved
+
+#### Scenario: A citation made under an earlier major version
+
+- **WHEN** a reader holds an ID cited under one major version, and two later ones changed IDs
+- **THEN** the first table named by a later version gives what that ID is now, because each table is
+  carried through every revision after it
 
 #### Scenario: An ID kept its number
 

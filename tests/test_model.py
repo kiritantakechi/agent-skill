@@ -9,12 +9,14 @@ import pytest
 
 from agent_skill.checks.lines import near
 from agent_skill.doc.chapter import parse_becomes
+from agent_skill.examples import Marker
 from agent_skill.ids import RuleId
 from agent_skill.lang import language
-from agent_skill.lang.zig import inside_tests, needs_c_object
-from agent_skill.model import Marker, Skill
+from agent_skill.lang.zig import inside_tests
+from agent_skill.model import Skill
 from agent_skill.profiles import Profile
 from agent_skill.profiles.rust_style import ASSIGNS_SELF, REPR_C
+from agent_skill.toolchains.zig import needs_c_object
 
 
 @pytest.mark.parametrize(

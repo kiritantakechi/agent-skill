@@ -5,10 +5,12 @@ agent may read it, and links it into `.claude/skills/`. A second copy
 would go stale by itself, and a skill with no link would never load.
 """
 
+lazy from typing import Final
+
 from agent_skill.layout import CHECKOUT
 
-SKILLS = CHECKOUT / ".agents" / "skills"
-CLAUDE = CHECKOUT / ".claude" / "skills"
+SKILLS: Final = CHECKOUT / ".agents" / "skills"
+CLAUDE: Final = CHECKOUT / ".claude" / "skills"
 
 
 def test_claude_code_reads_every_workflow_skill_by_link() -> None:

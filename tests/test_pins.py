@@ -11,6 +11,7 @@ one that happens to compare as agreement.
 """
 
 lazy from collections.abc import Callable
+lazy from typing import Final
 
 import pytest
 
@@ -19,17 +20,19 @@ from agent_skill.checks import pins as mod
 from agent_skill.checks.pins import _actions, _actions_in, _tool_pins
 from agent_skill.harness import Harness, pinned
 from agent_skill.ids import Location, Pin, Version
-from agent_skill.lang import python
-from agent_skill.lang.rust import Library, library_pin, rust_pin
+from agent_skill.lang.rust import Library
 from agent_skill.model import Tree
 from agent_skill.proc import Ran
 from agent_skill.report import Level
+from agent_skill.toolchains import python
+from agent_skill.toolchains.rust import library_pin, rust_pin
 lazy from agent_skill.model import Skill
 
 #: Where the pins below are said to be.
-HERE = Location("rust-style")
+HERE: Final = Location("rust-style")
 
-FAIL, UNRUN = Level.FAIL, Level.UNRUN
+FAIL: Final = Level.FAIL
+UNRUN: Final = Level.UNRUN
 
 
 def _greater(a: object, b: object) -> object:
@@ -43,7 +46,14 @@ def _greater(a: object, b: object) -> object:
 
 #: Forms a real index answers with, none of which is a release a pin
 #: is compared with (`Version.released`).
-UNORDERABLE = ["1.2.3.post1", "0.16.5.dev0", "2024.1", "15.2", "0.0.75+local", ""]
+UNORDERABLE: Final = (
+    "1.2.3.post1",
+    "0.16.5.dev0",
+    "2024.1",
+    "15.2",
+    "0.0.75+local",
+    "",
+)
 
 
 @pytest.mark.parametrize("version", UNORDERABLE)
@@ -138,7 +148,8 @@ def test_an_index_answer_it_can_order_still_decides(
     assert "is available" in findings[0].message
 
 
-RUST_199, RUST_198 = Version.parse("1.99"), Version.parse("1.98")
+RUST_199: Final = Version.parse("1.99")
+RUST_198: Final = Version.parse("1.98")
 
 
 def test_a_rust_pin_matching_rustc_and_stable_is_quiet() -> None:
@@ -181,8 +192,8 @@ def test_a_library_pin_crates_io_did_not_answer_for_is_unrun() -> None:
     assert [f.level for f in found] == [UNRUN]
 
 
-INTERPRETER = "cpython-3.15.2+freethreaded"
-HARNESS = {"ty": "0.0.95", "ruff": "0.17.3"}
+INTERPRETER: Final = "cpython-3.15.2+freethreaded"
+HARNESS: Final = frozendict({"ty": "0.0.95", "ruff": "0.17.3"})
 
 
 def test_a_workflow_installing_the_pin_is_quiet() -> None:
@@ -235,7 +246,7 @@ def test_a_requirement_anywhere_in_the_project_is_read() -> None:
     assert "requires `ruff>=0.1`" in found.message
 
 
-UV_STEP = """jobs:
+UV_STEP: Final = """jobs:
   test:
     steps:
       - uses: astral-sh/setup-uv@v10
@@ -271,7 +282,7 @@ def test_a_backend_range_without_the_uv_installed_fails(requirement: str) -> Non
 
 
 #: A commit of `actions/checkout`, as the assets pin it.
-COMMIT = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+COMMIT: Final = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 
 
 def _actions_of(text: str) -> list[tuple[str, int | None]]:

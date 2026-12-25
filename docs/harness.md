@@ -26,9 +26,9 @@ A check earns its place by catching what every other check lets pass.
 | Check | Catches | Why |
 |---|---|---|
 | `frontmatter` | the block an agent reads first: the spec's keys, the name, and a description that fills the shared template in at most 500 characters, with no count of rules | An agent decides from this block alone whether to load the skill, so a field misshapen here costs the whole of it. |
-| `anatomy` | rule shape: its own Why and Check, its parts in one order, a statement that does not restate its title, one GOOD and one BAD at most, a relaxed form only on `[M!]`; the contents against the rules; duplicate titles and near-duplicate reasons; a citation that dangles, is mis-filed, quoted, behind a path or abbreviated; an ID that runs backwards; a release older than the target; a Check that names a search and runs none; a rule restating the `[M!]` scope; a mandatory title that advises | A rule is applied by its shape: what it says, when to depart from it, how to settle it. A copy of another chapter's text goes stale in silence, a release before the target is history a reader cannot act on, and an abbreviated ID is one that a renumbering cannot rewrite. |
+| `anatomy` | rule shape: its own Why and Check, its parts in one order, a statement that does not restate its title, one GOOD and one BAD at most, a relaxed form only on `[M!]`; contents that are not the rendering of the chapter's sections and rules; duplicate titles and near-duplicate reasons; a citation that dangles, is mis-filed, quoted, behind a path or abbreviated; an ID that runs backwards; a release older than the target; a Check that names a search and runs none; a rule restating the `[M!]` scope; a mandatory title that advises | A rule is applied by its shape: what it says, when to depart from it, how to settle it. A copy of another chapter's text goes stale in silence, a release before the target is history a reader cannot act on, and an abbreviated ID is one that a renumbering cannot rewrite. |
 | `skeleton` | the shape every standard shares: the title and its target, the eight sections, chapter names and family codes from one vocabulary, each chapter's title and `Scope:`, the review protocol, section 2's subsections and section 4 as the projections they are, one migration table and the command it generates, `SKILL.md` under 500 lines | Held by imitation, four standards drift into two conventions for naming a chapter, two codes for one concept and three severity models. |
-| `shared-text` | a shared passage that is not its template in `agent_skill/shared/`, filled in with the standard's values | Passages copied and edited in place agree only nearly, and no reader can tell a difference that was meant from a slip. |
+| `shared-text` | a shared passage that is not its template in `agent_skill/passages/`, filled in with the standard's values | Passages copied and edited in place agree only nearly, and no reader can tell a difference that was meant from a slip. |
 | `layout` | a file not in canonical form, the text `fmt` prints, at its first differing line; an example's tabs, carriage returns and width; a fence never closed; backticks inside running text; a table row with more cells than its header; and, as notes, a title or code span no line can hold | With one printed form, a diff shows only what changed. GitHub splits a cell at a bare pipe even inside a code span, so `X \| None` breaks its table unless the pipe is escaped. |
 | `markers` | a block with no marker, two markers, or one that does not lead it | The marker tells the tools which blocks to compile and which to leave, and one they cannot read leaves out a block without a word. |
 | `conventions` | the standard's own rules, over its own examples | An example edited to satisfy one rule can break a rule in another chapter, where nobody editing it is looking. |
@@ -41,7 +41,7 @@ A check earns its place by catching what every other check lets pass.
 | `self-application` | every `rg` command a Check ships, over every `// verified` block; and each step the repository's workflow shares with python-style's `ci.yml`, against that asset | A standard whose examples fail its own patterns is not a standard. The repository's CI is that standard's workflow too, and a copy that drifts from its asset is the same defect one file over. |
 | `toolchain` | a `// verified` block that does not compile, with every declaration analyzed, or whose tests fail; a `gone` migration row that the pinned release still provides | The marker is a claim. Only the compiler can say that the API an example teaches exists. |
 | `citations` | a cited lint that the shipped configuration does not enable; a lint the configuration sets one by one without exactly one row; a row of a default lint that does not say why it is listed; a Check that is only a lint; a lint the examples are excused from without a reason | A cited code can be one the configuration disables, one its tool withdrew or one that never existed, and each of them reads as enforced. |
-| `plugin` | each host's manifest and the marketplace, against the layout and the skills: `claude plugin validate`, Antigravity's closed schema, the fields the two manifests share, the icon and the logo; and, as a note, a `SKILL.md` body Antigravity would cut when inlined | These files decide what a reader installs, and their mistakes are silent: an icon no field names, or a version left behind in one of the two manifests. |
+| `plugin` | each host's manifest and the marketplace, against the layout and the skills: `claude plugin validate`, Antigravity's closed schema, the fields the two manifests share, the icon and the logo; a version `CHANGELOG.md` has no section for; and, as a note, a `SKILL.md` body Antigravity would cut when inlined | These files decide what a reader installs, and their mistakes are silent: an icon no field names, a version left behind in one of the two manifests, or a release whose notes say nothing. |
 | `pins` | a superseded pin of a Python tool or interpreter, of the Rust toolchain or of Bevy; a Zig pin that is not the local compiler; an asset installing a build the harness did not verify against; a range of `uv_build` that leaves out the uv its workflow installs; an action named by a ref that can move (`movable_action`), by a commit with no release beside it (`unversioned_action`), or handed a version YAML reads as a number (`numeric_version`) | A pin goes stale on a day nobody is watching for, and a note to move it is read by nobody. |
 | `dialect` | a pattern carrying syntax from a grammar it will not be read in | `\|` is alternation to `grep` and a literal pipe to `rg`, so a pattern carried over from one to the other matches nothing, and a pattern that matches nothing reports clean. |
 | `sensitivity` | an `rg` pattern that none of its rule's fixtures shows to fire, and a fixture that no pattern hits; a rule shipping a pattern with no fixture is listed in its profile as unproven, and an entry that stopped being true fails | `self-application` shows that a pattern stays silent on compliant code, which a pattern that can never fire does perfectly. One fixture for a rule of four patterns proves one of them. |
@@ -86,11 +86,12 @@ title and its statement deliberately do not repeat each other. Both are caught b
 
 `fmt` brings a skill to its normal form. It rewrites each shared passage from its template, keeping
 what the standard wrote in the passage's free regions. It prints every file: each paragraph filled
-one way, every citation bare, each rule's parts in order, and sections 2 and 4 and the migration
-command rendered from what they project. Then it writes each example to a file of its own, runs the
-language's formatter over it and puts the result back in the fence it came from, so an example is
-wrapped where its reader's own formatter would wrap it. What `fmt` cannot place, such as a block
-that is no part of a rule, stays where it is, and a check reports it. A second run changes nothing.
+one way, every citation bare, each rule's parts in order, and what repeats a rule rendered from it:
+each chapter's contents, sections 2 and 4, section 6's counts and the migration command. Then it
+writes each example to a file of its own, runs the language's formatter over it and puts the result
+back in the fence it came from, so an example is wrapped where its reader's own formatter would wrap
+it. What `fmt` cannot place, such as a block that is no part of a rule, stays where it is, and a
+check reports it. A second run changes nothing.
 
 ## Revising rules
 
@@ -112,11 +113,11 @@ A plan is a JSON object from the ID of each rule it changes to what the rule bec
 | `{"move": "<chapter>", "after": "## <section>"}` | moves to the start of a section there |
 
 Dense renumbering then closes the gaps, and one pass from one map rewrites every citation in the
-skills, the abstract standard, `src/`, `tests/` and the repository's documents. A move carries the
-rule's contents line and its section 4 line, and gives it the family code of its new chapter; a
-chapter the standard does not ship is created, with a `TODO` for its `Scope:` that `skeleton` fails
-until it is written, and a chapter left empty is deleted. Rules moved after one rule keep the plan's
-order. `renumber` is a revision with no plan, and `demote` one with a plan.
+skills, the abstract standard, `src/`, `tests/` and the repository's documents. A move gives the
+rule the family code of its new chapter, and what lists or counts it is rendered again; a chapter
+the standard does not ship is created, with a `TODO` for its `Scope:` that `skeleton` fails until it
+is written, and a chapter left empty is deleted. Rules moved after one rule keep the plan's order.
+`renumber` is a revision with no plan, and `demote` one with a plan.
 
 `revise` refuses, and writes nothing, while a citation names a rule the plan takes away, since only
 a person can say what it should name instead, and while a citation names an ID that no rule holds
@@ -124,9 +125,11 @@ and that the renumbering would give to one. For the same reason no shared passag
 `fmt` would write back the citation `revise` had to remove. A revision followed by its inverse
 restores every byte, which the tests hold on copies of the shipped standards.
 
-Each revision adds a table to the standard's `references/renames.md`: the range each family ran
-before it, and the rule, tool row or removal that each changed ID became. Only the migration chapter
-names that file, so a reader holding an old ID finds it and nobody else loads it.
+A revision is recorded in the standard's `references/renames.md`, in the table of the major version
+it ships in: the range each family ran before that version, and the rule, tool row or removal that
+each changed ID became. The tables of earlier versions are carried forward, so each gives what its
+IDs are now. Only the migration chapter names that file, so a reader holding an old ID finds it and
+nobody else loads it.
 
 ## The eval suite
 
@@ -156,6 +159,10 @@ $20. `--tag python-style` or `--tag negative` runs a part. The report goes to
 `pyproject.toml` extends python-style's `assets/ruff.toml`, and `ty` runs under its
 `assets/ty.toml`, on the interpreter the standard names. `tests/test_own_standard.py` runs both
 tools over `src/` and `tests/` and lists the one relaxation, `print` in `cli.py`, with its reason.
+
+The same file holds what the standard asks of a package's structure and no linter decides: no module
+imports one that imports it, a package's root holds only its re-exports, every module constant is
+`Final`, and every exception the harness defines is a `HarnessError`.
 
 The CI is that standard's workflow too: `self-application` holds each step that `check.yml` and
 `package.yml` share with python-style's `assets/ci.yml` to the asset's action, commit, inputs and

@@ -1,8 +1,8 @@
 """rust-style: its own `[M]` rules, applied to its own examples."""
 
 import re
-from types import MappingProxyType
 lazy from collections.abc import Iterable, Iterator
+lazy from typing import Final
 
 from agent_skill.ids import RuleId, Version
 from agent_skill.lang.rust import ATTRIBUTE_LINTS, EDITION, RustCrate
@@ -18,17 +18,16 @@ from agent_skill.profiles.record import (
     listed,
     rules,
 )
-from agent_skill.report import Level, declare, fail, note
-lazy from agent_skill.model import Block
-lazy from agent_skill.report import Branch, Finding
+from agent_skill.report import Branch, Finding, Level
+lazy from agent_skill.examples import Block
 
 #: Why an example is excused from `missing_docs`.
-DOCUMENTS = "a block documents the items its rule is about, not every item"
+DOCUMENTS: Final = "a block documents the items its rule is about, not every item"
 
 #: The crate the examples are compiled as, under the lint table the
 #: standard ships (`assets/Cargo.toml`) less the entries an example
 #: cannot satisfy (`unverifiable`).
-CRATE = RustCrate(
+CRATE: Final = RustCrate(
     name="rust-style-verify",
     dependencies=('thiserror = "2"', 'log = "0.4"'),
     unsafe_calls={
@@ -42,12 +41,10 @@ CRATE = RustCrate(
         "upper-case-acronyms-aggressive": True,
     },
     unverifiable=ATTRIBUTE_LINTS | {"rust.missing_docs", "rust.unsafe_code"},
-    excused=MappingProxyType(
-        {
-            "missing_docs": DOCUMENTS,
-            "unsafe_code": "the `unsafe` chapter's examples are the code it is about",
-        }
-    ),
+    excused={
+        "missing_docs": DOCUMENTS,
+        "unsafe_code": "the `unsafe` chapter's examples are the code it is about",
+    },
     lints={
         "rust": {
             "missing_debug_implementations": '"deny"',
@@ -86,34 +83,34 @@ CRATE = RustCrate(
 #: above. Per line, not per block, so a block that mixes a
 #: layout-sensitive type with an ordinary one still reports the ordinary
 #: one.
-REPR_C = Near(r"repr\(C\)", above=13, stop=r"^\s*\}", own=False)
+REPR_C: Final = Near(r"repr\(C\)", above=13, stop=r"^\s*\}", own=False)
 #: A setter's first lines assign a field of `self`, or build `Self` from
 #: it; the method after it is not read.
-ASSIGNS_SELF = Near(r"self\.\w+\s*=[^=]|\.\.self\b", below=7, within=True)
+ASSIGNS_SELF: Final = Near(r"self\.\w+\s*=[^=]|\.\.self\b", below=7, within=True)
 
 # The branches of `conventions` this standard's own rules fire through.
-BOOL_PARAMETER = declare("conventions", "rs_bool_parameter", Level.FAIL)
-QUESTION_NAME = declare("conventions", "rs_question", Level.NOTE)
-PUBLIC_FIELD = declare("conventions", "rs_public_field", Level.FAIL)
-TUPLE_FIELD = declare("conventions", "rs_tuple_field", Level.FAIL)
-SETTER = declare("conventions", "rs_setter", Level.FAIL)
-META_DOC = declare("conventions", "rs_meta_doc", Level.FAIL)
-UNUSED_DEFAULT = declare("conventions", "rs_unused_default", Level.NOTE)
-PUBLIC_MODULE = declare("conventions", "rs_public_module", Level.FAIL)
-NAMESPACE = declare("conventions", "rs_namespace", Level.FAIL)
-FREE_ITEM = declare("conventions", "rs_free_item", Level.FAIL)
+BOOL_PARAMETER: Final = Branch("conventions", "rs_bool_parameter", Level.FAIL)
+QUESTION_NAME: Final = Branch("conventions", "rs_question", Level.NOTE)
+PUBLIC_FIELD: Final = Branch("conventions", "rs_public_field", Level.FAIL)
+TUPLE_FIELD: Final = Branch("conventions", "rs_tuple_field", Level.FAIL)
+SETTER: Final = Branch("conventions", "rs_setter", Level.FAIL)
+META_DOC: Final = Branch("conventions", "rs_meta_doc", Level.FAIL)
+UNUSED_DEFAULT: Final = Branch("conventions", "rs_unused_default", Level.NOTE)
+PUBLIC_MODULE: Final = Branch("conventions", "rs_public_module", Level.FAIL)
+NAMESPACE: Final = Branch("conventions", "rs_namespace", Level.FAIL)
+FREE_ITEM: Final = Branch("conventions", "rs_free_item", Level.FAIL)
 
 #: An attribute that publishes a function by symbol or as a macro rather
 #: than by path, which RS-API-11 leaves free: on one of the three lines
 #: above, before the `}` that closes the item above.
-BY_SYMBOL = Near(
+BY_SYMBOL: Final = Near(
     r"#\[(?:proc_macro\w*|unsafe\((?:no_mangle|export_name)\b)",
     above=3,
     stop=r"^\s*\}",
     own=False,
 )
 
-CONVENTIONS = (
+CONVENTIONS: Final = (
     # RS-API-21 — a public signature never takes a bare `bool`.
     LineRule(
         BOOL_PARAMETER,
@@ -188,7 +185,7 @@ def unused_defaults(b: Block) -> Iterator[Finding]:
             or "..Default::default()" in b.body
             or f"<{name}>" in b.body
         ):
-            yield note(
+            yield Finding(
                 f"`{name}` derives Default that nothing in the block uses",
                 b.where,
                 UNUSED_DEFAULT,
@@ -198,36 +195,40 @@ def unused_defaults(b: Block) -> Iterator[Finding]:
 #: A module an example declares public, the attributes written before it
 #: on its line, and what follows its name: `;` for one in a file of its
 #: own, `{` for one written in place.
-PUB_MOD = re.compile(
+PUB_MOD: Final = re.compile(
     r"^([ \t]*)((?:#\[[^\]\n]*\][ \t]*)*)pub mod (?:r#)?(\w+)\s*([;{])", re.MULTILINE
 )
 
 #: A `pub use` item, and the tree of paths it names.
-PUB_USE = re.compile(r"\bpub use ([^;]*);")
+PUB_USE: Final = re.compile(r"\bpub use ([^;]*);")
 
 #: A type or trait an example defines in place, by name.
-PUB_TYPE = re.compile(r"^pub (?:struct|enum|union|trait|type) (\w+)", re.MULTILINE)
+PUB_TYPE: Final = re.compile(
+    r"^pub (?:struct|enum|union|trait|type) (\w+)", re.MULTILINE
+)
 
 #: A `pub use` of a path with no `::` in it: a whole crate, as a module.
-PUB_CRATE = re.compile(r"^pub use (?:::)?(\w+)(?: as (\w+))?;", re.MULTILINE)
+PUB_CRATE: Final = re.compile(r"^pub use (?:::)?(\w+)(?: as (\w+))?;", re.MULTILINE)
 
 #: What a namespace module may hold besides its `pub use` items.
-NOT_AN_ITEM = re.compile(r"#!?\[[^\]]*\]|\s+")
+NOT_AN_ITEM: Final = re.compile(r"#!?\[[^\]]*\]|\s+")
 
 #: What can hold a brace or a bracket without being code: a comment, a
 #: string, a character.
-INERT = re.compile(
+INERT: Final = re.compile(
     r"//[^\n]*|/\*.*?\*/|r(#*)\".*?\"\1|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])'",
     re.DOTALL,
 )
 
 
 #: What each kind of public module is told.
-SECOND_PATH = "gives its items a second path; keep it private, re-export from the root"
-UNHIDDEN = "puts macro support on the surface without `#[doc(hidden)]`"
-GLOB = "re-exports a glob, which publishes whatever the module grows"
-LONELY = "re-exports `{}`, which the root can publish itself"
-WHOLE_CRATE = "publishes a whole crate as a module, a second path to its items"
+SECOND_PATH: Final = (
+    "gives its items a second path; keep it private, re-export from the root"
+)
+UNHIDDEN: Final = "puts macro support on the surface without `#[doc(hidden)]`"
+GLOB: Final = "re-exports a glob, which publishes whatever the module grows"
+LONELY: Final = "re-exports `{}`, which the root can publish itself"
+WHOLE_CRATE: Final = "publishes a whole crate as a module, a second path to its items"
 
 
 def public_modules(b: Block) -> Iterator[Finding]:
@@ -282,7 +283,7 @@ def public_crates(b: Block) -> Iterator[Finding]:
     code = _blanked(b.code)
     for m in PUB_CRATE.finditer(code):
         if _top(code, m.start()):
-            yield fail(
+            yield Finding(
                 f"`{m.group().rstrip(';')}` {WHOLE_CRATE} (RS-API-04)",
                 b.where_at(code.count("\n", 0, m.start())),
                 PUBLIC_MODULE,
@@ -307,7 +308,7 @@ def _public_module(
     branch: Branch = PUBLIC_MODULE,
 ) -> Finding:
     """Return the finding for the `pub mod` that `m` matched."""
-    return fail(
+    return Finding(
         f"`pub mod {m.group(3)}` {problem} (RS-API-04)",
         b.where_at(code.count("\n", 0, m.start())),
         branch,
@@ -374,7 +375,7 @@ def _braced(code: str, start: int) -> str:
     return code[start:]
 
 
-PROFILE = Profile(
+PROFILE: Final = Profile(
     name="rust-style",
     prefix="RS",
     languages=("rust",),

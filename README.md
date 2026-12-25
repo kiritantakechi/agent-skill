@@ -70,7 +70,8 @@ Beside the standards is the harness that holds them to their word. It compiles t
 each rule's check over them, and holds all four standards to one shape and to one abstract standard,
 which states once each concept they share.
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): the commands, the layout, planning a change and releasing it.
+- [CHANGELOG.md](CHANGELOG.md): what each version changed for whoever follows the standards.
+- [CONTRIBUTING.md](CONTRIBUTING.md): the commands, the layout, changing a rule and releasing it.
 - [How a standard is written](docs/standards.md): the shape of a skill, a chapter and a rule, and
   the abstract standard.
 - [How the harness holds the standards](docs/harness.md): what each check catches and why, and how

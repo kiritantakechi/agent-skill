@@ -16,38 +16,38 @@ release cannot move one version and not the other.
 """
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
-from agent_skill.checks import check
+from agent_skill.changelog import notes
+from agent_skill.checks.record import check
 from agent_skill.doc import Doc
 from agent_skill.ids import Location
-from agent_skill.layout import PLUGIN, SKILLS
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import (
+    ANTIGRAVITY_MANIFEST,
+    CHANGELOG,
+    CLAUDE_MANIFEST,
+    MARKETPLACE,
+    PLUGIN,
+    SKILL_MD,
+    SKILLS,
+)
 from agent_skill.proc import have, run
-from agent_skill.report import Level, declare, fail, note, unrun
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.model import Tree
-lazy from agent_skill.report import Finding
-
-#: Where each host reads the plugin's manifest, from the plugin's root.
-#: Beside a `.claude-plugin/`, Antigravity's docs give its own folder,
-#: which wins over a `plugin.json` at the root.
-CLAUDE_MANIFEST = Path(".claude-plugin") / "plugin.json"
-ANTIGRAVITY_MANIFEST = Path(".antigravity-plugin") / "plugin.json"
-
-#: Where Claude Code reads the marketplace, from the repository's root.
-MARKETPLACE = Path(".claude-plugin") / "marketplace.json"
 
 #: Each manifest, where a finding about it lies.
-AT_CLAUDE = Location(file=(PLUGIN / CLAUDE_MANIFEST).as_posix())
-AT_ANTIGRAVITY = Location(file=(PLUGIN / ANTIGRAVITY_MANIFEST).as_posix())
-AT_MARKETPLACE = Location(file=MARKETPLACE.as_posix())
+AT_CLAUDE: Final = Location(file=(PLUGIN / CLAUDE_MANIFEST).as_posix())
+AT_ANTIGRAVITY: Final = Location(file=(PLUGIN / ANTIGRAVITY_MANIFEST).as_posix())
+AT_MARKETPLACE: Final = Location(file=MARKETPLACE.as_posix())
 
 #: The schema Antigravity publishes for its manifest, which `$schema`
 #: names, and every field it allows: it is closed, and `agy plugin
 #: validate` warns on any other and ignores it.
-ANTIGRAVITY_SCHEMA_URL = "https://antigravity.google/schemas/v1/plugin.json"
-ANTIGRAVITY_FIELDS = frozenset(
+ANTIGRAVITY_SCHEMA_URL: Final = "https://antigravity.google/schemas/v1/plugin.json"
+ANTIGRAVITY_FIELDS: Final = frozenset(
     {
         "$schema",
         "name",
@@ -68,26 +68,26 @@ ANTIGRAVITY_FIELDS = frozenset(
 )
 
 #: How many starter prompts the schema allows.
-MAX_PROMPTS = 3
+MAX_PROMPTS: Final = 3
 
 #: How many bytes of a `SKILL.md` body Antigravity inlines whole: past
 #: them a preloaded skill loses its end, and `agy plugin validate`
 #: warns. A read on demand takes 800 lines or 46,080 bytes at a time.
-INLINED = 24_000
+INLINED: Final = 24_000
 
 #: What a logo may be, and how small a square one may be, in pixels.
-LOGO_SUFFIXES = frozenset({".svg", ".png", ".jpg", ".jpeg", ".webp"})
-MIN_LOGO = 128
+LOGO_SUFFIXES: Final = frozenset({".svg", ".png", ".jpg", ".jpeg", ".webp"})
+MIN_LOGO: Final = 128
 
 #: A PNG's signature, its header chunk's type, which comes first, and
 #: how many bytes reach the end of the height that chunk states.
-PNG = b"\x89PNG\r\n\x1a\n"
-IHDR = b"IHDR"
-PNG_HEAD = 24
+PNG: Final = b"\x89PNG\r\n\x1a\n"
+IHDR: Final = b"IHDR"
+PNG_HEAD: Final = 24
 
 #: The fields both manifests state, which must agree: one plugin, one
 #: version, one label.
-SHARED = (
+SHARED: Final = (
     "name",
     "displayName",
     "version",
@@ -100,22 +100,23 @@ SHARED = (
 )
 
 # The branches a finding of this check comes from.
-UNREAD = declare("plugin", "unread", Level.FAIL)
-SKILLS_DIFFER = declare("plugin", "skills", Level.FAIL)
-CLAUDE_NAME = declare("plugin", "claude_name", Level.FAIL)
-CLAUDE_VERSION = declare("plugin", "claude_version", Level.FAIL)
-CLAUDE_LICENSE = declare("plugin", "claude_license", Level.FAIL)
-CLAUDE_DISPLAY_NAME = declare("plugin", "claude_display_name", Level.FAIL)
-CLAUDE_ICON = declare("plugin", "claude_icon", Level.FAIL)
-CLAUDE_VALIDATE = declare("plugin", "claude_validate", Level.FAIL)
-CLAUDE_ABSENT = declare("plugin", "claude_absent", Level.UNRUN)
-ANTIGRAVITY_SCHEMA = declare("plugin", "antigravity_schema", Level.FAIL)
-ANTIGRAVITY_DRIFT = declare("plugin", "antigravity_drift", Level.FAIL)
-ANTIGRAVITY_LOGO = declare("plugin", "antigravity_logo", Level.FAIL)
-ANTIGRAVITY_BODY = declare("plugin", "antigravity_body", Level.NOTE)
-MARKET_ENTRY = declare("plugin", "market_entry", Level.FAIL)
-MARKET_SOURCE = declare("plugin", "market_source", Level.FAIL)
-MARKET_VERSION = declare("plugin", "market_version", Level.FAIL)
+UNREAD: Final = Branch("plugin", "unread", Level.FAIL)
+SKILLS_DIFFER: Final = Branch("plugin", "skills", Level.FAIL)
+CLAUDE_NAME: Final = Branch("plugin", "claude_name", Level.FAIL)
+CLAUDE_VERSION: Final = Branch("plugin", "claude_version", Level.FAIL)
+CHANGELOG_ENTRY: Final = Branch("plugin", "changelog_entry", Level.FAIL)
+CLAUDE_LICENSE: Final = Branch("plugin", "claude_license", Level.FAIL)
+CLAUDE_DISPLAY_NAME: Final = Branch("plugin", "claude_display_name", Level.FAIL)
+CLAUDE_ICON: Final = Branch("plugin", "claude_icon", Level.FAIL)
+CLAUDE_VALIDATE: Final = Branch("plugin", "claude_validate", Level.FAIL)
+CLAUDE_ABSENT: Final = Branch("plugin", "claude_absent", Level.UNRUN)
+ANTIGRAVITY_SCHEMA: Final = Branch("plugin", "antigravity_schema", Level.FAIL)
+ANTIGRAVITY_DRIFT: Final = Branch("plugin", "antigravity_drift", Level.FAIL)
+ANTIGRAVITY_LOGO: Final = Branch("plugin", "antigravity_logo", Level.FAIL)
+ANTIGRAVITY_BODY: Final = Branch("plugin", "antigravity_body", Level.NOTE)
+MARKET_ENTRY: Final = Branch("plugin", "market_entry", Level.FAIL)
+MARKET_SOURCE: Final = Branch("plugin", "market_source", Level.FAIL)
+MARKET_VERSION: Final = Branch("plugin", "market_version", Level.FAIL)
 
 
 @check(
@@ -140,7 +141,7 @@ def plugin(tree: Tree) -> Iterator[Finding]:
         (AT_MARKETPLACE, unread_market),
     ):
         if problem:
-            yield fail(problem, where, UNREAD)
+            yield Finding(problem, where, UNREAD)
     if claude is None or antigravity is None or market is None:
         return
     yield from _claude(claude, root)
@@ -149,7 +150,7 @@ def plugin(tree: Tree) -> Iterator[Finding]:
     yield from _marketplace(market)
     shipped = {p.parent.name for p in (root / SKILLS).glob("*/SKILL.md")}
     if shipped != {s.name for s in tree}:
-        yield fail(
+        yield Finding(
             f"the plugin ships {sorted(shipped)}, and the checks read "
             f"{sorted(s.name for s in tree)}",
             Location(file=SKILLS.as_posix()),
@@ -168,28 +169,42 @@ def _load(path: Path) -> tuple[dict[str, object] | None, str]:
         loaded = json.loads(text)
     except ValueError as e:
         return None, f"is not JSON: {e}"
-    if not isinstance(loaded, dict):
+    if not isinstance(loaded, Mapping):
         return None, "is JSON, but not an object"
     return {str(key): value for key, value in loaded.items()}, ""
 
 
-def _claude(claude: dict[str, object], root: Path) -> Iterator[Finding]:
+def _changelog(root: Path) -> str:
+    """Return the changelog's text, "" when there is none."""
+    path = root / CHANGELOG
+    return path.read_text() if path.is_file() else ""
+
+
+def _claude(claude: Mapping[str, object], root: Path) -> Iterator[Finding]:
     """Check Claude Code's manifest: its fields, license and icon."""
     where = AT_CLAUDE
     if claude.get("name") != PLUGIN.name:
-        yield fail(
+        yield Finding(
             f"names the plugin {claude.get('name')!r}, not {PLUGIN.name!r}",
             where,
             CLAUDE_NAME,
         )
-    if not claude.get("version"):
-        yield fail(
+    version = claude.get("version")
+    if not isinstance(version, str) or not version:
+        yield Finding(
             "states no `version`, so an update cannot reach anyone",
             where,
             CLAUDE_VERSION,
         )
+    elif notes(_changelog(root), version) is None:
+        yield Finding(
+            f"has nothing under `## {version}`, the version the plugin is at, so "
+            "its release would say nothing of what changed",
+            Location(file=CHANGELOG.as_posix()),
+            CHANGELOG_ENTRY,
+        )
     if not claude.get("license") or not (root / "LICENSE").is_file():
-        yield fail(
+        yield Finding(
             "needs both a `license` and a LICENSE file at the root",
             where,
             CLAUDE_LICENSE,
@@ -197,13 +212,13 @@ def _claude(claude: dict[str, object], root: Path) -> Iterator[Finding]:
     # `name` is the id, kebab-case and permanent; what a listing shows a
     # reader is `displayName`, and without one it shows the id.
     if not claude.get("displayName"):
-        yield fail(
+        yield Finding(
             "states no `displayName`, so every listing shows the id instead",
             where,
             CLAUDE_DISPLAY_NAME,
         )
     if problem := _icon(claude.get("icon"), root / PLUGIN):
-        yield fail(problem, where, CLAUDE_ICON)
+        yield Finding(problem, where, CLAUDE_ICON)
 
 
 def _icon(icon: object, home: Path) -> str:
@@ -232,14 +247,14 @@ def _icon(icon: object, home: Path) -> str:
 
 
 def _antigravity(
-    antigravity: dict[str, object], claude: dict[str, object], home: Path
+    antigravity: Mapping[str, object], claude: Mapping[str, object], home: Path
 ) -> Iterator[Finding]:
     """Check Antigravity's manifest: schema, shared fields, logo."""
     where = AT_ANTIGRAVITY
     yield from _schema(antigravity)
     for field in SHARED:
         if antigravity.get(field) != claude.get(field):
-            yield fail(
+            yield Finding(
                 f"states `{field}` as {antigravity.get(field)!r}, and the Claude "
                 f"Code manifest as {claude.get(field)!r}",
                 where,
@@ -250,21 +265,21 @@ def _antigravity(
     icon = claude.get("icon")
     held = icon if isinstance(icon, str) and not _icon(icon, home) else None
     if problem := _logo(antigravity.get("logo"), held, home):
-        yield fail(problem, where, ANTIGRAVITY_LOGO)
+        yield Finding(problem, where, ANTIGRAVITY_LOGO)
 
 
-def _schema(antigravity: dict[str, object]) -> Iterator[Finding]:
+def _schema(antigravity: Mapping[str, object]) -> Iterator[Finding]:
     """Check Antigravity's manifest against the schema it names."""
     where = AT_ANTIGRAVITY
     if antigravity.get("$schema") != ANTIGRAVITY_SCHEMA_URL:
-        yield fail(
+        yield Finding(
             f"names the schema {antigravity.get('$schema')!r}, not "
             f"{ANTIGRAVITY_SCHEMA_URL!r}",
             where,
             ANTIGRAVITY_SCHEMA,
         )
     for field in sorted(antigravity.keys() - ANTIGRAVITY_FIELDS):
-        yield fail(
+        yield Finding(
             f"states `{field}`, which Antigravity's schema does not allow, so "
             "`agy plugin validate` warns on it and the plugin ignores it",
             where,
@@ -276,7 +291,7 @@ def _schema(antigravity: dict[str, object]) -> Iterator[Finding]:
         or len(prompts) > MAX_PROMPTS
         or not all(isinstance(p, str) and p.strip() for p in prompts)
     ):
-        yield fail(
+        yield Finding(
             f"states `suggestedPrompts` as {prompts!r}, not at most {MAX_PROMPTS} "
             "prompts with text in each",
             where,
@@ -354,7 +369,7 @@ def _inlined(tree: Tree) -> Iterator[Finding]:
         # The body as printed, which `layout` holds the file to.
         size = len(str(Doc(None, skill.doc.blocks)).encode())
         if size > INLINED:
-            yield note(
+            yield Finding(
                 f"the body of `{SKILL_MD}` is {size:,} bytes, over the "
                 f"{INLINED:,} Antigravity inlines whole: a preloaded copy loses "
                 "its end, a read on demand takes all of it",
@@ -363,26 +378,26 @@ def _inlined(tree: Tree) -> Iterator[Finding]:
             )
 
 
-def _marketplace(market: dict[str, object]) -> Iterator[Finding]:
+def _marketplace(market: Mapping[str, object]) -> Iterator[Finding]:
     """Check for one entry of this plugin, by directory, one version."""
     where = AT_MARKETPLACE
     entries = market.get("plugins")
     found = (
-        [e for e in entries if isinstance(e, dict) and e.get("name") == PLUGIN.name]
+        [e for e in entries if isinstance(e, Mapping) and e.get("name") == PLUGIN.name]
         if isinstance(entries, list)
         else []
     )
     if not found:
-        yield fail(f"lists no `{PLUGIN.name}` plugin", where, MARKET_ENTRY)
+        yield Finding(f"lists no `{PLUGIN.name}` plugin", where, MARKET_ENTRY)
         return
     if found[0].get("source") != f"./{PLUGIN.as_posix()}":
-        yield fail(
+        yield Finding(
             f"sources `{PLUGIN.name}` from {found[0].get('source')!r}",
             where,
             MARKET_SOURCE,
         )
     if "version" in found[0]:
-        yield fail(
+        yield Finding(
             "states a `version` for the plugin, which its manifest states; two "
             "can disagree, and Claude Code reads the manifest's",
             where,
@@ -393,7 +408,7 @@ def _marketplace(market: dict[str, object]) -> Iterator[Finding]:
 def _claude_validate(root: Path) -> Iterator[Finding]:
     """Run Claude Code's validator on the marketplace and the plugin."""
     if not have("claude"):
-        yield unrun(
+        yield Finding(
             "`claude` is not available, so no manifest was validated",
             Location(),
             CLAUDE_ABSENT,
@@ -413,6 +428,6 @@ def _claude_validate(root: Path) -> Iterator[Finding]:
         )
         if not ran.ok:
             tail = " ".join((ran.out + ran.err).split()[-40:])
-            yield fail(
+            yield Finding(
                 f"`claude plugin validate` refuses it: {tail}", where, CLAUDE_VALIDATE
             )

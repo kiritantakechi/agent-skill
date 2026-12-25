@@ -36,12 +36,12 @@ from enum import Enum, StrEnum
 from typing import override
 lazy from collections.abc import Iterator, Sequence
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.doc import Doc, Fence, Paragraph, opening_span, words
 from agent_skill.doc.chapter import ELIDED
 from agent_skill.ids import Location, RuleId, cited_lines
-from agent_skill.layout import EVALS, RESULTS
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import EVALS, RESULTS, SKILL_MD
 lazy from agent_skill.doc import Block
 lazy from agent_skill.doc.chapter import Migration
 lazy from agent_skill.model import Skill, Tree
@@ -49,19 +49,19 @@ lazy from agent_skill.profiles import Evals, Profile
 lazy from agent_skill.sections import gone_rows, target
 
 #: The case format `prompt.md` declares.
-SCHEMA = "1.1"
+SCHEMA: Final = "1.1"
 
 #: Runs per case in each arm: the owner's run is a session per case
 #: with the plugin, and one without it.
-RUNS = 1
+RUNS: Final = 1
 
 #: The turn cap, the format's own default, stated so that a change of
 #: default cannot move it under a case.
-TURNS = 10
+TURNS: Final = 10
 
 #: The tools a run may use: the read-only ones a skill reads its
 #: references with, and `Skill` to load it.
-TOOLS = ("Read", "Glob", "Grep", "Skill")
+TOOLS: Final = ("Read", "Glob", "Grep", "Skill")
 
 
 class Kind(StrEnum):
@@ -74,12 +74,14 @@ class Kind(StrEnum):
 
 #: Each character JavaScript's `RegExp` reads as syntax outside a class,
 #: and the `/` that would close a literal.
-_SYNTAX = re.compile(r"[\\^$.|?*+()[\]{}/]")
+_SYNTAX: Final = re.compile(r"[\\^$.|?*+()[\]{}/]")
 
 #: A value YAML reads as itself when written bare: a word of letters,
 #: digits and hyphens, unless it is one YAML reads as a boolean or null.
-_PLAIN = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
-_RESERVED = frozenset({"y", "n", "yes", "no", "on", "off", "true", "false", "null"})
+_PLAIN: Final = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
+_RESERVED: Final = frozenset(
+    {"y", "n", "yes", "no", "on", "off", "true", "false", "null"}
+)
 
 
 def literal(text: str) -> str:

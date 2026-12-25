@@ -16,7 +16,9 @@ belongs; `anatomy` reports it until they have.
 
 import itertools
 import re
+from dataclasses import replace
 lazy from collections.abc import Collection, Iterable, Iterator, Sequence
+lazy from typing import Final
 
 from agent_skill.doc import (
     Align,
@@ -50,11 +52,11 @@ from agent_skill.doc.chapter import (
 from agent_skill.ids import RuleId, Version, leading
 
 #: A code span of one backtick on each side, and what it holds.
-_SPAN = re.compile(r"(?<!`)`([^`]+)`(?!`)")
+_SPAN: Final = re.compile(r"(?<!`)`([^`]+)`(?!`)")
 
 #: A word that is a path under `references/`, after any punctuation
 #: that opens it: `` (`references/errors.md` ``.
-_PATH = re.compile(r"(?P<lead>[^`]*)`(?P<path>references/[^`\s]+\.md)`")
+_PATH: Final = re.compile(r"(?P<lead>[^`]*)`(?P<path>references/[^`\s]+\.md)`")
 
 
 def quoted(word: str) -> Iterator[RuleId]:
@@ -169,10 +171,12 @@ def in_order(rule: Rule) -> Rule:
 
 
 def normal(doc: Doc, *, chapter: bool) -> Doc:
-    """Return `doc` with citations bare, and a chapter's rules in order.
+    """Return `doc` with citations bare, and a chapter's parts in order.
 
-    A chapter the chapter layer refuses keeps its rules as they are;
-    `skeleton` reports why it does not read.
+    Each rule's elements stand in the one order, and the contents list
+    is rendered from the sections and rules it lists. A chapter the
+    chapter layer refuses keeps both as they are; `skeleton` reports why
+    it does not read.
     """
     cited = Doc(
         doc.frontmatter,
@@ -188,7 +192,7 @@ def normal(doc: Doc, *, chapter: bool) -> Doc:
         Section(s.title, s.lead, tuple(in_order(r) for r in s.rules), s.line)
         for s in read.sections
     )
-    ordered = Chapter(read.title, read.scope, read.contents, sections).doc()
+    ordered = replace(read, sections=sections).indexed().doc()
     return Doc(cited.frontmatter, ordered.blocks)
 
 
@@ -251,7 +255,7 @@ def projection(ids: Iterable[RuleId], chapters: Sequence[Mapped]) -> tuple[Block
 # the migration table's command
 
 #: The info string of the fence holding the reader's command.
-SHELL = "sh"
+SHELL: Final = "sh"
 
 
 def sought(rows: Sequence[Migration]) -> tuple[str, ...]:

@@ -11,23 +11,25 @@ import ast
 import re
 from pathlib import Path
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
 import pytest
 
 import agent_skill
 from agent_skill import vocabulary
-from agent_skill.checks import all_checks
+from agent_skill.checks import CHECKS
 from agent_skill.ids import Version
-from agent_skill.lang import toolchain_for
-from agent_skill.lang.python import PythonSnippet, listed
+from agent_skill.lang.python import PythonSnippet
 from agent_skill.lang.rust import RustCrate
 from agent_skill.profiles import PROFILES, Profile
 from agent_skill.sections import gone_rows
+from agent_skill.toolchains import toolchain_for
+from agent_skill.toolchains.python import listed
 lazy from agent_skill.model import Skill
 
-PROFILED = list(PROFILES.values())
+PROFILED: Final = list(PROFILES.values())
 
-each_profile = pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
+each_profile: Final = pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
 
 
 @each_profile
@@ -129,10 +131,10 @@ def test_a_domain_chapter_is_a_word_and_names_its_owner(profile: Profile) -> Non
 
 
 #: The package, every module of which is read for literals.
-PACKAGE = Path(agent_skill.__file__).resolve().parent
+PACKAGE: Final = Path(agent_skill.__file__).resolve().parent
 
 #: Where a fact about one skill or one toolchain may be spelled.
-OWNERS = ("profiles", "lang")
+OWNERS: Final = ("profiles", "lang", "toolchains")
 
 
 def _names() -> tuple[set[str], set[str]]:
@@ -197,7 +199,7 @@ def test_the_names_are_read_off_the_profiles() -> None:
 
 
 def test_no_generic_module_names_a_skill_or_a_toolchain() -> None:
-    """Per-skill facts live in profiles, per-toolchain ones in `lang/`.
+    """Per-skill facts live in profiles, a language's in its modules.
 
     A skill's name in a check is a table keyed by it, or a branch on it,
     and the next standard added is the one it forgets.
@@ -231,14 +233,14 @@ def _compared(path: Path) -> Iterator[tuple[int, str]]:
 
 
 def test_no_module_branches_on_a_check_name() -> None:
-    """A fact about one check is a field of its registration.
+    """A fact about one check is a field of its record.
 
     A module asking `if "controls" in rows` forgets the next check whose
-    documented row states a scope. A check's name is spelled where it is
-    registered and where a branch is declared under it; nothing compares
+    documented row states a scope. A check's name is spelled on its
+    decorator and where a branch is declared under it; nothing compares
     against it.
     """
-    names = {c.name for c in all_checks()}
+    names = CHECKS.keys()
     found = [
         f"{path.relative_to(PACKAGE)}:{line}: {value!r}"
         for path in sorted(PACKAGE.rglob("*.py"))

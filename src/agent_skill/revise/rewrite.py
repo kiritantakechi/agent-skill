@@ -1,24 +1,19 @@
 """The one rewrite a revision applies to each text citing a rule."""
 
 import re
-from dataclasses import replace
-lazy from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from functools import partial
+lazy from collections.abc import Callable, Iterable, Mapping
+lazy from typing import Self
 
-from agent_skill.doc import (
-    Doc,
-    Fence,
-    Heading,
-    ListBlock,
-    Paragraph,
-    Quote,
-    Table,
-)
+from agent_skill.doc import Doc, each_text
 from agent_skill.doc.chapter import history
 from agent_skill.ids import respell
-lazy from agent_skill.doc import Block
+lazy from agent_skill.ids import RuleId
 lazy from agent_skill.revise.standard import Standard
 
 
+@dataclass(frozen=True, slots=True)
 class Rewrite:
     """The one rewrite: renumbering, merges, families, chapter paths.
 
@@ -26,34 +21,36 @@ class Rewrite:
     file, so each citation is rewritten exactly once.
     """
 
-    def __init__(self, standards: Sequence[Standard]) -> None:
+    standards: tuple[Standard, ...]
+    ids: Mapping[RuleId, RuleId] = field(repr=False)
+    families: Mapping[str, str] = field(repr=False)
+
+    @classmethod
+    def of(cls, standards: Iterable[Standard]) -> Self:
         """Build the rewrite every standard in `standards` asks for."""
-        self.standards = standards
-        self.ids = {k: v for s in standards for k, v in s.ids.items()}
-        self.families = {k: v for s in standards for k, v in s.families.items()}
-        self._swaps: dict[int, Callable[[str], str]] = {}
+        standards = tuple(standards)
+        return cls(
+            standards,
+            {k: v for s in standards for k, v in s.ids.items()},
+            {k: v for s in standards for k, v in s.families.items()},
+        )
 
     def swap(self, own: Standard | None) -> Callable[[str], str]:
-        """Rewrite one text, in `own`'s files or another's.
+        """Return the rewrite of a text in `own`'s files, or another's.
 
         A bare `references/x.md` is rewritten only in a standard's own
         files, where it can mean nothing but that standard's chapter;
         elsewhere only a path that names the skill is.
         """
-        key = id(own)
-        if key not in self._swaps:
-            paths = [
-                (_paths(s, bare=s is own), s.stems) for s in self.standards if s.stems
-            ]
+        paths = [(_paths(s, bare=s is own), s.stems) for s in self.standards if s.stems]
 
-            def swap(text: str) -> str:
-                text = respell(text, self.ids, self.families)
-                for pattern, stems in paths:
-                    text = pattern.sub(lambda m, stems=stems: _moved(m, stems), text)
-                return text
+        def swap(text: str) -> str:
+            text = respell(text, self.ids, self.families)
+            for pattern, stems in paths:
+                text = pattern.sub(partial(_moved, stems=stems), text)
+            return text
 
-            self._swaps[key] = swap
-        return self._swaps[key]
+        return swap
 
 
 def _paths(std: Standard, *, bare: bool) -> re.Pattern[str]:
@@ -78,29 +75,3 @@ def respelled(doc: Doc, swap: Callable[[str], str], *, keep: bool) -> Doc:
     )
     front = None if doc.frontmatter is None else swap(doc.frontmatter)
     return Doc(front, blocks)
-
-
-def each_text(block: Block, swap: Callable[[str], str]) -> Block:
-    """Return `block` with every text it holds rewritten by `swap`."""
-    out: Block = block
-    match block:
-        case Heading(text=text):
-            out = replace(block, text=swap(text))
-        case Paragraph(words=said):
-            out = replace(block, words=tuple(swap(w) for w in said))
-        case Fence(body=body):
-            out = replace(block, body=swap(body))
-        case Table(header=header, rows=rows):
-            cells = tuple(tuple(swap(c) for c in row) for row in rows)
-            out = replace(block, header=tuple(swap(c) for c in header), rows=cells)
-        case ListBlock(items=items):
-            held = tuple(
-                replace(item, blocks=tuple(each_text(b, swap) for b in item.blocks))
-                for item in items
-            )
-            out = replace(block, items=held)
-        case Quote(blocks=blocks):
-            out = replace(block, blocks=tuple(each_text(b, swap) for b in blocks))
-        case _:
-            pass
-    return out

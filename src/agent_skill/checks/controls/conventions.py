@@ -1,5 +1,7 @@
 """The controls of `conventions`: each profile's own rules."""
 
+lazy from typing import Final
+
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import (
     BUILD_CONSTANT,
@@ -16,12 +18,12 @@ from agent_skill.profiles import bevy_style, python_style, rust_style, zig_style
 
 #: A line of a GOOD example in `DATA` with no comment in the three above
 #: it.
-_SIZED = "    assert(@sizeOf(Record) == 16);\n"
+_SIZED: Final = "    assert(@sizeOf(Record) == 16);\n"
 
 #: The derive a Bevy system set carries.
-_SYSTEM_SET = "#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]"
+_SYSTEM_SET: Final = "#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]"
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
         bevy_style.COMPONENT_DERIVE,
         edit(

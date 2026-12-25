@@ -6,15 +6,17 @@ runs is a claim that stops being true without anyone noticing.
 
 import json
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill.lang.python import PythonSnippet, _enabled, _shipped
+from agent_skill.lang.python import PythonSnippet
 from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import Skill
 from agent_skill.proc import run
+from agent_skill.toolchains.python import _enabled, _shipped
 
-RUFF_TOML = CHECKOUT / SKILLS / "python-style" / "assets" / "ruff.toml"
+RUFF_TOML: Final = CHECKOUT / SKILLS / "python-style" / "assets" / "ruff.toml"
 
 
 @pytest.fixture(scope="module")
@@ -52,7 +54,7 @@ def test_py315_target_does_not_warn(tmp_path: Path) -> None:
 
 #: Ruff's own documented list of rules that conflict with its formatter.
 #: https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules
-FORMATTER_CONFLICTS = frozenset(
+FORMATTER_CONFLICTS: Final = frozenset(
     [
         "W191",
         "E111",

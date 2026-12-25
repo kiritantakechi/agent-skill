@@ -10,27 +10,25 @@ import fcntl
 import threading
 from dataclasses import replace
 from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill.lang import (
-    Extraction,
-    deletable,
-    extracted,
-    language,
-    rust,
-    toolchain_for,
-)
-from agent_skill.lang.rust import rebase
-from agent_skill.lang.zig import SENTINEL, ZigBuild, throwaway
+from agent_skill.lang import language
+from agent_skill.lang.record import deletable
+from agent_skill.lang.zig import ZigBuild
 from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import discover
 from agent_skill.profiles import python_style, rust_style
+from agent_skill.toolchains import rust, toolchain_for
+from agent_skill.toolchains.extraction import Extraction, extracted
+from agent_skill.toolchains.rust import rebase
+from agent_skill.toolchains.zig import SENTINEL, throwaway
 from support import DEMO, build, reparse
-lazy from agent_skill.lang import Toolchain
 lazy from agent_skill.model import Skill
+lazy from agent_skill.toolchains import Toolchain
 
-SHIPPED = discover(CHECKOUT / SKILLS)
+SHIPPED: Final = discover(CHECKOUT / SKILLS)
 
 
 def _extracted(skill: Skill, out: Path) -> tuple[Toolchain, Extraction]:
@@ -189,7 +187,7 @@ def test_rust_leaves_its_build_directory_at_the_dependencies(
     crate afresh and keeps every earlier build beside the new one; the
     dependencies' files are the build worth keeping.
     """
-    monkeypatch.setattr(rust, "CACHE", tmp_path)
+    monkeypatch.setattr("agent_skill.lang.rust.CACHE", tmp_path)
     debug = tmp_path / rust_style.CRATE.name / "debug"
     own = [
         "deps/rust_style_verify-0123456789abcdef",
@@ -223,7 +221,7 @@ def test_rust_tidies_only_once_cargo_lets_go_of_the_build(
     The thread holds the build directory's lock as a Cargo building
     there does: shared since fine-grained locking, exclusive before.
     """
-    monkeypatch.setattr(rust, "CACHE", tmp_path)
+    monkeypatch.setattr("agent_skill.lang.rust.CACHE", tmp_path)
     debug = tmp_path / rust_style.CRATE.name / "debug"
     own = debug / "deps" / "librust_style_verify-0123456789abcdef.rlib"
     own.parent.mkdir(parents=True)

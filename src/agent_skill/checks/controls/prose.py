@@ -1,12 +1,14 @@
 """The controls of `prose`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import prose
 from agent_skill.checks.controls.demo import DEMO_ERRORS, on_demo
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import CONCURRENCY, DATA, append, edit
 from agent_skill.profiles import python_style, zig_style
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
         python_style.FUTURE_PROSE,
         edit(

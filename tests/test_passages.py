@@ -4,28 +4,28 @@ import re
 
 import pytest
 
-from agent_skill import shared
+from agent_skill import passages
 from agent_skill.doc import Doc, ListBlock
 from agent_skill.ids import cited
-from agent_skill.lang import toolchain_for
 from agent_skill.profiles import bevy_style, rust_style
+from agent_skill.toolchains import toolchain_for
 lazy from agent_skill.lang.rust import RustCrate
 lazy from agent_skill.model import Skill
 
 
-@pytest.mark.parametrize("passage", shared.PASSAGES, ids=lambda p: p.template)
+@pytest.mark.parametrize("passage", passages.PASSAGES, ids=lambda p: p.template)
 def test_every_template_fills_every_slot_for_every_standard(
-    passage: shared.Passage, skills: list[Skill]
+    passage: passages.Passage, skills: list[Skill]
 ) -> None:
     for skill in skills:
-        rendered = str(Doc(None, shared.render(passage, shared.slots(skill))))
+        rendered = str(Doc(None, passages.render(passage, passages.slots(skill))))
         assert not re.search(r"\{[a-z_]+\}", rendered), (skill.name, passage.template)
 
 
 def test_an_optional_list_item_leaves_no_gap(skills: list[Skill]) -> None:
-    how_to = next(p for p in shared.PASSAGES if p.template == "how-to-use.md")
+    how_to = next(p for p in passages.PASSAGES if p.template == "how-to-use.md")
     for skill in skills:
-        steps = shared.render(how_to, shared.slots(skill))[0]
+        steps = passages.render(how_to, passages.slots(skill))[0]
         assert isinstance(steps, ListBlock), skill.name
         printed = str(Doc(None, (steps,)))
         numbers = [int(n) for n in re.findall(r"^(\d+)\. ", printed, re.MULTILINE)]
@@ -38,7 +38,7 @@ def test_the_title_rendered_is_the_one_each_standard_ships(
 ) -> None:
     """Named by its pin's series: a patch release moves the pin only."""
     for skill in skills:
-        assert shared.title(skill).text == skill.typed.title, skill.name
+        assert passages.title(skill).text == skill.typed.title, skill.name
 
 
 def test_no_template_cites_a_rule() -> None:
@@ -48,7 +48,7 @@ def test_no_template_cites_a_rule() -> None:
     passage back, so nobody could resolve the citation. A renaming of
     the chapter it names would leave it citing no rule.
     """
-    for passage in shared.PASSAGES:
+    for passage in passages.PASSAGES:
         rendered = passage.text().replace("{prefix}", "XS")
         assert list(cited(rendered)) == [], passage.template
 
@@ -61,7 +61,7 @@ def test_the_legend_names_what_each_standards_examples_are_excused_from(
     A standard whose examples are held to all of it says nothing.
     """
     for skill in skills:
-        sentence = shared.slots(skill)["excused"]
+        sentence = passages.slots(skill)["excused"]
         toolchain = toolchain_for(skill.profile.toolchain)
         codes = toolchain.excused(skill) if toolchain is not None else {}
         assert bool(sentence) == bool(codes), skill.name

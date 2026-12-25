@@ -1,10 +1,11 @@
 # Renamed Rule IDs
 
 Scope: every rule ID a revision of this standard changed, and what it is now: a rule ID, a row of a
-`Decided by tools` table, or a removal and its reason. It states no rules; it is for a reader
-holding a citation made before a revision.
+`Decided by tools` table, or a removal and its reason. It states no rules. An ID cited under an
+earlier version of the plugin is in the first table named by a later one, and unchanged where there
+is none.
 
-## Rule IDs before the Bevy 0.20 revision
+## Rule IDs before 1.0.0
 
 Before the revision the families ran `BV-ARC-01`–`BV-ARC-19`, `BV-ASS-01`–`BV-ASS-14`,
 `BV-CAR-01`–`BV-CAR-21`, `BV-ECS-01`–`BV-ECS-32`, `BV-ERR-01`–`BV-ERR-17`, `BV-EVT-01`–`BV-EVT-20`,
@@ -225,6 +226,120 @@ changed, and what it is now; an ID it does not list is unchanged.
 | `BV-UI-19` | `BV-VIEW-19` |
 | `BV-UI-20` | `BV-VIEW-20` |
 | `BV-UI-21` | `BV-VIEW-19` |
+| `BV-CORE-01` | `BV-ARCH-01` |
+| `BV-CORE-02` | `BV-ARCH-02` |
+| `BV-CORE-03` | `BV-ARCH-04` |
+| `BV-CORE-04` | `BV-ARCH-09` |
+| `BV-CORE-05` | `BV-ECS-02` |
+| `BV-CORE-06` | `BV-ECS-06` |
+| `BV-CORE-07` | `BV-ECS-16` |
+| `BV-CORE-08` | `BV-ECS-24` |
+| `BV-CORE-09` | `BV-ECS-19` |
+| `BV-CORE-10` | `BV-ECS-03` |
+| `BV-CORE-11` | `BV-SCHED-01` |
+| `BV-CORE-12` | `BV-SCHED-12` |
+| `BV-CORE-13` | `BV-SCHED-16` |
+| `BV-CORE-14` | `BV-SCHED-05` |
+| `BV-CORE-15` | `BV-EVENT-01` |
+| `BV-CORE-16` | `BV-EVENT-08` |
+| `BV-CORE-17` | `BV-EVENT-04` |
+| `BV-CORE-18` | `BV-ERR-01` |
+| `BV-CORE-19` | `BV-ERR-05` |
+| `BV-CORE-20` | `BV-ERR-07` |
+| `BV-CORE-21` | `BV-ARCH-16` |
+| `BV-CORE-22` | `BV-BUILD-04` |
+| `BV-CORE-23` | `BV-BUILD-02` |
+| `BV-CORE-24` | `BV-BUILD-12` |
+
+## Rule IDs before 2.0.0
+
+Before the revision the families ran `BV-ARCH-01`–`BV-ARCH-17`, `BV-ASSET-01`–`BV-ASSET-11`,
+`BV-BUILD-01`–`BV-BUILD-16`, `BV-ECS-01`–`BV-ECS-30`, `BV-ERR-01`–`BV-ERR-11`,
+`BV-EVENT-01`–`BV-EVENT-19`, `BV-MIG-01`–`BV-MIG-18`, `BV-SCHED-01`–`BV-SCHED-23`,
+`BV-STATE-01`–`BV-STATE-18`, `BV-TEST-01`–`BV-TEST-10`, `BV-VIEW-01`–`BV-VIEW-21` and
+`BV-CORE-01`–`BV-CORE-24`. The table lists every ID in those ranges that changed, and what it is
+now; an ID it does not list is unchanged.
+
+| Before | Now |
+|---|---|
+| `BV-ASSET-11` | `BV-ASSET-01` |
+| `BV-BUILD-13` | `BV-BUILD-12` |
+| `BV-BUILD-14` | `BV-BUILD-12` |
+| `BV-BUILD-15` | `BV-BUILD-13` |
+| `BV-BUILD-16` | `BV-BUILD-14` |
+| `BV-ECS-27` | `BV-SCHED-08` |
+| `BV-ECS-28` | `BV-ECS-27` |
+| `BV-ECS-29` | `BV-ECS-28` |
+| `BV-ECS-30` | `BV-ECS-29` |
+| `BV-ERR-09` | removed — RS-OUT-06 states it: the errors chapter cites it, with LogPlugin as the subscriber |
+| `BV-ERR-10` | `BV-ERR-09` |
+| `BV-ERR-11` | `BV-ERR-10` |
+| `BV-EVENT-07` | `BV-SCHED-08` |
+| `BV-EVENT-08` | `BV-EVENT-07` |
+| `BV-EVENT-09` | `BV-EVENT-08` |
+| `BV-EVENT-10` | `BV-EVENT-09` |
+| `BV-EVENT-11` | `BV-EVENT-10` |
+| `BV-EVENT-12` | `BV-EVENT-11` |
+| `BV-EVENT-13` | `BV-EVENT-12` |
+| `BV-EVENT-14` | `BV-EVENT-13` |
+| `BV-EVENT-15` | `BV-EVENT-14` |
+| `BV-EVENT-16` | `BV-EVENT-15` |
+| `BV-EVENT-17` | `BV-EVENT-16` |
+| `BV-EVENT-18` | `BV-EVENT-17` |
+| `BV-EVENT-19` | `BV-EVENT-18` |
+| `BV-MIG-03` | `BV-ECS-06` |
+| `BV-MIG-04` | `BV-VIEW-04` |
+| `BV-MIG-05` | `BV-VIEW-03` |
+| `BV-MIG-06` | `BV-ECS-11` |
+| `BV-MIG-07` | `BV-ERR-01` |
+| `BV-MIG-08` | `BV-EVENT-01` |
+| `BV-MIG-09` | `BV-ARCH-10` |
+| `BV-MIG-10` | `BV-MIG-02` |
+| `BV-MIG-11` | `BV-MIG-02` |
+| `BV-MIG-12` | `BV-MIG-02` |
+| `BV-MIG-13` | `BV-MIG-02` |
+| `BV-MIG-14` | `BV-EVENT-13` |
+| `BV-MIG-15` | `BV-MIG-02` |
+| `BV-MIG-16` | lint `rustc:deprecated` |
+| `BV-MIG-17` | `BV-MIG-02` |
+| `BV-MIG-18` | `BV-MIG-03` |
+| `BV-SCHED-08` | `BV-SCHED-09` |
+| `BV-SCHED-09` | `BV-SCHED-10` |
+| `BV-SCHED-10` | `BV-SCHED-11` |
+| `BV-SCHED-11` | `BV-SCHED-12` |
+| `BV-SCHED-12` | `BV-SCHED-13` |
+| `BV-SCHED-13` | `BV-SCHED-14` |
+| `BV-SCHED-14` | `BV-SCHED-15` |
+| `BV-SCHED-15` | `BV-SCHED-16` |
+| `BV-SCHED-16` | `BV-SCHED-17` |
+| `BV-SCHED-17` | `BV-SCHED-18` |
+| `BV-SCHED-18` | `BV-SCHED-19` |
+| `BV-SCHED-19` | `BV-SCHED-20` |
+| `BV-SCHED-20` | `BV-SCHED-21` |
+| `BV-SCHED-21` | `BV-SCHED-22` |
+| `BV-SCHED-22` | `BV-SCHED-23` |
+| `BV-SCHED-23` | `BV-SCHED-24` |
+| `BV-STATE-02` | `BV-STATE-03` |
+| `BV-STATE-03` | `BV-STATE-04` |
+| `BV-STATE-04` | `BV-STATE-05` |
+| `BV-STATE-05` | `BV-STATE-06` |
+| `BV-STATE-06` | `BV-STATE-07` |
+| `BV-STATE-07` | `BV-STATE-08` |
+| `BV-STATE-08` | `BV-STATE-09` |
+| `BV-STATE-09` | `BV-STATE-10` |
+| `BV-STATE-10` | `BV-STATE-11` |
+| `BV-STATE-11` | `BV-STATE-12` |
+| `BV-STATE-12` | `BV-STATE-13` |
+| `BV-STATE-13` | `BV-STATE-14` |
+| `BV-STATE-14` | `BV-STATE-15` |
+| `BV-STATE-15` | `BV-STATE-16` |
+| `BV-STATE-16` | `BV-STATE-17` |
+| `BV-STATE-17` | `BV-STATE-18` |
+| `BV-STATE-18` | `BV-STATE-19` |
+| `BV-TEST-08` | removed — RS-TEST-02 states it: the testing chapter cites it, with what a Bevy test asserts |
+| `BV-TEST-09` | `BV-TEST-08` |
+| `BV-TEST-10` | `BV-TEST-09` |
+| `BV-VIEW-21` | `BV-VIEW-19` |
 | `BV-CORE-01` | `BV-ARCH-01` |
 | `BV-CORE-02` | `BV-ARCH-02` |
 | `BV-CORE-03` | `BV-ARCH-04` |

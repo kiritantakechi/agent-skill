@@ -1,5 +1,7 @@
 """The controls of `skeleton`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import skeleton
 from agent_skill.checks.controls.demo import (
     DECIDED_ROW,
@@ -20,19 +22,21 @@ from agent_skill.checks.controls.scratch import (
     rename,
 )
 
-_MD = f"{PY}/SKILL.md"
-_REVIEW = f"{PY}/references/review-checklist.md"
-_MIGRATION = f"{PY}/references/migration.md"
-_RENAMES = f"{PY}/references/renames.md"
+_MD: Final = f"{PY}/SKILL.md"
+_REVIEW: Final = f"{PY}/references/review-checklist.md"
+_MIGRATION: Final = f"{PY}/references/migration.md"
+_RENAMES: Final = f"{PY}/references/renames.md"
 
 #: A row of `_RENAMES`, for a rule a lint replaced.
-_DEMOTED = "| `PS-ERR-09` | lint `ruff:E722` |"
+_DEMOTED: Final = "| `PS-ERR-09` | lint `ruff:E722` |"
 
 #: A rule of the async family, filed in the testing chapter. New, so no
 #: rename row names it and only the family branch can report it.
-_MISFILED = "\n### PS-ASYNC-99 [M] Misfiled\n\nX.\n\n**Why:** y.\n\n**Check:** z.\n"
+_MISFILED: Final = (
+    "\n### PS-ASYNC-99 [M] Misfiled\n\nX.\n\n**Why:** y.\n\n**Check:** z.\n"
+)
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
         skeleton.TITLE, edit(_MD, "# Python Style — 3.15\n", "# Python Style 3.15\n")
     ),
@@ -119,7 +123,7 @@ CONTROLS = (
         edit(
             _MIGRATION,
             "\n## Decided by tools\n",
-            "\n## Rule IDs before the Python 3.14 revision\n\n"
+            "\n## Rule IDs before 1.0.0\n\n"
             "Before the revision the families ran `PS-MIG-01`.\n\n"
             "## Decided by tools\n",
         ),

@@ -2,6 +2,7 @@
 
 import re
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.checks import anatomy
 from agent_skill.checks.controls.demo import DEMO_ERRORS, EXIT_CHECK, on_demo
@@ -22,15 +23,15 @@ from agent_skill.checks.controls.scratch import (
 lazy from agent_skill.checks.controls.record import Edited
 
 #: The Why of the demo's DS-ERR-02, whose Check is `EXIT_CHECK`.
-_HOST_WHY = (
+_HOST_WHY: Final = (
     "**Why:** a library that stops its host takes the decision from the one place "
     "that can make it."
 )
 
 #: python-style's output chapter, and the relaxed form of its `[M!]`
 #: PS-OUT-04.
-_OUTPUT = f"{PY}/references/output.md"
-_DISPLAY = "*Relaxed form:* `replace` at a display boundary, without a comment."
+_OUTPUT: Final = f"{PY}/references/output.md"
+_DISPLAY: Final = "*Relaxed form:* `replace` at a display boundary, without a comment."
 
 
 @defect
@@ -75,49 +76,20 @@ def _why_copied(root: Path, rel: str, source: str, rid: str) -> Edited:
     return _why(rel, rid, said)(root)
 
 
-@defect
-def _contents_swapped(root: Path, rel: str, first: str, second: str) -> Edited:
-    """Swap the contents lines of two rules listed in a row."""
-    lines = (root / rel).read_text().splitlines(keepends=True)
-    at = next((i for i, ln in enumerate(lines) if ln.startswith(f"  - {first} ")), None)
-    if at is None or not lines[at + 1].startswith(f"  - {second} "):
-        raise FixtureGoneError(rel, f"{first} then {second} in the contents")
-    lines[at], lines[at + 1] = lines[at + 1], lines[at]
-    return write(rel, "".join(lines))(root)
-
-
 #: `PS-MIG-09`, uncited, renamed to an ID `async.md` holds. The map
 #: moves with it, so only the duplicate is wrong.
-_DUPLICATED = each(
+_DUPLICATED: Final = each(
     edit(f"{PY}/references/migration.md", "PS-MIG-09 [M]", "PS-ASYNC-01 [M]", 2),
     edit(f"{PY}/SKILL.md", "`PS-MIG` (9)", "`PS-MIG` (8)"),
     edit(f"{PY}/SKILL.md", "`PS-ASYNC` (8)", "`PS-ASYNC` (9)"),
 )
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
         anatomy.BOLD_DEFINITIONS, append(TESTING, "\n**PS-TEST-01** is defined here.\n")
     ),
     Control(anatomy.DUPLICATE, _DUPLICATED),
-    Control(
-        anatomy.CONTENTS_MISSING,
-        drop_line(TESTING, "  - PS-TEST-27 [M]"),
-        also={
-            anatomy.CONTENTS_ORDER: (
-                "a contents list missing an entry differs from the headings, "
-                "which is how its order is compared"
-            )
-        },
-    ),
-    Control(
-        anatomy.CONTENTS_TIER, edit(TESTING, "  - PS-TEST-27 [M]", "  - PS-TEST-27 [S]")
-    ),
-    Control(
-        anatomy.CONTENTS_TITLE,
-        edit(
-            TESTING, "in a test run on several threads", "in a test run on many threads"
-        ),
-    ),
+    Control(anatomy.CONTENTS, drop_line(TESTING, "  - PS-TEST-27 [M]")),
     Control(
         anatomy.NO_RELAXED,
         edit(
@@ -162,9 +134,6 @@ CONTROLS = (
             "from several threads, and the maintainers have said they do not "
             "intend to make pytest so.",
         ),
-    ),
-    Control(
-        anatomy.CONTENTS_ORDER, _contents_swapped(TESTING, "PS-TEST-26", "PS-TEST-27")
     ),
     Control(
         anatomy.SHARED_TITLE,

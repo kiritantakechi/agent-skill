@@ -20,30 +20,31 @@ import re
 from dataclasses import dataclass
 from typing import override
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
 import pytest
 
 from agent_skill.layout import CHECKOUT
 
 #: The harness's source.
-SRC = CHECKOUT / "src" / "agent_skill"
+SRC: Final = CHECKOUT / "src" / "agent_skill"
 
 #: The module that spells a rule ID and a version.
-IDS = "ids.py"
+IDS: Final = "ids.py"
 
 #: The package that spells the column limit, a fence and a heading.
-DOC = "doc/"
+DOC: Final = "doc/"
 
 #: The markdown the negative controls write: each control's defect, and
 #: the demo standard the controls of the normal form break. Written,
 #: never read, so a fence or a heading in it is text, not a reader.
-INJECTED = "checks/controls/"
+INJECTED: Final = "checks/controls/"
 
 #: The patterns composed from `ids.rule_id()` outside `ids`, by module
 #: and the name they are built in: a citation near its chapter, and an
 #: abbreviated ID. Each reads inline grammar inside one block's text,
 #: which the tree keeps whole.
-COMPOSED = frozenset(
+COMPOSED: Final = frozenset(
     {
         ("checks/anatomy.py", "_paths"),
         ("checks/anatomy.py", "_ABBREVIATED"),
@@ -53,23 +54,25 @@ COMPOSED = frozenset(
 #: A capital-letter class beside a hyphen, as a rule ID's prefix and
 #: family are matched (`[A-Z]{2}-`, `[A-Z]+-`, `-[A-Z]+`), or the number
 #: with its inserted letter (`\d+[a-z]?`).
-RULE_ID = re.compile(
+RULE_ID: Final = re.compile(
     r"\[A-Z\](?:\{\d+(?:,\d*)?\}|[+*])?\)?-|-\(?\[A-Z\]|\\d\+\[a-z\]\?"
 )
 
 #: Digits, a dot, digits: a release read by hand (`\d+\.\d+`,
 #: `(\d+)\.(\d+)`).
-VERSION = re.compile(r"\\d(?:[+*]|\{\d+(?:,\d*)?\})?\)?\\\.\(?(?:\\d|\[\d)")
+VERSION: Final = re.compile(r"\\d(?:[+*]|\{\d+(?:,\d*)?\})?\)?\\\.\(?(?:\\d|\[\d)")
 
 #: Backticks at the start of a line, of a literal, or after a line's
 #: indentation: a fence found by its text.
-FENCE = re.compile(r"(?:\A|\^|\\n|\n)(?:\[ \\t\][*+]|\\s\*|[ \t]*)(?:`{3}|~{3}|`\{3)")
+FENCE: Final = re.compile(
+    r"(?:\A|\^|\\n|\n)(?:\[ \\t\][*+]|\\s\*|[ \t]*)(?:`{3}|~{3}|`\{3)"
+)
 
 #: Hashes at the start of a line: a heading found by its text.
-HEADING = re.compile(r"(?:\^|\\n|\n)(?:\[ \\t\][*+]|\\s\*)?#(?:[# +]|\{\d)")
+HEADING: Final = re.compile(r"(?:\^|\\n|\n)(?:\[ \\t\][*+]|\\s\*)?#(?:[# +]|\{\d)")
 
 #: A heading's opening, as a prefix test spells it: `startswith("## ")`.
-HEADING_PREFIX = re.compile(r"#{1,6} ")
+HEADING_PREFIX: Final = re.compile(r"#{1,6} ")
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +135,7 @@ def _text(node: ast.AST) -> str | None:
 
 
 #: The scope of a module's own top level.
-MODULE = "<module>"
+MODULE: Final = "<module>"
 
 
 def _nodes(
@@ -202,12 +205,14 @@ def _spelled(lit: Literal) -> Iterator[str]:
 
 
 #: Where each concept is spelled, by what `_spelled` calls it.
-HOME = {
-    "a rule-ID pattern": IDS,
-    "a version parser": IDS,
-    "a fence tracker": DOC,
-    "a heading scanner": DOC,
-}
+HOME: Final = frozendict(
+    {
+        "a rule-ID pattern": IDS,
+        "a version parser": IDS,
+        "a fence tracker": DOC,
+        "a heading scanner": DOC,
+    }
+)
 
 
 def spellings(module: str, source: str) -> Iterator[tuple[str, Literal]]:
@@ -259,7 +264,7 @@ def test_the_composed_citation_patterns_are_the_two_in_anatomy() -> None:
 
 #: Second spellings, each as a module would write it, and what each
 #: spells. The test above must catch every one of them.
-SECOND = [
+SECOND: Final = (
     (
         "model.py",
         'head = re.compile(rf"^### ({rule_id(self.prefix)}) \\[(M!|M|S)\\] (.+)$")',
@@ -296,7 +301,7 @@ SECOND = [
         {"a version parser"},
     ),
     (
-        "shared/__init__.py",
+        "passages/templates.py",
         'm = re.match(r"\\d+\\.\\d+", version)',
         {"a version parser"},
     ),
@@ -305,7 +310,7 @@ SECOND = [
         '_VERSION = re.compile(r"(\\d+\\.\\d+\\.\\d+)")',
         {"a version parser"},
     ),
-]
+)
 
 
 @pytest.mark.parametrize(("module", "source", "spelled"), SECOND)

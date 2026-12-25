@@ -107,8 +107,8 @@ guarantee, not an omission from it.
 #### Scenario: The means of locating a subject is incidental to it
 
 - **WHEN** a guarantee could resolve a subject by matching how it happens to be written
-- **THEN** it asks the registered object instead, since a reformatting that changes nothing about
-  the subject would otherwise remove it from coverage
+- **THEN** it asks the object the registry holds instead, since a reformatting that changes nothing
+  about the subject would otherwise remove it from coverage
 
 #### Scenario: A category of check needs different treatment
 
@@ -129,7 +129,7 @@ truncates the field can find content in what is empty, or emptiness in what is n
 
 #### Scenario: A check ships without being documented
 
-- **WHEN** a check is registered and the documented list does not name it
+- **WHEN** the registry holds a check that the documented list does not name
 - **THEN** the run fails, because the file that promises a reason for every check is missing one
 
 #### Scenario: Documentation names a check that does not exist
@@ -176,7 +176,8 @@ no behavior beyond what one shared engine interprets.
 
 #### Scenario: A skill name in generic code
 
-- **WHEN** a module outside `profiles/` and `lang/` contains a skill or toolchain name as a literal
+- **WHEN** a module outside `profiles/`, `lang/` and `toolchains/` contains a skill or toolchain
+  name as a literal
 - **THEN** the test suite fails and names the module
 
 ### Requirement: Machinery that nothing reaches is removed, not carried

@@ -20,7 +20,7 @@ def demo(tmp_path: Path) -> Skill:
 
 
 def messages(skill: Skill) -> list[str]:
-    return [f.message for f in skeleton.each(skill)]
+    return [f.message for f in skeleton.of(skill)]
 
 
 def test_the_demo_conforms(demo: Skill) -> None:
@@ -66,11 +66,11 @@ def test_a_chapter_that_does_not_read_as_one(demo: Skill) -> None:
     (errors,) = (c for c in broken.chapters if c.name == "errors.md")
     assert errors.refused is not None
     assert errors.typed.rules == ()
-    refused = "line 16: a block before the first `##` section"
+    refused = "line 15: a block before the first `##` section"
     assert [m for m in messages(broken) if "does not read" in m] == [
         f"`errors.md` does not read as a chapter: {refused}"
     ]
-    assert list(anatomy.each(broken))
+    assert anatomy.of(broken)
 
 
 def test_a_missing_migration_chapter(demo: Skill) -> None:

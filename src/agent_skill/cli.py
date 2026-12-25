@@ -11,39 +11,48 @@ import os
 import sys
 from functools import partial
 from pathlib import Path
-lazy from collections.abc import Callable
+lazy from collections.abc import Callable, Iterable, Sequence
+lazy from typing import Final
 
 from agent_skill import build
 from agent_skill.abstract import abstract_of
-from agent_skill.checks import all_checks
+from agent_skill.changelog import notes
+from agent_skill.checks import CHECKS
 from agent_skill.doc.chapter import print_becomes
 from agent_skill.evals import generate, write
 from agent_skill.fmt import format_abstract, format_skill
 from agent_skill.ids import RuleId
-from agent_skill.lang import toolchain_for
-from agent_skill.layout import CHECKOUT, EVALS, SKILLS, in_repository, root_of
+from agent_skill.layout import (
+    CHANGELOG,
+    CHECKOUT,
+    EVALS,
+    SKILLS,
+    in_repository,
+    root_of,
+)
 from agent_skill.model import Skill, Tree, discover
 from agent_skill.report import Level, Result
+from agent_skill.toolchains import toolchain_for
 lazy from agent_skill import revise
 lazy from agent_skill.measure import entries, table
 lazy from agent_skill.report import Finding
 
-DEFAULT_SKILLS = CHECKOUT / SKILLS
+DEFAULT_SKILLS: Final = CHECKOUT / SKILLS
 
 #: What `--help` says the command is for, above the list of what each
 #: subcommand does.
-DESCRIPTION = (
+DESCRIPTION: Final = (
     "Check, format and revise the standards in this repository, and package and "
     "install them."
 )
 
 #: What each command that revises a standard does besides.
-_RECORDED = "rewrite every citation, and record each old ID"
+_RECORDED: Final = "rewrite every citation, and record each old ID"
 
 #: The commands that revise a standard: `revise`, and the two that are
 #: it under another name. Each with what it does, and the plan it takes:
 #: one or none, none, or one.
-_REVISING = (
+_REVISING: Final = (
     ("revise", "Merge, demote, remove or move rules, renumber densely", "optional"),
     ("renumber", "Rename chapters, renumber rules densely", None),
     ("demote", "Turn rules into lint-table rows, merges or removals", "needed"),
@@ -58,11 +67,9 @@ class _Parsed(argparse.Namespace):
 
 
 def _emit(result: Result, *, verbose: bool, limit: int = 25) -> None:
-    """Print one check's verdict, its details, and its findings."""
+    """Print one check's verdict, and its findings by level."""
     label = "ok  " if result.ok else ("FAIL" if result.fails else "????")
     print(f"  {label}  {result.name}")
-    for detail in result.details:
-        print(f"          {detail}")
     for level, items in (
         (Level.FAIL, result.fails),
         (Level.UNRUN, result.unrun),
@@ -81,7 +88,7 @@ def _emit(result: Result, *, verbose: bool, limit: int = 25) -> None:
             )
 
 
-def _unknown(flag: str, asked: list[str] | None, known: list[str]) -> str:
+def _unknown(flag: str, asked: Sequence[str] | None, known: Iterable[str]) -> str:
     """Return the complaint about each name in `asked` not in `known`.
 
     "" when every name is known. A name that matches nothing would
@@ -111,9 +118,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     would fail because the plugin ships four.
     """
     tree = Tree.of(discover(args.skills))
-    checks = all_checks()
     complaint = _unknown("--skill", args.skill, [s.name for s in tree]) or _unknown(
-        "--only", args.only, [c.name for c in checks]
+        "--only", args.only, CHECKS
     )
     if complaint:
         print(complaint, file=sys.stderr)
@@ -126,12 +132,12 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"== {', '.join(s.name for s in tree.only(chosen))} ==")
     failed = False
     results: list[Result] = []
-    for c in checks:
+    for c in CHECKS.values():
         if args.only and c.name not in args.only:
             continue
         if args.fast and c.slow:
             continue
-        result = c.run(tree, about=chosen, fast=args.fast).within(chosen)
+        result = c.run(tree, CHECKS, about=chosen, fast=args.fast).within(chosen)
         results.append(result)
         _emit(result, verbose=args.verbose)
         failed |= not result.ok
@@ -163,6 +169,19 @@ def cmd_build(args: argparse.Namespace) -> int:
             )
             print(f"  {shown}")
     return 1 if failed else 0
+
+
+def cmd_notes(args: argparse.Namespace) -> int:
+    """Print what the changelog says of a version, as its release does.
+
+    Exit 1 when it says nothing of that version.
+    """
+    said = notes((CHECKOUT / CHANGELOG).read_text(), args.version)
+    if said is None:
+        print(f"notes: {CHANGELOG} has nothing of {args.version}", file=sys.stderr)
+        return 1
+    print(said, end="")
+    return 0
 
 
 def cmd_install(args: argparse.Namespace) -> int:
@@ -243,18 +262,18 @@ def _repo_for(command: str, args: argparse.Namespace) -> Path | None:
     `src/`, `tests/` and documents as well as its skills, so it works in
     the root `--skills` sits in, not in this checkout.
     """
-    skills = args.skills.resolve()
-    if not in_repository(skills):
+    if not in_repository(args.skills):
         print(
             f"{command}: {args.skills} is not a repository's `{SKILLS}`, "
             "so there is no repository to rewrite citations in",
             file=sys.stderr,
         )
         return None
-    if complaint := _unknown("skill", [args.skill], [s.name for s in discover(skills)]):
+    known = [skill.name for skill in discover(args.skills)]
+    if complaint := _unknown("skill", [args.skill], known):
         print(f"{command}: {complaint}", file=sys.stderr)
         return None
-    return root_of(skills)
+    return root_of(args.skills)
 
 
 def _plan(command: str, args: argparse.Namespace, skill: Skill) -> revise.Plan | None:
@@ -266,7 +285,7 @@ def _plan(command: str, args: argparse.Namespace, skill: Skill) -> revise.Plan |
         return dict[RuleId, revise.Becomes]()
     try:
         return revise.read_plan(json.loads(args.plan.read_text()), skill)
-    except (OSError, ValueError, revise.PlanError) as e:
+    except (OSError, ValueError) as e:
         print(f"{command}: {args.plan}: {e}", file=sys.stderr)
         return None
 
@@ -340,21 +359,20 @@ def cmd_evals(args: argparse.Namespace) -> int:
     written nothing, when a selection names nothing a case can be built
     from, and 2 when `--skills` is not a repository's.
     """
-    skills = args.skills.resolve()
-    if not in_repository(skills):
+    if not in_repository(args.skills):
         print(
             f"evals: {args.skills} is not a repository's `{SKILLS}`, so there is no "
             f"`{EVALS}` to write",
             file=sys.stderr,
         )
         return 2
-    suite = generate(Tree.of(discover(skills)))
+    suite = generate(Tree.of(discover(args.skills)))
     if suite.refused:
         for refused in suite.refused:
             print(f"  FAIL  {refused}")
         print("nothing was written", file=sys.stderr)
         return 1
-    written, removed = write(root_of(skills), suite)
+    written, removed = write(root_of(args.skills), suite)
     for rel in written:
         print(f"  write   {EVALS / rel}")
     for rel in removed:
@@ -463,6 +481,9 @@ def _parser() -> argparse.ArgumentParser:
         help="directory the packages are written to (default: dist/)",
     )
 
+    changed = command("notes", "Print what the changelog says of a version", cmd_notes)
+    changed.add_argument("version", help="the version, such as 3.0.0")
+
     install = command(
         "install", "Symlink each skill into every agent that reads skills", cmd_install
     )
@@ -475,7 +496,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run the subcommand `argv` names and return its exit status.
 
     `argv` defaults to the process's own arguments.
@@ -484,6 +505,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.skills.is_dir():
         print(f"--skills: {args.skills} is not a directory", file=sys.stderr)
         return 2
+    # Absolute, since a tool is run from a directory of its own, and the
+    # repository is found by the directories above this one.
+    args.skills = args.skills.resolve()
     try:
         status = args.func(args)
         sys.stdout.flush()

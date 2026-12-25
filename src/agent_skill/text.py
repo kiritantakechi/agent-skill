@@ -4,8 +4,14 @@ Comments and strings are told apart from code, and a regex match is
 narrowed to the text it found.
 """
 
+from itertools import zip_longest
 lazy import re
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterator, Mapping, Sequence
+lazy from typing import Any
+
+#: A table as `tomllib` reads it. `Any`, since the file decides what a
+#: key holds: a reader asks for the one path it knows.
+type Toml = Mapping[str, Any]
 
 
 def group(m: re.Match[str] | None, key: int | str = 1) -> str:
@@ -66,3 +72,23 @@ def unquoted(code: str, quotes: str) -> str:
 def code_only(body: str, comment: str, quotes: str) -> str:
     """Return `body`, every comment removed, its line count kept."""
     return "\n".join(strip_comment(line, comment, quotes) for line in body.split("\n"))
+
+
+def difference(
+    stated: Sequence[str], wanted: Sequence[str]
+) -> tuple[int, str, str] | None:
+    """Return the first line that differs: its offset, and each quoted.
+
+    None when the two are the same lines.
+    """
+    for i, (a, b) in enumerate(zip_longest(stated, wanted)):
+        if a != b:
+            return i, _quoted(a), _quoted(b)
+    return None
+
+
+def _quoted(line: str | None) -> str:
+    """Quote the start of `line`, its tabs and CRs made visible."""
+    if line is None:
+        return "the end"
+    return f"`{line[:60].replace('\t', '\\t').replace('\r', '\\r')}`"

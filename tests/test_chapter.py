@@ -6,6 +6,8 @@ is a rule, every row of a rename table is read, and every example is a
 fence of the tree.
 """
 
+lazy from typing import Final
+
 import pytest
 
 from agent_skill.doc import (
@@ -110,7 +112,7 @@ def test_no_shipped_standard_states_a_core_rule_of_its_own(skills: list[Skill]) 
 
 #: A section 4 stating core rules of its own, which `revise` merges into
 #: the chapter rules they abbreviate.
-_CORE = """# Demo Style — 1.2
+_CORE: Final = """# Demo Style — 1.2
 
 ## 4. Core rules
 
@@ -156,7 +158,7 @@ def test_an_example_is_under_the_rule_whose_heading_is_above_it() -> None:
     assert owners == [RuleId.parse("XS-OUT-01"), None]
 
 
-CHAPTER = """# Output
+CHAPTER: Final = """# Output
 
 Scope: what a review prints.
 
@@ -274,7 +276,7 @@ def test_a_rename_row_that_says_nothing_known_reads_as_nothing() -> None:
     assert parse_becomes("see above") is None
 
 
-RENAMED = """## Rule IDs before the Demo 1.2 revision
+RENAMED: Final = """## Rule IDs before 2.0.0
 
 Before the revision the family ran `XS-OUT-01`\u2013`XS-OUT-04`.
 
@@ -309,11 +311,11 @@ def test_only_the_rename_tables_section_cites_nothing() -> None:
     kept = list(citing(doc))
     assert Heading(2, "Format") in kept
     assert Heading(2, "After") in kept
-    assert Heading(2, "Rule IDs before the Demo 1.2 revision") not in kept
+    assert Heading(2, "Rule IDs before 2.0.0") not in kept
     assert not any(isinstance(b, Table) and b.header[0] == "Before" for b in kept)
 
 
-SKILL_MD = """# Delta Style — 1.2
+SKILL_MD: Final = """# Delta Style — 1.2
 
 ## 4. Core rules
 

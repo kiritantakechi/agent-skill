@@ -6,6 +6,7 @@ holds every property, and is read here as the shipped one is.
 """
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -83,7 +84,7 @@ def test_a_decided_row_names_its_lint_and_no_rule(abstract: Abstract) -> None:
 
 
 #: An empty realization table, as an entry's body would hold it.
-TABLE = f"| {' | '.join(HEADER)} |\n|---|---|---|---|---|\n"
+TABLE: Final = f"| {' | '.join(HEADER)} |\n|---|---|---|---|---|\n"
 
 
 @pytest.mark.parametrize(

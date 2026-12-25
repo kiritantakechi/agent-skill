@@ -15,9 +15,10 @@ review order. The words of the shared passages belong to `shared-text`.
 
 import re
 lazy from collections.abc import Iterable, Iterator, Sequence
+lazy from typing import Final
 
-from agent_skill import shared, vocabulary
-from agent_skill.checks import check, per_skill
+from agent_skill import passages, vocabulary
+from agent_skill.checks.record import check, per_skill
 from agent_skill.doc import (
     Fence,
     Heading,
@@ -44,8 +45,9 @@ from agent_skill.doc.chapter import (
 )
 from agent_skill.doc.normal import generated, listed, projection, stated
 from agent_skill.ids import RuleId, Version, cited, leading
-from agent_skill.model import REFERENCES, RENAMES_MD, SKILL_MD
-from agent_skill.report import Level, declare, fail
+from agent_skill.layout import REFERENCES, SKILL_MD
+from agent_skill.model import RENAMES_MD
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.sections import (
     CHAPTER_FILE,
     numbered,
@@ -58,64 +60,63 @@ from agent_skill.sections import (
 lazy from agent_skill.doc import Block, Doc
 lazy from agent_skill.doc.chapter import Migration, RenameTable, Section
 lazy from agent_skill.model import Chapter, Skill
-lazy from agent_skill.report import Finding
 
 #: The reference map's columns, in order.
-MAP_HEADER = ("File", "Rule IDs", "Covers")
+MAP_HEADER: Final = ("File", "Rule IDs", "Covers")
 
 #: The file every rename table lives in, as a location names it.
-RENAMES = f"{REFERENCES}/{RENAMES_MD}"
+RENAMES: Final = f"{REFERENCES}/{RENAMES_MD}"
 
 #: The chapter a reader holding an old ID opens, which names `RENAMES`.
-MIGRATION = f"{vocabulary.MIGRATION}.md"
+MIGRATION: Final = f"{vocabulary.MIGRATION}.md"
 
 #: The review protocol's title.
-PROTOCOL = "Review protocol"
+PROTOCOL: Final = "Review protocol"
 
 # The branches a finding of this check comes from.
-TITLE = declare("skeleton", "title", Level.FAIL)
-SECTION = declare("skeleton", "section", Level.FAIL)
-EXTRA_SECTION = declare("skeleton", "extra_section", Level.FAIL)
-MAP_COLUMNS = declare("skeleton", "map_columns", Level.FAIL)
-REVIEW_ORDER = declare("skeleton", "review_order", Level.FAIL)
-CHAPTER_NAME = declare("skeleton", "chapter_name", Level.FAIL)
-UNREAD = declare("skeleton", "unread", Level.FAIL)
-FAMILY = declare("skeleton", "family", Level.FAIL)
-REQUIRED_CHAPTER = declare("skeleton", "required_chapter", Level.FAIL)
-REVIEW_TITLE = declare("skeleton", "review_title", Level.FAIL)
-REVIEW_SECTIONS = declare("skeleton", "review_sections", Level.FAIL)
-SEVERITY = declare("skeleton", "severity", Level.FAIL)
-RENAME_SELF = declare("skeleton", "rename_self", Level.FAIL)
-RENAME_TARGET = declare("skeleton", "rename_target", Level.FAIL)
-RENAME_LINT = declare("skeleton", "rename_lint", Level.FAIL)
-RENAME_REASON = declare("skeleton", "rename_reason", Level.FAIL)
-RENAME_SHAPE = declare("skeleton", "rename_shape", Level.FAIL)
-NO_RANGES = declare("skeleton", "no_ranges", Level.FAIL)
-UNCHANGED_GONE = declare("skeleton", "unchanged_gone", Level.FAIL)
-RENAME_ELSEWHERE = declare("skeleton", "rename_elsewhere", Level.FAIL)
-RENAMES_NAMED = declare("skeleton", "renames_named", Level.FAIL)
-RENAMES_ON_PATH = declare("skeleton", "renames_on_path", Level.FAIL)
+TITLE: Final = Branch("skeleton", "title", Level.FAIL)
+SECTION: Final = Branch("skeleton", "section", Level.FAIL)
+EXTRA_SECTION: Final = Branch("skeleton", "extra_section", Level.FAIL)
+MAP_COLUMNS: Final = Branch("skeleton", "map_columns", Level.FAIL)
+REVIEW_ORDER: Final = Branch("skeleton", "review_order", Level.FAIL)
+CHAPTER_NAME: Final = Branch("skeleton", "chapter_name", Level.FAIL)
+UNREAD: Final = Branch("skeleton", "unread", Level.FAIL)
+FAMILY: Final = Branch("skeleton", "family", Level.FAIL)
+REQUIRED_CHAPTER: Final = Branch("skeleton", "required_chapter", Level.FAIL)
+REVIEW_TITLE: Final = Branch("skeleton", "review_title", Level.FAIL)
+REVIEW_SECTIONS: Final = Branch("skeleton", "review_sections", Level.FAIL)
+SEVERITY: Final = Branch("skeleton", "severity", Level.FAIL)
+RENAME_SELF: Final = Branch("skeleton", "rename_self", Level.FAIL)
+RENAME_TARGET: Final = Branch("skeleton", "rename_target", Level.FAIL)
+RENAME_LINT: Final = Branch("skeleton", "rename_lint", Level.FAIL)
+RENAME_REASON: Final = Branch("skeleton", "rename_reason", Level.FAIL)
+RENAME_SHAPE: Final = Branch("skeleton", "rename_shape", Level.FAIL)
+NO_RANGES: Final = Branch("skeleton", "no_ranges", Level.FAIL)
+UNCHANGED_GONE: Final = Branch("skeleton", "unchanged_gone", Level.FAIL)
+RENAME_ELSEWHERE: Final = Branch("skeleton", "rename_elsewhere", Level.FAIL)
+RENAMES_NAMED: Final = Branch("skeleton", "renames_named", Level.FAIL)
+RENAMES_ON_PATH: Final = Branch("skeleton", "renames_on_path", Level.FAIL)
 
 # The branches of the normal form (`_normal_form`).
-TITLE_CODE = declare("skeleton", "title_code", Level.FAIL)
-NO_SCOPE = declare("skeleton", "no_scope", Level.FAIL)
-DECIDED_LAST = declare("skeleton", "decided_last", Level.FAIL)
-CHAPTER_NAMED = declare("skeleton", "chapter_named", Level.FAIL)
-REALITY_SECTIONS = declare("skeleton", "reality_sections", Level.FAIL)
-REALITY_OWNER = declare("skeleton", "reality_owner", Level.FAIL)
-CORE_RULE = declare("skeleton", "core_rule", Level.FAIL)
-CORE_DRIFT = declare("skeleton", "core_drift", Level.FAIL)
-MIGRATION_TABLE = declare("skeleton", "migration_table", Level.FAIL)
-MIGRATION_ROW = declare("skeleton", "migration_row", Level.FAIL)
-MIGRATION_TWICE = declare("skeleton", "migration_twice", Level.FAIL)
-MIGRATION_COMMAND = declare("skeleton", "migration_command", Level.FAIL)
-CHANGED_DRIFT = declare("skeleton", "changed_drift", Level.FAIL)
-GONE_DRIFT = declare("skeleton", "gone_drift", Level.FAIL)
-SKILL_MD_LINES = declare("skeleton", "skill_md_lines", Level.FAIL)
+TITLE_CODE: Final = Branch("skeleton", "title_code", Level.FAIL)
+NO_SCOPE: Final = Branch("skeleton", "no_scope", Level.FAIL)
+DECIDED_LAST: Final = Branch("skeleton", "decided_last", Level.FAIL)
+CHAPTER_NAMED: Final = Branch("skeleton", "chapter_named", Level.FAIL)
+REALITY_SECTIONS: Final = Branch("skeleton", "reality_sections", Level.FAIL)
+REALITY_OWNER: Final = Branch("skeleton", "reality_owner", Level.FAIL)
+CORE_RULE: Final = Branch("skeleton", "core_rule", Level.FAIL)
+CORE_DRIFT: Final = Branch("skeleton", "core_drift", Level.FAIL)
+MIGRATION_TABLE: Final = Branch("skeleton", "migration_table", Level.FAIL)
+MIGRATION_ROW: Final = Branch("skeleton", "migration_row", Level.FAIL)
+MIGRATION_TWICE: Final = Branch("skeleton", "migration_twice", Level.FAIL)
+MIGRATION_COMMAND: Final = Branch("skeleton", "migration_command", Level.FAIL)
+CHANGED_DRIFT: Final = Branch("skeleton", "changed_drift", Level.FAIL)
+GONE_DRIFT: Final = Branch("skeleton", "gone_drift", Level.FAIL)
+SKILL_MD_LINES: Final = Branch("skeleton", "skill_md_lines", Level.FAIL)
 
 #: `SKILL.md` is under this many lines: it is loaded whole, every time
 #: the standard is, and a chapter is loaded only when it is needed.
-SKILL_MD_BOUND = 500
+SKILL_MD_BOUND: Final = 500
 
 
 @check("skeleton", "every standard has the same shape")
@@ -152,13 +153,13 @@ def _home(skill: Skill) -> Iterator[Finding]:
     """
     for c in skill.chapters:
         if c.path != skill.renames_md and c.typed.renames:
-            yield fail(
+            yield Finding(
                 f"`{c.name}` holds a rename table; every one lives in `{RENAMES}`",
                 c.where(),
                 RENAME_ELSEWHERE,
             )
     if any(RENAMED.fullmatch(s.title) for s in skill.typed.sections):
-        yield fail(
+        yield Finding(
             f"`{SKILL_MD}` holds a rename table; every one lives in `{RENAMES}`",
             skill.at(SKILL_MD),
             RENAME_ELSEWHERE,
@@ -166,14 +167,14 @@ def _home(skill: Skill) -> Iterator[Finding]:
     migration = skill.chapter(vocabulary.MIGRATION)
     named = migration.text.count(RENAMES_MD) if migration is not None else 1
     if skill.renames_md.is_file() and named != 1:
-        yield fail(
+        yield Finding(
             f"`{MIGRATION}` names `{RENAMES_MD}` {named} times; once tells a reader "
             "holding an old ID where to look",
             skill.at(f"{REFERENCES}/{MIGRATION}"),
             RENAMES_NAMED,
         )
     if (at := skill.text.find(RENAMES_MD)) >= 0:
-        yield fail(
+        yield Finding(
             f"`{SKILL_MD}` names `{RENAMES_MD}`, which nothing on the reading path "
             "loads; the migration chapter names it",
             skill.at(SKILL_MD, skill.text.count("\n", 0, at) + 1),
@@ -203,27 +204,27 @@ def _renames(skill: Skill) -> Iterator[Finding]:
         for r in table.rows:
             match r.now:
                 case RuleId() as target if target == r.before:
-                    yield fail(
+                    yield Finding(
                         f"{r.before} is listed as becoming itself; "
                         "an unchanged ID has no row",
                         where,
                         RENAME_SELF,
                     )
                 case RuleId() as target if target not in skill.ids:
-                    yield fail(
+                    yield Finding(
                         f"{r.before} is renamed to {target}, which no rule carries",
                         where,
                         RENAME_TARGET,
                     )
                 case Demoted(tool, lint) if (tool, lint) not in rows:
-                    yield fail(
+                    yield Finding(
                         f"{r.before} became the lint `{tool}:{lint}`, "
                         "which no chapter lists",
                         where,
                         RENAME_LINT,
                     )
                 case Removed(reason) if not reason:
-                    yield fail(
+                    yield Finding(
                         f"{r.before} was removed and the table gives no reason",
                         where,
                         RENAME_REASON,
@@ -231,7 +232,7 @@ def _renames(skill: Skill) -> Iterator[Finding]:
                 case RuleId() | Demoted() | Removed():
                     pass  # a reader can follow it
         for before, now in table.unread:
-            yield fail(
+            yield Finding(
                 f"{before.strip('`')} became `{now}`; a rename is a rule ID, "
                 f"lint `tool:name`, or removed — reason",
                 where,
@@ -248,7 +249,7 @@ def _unchanged(skill: Skill) -> Iterator[Finding]:
     where = skill.at(RENAMES)
     for table in _history(skill):
         if not table.ranges:
-            yield fail(
+            yield Finding(
                 f"`## {table.heading}` states no ranges, "
                 "so an unlisted ID reads as unchanged",
                 where,
@@ -256,7 +257,7 @@ def _unchanged(skill: Skill) -> Iterator[Finding]:
             )
         for rid in table.unchanged:
             if rid not in skill.ids:
-                yield fail(
+                yield Finding(
                     f"{rid} has no row, so the table says it is unchanged, "
                     "and no rule carries it",
                     where,
@@ -268,34 +269,34 @@ def _skill_md(skill: Skill) -> Iterator[Finding]:
     """Check `SKILL.md`'s title, sections, map, and review order."""
     md = skill.typed
     where = skill.at(SKILL_MD)
-    if md.title != (want := shared.title(skill)).text:
-        yield fail(
+    if md.title != (want := passages.title(skill)).text:
+        yield Finding(
             f"the title is `{_h1(md.title)}`, expected `{_h1(want.text)}`",
             where,
             TITLE,
         )
     found = [s.title for s in md.sections]
-    expected = shared.skill_sections(skill)
+    expected = passages.skill_sections(skill)
     for i, title in enumerate(expected):
         got = found[i] if i < len(found) else "nothing"
         if got != title:
-            yield fail(
+            yield Finding(
                 f"section {i + 1} of 8 should be `## {title}`, found `{got}`",
                 where,
                 SECTION,
             )
             break
     if len(found) > len(expected):
-        yield fail(
+        yield Finding(
             f"a section after the eighth: `## {found[len(expected)]}`",
             where,
             EXTRA_SECTION,
         )
 
-    mapping = md.section(shared.MAP)
+    mapping = md.section(passages.MAP)
     table = next(iter(mapping.tables), None) if mapping is not None else None
     if table is not None and table.header != MAP_HEADER:
-        yield fail(
+        yield Finding(
             f"the reference map's columns are `{printed(table)[0]}`, "
             f"expected `| {' | '.join(MAP_HEADER)} |`",
             where,
@@ -306,7 +307,7 @@ def _skill_md(skill: Skill) -> Iterator[Finding]:
         stages = _items(review.typed.section("Review order"))
         listed = _items(numbered(md, skill, 5))
         if stages != listed:
-            yield fail(
+            yield Finding(
                 f"section 5 lists {listed} and the protocol's review order is "
                 f"{stages}; section 5 is that order",
                 where,
@@ -323,14 +324,14 @@ def _chapters(skill: Skill) -> Iterator[Finding]:
     stems = {c.path.stem for c in skill.chapters}
     for chapter in skill.chapters:
         if chapter.refused is not None:
-            yield fail(
+            yield Finding(
                 f"`{chapter.name}` does not read as a chapter: {chapter.refused}",
                 chapter.where(),
                 UNREAD,
             )
         stem = chapter.path.stem
         if not vocabulary.allowed(stem):
-            yield fail(
+            yield Finding(
                 f"`{chapter.name}` is not a chapter name in the shared vocabulary",
                 chapter.where(),
                 CHAPTER_NAME,
@@ -339,14 +340,14 @@ def _chapters(skill: Skill) -> Iterator[Finding]:
         code = vocabulary.code_for(stem)
         for rule in chapter.typed.rules:
             if rule.id.family != code:
-                yield fail(
+                yield Finding(
                     f"{rule.id} lives in `{chapter.name}`, whose family is `{code}`",
                     chapter.where(rule.line),
                     FAMILY,
                 )
     for stem in vocabulary.REQUIRED:
         if stem not in stems:
-            yield fail(
+            yield Finding(
                 f"every standard ships `references/{stem}.md`",
                 skill.at(),
                 REQUIRED_CHAPTER,
@@ -358,9 +359,9 @@ def _review(skill: Skill) -> Iterator[Finding]:
     if (review := skill.chapter(vocabulary.REVIEW)) is None:
         return
     protocol = review.typed
-    where = skill.at(shared.REVIEW)
+    where = skill.at(passages.REVIEW)
     if protocol.title != PROTOCOL:
-        yield fail(
+        yield Finding(
             f"the review protocol's title is `{_h1(protocol.title)}`, "
             f"expected `{_h1(PROTOCOL)}`",
             where,
@@ -368,19 +369,19 @@ def _review(skill: Skill) -> Iterator[Finding]:
         )
     contents = (CONTENTS,) if protocol.contents is not None else ()
     found = (*contents, *(s.title for s in protocol.sections))
-    if found != shared.REVIEW_SECTIONS:
-        expected = list(shared.REVIEW_SECTIONS)
-        yield fail(
+    if found != passages.REVIEW_SECTIONS:
+        expected = list(passages.REVIEW_SECTIONS)
+        yield Finding(
             f"the protocol's sections are {list(found)}, expected {expected}",
             where,
             REVIEW_SECTIONS,
         )
     rows = _severity_rows(protocol.section("Severity model"))
-    if rows != list(shared.SEVERITIES):
-        yield fail(
+    if rows != list(passages.SEVERITIES):
+        yield Finding(
             "the severity model is "
             f"{[label for label, _ in rows]}, "
-            f"expected {[label for label, _ in shared.SEVERITIES]} "
+            f"expected {[label for label, _ in passages.SEVERITIES]} "
             "with the shared meanings",
             where,
             SEVERITY,
@@ -431,7 +432,7 @@ def _normal_form(skill: Skill) -> Iterator[Finding]:
     yield from _core(skill)
     yield from _migration(skill)
     if (lines := len(skill.text.splitlines())) >= SKILL_MD_BOUND:
-        yield fail(
+        yield Finding(
             f"`{SKILL_MD}` runs {lines} lines; it is under {SKILL_MD_BOUND}, and what "
             "does not fit is a chapter's",
             skill.at(SKILL_MD),
@@ -455,14 +456,14 @@ def _template(skill: Skill) -> Iterator[Finding]:
             continue
         typed = chapter.typed
         if vocabulary.coded(typed.title, skill.prefix):
-            yield fail(
+            yield Finding(
                 f"`{chapter.name}` opens `{_h1(typed.title)}`; a title names the "
                 f"chapter's concept, and `{skill.prefix}-{code}` is the file's",
                 chapter.where(1),
                 TITLE_CODE,
             )
         if not (typed.scope and is_scope(typed.scope[0])):
-            yield fail(
+            yield Finding(
                 f"`{chapter.name}` does not open with a `{SCOPE}` paragraph saying "
                 "what it owns and which chapters neighbor it",
                 chapter.where(),
@@ -470,7 +471,7 @@ def _template(skill: Skill) -> Iterator[Finding]:
             )
         titles = [s.title for s in typed.sections]
         if DECIDED in titles and titles[-1] != DECIDED:
-            yield fail(
+            yield Finding(
                 f"`{chapter.name}` puts `## {titles[-1]}` after `## {DECIDED}`, "
                 "which is last",
                 chapter.where(),
@@ -495,7 +496,7 @@ def _named(skill: Skill) -> Iterator[Finding]:
                 cites = leading(text[m.end() :].lstrip().removeprefix("`"))
                 if vocabulary.code_for(m["stem"]) and cites is None:
                     line = block.line + text.count("\n", 0, m.start())
-                    yield fail(
+                    yield Finding(
                         f"names the chapter {m.group(0)}; outside section 6 and a "
                         f"`{SCOPE}` paragraph a rule is cited by its ID",
                         skill.at(path, line),
@@ -515,7 +516,7 @@ def _naming(doc: Doc, *, skill_md: bool) -> Iterator[Block]:
             section = block.text
         if held or isinstance(block, Fence):
             continue
-        if (skill_md and section == shared.MAP) or (not skill_md and is_scope(block)):
+        if (skill_md and section == passages.MAP) or (not skill_md and is_scope(block)):
             continue
         yield block
 
@@ -540,7 +541,7 @@ def _reality(skill: Skill) -> Iterator[Finding]:
     want = reality_titles(skill)
     found = [heading.text for heading, _ in parts]
     if before or found != list(want):
-        yield fail(
+        yield Finding(
             f"section 2 holds {found or 'no subsection'}"
             f"{' after text of its own' if before else ''}; it is "
             f"{list(want)}, and nothing before them",
@@ -561,7 +562,7 @@ def _reality(skill: Skill) -> Iterator[Finding]:
 
 
 #: The branch each projected subsection drifts through, by its status.
-_DRIFT = {"changed": CHANGED_DRIFT, "gone": GONE_DRIFT}
+_DRIFT: Final = frozendict({"changed": CHANGED_DRIFT, "gone": GONE_DRIFT})
 
 
 def _drifted(
@@ -583,7 +584,7 @@ def _drifted(
     else:
         said = "differs from its rendering in its header, its order or its closing line"
     since = ", ".join(sorted(map(str, skill.profile.since)))
-    return fail(
+    return Finding(
         f"section {heading.text.split()[0]} {said}; it is the migration table's "
         f"`{status}` rows whose Since is {since or 'the target'}, rendered — "
         "`agent-skill fmt` writes it",
@@ -603,7 +604,7 @@ def _owned(skill: Skill, blocks: Sequence[Block]) -> Iterator[Finding]:
     """
     for block in blocks:
         if not isinstance(block, (Paragraph, ListBlock, Table)):
-            yield fail(
+            yield Finding(
                 f"section 2 holds a {type(block).__name__.lower()}, which names no "
                 "rule; section 2 indexes the chapters and holds nothing of its own",
                 skill.at(SKILL_MD, block.line),
@@ -613,7 +614,7 @@ def _owned(skill: Skill, blocks: Sequence[Block]) -> Iterator[Finding]:
         for line, item in _stated(block):
             if not any(cited(item, skill.prefix)):
                 said = " ".join(item.split())
-                yield fail(
+                yield Finding(
                     f"section 2 says {said[:60]!r} and names no rule that owns it; "
                     "section 2 indexes the chapters and holds nothing of its own",
                     skill.at(SKILL_MD, line),
@@ -649,7 +650,7 @@ def _core(skill: Skill) -> Iterator[Finding]:
         return  # `section` reports a missing or misnamed section 4
     where = skill.at(SKILL_MD, section.line)
     for rule in skill.core:
-        yield fail(
+        yield Finding(
             f"{rule.id} is a rule of section 4's own; section 4 lists chapter rules "
             "by ID, and `revise` maps this one to the chapter rule it abbreviated",
             skill.at(SKILL_MD, rule.line),
@@ -670,7 +671,7 @@ def _core(skill: Skill) -> Iterator[Finding]:
         said = f"lists {', '.join(unknown)}, which no chapter section 6 maps holds"
     else:
         said = "differs from its chapters' tiers, titles or order"
-    yield fail(
+    yield Finding(
         f"section 4 {said}; it is the projection of the chapter rules it lists — "
         "`agent-skill fmt` renders it",
         where,
@@ -705,7 +706,7 @@ def _migration(skill: Skill) -> Iterator[Finding]:
             else ""
         )
         held = (*others, *mine)
-        yield fail(
+        yield Finding(
             f"`{chapter.name}` holds {said} headed `| {' | '.join(header)} |`{also}; "
             "it holds exactly one, and it is the only map of old spellings",
             chapter.where(held[0].line if held else None),
@@ -720,7 +721,7 @@ def _migration(skill: Skill) -> Iterator[Finding]:
         if row.spelling is None:
             continue
         if (first := spelled.setdefault(row.spelling, row)) is not row:
-            yield fail(
+            yield Finding(
                 f"`{row.spelling}` is the old spelling of two rows, lines {first.line} "
                 f"and {row.line}; a migration table is keyed by it",
                 chapter.where(row.line),
@@ -729,7 +730,7 @@ def _migration(skill: Skill) -> Iterator[Finding]:
     found = generated(chapter.doc, header)
     at = next(i for i, b in enumerate(chapter.doc.blocks) if b is mine[0])
     if found is not None and stated(chapter.doc, at) != found[1]:
-        yield fail(
+        yield Finding(
             "the command after the migration table is not the one its `gone` and "
             "`alias` rows generate — `agent-skill fmt` writes it",
             chapter.where(mine[0].line),
@@ -743,7 +744,7 @@ def _rows_read(
     """Yield each row whose spelling, status, since or rule is bad."""
     for row in rows:
         if (wrong := _row_wrong(skill, row)) is not None:
-            yield fail(
+            yield Finding(
                 f"a migration row's {wrong}", chapter.where(row.line), MIGRATION_ROW
             )
 

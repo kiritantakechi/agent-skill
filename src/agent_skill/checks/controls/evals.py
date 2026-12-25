@@ -7,6 +7,7 @@ standards' suite.
 import shutil
 from dataclasses import replace
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.checks import evals
 from agent_skill.checks.controls import demo
@@ -23,10 +24,10 @@ from agent_skill.checks.controls.scratch import (
 from agent_skill.layout import EVALS, SKILLS
 from agent_skill.profiles.record import Evals, listed
 lazy from agent_skill.checks.controls.record import Defect, Edited
-lazy from agent_skill.ids import Branch
+lazy from agent_skill.report import Branch
 
 #: The one row of the demo's migration table its selection names.
-_OLD_NAME = "| `old_name` | `new_name` | gone | 1.2 | DS-MIG-01 |\n"
+_OLD_NAME: Final = "| `old_name` | `new_name` | gone | 1.2 | DS-MIG-01 |\n"
 
 
 def _alone(root: Path) -> Edited:
@@ -62,7 +63,7 @@ def _in_first_case(root: Path, rel: str, text: str) -> Edited:
     return (append if (root / path).exists() else write)(path, text)(root)
 
 
-CONTROLS = (
+CONTROLS: Final = (
     _on_selection(
         evals.UNKNOWN_RULE,
         chosen=Evals(review=listed("DS-ERR-09"), migrate=("old_name",)),

@@ -21,15 +21,15 @@ is not canonical: `layout` reports it, and `fmt` joins it.
 """
 
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
-from agent_skill.checks import check, per_skill
 from agent_skill.checks.patterns import COMMAND, QUOTED, check_text
-from agent_skill.report import Level, declare, fail
+from agent_skill.checks.record import check, per_skill
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.model import Skill
-lazy from agent_skill.report import Finding
 
 # The branch a finding of this check comes from.
-BRE_ALTERNATION = declare("dialect", "bre_alternation", Level.FAIL)
+BRE_ALTERNATION: Final = Branch("dialect", "bre_alternation", Level.FAIL)
 
 
 def outside_brackets(pattern: str, needle: str) -> bool:
@@ -72,7 +72,7 @@ def dialect(skill: Skill) -> Iterator[Finding]:
             for quoted in QUOTED.findall(command):
                 pattern = quoted[0] or quoted[1]
                 if pattern and outside_brackets(pattern, "\\|"):
-                    yield fail(
+                    yield Finding(
                         f"{rule.id}: `rg` pattern /{pattern}/ keeps BRE's `\\|`, "
                         "which is a literal pipe here — it matches nothing and "
                         "reports clean. Write `|` for alternation, or `[|]` for a "

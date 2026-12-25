@@ -7,6 +7,7 @@ entry takes out of it.
 """
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.abstract import abstract_of
 from agent_skill.checks.concepts import (
@@ -23,7 +24,7 @@ lazy from agent_skill.model import Skill
 
 
 def test_the_demo_and_its_abstract_standard_find_nothing(tmp_path: Path) -> None:
-    found = [f for f in concepts(repository(tmp_path)) if f.branch != LOOK_ALIKE]
+    found = [f for f in concepts.fn(repository(tmp_path)) if f.branch != LOOK_ALIKE]
     assert [str(f) for f in found] == []
 
 
@@ -39,7 +40,7 @@ def test_every_pair_of_base_standards_is_compared_and_a_delta_with_its_anchor(
     }
 
 
-EMPTY = "# {0}\n\nScope: s.\n\n## Contents\n\n- **Concepts**\n\n---\n\n## Concepts\n"
+EMPTY: Final = "# {0}\n\nScope: s.\n\n## Contents\n\n- Concepts\n\n---\n\n## Concepts\n"
 
 
 def _unheld(scratch: Path, chapter: str) -> Tree:
@@ -78,7 +79,8 @@ def test_an_entry_holding_two_rules_takes_their_pair_out_of_the_notes(
     )
     root = root_of(scratch)
     (root / ABSTRACT / "naming.md").write_text(
-        "# Naming\n\nScope: s.\n\n## Contents\n\n- AS-NAME-01 [M] Pair names\n\n---\n\n"
+        "# Naming\n\nScope: s.\n\n## Contents\n\n"
+        "- **Pairs**\n  - AS-NAME-01 [M] Pair names\n\n---\n\n"
         "## Pairs\n\n### AS-NAME-01 [M] Pair names\n\nSaid.\n\n"
         "| Standard | Rule | Relation | Tier | Reason |\n|---|---|---|---|---|\n" + rows
     )
@@ -111,14 +113,16 @@ def test_a_question_the_abstract_standard_asks_otherwise_fails(scratch: Path) ->
     md.write_text(
         text.replace(third, "3. **What can be asserted instead of assumed?**")
     )
-    found = [f for f in concepts(Tree.of(discover(scratch))) if f.branch == QUESTIONS]
+    found = [
+        f for f in concepts.fn(Tree.of(discover(scratch))) if f.branch == QUESTIONS
+    ]
     assert [(f.where.skill, f.where.file) for f in found] == [("zig-style", "SKILL.md")]
 
 
 def test_a_delta_does_not_restate_the_questions(skills: list[Skill]) -> None:
     """Its section 3 is its departures table; its anchor asks them."""
     tree = Tree.of(skills)
-    asked = [f.where.skill for f in concepts(tree) if f.branch == QUESTIONS]
+    asked = [f.where.skill for f in concepts.fn(tree) if f.branch == QUESTIONS]
     assert asked == []
     bevy = next(s for s in skills if s.profile.anchor)
     assert "**What can be deleted?**" not in bevy.text

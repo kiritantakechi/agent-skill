@@ -12,31 +12,26 @@ branches are read off their declarations, so a branch added to a check
 is uncovered until someone decides which it gets.
 """
 
-import importlib
-import pkgutil
+from collections import Counter
+lazy from typing import Final
 
 import pytest
 
-import agent_skill
-from agent_skill.checks import all_checks, pins
-from agent_skill.checks.controls import (
-    CONTROLS,
-    MODULES,
-    exercise_all,
-    target_of,
-    verdict,
-)
+from agent_skill.checks import CHECKS, pins
+from agent_skill.checks.controls import CONTROLS, exercise_all, verdict
 from agent_skill.checks.controls.exempt import EXEMPT
+from agent_skill.checks.controls.runner import MODULES
 from agent_skill.ids import Location
 from agent_skill.layout import CHECKOUT, SKILLS
-from agent_skill.report import DECLARED, Level, Result, fail
-lazy from agent_skill.ids import Branch
+from agent_skill.report import Finding, Level, Result
+from support import bound
+lazy from agent_skill.report import Branch
 
-SKILLS_DIR = CHECKOUT / SKILLS
+SKILLS_DIR: Final = CHECKOUT / SKILLS
 
 #: `fmt` reports through branches of its own: a command, not a check, so
 #: no run it is part of can fail.
-COMMANDS = {"fmt"}
+COMMANDS: Final = frozenset({"fmt"})
 
 
 def test_control_fires() -> None:
@@ -45,39 +40,30 @@ def test_control_fires() -> None:
     A control whose check could not run here is not exercised, which is
     reported as a skip once every other control has passed.
     """
-    found = list(exercise_all(CONTROLS, SKILLS_DIR))
+    found = list(exercise_all(CONTROLS, SKILLS_DIR, CHECKS))
     failed = [str(f) for f in found if f.level is not Level.UNRUN]
     assert not failed, f"{len(failed)} control(s) failed:\n" + "\n".join(failed)
     if unrun := [f.message for f in found if f.level is Level.UNRUN]:
         pytest.skip("\n".join(unrun))
 
 
-def declared() -> dict[Branch, Level]:
-    """Return every branch declared, every module imported first.
-
-    A branch is declared where it is reported, in a check, a profile or
-    a toolchain; importing them all is what makes the set whole.
-    """
-    for info in pkgutil.walk_packages(agent_skill.__path__, "agent_skill."):
-        if info.name != "agent_skill.__main__":
-            importlib.import_module(info.name)
-    return DECLARED
-
-
 def failing() -> set[Branch]:
-    """Return every branch a registered check declares at `FAIL`."""
-    checks = {c.name for c in all_checks()}
-    return {
-        b
-        for b, level in declared().items()
-        if level is Level.FAIL and b.check in checks
-    }
+    """Return every branch of a check that can fail a run."""
+    return {b for b in bound(Branch) if b.level is Level.FAIL and b.check in CHECKS}
 
 
 def test_every_branch_belongs_to_a_check() -> None:
-    names = {c.name for c in all_checks()} | COMMANDS
-    strays = sorted(str(b) for b in declared() if b.check not in names)
-    assert not strays, f"branches of no registered check: {strays}"
+    strays = sorted(
+        str(b) for b in bound(Branch) if b.check not in {*CHECKS, *COMMANDS}
+    )
+    assert not strays, f"branches of no check: {strays}"
+
+
+def test_no_two_branches_share_a_name() -> None:
+    """The control that names one could not say which it makes fire."""
+    named = Counter(map(str, bound(Branch)))
+    doubled = sorted(name for name, n in named.items() if n > 1)
+    assert not doubled, f"declared twice: {doubled}"
 
 
 def test_each_module_holds_the_controls_of_the_check_it_is_named_after() -> None:
@@ -129,8 +115,10 @@ def _pins_control_beside(*others: Branch) -> list[str]:
     """Return the verdict on a pins control when `others` fire too."""
     control = next(c for c in CONTROLS if c.branch == pins.MOVABLE_ACTION)
     fired = [control.branch, *others]
-    result = Result("pins", [fail(str(b), Location(), b) for b in fired])
-    return [f.message for f in verdict(control, target_of(control), result, set())]
+    result = Result("pins", tuple(Finding(str(b), Location(), b) for b in fired))
+    return [
+        f.message for f in verdict(control, CHECKS[control.branch.check], result, set())
+    ]
 
 
 def test_a_release_upstream_is_not_charged_to_each_control() -> None:

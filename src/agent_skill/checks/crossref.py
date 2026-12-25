@@ -11,11 +11,12 @@ A citation into a skill that is not in the tree is not checked, because
 it cannot be: the claim is about a document nobody here can read.
 """
 
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from pathlib import Path
+lazy from typing import Final
 
-from agent_skill import shared
-from agent_skill.checks import check
+from agent_skill import passages
+from agent_skill.checks.record import check
 from agent_skill.doc import Paragraph, Table, text_of, walk
 from agent_skill.doc.chapter import departures, departures_header
 from agent_skill.ids import (
@@ -27,9 +28,8 @@ from agent_skill.ids import (
     cited,
     cited_lines,
 )
-from agent_skill.layout import documents
-from agent_skill.model import SKILL_MD
-from agent_skill.report import Level, declare, fail, unrun
+from agent_skill.layout import SKILL_MD, documents
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.checks.corpus import Corpus, corpus_for
 lazy from agent_skill.checks.patterns import patterns_of
 lazy from agent_skill.checks.search import find, searcher_problem
@@ -37,41 +37,40 @@ lazy from agent_skill.doc import Block, Doc
 lazy from agent_skill.doc.chapter import Departure, Rule
 lazy from agent_skill.model import Skill, Tree
 lazy from agent_skill.profiles import PROFILES
-lazy from agent_skill.report import Finding
 
 # The branches a finding of this check comes from.
-APPARATUS_CITATION = declare("crossref", "apparatus", Level.FAIL)
-DELTA_NO_TABLE = declare("crossref", "delta_no_table", Level.FAIL)
-FOREIGN_CITATION = declare("crossref", "citation", Level.FAIL)
-OVERRIDE_TARGET = declare("crossref", "override_target", Level.FAIL)
-ANCHOR_ABSENT = declare("crossref", "anchor_absent", Level.UNRUN)
-SEARCHER = declare("crossref", "searcher", Level.UNRUN)
-ANCHOR_EMPTY_CORPUS = declare("crossref", "anchor_empty_corpus", Level.FAIL)
-ANCHOR_NO_ANSWER = declare("crossref", "anchor_no_answer", Level.FAIL)
-ANCHOR_HIT = declare("crossref", "anchor_hit", Level.FAIL)
+APPARATUS_CITATION: Final = Branch("crossref", "apparatus", Level.FAIL)
+DELTA_NO_TABLE: Final = Branch("crossref", "delta_no_table", Level.FAIL)
+FOREIGN_CITATION: Final = Branch("crossref", "citation", Level.FAIL)
+OVERRIDE_TARGET: Final = Branch("crossref", "override_target", Level.FAIL)
+ANCHOR_ABSENT: Final = Branch("crossref", "anchor_absent", Level.UNRUN)
+SEARCHER: Final = Branch("crossref", "searcher", Level.UNRUN)
+ANCHOR_EMPTY_CORPUS: Final = Branch("crossref", "anchor_empty_corpus", Level.FAIL)
+ANCHOR_NO_ANSWER: Final = Branch("crossref", "anchor_no_answer", Level.FAIL)
+ANCHOR_HIT: Final = Branch("crossref", "anchor_hit", Level.FAIL)
 
 # The branches of the delta map (`_departures`).
-RELATION = declare("crossref", "relation", Level.FAIL)
-DEPARTURE_TIER = declare("crossref", "departure_tier", Level.FAIL)
-DEPARTURE_REASON = declare("crossref", "departure_reason", Level.FAIL)
-DEPARTS = declare("crossref", "departs", Level.FAIL)
-REDEFINES = declare("crossref", "redefines", Level.FAIL)
+RELATION: Final = Branch("crossref", "relation", Level.FAIL)
+DEPARTURE_TIER: Final = Branch("crossref", "departure_tier", Level.FAIL)
+DEPARTURE_REASON: Final = Branch("crossref", "departure_reason", Level.FAIL)
+DEPARTS: Final = Branch("crossref", "departs", Level.FAIL)
+REDEFINES: Final = Branch("crossref", "redefines", Level.FAIL)
 
 
 #: The code outside the skills that names a rule, as the repository's
 #: documents do. `assets` validates the IDs a skill ships; these are
 #: checked here, or renumbering a chapter would leave a comment pointing
 #: at a rule that moved.
-CODE = ("src", "tests")
+CODE: Final = ("src", "tests")
 
 #: What holds IDs that are meant to name no rule: the negative controls,
 #: and the tests of this check. Each is there to prove that a check
 #: fires on it, so reading them would turn each fixture into a failure.
-FIXTURES = ("src/agent_skill/checks/controls/", "tests/test_crossref.py")
+FIXTURES: Final = ("src/agent_skill/checks/controls/", "tests/test_crossref.py")
 
 
 def _apparatus_citations(
-    known: dict[str, frozenset[RuleId]], root: Path
+    known: Mapping[str, frozenset[RuleId]], root: Path
 ) -> Iterator[Finding]:
     """Check that a rule ID named in the code or a document resolves.
 
@@ -87,7 +86,7 @@ def _apparatus_citations(
             continue
         for rid, line in cited_lines(path.read_text()):
             if rid.standard in known and rid not in known[rid.standard]:
-                yield fail(
+                yield Finding(
                     f"cites {rid}, which is not a rule",
                     Location(file=rel, line=line),
                     APPARATUS_CITATION,
@@ -126,7 +125,7 @@ def _named(doc: Doc) -> Iterator[RuleId]:
 
 
 def _citations(
-    skill: Skill, by_prefix: dict[str, Skill], known: dict[str, frozenset[RuleId]]
+    skill: Skill, by_prefix: Mapping[str, Skill], known: Mapping[str, frozenset[RuleId]]
 ) -> Iterator[Finding]:
     """Check that each id cited in another skill names a rule there."""
     for path, doc in skill.docs.items():
@@ -135,14 +134,14 @@ def _citations(
             if prefix == skill.prefix or prefix not in known:
                 continue
             if rid not in known[prefix]:
-                yield fail(
+                yield Finding(
                     f"cites {rid}, which is not a rule in {by_prefix[prefix].name}",
                     skill.at(path),
                     FOREIGN_CITATION,
                 )
 
 
-def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Finding]:
+def _anchor_patterns(skill: Skill, by_name: Mapping[str, Skill]) -> Iterator[Finding]:
     """Run the other standard's own patterns over this one's examples.
 
     A delta claims that everything the anchor says still holds except
@@ -166,7 +165,7 @@ def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Findin
         return
     other = by_name.get(skill.profile.anchor)
     if other is None:
-        yield unrun(
+        yield Finding(
             f"its anchor {skill.profile.anchor} is not among the skills read, so "
             "none of its patterns ran over these examples",
             skill.at(),
@@ -178,11 +177,11 @@ def _anchor_patterns(skill: Skill, by_name: dict[str, Skill]) -> Iterator[Findin
     # examples are in, which the anchor's patterns run over.
     lang = skill.profile.languages[0]
     if problem := searcher_problem():
-        yield unrun(problem, skill.at(), SEARCHER)
+        yield Finding(problem, skill.at(), SEARCHER)
         return
     corpus = corpus_for(skill, lang)
     if not corpus.blocks:
-        yield fail(
+        yield Finding(
             f"no verified {lang} example to run {other.name}'s patterns over — an "
             "empty corpus passes every one of them",
             skill.at(),
@@ -204,7 +203,7 @@ def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[F
         # None is no answer and `[]` an answer of nothing, and both are
         # falsy.
         if lines is None:
-            yield fail(
+            yield Finding(
                 f"{rule.id}: {other.name}'s pattern /{pattern.text}/ gave no "
                 f"answer over {skill.name}'s examples — rejected, timed out, or "
                 "not installed",
@@ -215,7 +214,7 @@ def _sweep(skill: Skill, corpus: Corpus, other: Skill, rule: Rule) -> Iterator[F
         if not lines:
             continue
         where, snippet = corpus.origin(lines[0].start)
-        yield fail(
+        yield Finding(
             f"{rule.id} {pattern.mode} /{pattern.text}/ hits {len(lines)} line(s) and "
             f"{skill.name}'s SKILL.md never mentions it — {rule.title}\n"
             f"      {where} {snippet}",
@@ -244,7 +243,7 @@ def _departures(skill: Skill, anchor: Skill | None) -> Iterator[Finding]:
     tables = [b for b in walk(skill.doc.blocks) if isinstance(b, Table)]
     rows = [d for t in tables if t.header == header for d in departures(t)]
     if not rows:
-        yield fail(
+        yield Finding(
             f"is a delta on {name} and states no departures table, "
             f"`| {' | '.join(header)} |` — a delta that says where it departs from "
             "nothing has either departed silently or lost its table",
@@ -263,8 +262,8 @@ def _departures(skill: Skill, anchor: Skill | None) -> Iterator[Finding]:
 def _departure(
     skill: Skill,
     row: Departure,
-    theirs: dict[RuleId, Rule],
-    ours: dict[RuleId, Rule],
+    theirs: Mapping[RuleId, Rule],
+    ours: Mapping[RuleId, Rule],
 ) -> Iterator[Finding]:
     """Check a departure: its relation, its rule here, its two tiers.
 
@@ -276,7 +275,7 @@ def _departure(
     relation = row.related
     if relation not in DEPARTING:
         named = ", ".join(str(r) for r in DEPARTING[:-1])
-        yield fail(
+        yield Finding(
             f"a departure from {row.theirs} is `{row.relation}`; a delta rule "
             f"{named} or {DEPARTING[-1]} its anchor's",
             where,
@@ -284,7 +283,7 @@ def _departure(
         )
     mine = RuleId.try_parse(row.ours)
     if mine is None or mine not in skill.ids:
-        yield fail(
+        yield Finding(
             f"departure row names {row.ours}, which is not a rule here",
             where,
             OVERRIDE_TARGET,
@@ -296,7 +295,7 @@ def _departure(
         before is not None and after is not None and stated != (before.tier, after.tier)
     ):
         actual = f"{before.tier} → {after.tier}" if before and after else "two tiers"
-        yield fail(
+        yield Finding(
             f"the departure from {row.theirs} states `{row.tier}`, and the rules "
             f"are {actual}; a tier changes only as its row says",
             where,
@@ -308,14 +307,14 @@ def _departure(
     tier = after.tier if after is not None else None
     for breach in breaches(relation, held, tier, row.reason):
         if breach is Breach.TIER:
-            yield fail(
+            yield Finding(
                 f"{row.ours} {relation} {row.theirs}, and the rules are {held} → "
                 f"{tier}; a rule that {relation} another takes {relation.asks}",
                 where,
                 RELATION,
             )
         else:
-            yield fail(
+            yield Finding(
                 f"{row.ours} {relation} {row.theirs} and the row gives no reason; "
                 "every departure says why",
                 where,
@@ -324,7 +323,7 @@ def _departure(
 
 
 #: What a departing delta rule's statement opens with, before the ID.
-DEPARTS_FROM = ("Departs", "from")
+DEPARTS_FROM: Final = ("Departs", "from")
 
 
 def departs_from(rule: Rule) -> RuleId | None:
@@ -340,7 +339,7 @@ def departs_from(rule: Rule) -> RuleId | None:
     return RuleId.try_parse(named[0].removesuffix("."))
 
 
-def _departs(skill: Skill, rows: list[Departure]) -> Iterator[Finding]:
+def _departs(skill: Skill, rows: Sequence[Departure]) -> Iterator[Finding]:
     """Check the table's pairs agree with the rules that depart."""
     listed = {(row.theirs, row.ours): row for row in rows}
     said: dict[tuple[str, str], Location] = {}
@@ -350,7 +349,7 @@ def _departs(skill: Skill, rows: list[Departure]) -> Iterator[Finding]:
                 said[str(other), str(rule.id)] = chapter.where(rule.line, rule.id)
     for (other, mine), row in listed.items():
         if (other, mine) not in said:
-            yield fail(
+            yield Finding(
                 f"the departures table says {mine} departs from {other}, and {mine} "
                 f"does not open `Departs from {other}.`",
                 skill.at(SKILL_MD, row.line),
@@ -358,7 +357,7 @@ def _departs(skill: Skill, rows: list[Departure]) -> Iterator[Finding]:
             )
     for (other, mine), where in said.items():
         if (other, mine) not in listed:
-            yield fail(
+            yield Finding(
                 f"{mine} opens `Departs from {other}.` and no row of the departures "
                 "table says so",
                 where,
@@ -367,7 +366,7 @@ def _departs(skill: Skill, rows: list[Departure]) -> Iterator[Finding]:
 
 
 #: The shared passage that says what each tier means, and its scope.
-_TIERS = "1. Tiers"
+_TIERS: Final = "1. Tiers"
 
 
 def _scope(skill: Skill) -> tuple[str, tuple[Block, ...]]:
@@ -376,7 +375,9 @@ def _scope(skill: Skill) -> tuple[str, tuple[Block, ...]]:
     The words are what section 1 states in its own region, after the
     shared tier table.
     """
-    copy = next((c for c in shared.copies(skill) if c.passage.section == _TIERS), None)
+    copy = next(
+        (c for c in passages.copies(skill) if c.passage.section == _TIERS), None
+    )
     if copy is None:
         return skill.profile.strict_scope, ()
     al = copy.alignment
@@ -394,7 +395,7 @@ def _redefines(skill: Skill, anchor: Skill) -> Iterator[Finding]:
     """
     if _scope(skill) != _scope(anchor):
         scope = skill.profile.strict_scope
-        yield fail(
+        yield Finding(
             f"section 1 scopes `[M!]` to {scope!r} code in words of its own; a delta's "
             f"`[M!]` is {anchor.name}'s, {anchor.profile.strict_scope!r}, as its "
             "section 1 states it",

@@ -8,6 +8,7 @@ come back anywhere through the files no check reads.
 
 import subprocess
 from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -25,7 +26,7 @@ from agent_skill.spelling import (
 #: spell the forms they forbid, the archived changes, which are history,
 #: and the skills, which the `spelling` check reads. The plugin's own
 #: README and its evals are read here.
-UNREAD = (
+UNREAD: Final = (
     "src/agent_skill/spelling.py",
     "tests/test_spelling.py",
     "openspec/changes/archive/",

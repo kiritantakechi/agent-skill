@@ -1,12 +1,14 @@
 """The controls of `documented`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import documented
 from agent_skill.checks.controls.exempt import SCOPE
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import drop_line, edit, remove
 from agent_skill.checks.documented import DOCUMENT
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(documented.ABSENT, remove(DOCUMENT)),
     # A check with no row. Renaming the row instead would also leave one
     # for a check that does not exist.

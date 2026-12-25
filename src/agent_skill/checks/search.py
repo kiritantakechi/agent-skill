@@ -8,6 +8,7 @@ import json
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.harness import version_mismatch
 from agent_skill.proc import have, run, tool_path
@@ -59,7 +60,7 @@ def searcher_problem() -> str:
 #: Multi-line but not dotall, so `^` and `$` keep to their line and a
 #: pattern spans several only when it says so, with `(?s)` or a class
 #: that matches a newline.
-ALONE = ("--no-config", "--no-ignore", "--threads", "1", "--multiline")
+ALONE: Final = ("--no-config", "--no-ignore", "--threads", "1", "--multiline")
 
 
 def _searched(pattern: Pattern, target: Path, output: str) -> Ran | None:

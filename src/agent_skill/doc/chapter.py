@@ -18,6 +18,7 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Self
 lazy from collections.abc import Iterable, Iterator
+lazy from typing import Final
 
 from agent_skill.doc import (
     Block,
@@ -35,24 +36,26 @@ from agent_skill.doc import (
 from agent_skill.ids import Relation, RuleId, Tier, Version, ranges
 
 #: The section a chapter lists its tool-decided claims under.
-DECIDED = "Decided by tools"
+DECIDED: Final = "Decided by tools"
 
 #: The H2 a contents list sits under.
-CONTENTS = "Contents"
+CONTENTS: Final = "Contents"
 
-#: The H2 a renumbering's rename table sits under, after the revision
-#: it names.
-RENAMED = re.compile(r"Rule IDs before the .+ revision")
+#: The H2 a renumbering's rename table sits under, naming the version
+#: that first had the new IDs.
+RENAMED: Final = re.compile(r"Rule IDs before \d+\.0\.0")
 
 #: The labels a rule's parts open with, and the shape any label has.
-WHY, CHECK, RELAXED = "**Why:**", "**Check:**", "*Relaxed form:*"
-LABEL = re.compile(r"\*\*[^*]+:\*\*|\*Relaxed form:\*")
+WHY: Final = "**Why:**"
+CHECK: Final = "**Check:**"
+RELAXED: Final = "*Relaxed form:*"
+LABEL: Final = re.compile(r"\*\*[^*]+:\*\*|\*Relaxed form:\*")
 
 #: The cells of a `Decided by tools` row: tool, lint, level, forbids.
-_LINT_CELLS = 4
+_LINT_CELLS: Final = 4
 
 #: The cells of a rename row: before, now.
-_RENAME_CELLS = 2
+_RENAME_CELLS: Final = 2
 
 
 def _code_id(text: str) -> RuleId | None:
@@ -148,6 +151,11 @@ class Rule:
             out.append(Part(opened, (block,)))
         return tuple(out)
 
+    @property
+    def entry(self) -> Entry:
+        """The rule's line in a list of rules: ID, tier and title."""
+        return Entry(self.id, self.tier, self.title)
+
     def heading(self) -> Heading:
         """Return the `###` heading this rule is read from."""
         return Heading(3, f"{self.id} {self.tier} {self.title}", self.line)
@@ -179,7 +187,7 @@ class Element(Enum):
 
 
 #: The order a rule states its elements in. A stray block has no place.
-ORDER = (
+ORDER: Final = (
     Element.STATEMENT,
     Element.RELAXED,
     Element.WHY,
@@ -188,7 +196,9 @@ ORDER = (
 )
 
 #: The element each label of the shape opens.
-_LABELED = {RELAXED: Element.RELAXED, WHY: Element.WHY, CHECK: Element.CHECK}
+_LABELED: Final = frozendict(
+    {RELAXED: Element.RELAXED, WHY: Element.WHY, CHECK: Element.CHECK}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -282,7 +292,8 @@ def _grow(section: Section, block: Block) -> Section:
 
 #: The heading levels of a section, and of what divides one: a rule, or
 #: a subsection of `SKILL.md`.
-SECTION_LEVEL, SUBSECTION_LEVEL = 2, 3
+SECTION_LEVEL: Final = 2
+SUBSECTION_LEVEL: Final = 3
 
 
 def _rule_heading(block: Block) -> tuple[RuleId, Tier, str] | None:
@@ -361,6 +372,23 @@ class Contents:
         )
 
     @classmethod
+    def of(cls, sections: Iterable[Section]) -> Self:
+        """Return the contents of a chapter that holds `sections`.
+
+        A label for each: bold over its rules' entries, or plain for a
+        section that states no rule.
+        """
+        return cls(
+            tuple(
+                Group(
+                    f"**{section.title}**" if section.rules else section.title,
+                    tuple(rule.entry for rule in section.rules),
+                )
+                for section in sections
+            )
+        )
+
+    @classmethod
     def read(cls, block: ListBlock) -> Self:
         """Return the contents a list states.
 
@@ -415,8 +443,8 @@ class Removed:
 #: What an old ID became: another ID, a lint row, or nothing.
 type Becomes = RuleId | Demoted | Removed
 
-_DEMOTED = re.compile(r"lint `(?P<tool>[a-z]+):(?P<lint>[^`]+)`")
-_REMOVED = re.compile(r"removed —\s*(?P<reason>.*)")
+_DEMOTED: Final = re.compile(r"lint `(?P<tool>[a-z]+):(?P<lint>[^`]+)`")
+_REMOVED: Final = re.compile(r"removed —\s*(?P<reason>.*)")
 
 
 def parse_becomes(cell: str) -> Becomes | None:
@@ -565,6 +593,16 @@ class Chapter:
             head += [Heading(2, CONTENTS), self.contents.block(), Divider()]
         return Doc(None, (*head, *(b for s in self.sections for b in s.blocks())))
 
+    def indexed(self) -> Self:
+        """Return this chapter, its contents rendered from its sections.
+
+        One with no rules and no contents, as the review protocol is,
+        needs none.
+        """
+        if self.contents is None and not self.rules:
+            return self
+        return replace(self, contents=Contents.of(self.sections))
+
     def section(self, title: str) -> Section | None:
         """Return the section titled `title`, if there is one."""
         return _titled(self.sections, title)
@@ -602,7 +640,7 @@ class Chapter:
 
 
 #: What a chapter's scope opens with.
-SCOPE = "Scope:"
+SCOPE: Final = "Scope:"
 
 
 def is_scope(block: Block) -> bool:
@@ -685,7 +723,7 @@ class SkillMd:
 
 #: A core rule's tier as its bold label spells it, the label's end
 #: included: `` `[M]`** ``.
-_CORE_TIERS = {f"`{t}`**": t for t in Tier}
+_CORE_TIERS: Final = frozendict({f"`{t}`**": t for t in Tier})
 
 
 def core_rule(item: Item) -> Rule | None:
@@ -713,22 +751,22 @@ def core_rule(item: Item) -> Rule | None:
 #: else; `alias` and `deprecated`, it accepts it and it means what it
 #: meant, the replacement there to rewrite it to, or the spelling
 #: scheduled for removal.
-STATUSES = ("gone", "alias", "changed", "deprecated")
+STATUSES: Final = ("gone", "alias", "changed", "deprecated")
 
 #: The statuses whose old spelling the reader's command finds: those
 #: whose spelling is to be rewritten wherever it stands.
-SOUGHT = ("gone", "alias")
+SOUGHT: Final = ("gone", "alias")
 
 #: The status each subsection of section 2 projects, in its order: what
 #: compiles and behaves differently, and what no longer compiles. What
 #: the target gained is no old spelling, so the third projects none;
 #: `alias` and `deprecated` still compile and mean what they did, so no
 #: subsection holds them.
-PROJECTED = ("changed", "gone")
+PROJECTED: Final = ("changed", "gone")
 
 #: What stands for code a spelling leaves out: `extern "C" { … }`. A
 #: spelling holding one is a shape, which no fixed string finds.
-ELIDED = "\u2026"
+ELIDED: Final = "\u2026"
 
 
 def migration_header(target: str) -> tuple[str, str, str, str, str]:
@@ -800,7 +838,7 @@ def migrations(table: Table) -> tuple[Migration, ...]:
 
 
 #: What separates the tier before from the tier after in a departure.
-ARROW = "\u2192"
+ARROW: Final = "\u2192"
 
 
 def departures_header(anchor: str, delta: str) -> tuple[str, ...]:

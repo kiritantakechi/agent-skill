@@ -15,12 +15,10 @@ import pytest
 from agent_skill.checks.controls import demo
 from agent_skill.checks.toolchain import GONE_LIVE, GONE_UNPROBED, gone
 from agent_skill.ids import Version
-from agent_skill.lang import Step, execute
-from agent_skill.lang.python import PYTHON, PYTHON_TOOLCHAIN
-from agent_skill.lang.rust import RUST
-from agent_skill.lang.zig import ZIG
 from agent_skill.model import Skill
 from agent_skill.proc import have
+from agent_skill.toolchains import python, rust, zig
+from agent_skill.toolchains.step import Step, execute
 
 pytestmark = pytest.mark.toolchain
 
@@ -35,7 +33,9 @@ def provides(step: Step | None) -> bool | None:
     return ran.ok
 
 
-@pytest.mark.skipif(not PYTHON.exists(), reason="the pinned interpreter is not built")
+@pytest.mark.skipif(
+    not python.PYTHON.exists(), reason="the pinned interpreter is not built"
+)
 @pytest.mark.parametrize(
     ("spelling", "live"),
     [
@@ -58,7 +58,7 @@ def test_python_imports_the_name_on_the_pinned_interpreter(
     *,
     live: bool | None,
 ) -> None:
-    step = PYTHON_TOOLCHAIN.probe(by_name["python-style"], spelling, tmp_path)
+    step = python.TOOLCHAIN.probe(by_name["python-style"], spelling, tmp_path)
     assert provides(step) is live
 
 
@@ -92,7 +92,7 @@ def test_rust_searches_the_pinned_crates_source(
     *,
     live: bool | None,
 ) -> None:
-    step = RUST.probe(by_name["bevy-style"], spelling, tmp_path)
+    step = rust.TOOLCHAIN.probe(by_name["bevy-style"], spelling, tmp_path)
     if live is not None and step is None:
         pytest.skip("the pinned Bevy crates are not in Cargo's registry here")
     assert provides(step) is live
@@ -119,7 +119,7 @@ def test_rust_looks_up_the_language_in_the_pinned_toolchain(
     *,
     live: bool | None,
 ) -> None:
-    step = RUST.probe(by_name["rust-style"], spelling, tmp_path)
+    step = rust.TOOLCHAIN.probe(by_name["rust-style"], spelling, tmp_path)
     if live is not None and step is None:
         pytest.skip("the pinned toolchain ships no standard-library source here")
     assert provides(step) is live
@@ -148,7 +148,9 @@ def test_rust_compiles_a_row_the_edition_made_under_both_editions(
     *,
     live: bool | None,
 ) -> None:
-    step = RUST.probe(by_name["rust-style"], spelling, tmp_path, Version.parse("2024"))
+    step = rust.TOOLCHAIN.probe(
+        by_name["rust-style"], spelling, tmp_path, Version.parse("2024")
+    )
     assert provides(step) is live
 
 
@@ -176,7 +178,7 @@ def test_rust_verifies_a_call_only_by_the_unsafe_call_error(
     by_name: dict[str, Skill], tmp_path: Path, call: str, rc: int
 ) -> None:
     probed = with_call(by_name["rust-style"], "env::var", call)
-    step = RUST.probe(probed, "env::var", tmp_path, Version.parse("2024"))
+    step = rust.TOOLCHAIN.probe(probed, "env::var", tmp_path, Version.parse("2024"))
     assert step is not None
     assert execute(step).rc == rc
 
@@ -196,7 +198,7 @@ def test_the_driver_fails_a_gone_call_the_edition_accepts(
     migration.write_text(migration.read_text().replace(row, f"{live}\n{row}", 1))
     line = migration.read_text().split("\n").index(live) + 1
     skill = with_call(Skill(root), "env::var", 'std::env::var("KEY")')
-    found = list(gone(RUST, skill, tmp_path / "out"))
+    found = list(gone(rust.TOOLCHAIN, skill, tmp_path / "out"))
     assert [(str(f.branch), f.where.line) for f in found] == [(str(GONE_LIVE), line)]
 
 
@@ -204,7 +206,7 @@ def test_rust_reads_an_attribute_no_edition_accepts_as_a_broken_probe(
     by_name: dict[str, Skill], tmp_path: Path
 ) -> None:
     """Rejected by the older edition too, the probe proves nothing."""
-    step = RUST.probe(by_name["rust-style"], "#[export_name]", tmp_path)
+    step = rust.TOOLCHAIN.probe(by_name["rust-style"], "#[export_name]", tmp_path)
     assert step is not None
     assert execute(step).rc == 2
 
@@ -226,27 +228,27 @@ def test_zig_compiles_a_reference_to_the_name(
     *,
     live: bool | None,
 ) -> None:
-    step = ZIG.probe(by_name["zig-style"], spelling, tmp_path / "probes")
+    step = zig.TOOLCHAIN.probe(by_name["zig-style"], spelling, tmp_path / "probes")
     assert provides(step) is live
 
 
-@pytest.mark.skipif(not PYTHON.exists(), reason="the pinned interpreter is not built")
+@pytest.mark.skipif(
+    not python.PYTHON.exists(), reason="the pinned interpreter is not built"
+)
 def test_the_driver_fails_a_gone_row_the_release_provides(tmp_path: Path) -> None:
     """The demo's rows, looked up as Python's: one names a live API."""
     demo.build(tmp_path)
     root = tmp_path / demo.PROFILE.name
     migration = root / "references" / "migration.md"
-    migration.write_text(
-        migration.read_text().replace(
-            "| `old_flag` | `new_flag` | alias | 1.1 | DS-MIG-01 |\n",
-            "| `old_flag` | `new_flag` | alias | 1.1 | DS-MIG-01 |\n"
-            "| `os.getcwd` | `pathlib.Path.cwd` | gone | 1.1 | DS-MIG-01 |\n"
-            "| `glob.glob0` | `glob.glob` | gone | 1.1 | DS-MIG-01 |\n"
-            "| `print >>f` | `print(file=f)` | gone | 1.1 | DS-MIG-01 |\n",
-        )
-    )
-    found = list(gone(PYTHON_TOOLCHAIN, Skill(root, demo.PROFILE), tmp_path / "out"))
-    assert [(str(f.branch), f.where.line) for f in found] == [
-        (str(GONE_LIVE), 17),
-        (str(GONE_UNPROBED), 19),
+    live = "| `os.getcwd` | `pathlib.Path.cwd` | gone | 1.1 | DS-MIG-01 |"
+    taken = "| `glob.glob0` | `glob.glob` | gone | 1.1 | DS-MIG-01 |"
+    unprobed = "| `print >>f` | `print(file=f)` | gone | 1.1 | DS-MIG-01 |"
+    lines = migration.read_text().splitlines()
+    last = lines.index("| `old_flag` | `new_flag` | alias | 1.1 | DS-MIG-01 |")
+    lines[last + 1 : last + 1] = [live, taken, unprobed]
+    migration.write_text("\n".join(lines) + "\n")
+    found = list(gone(python.TOOLCHAIN, Skill(root, demo.PROFILE), tmp_path / "out"))
+    assert [(f.branch, f.where.line) for f in found] == [
+        (GONE_LIVE, lines.index(live) + 1),
+        (GONE_UNPROBED, lines.index(unprobed) + 1),
     ]

@@ -2,26 +2,27 @@
 
 import re
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.checks import pins
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import PY, RS, FixtureGoneError, edit
 from agent_skill.harness import pinned
-from agent_skill.lang import python
 from agent_skill.lang.python import INTERPRETER
 from agent_skill.lang.rust import RUST_RELEASE
+from agent_skill.toolchains import python
 lazy from agent_skill.checks.controls.record import Edited
 
-_PYPROJECT = f"{PY}/assets/pyproject.toml"
+_PYPROJECT: Final = f"{PY}/assets/pyproject.toml"
 
 # The workflow each standard ships.
-_PY_CI = f"{PY}/assets/ci.yml"
-_RS_CI = f"{RS}/assets/ci.yml"
+_PY_CI: Final = f"{PY}/assets/ci.yml"
+_RS_CI: Final = f"{RS}/assets/ci.yml"
 
 #: A `uses:` naming its action's commit, then the release it is; the
 #: line's lead is what comes before the key: a step's `- `, and a `#`
 #: when the line is commented out.
-_PINNED = re.compile(
+_PINNED: Final = re.compile(
     r"^(?P<lead>[ #-]*)uses: (?P<action>\S+)@(?P<commit>[0-9a-f]{40}) +# "
     r"(?P<release>\S+)$",
     re.MULTILINE,
@@ -80,7 +81,7 @@ def _no_uv_interpreter(root: Path) -> Edited:
     return edit(_PY_CI, line, "python --version", max(count, 1))(root)
 
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(python.WORKFLOW_NONE, _no_uv_interpreter),
     Control(
         python.WORKFLOW_OTHER,

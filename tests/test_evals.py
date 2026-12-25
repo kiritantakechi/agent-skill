@@ -12,6 +12,7 @@ import re
 import zipfile
 from dataclasses import replace
 from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -41,7 +42,7 @@ from agent_skill.report import Level
 # The format as `claude plugin eval` documents it (Claude Code 2.1.269
 # and later): the keys a case's `prompt.md` may set, an unknown one
 # being an error, and each grader type's options.
-PROMPT_KEYS = frozenset(
+PROMPT_KEYS: Final = frozenset(
     {
         "schema_version",
         "name",
@@ -58,15 +59,17 @@ PROMPT_KEYS = frozenset(
         "env",
     }
 )
-GRADER_KEYS = frozenset({"type", "weight", "arm"})
-OPTIONS = {
-    "regex": frozenset({"pattern", "flags", "match", "target"}),
-    "tool_used": frozenset({"tool", "input_match", "min", "max"}),
-    "tool_order": frozenset({"before", "after"}),
-    "file_exists": frozenset({"path", "exists"}),
-}
+GRADER_KEYS: Final = frozenset({"type", "weight", "arm"})
+OPTIONS: Final = frozendict(
+    {
+        "regex": frozenset({"pattern", "flags", "match", "target"}),
+        "tool_used": frozenset({"tool", "input_match", "min", "max"}),
+        "tool_order": frozenset({"before", "after"}),
+        "file_exists": frozenset({"path", "exists"}),
+    }
+)
 #: The tools a case may list that a run grants without `--allow-tools`.
-READ_ONLY = frozenset(
+READ_ONLY: Final = frozenset(
     {
         "Read",
         "Glob",
@@ -278,7 +281,7 @@ def test_a_review_prompt_sends_the_example_without_its_marker(
 
 #: Each character `RegExp` reads as syntax, and the shapes the shipped
 #: selections seek.
-LITERALS = (
+LITERALS: Final = (
     "Query::single()",
     r"a\b^c$d.e|f?g*h+i(j)k[l]m{n}o/p",
     "#[unsafe(no_mangle)]",
@@ -455,7 +458,7 @@ def test_a_refused_selection_leaves_the_suite_uncompared_where_every_run_sees_it
         )
         for s in discover(scratch)
     )
-    found = list(check.evals(tree))
+    found = list(check.evals.fn(tree))
     assert [(f.level, f.branch, f.where.skill) for f in found] == [
         (Level.FAIL, check.UNKNOWN_RULE, "python-style"),
         (Level.UNRUN, check.UNCOMPARED, None),

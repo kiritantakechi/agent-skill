@@ -1,9 +1,11 @@
 """What a revision is asked for, and a plan as a file states it."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-lazy from collections.abc import Mapping
+lazy from typing import Final
 
 from agent_skill.doc.chapter import Demoted, LintRow, Removed
+from agent_skill.errors import HarnessError
 from agent_skill.ids import RuleId
 lazy from agent_skill.model import Skill
 
@@ -38,11 +40,11 @@ type Becomes = RuleId | LintRow | Removed | Moved
 type Plan = Mapping[RuleId, Becomes]
 
 
-class ReviseError(Exception):
+class ReviseError(HarnessError):
     """The revision cannot be done as asked; nothing was written."""
 
 
-class PlanError(ReviseError):
+class PlanError(ReviseError, ValueError):
     """What was given as a plan is not one."""
 
 
@@ -51,23 +53,25 @@ class PlanError(ReviseError):
 
 
 #: The five things a plan's entry can say, each the key of its object.
-KINDS = ("rows", "lint", "merge", "remove", "move")
+KINDS: Final = ("rows", "lint", "merge", "remove", "move")
 
 #: What each kind of entry holds, said as the refusal of anything else.
-_SHAPES = {
-    "rows": "rows are [[tool, lint, level, forbids]]: the one row the rule becomes",
-    "lint": "a lint is [tool, lint]",
-    "merge": "a merge names the rule it went into",
-    "remove": "a removal needs its reason",
-    "move": (
-        'a move names the chapter and what the rule follows there: {"move": '
-        '"<chapter>", "after": "<rule ID>"}, or "after": "## <section>" to open it'
-    ),
-}
+_SHAPES: Final = frozendict(
+    {
+        "rows": "rows are [[tool, lint, level, forbids]]: the one row the rule becomes",
+        "lint": "a lint is [tool, lint]",
+        "merge": "a merge names the rule it went into",
+        "remove": "a removal needs its reason",
+        "move": (
+            'a move names the chapter and what the rule follows there: {"move": '
+            '"<chapter>", "after": "<rule ID>"}, or "after": "## <section>" to open it'
+        ),
+    }
+)
 
 
 #: How a move's `after` names a section, rather than a rule.
-_HEADING = "## "
+_HEADING: Final = "## "
 
 
 def read_plan(raw: object, skill: Skill) -> Plan:
@@ -81,7 +85,7 @@ def read_plan(raw: object, skill: Skill) -> Plan:
     rule it follows there, `"after": "## Title"` for the first rule of
     that section. Anything else stops here, before a rule is read.
     """
-    if not isinstance(raw, dict) or not raw:
+    if not isinstance(raw, Mapping) or not raw:
         msg = "a plan is a JSON object naming at least one rule"
         raise PlanError(msg)
     return dict(_read(str(key), what, skill) for key, what in raw.items())
@@ -108,7 +112,7 @@ def _read(key: str, what: object, skill: Skill) -> tuple[RuleId, Becomes]:
         if (row.tool, row.lint) == (becomes.tool, becomes.lint):
             return rid, row
     msg = f"{rid}: no chapter lists the lint `{becomes.tool}:{becomes.lint}`"
-    raise ReviseError(msg)
+    raise PlanError(msg)
 
 
 def _entry(what: object) -> tuple[str, Becomes | Demoted | None]:

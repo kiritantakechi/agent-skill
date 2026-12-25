@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
 lazy from agent_skill.model import Skill
 
@@ -13,7 +14,7 @@ lazy from agent_skill.model import Skill
 #: path below the skill: what `.gitignore` keeps out of the repository,
 #: and `.git` and `.DS_Store` besides. A name `.gitignore` has and this
 #: lacks is a cache that ships with every skill a tool has run in.
-EXCLUDE = (
+EXCLUDE: Final = (
     ".DS_Store",
     ".git",
     "__pycache__",
@@ -27,7 +28,7 @@ EXCLUDE = (
     "zig-out",
 )
 
-HOME = Path.home()
+HOME: Final = Path.home()
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,7 +61,7 @@ class Target:
         return self.skills.parent / "skills-replaced"
 
 
-TARGETS: tuple[Target, ...] = (
+TARGETS: Final[tuple[Target, ...]] = (
     Target("claude", HOME / ".claude" / "skills", HOME / ".claude"),
     Target("codex", HOME / ".codex" / "skills", HOME / ".codex"),
     Target(
@@ -103,7 +104,7 @@ def shipped(root: Path) -> Iterator[Path]:
 #: The names one package is written under, as suffixes. The bytes are
 #: one zip archive: `.skill` is what a skill file is called, and `.zip`
 #: what an upload that wants a zip, a marketplace's, accepts.
-SUFFIXES = (".skill", ".zip")
+SUFFIXES: Final = (".skill", ".zip")
 
 
 def package(skill: Skill, out_dir: Path) -> tuple[Path, ...]:

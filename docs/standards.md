@@ -12,13 +12,17 @@ A reader who knows where one standard keeps something finds it in the next.
   the review protocol's order (`skeleton`). Its description fills one template in at most 500
   characters: `Use when …. Applies to …. Targets <language> <target>.` (`frontmatter`).
 - What every standard says alike — how to read it, the tiers, the marker legend — is one template in
-  `src/agent_skill/shared/`. Each `SKILL.md` carries it filled in, because a skill is installed
+  `src/agent_skill/passages/`. Each `SKILL.md` carries it filled in, because a skill is installed
   alone (`shared-text`).
 - A chapter is named from one vocabulary, and its rules carry that word's family code, so
   `errors.md` and `ERR` mean the same thing everywhere. It opens with a title, a `Scope:` paragraph
   and its contents, and ends with `Decided by tools`. Outside section 6, only a `Scope:` paragraph
   names a chapter (`skeleton`).
-- Rule numbers are dense, and `references/renames.md` maps every old ID to what it became.
+- A chapter's contents list its sections and their rules, and section 6 counts each family's rules.
+  `fmt` renders both, so a rule's tier and title are written once, in its heading (`anatomy`,
+  `skeleton`).
+- Rule numbers are dense, and `references/renames.md` has a table for each major version that
+  changed them, from every ID before it to what the ID is now.
 - Section 2 is three subsections. 2.1 and 2.2 are the migration table's `changed` and `gone` rows of
   the target release, rendered by `fmt`; each item of 2.3 names the rule that owns it (`skeleton`).
 - Section 3 opens with the abstract standard's design questions, word for word and in order, each

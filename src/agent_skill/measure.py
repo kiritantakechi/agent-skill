@@ -12,6 +12,7 @@ function says.
 import re
 from collections import Counter
 lazy from collections.abc import Iterable, Iterator, Sequence
+lazy from typing import Final
 
 from agent_skill import vocabulary
 from agent_skill.abstract import abstract_of
@@ -24,35 +25,35 @@ from agent_skill.doc.normal import qualified, quoted, runs
 from agent_skill.ids import Relation, cited, leading
 from agent_skill.model import Tree
 from agent_skill.sections import numbered, subsections
-lazy from agent_skill.ids import Branch
 lazy from agent_skill.model import Skill
+lazy from agent_skill.report import Branch
 
 #: What each branch of the normal form counts, in the order printed.
-_BRANCHES: tuple[tuple[str, Branch], ...] = (
+_BRANCHES: Final[tuple[tuple[str, Branch], ...]] = (
     ("chapter titles carrying a family code", skeleton.TITLE_CODE),
     ("chapters with no `Scope:` paragraph", skeleton.NO_SCOPE),
     ("chapters with a section after `Decided by tools`", skeleton.DECIDED_LAST),
     ("chapters named outside §6 and a `Scope:`, no ID after", skeleton.CHAPTER_NAMED),
 )
-_RULES: tuple[tuple[str, Branch], ...] = (
+_RULES: Final[tuple[tuple[str, Branch], ...]] = (
     ("rules with their elements out of order", anatomy.ELEMENT_ORDER),
     ("rules holding a block no element holds", anatomy.STRAY),
     ("restated titles", anatomy.RESTATED_TITLE),
     ("rules with more than one GOOD or BAD", anatomy.POLARITY),
     ("relaxed forms on a rule that is not `[M!]`", anatomy.RELAXED_TIER),
 )
-_CITATIONS: tuple[tuple[str, Branch], ...] = (
+_CITATIONS: Final[tuple[tuple[str, Branch], ...]] = (
     ("citations quoted", anatomy.QUOTED_CITATION),
     ("citations behind a chapter's path", anatomy.PATH_CITATION),
     ('prose "grep" Checks', anatomy.PROSE_GREP),
     ("rules restating the `[M!]` scope", anatomy.LOCAL_SCOPE),
     ("`[M]` and `[M!]` titles in the mood of advice", anatomy.ADVICE_TITLE),
 )
-_ROWS: tuple[tuple[str, Branch], ...] = (
+_ROWS: Final[tuple[tuple[str, Branch], ...]] = (
     ("rows of a lint not set one by one, saying no reason", citations.ROW_REASON),
     ("rows of a lint another row, or the anchor's, lists", citations.ROWED_TWICE),
 )
-_REALITY: tuple[tuple[str, Branch], ...] = (
+_REALITY: Final[tuple[tuple[str, Branch], ...]] = (
     ("section 2 laid out otherwise than 2.1-2.3", skeleton.REALITY_SECTIONS),
     ("a 2.1 subsection that is not its rendering", skeleton.CHANGED_DRIFT),
     ("a 2.2 subsection that is not its rendering", skeleton.GONE_DRIFT),
@@ -67,8 +68,8 @@ def found(skill: Skill) -> Counter[Branch]:
     `prose`'s dated statements: the checks that need no tool to say it.
     """
     findings = (
-        *anatomy.anatomy.each(skill),
-        *skeleton.skeleton.each(skill),
+        *anatomy.anatomy.of(skill),
+        *skeleton.skeleton.of(skill),
         *citations.bijection(skill),
         *prose.dated(skill),
     )
@@ -247,11 +248,11 @@ def _only_lints(skill: Skill) -> int:
 
 #: The tables of a migration chapter that map nothing: what its tiers
 #: or statuses mean, what a release added, and the tool rows.
-_LEGENDS = frozenset({"Tier", "Status", "Feature", "API", "Since", "Tool"})
+_LEGENDS: Final = frozenset({"Tier", "Status", "Feature", "API", "Since", "Tool"})
 
 #: The header of the column a migration table keeps its old spelling in,
 #: when it is not the first.
-_OLD = "Not this"
+_OLD: Final = "Not this"
 
 
 def _migration(skill: Skill) -> tuple[int, int, int]:

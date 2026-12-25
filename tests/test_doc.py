@@ -8,6 +8,7 @@ from itertools import pairwise
 lazy import random
 lazy from collections.abc import Callable
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -31,10 +32,10 @@ from agent_skill.doc import (
 from agent_skill.layout import CHECKOUT, SKILLS
 from support import seeded
 
-SHIPPED = sorted((CHECKOUT / SKILLS).rglob("*.md"))
+SHIPPED: Final = sorted((CHECKOUT / SKILLS).rglob("*.md"))
 
 #: Words a paragraph may open with.
-PLAIN = (
+PLAIN: Final = (
     "the",
     "rule",
     "**Why:**",
@@ -54,7 +55,7 @@ PLAIN = (
 )
 
 #: Words that would open a block at the start of a line.
-LEADS = (
+LEADS: Final = (
     "-",
     "+",
     "*",
@@ -73,10 +74,10 @@ LEADS = (
 
 #: The ones a paragraph may hold more than once: two lone runs of
 #: backticks would read back as one code span.
-REPEATABLE = tuple(lead for lead in LEADS if not lead.startswith("`"))
+REPEATABLE: Final = tuple(lead for lead in LEADS if not lead.startswith("`"))
 
 #: A word no line can hold.
-LONG = "`rg -n '" + "x" * 120 + "'`"
+LONG: Final = "`rg -n '" + "x" * 120 + "'`"
 
 
 def _paragraph(rng: random.Random) -> Paragraph:
@@ -134,7 +135,7 @@ def _blocks(rng: random.Random, depth: int, *, top: bool = False) -> tuple[Block
 
 
 #: Deep enough to nest a list in a quote in a list.
-DEPTH = 3
+DEPTH: Final = 3
 
 
 def _heading(rng: random.Random) -> Heading:
