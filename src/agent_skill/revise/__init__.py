@@ -153,7 +153,7 @@ def revise(
     `chapters` renames a chapter, by stem, in every standard of `tree`
     that has it. The rewrite reaches every file a citation can live in:
     every skill in the repository the tree sits in, its `src/`, its
-    `tests/` and its README.
+    `tests/` and its documents.
     """
     asked: dict[RuleId, Becomes] = dict(plan) if plan is not None else {}
     stems: dict[str, str] = dict(chapters) if chapters is not None else {}
@@ -199,7 +199,7 @@ def revise(
 def _repo(tree: Tree) -> Path:
     """Return the repository every skill in `tree` sits in.
 
-    A rewrite reaches the repository's `src/`, `tests/` and README as
+    A rewrite reaches the repository's `src/`, `tests/` and documents as
     well as its skills, so a tree outside one has nowhere to rewrite.
     """
     if not tree.skills:

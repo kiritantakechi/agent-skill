@@ -17,8 +17,7 @@ which now redirect to them), the **empirical conventions of the CPython 3.15 sta
 says why.
 
 **Target: CPython 3.15, free-threaded.** Nothing below 3.15 is supported and no compatibility shim
-is described. Section 2 is the highest-value part of this skill: some of what 3.14 and 3.15 changed
-produces silently different behavior rather than an error, so nothing catches it for you.
+is described.
 
 ## How to use this standard
 
@@ -286,7 +285,7 @@ listing each rule it owns, so a cited ID can be resolved without reading the cha
 | `references/testing.md` | `PS-TEST` (27) | pytest 9 configuration and its discovery trap, what a test should assert, parametrization and subtests, fixtures, and testing concurrency |
 | `references/build.md` | `PS-BUILD` (23) | Metadata against the living specs, dependency groups and pinning, locking, Trusted Publishing, and what the free-threaded build demands of a dependency tree |
 | `references/migration.md` | `PS-MIG` (9) | Every name and call shape 3.14 and 3.15 removed, every one 3.15 deprecates with a removal release set, the aliases 3.15 keeps and the changes of behavior the rules depend on, each with its status and owning rule; the command the table generates; what to write now for 3.16; and pytest's own ladder |
-| `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, the mechanical pass, and the output format |
+| `references/review-checklist.md` | — | The audit protocol: the shared seven-level severity model, review order, mechanical pass, and output format |
 
 ## 7. Bundled assets
 

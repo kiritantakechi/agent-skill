@@ -157,14 +157,17 @@ other package with a different pin. Applications pin, through the lock file; lib
 
 ### PS-BUILD-10 [M] Commit `uv.lock`, and keep it the only lock artifact
 
-`uv.lock` in the repository. Nothing else locks, and nothing is exported alongside it.
+`uv.lock` in the repository. Nothing else locks the project, and nothing is exported alongside it. A
+script with inline metadata is a project of its own: `uv lock --script tool.py` writes
+`tool.py.lock`, committed beside it, and under the `UV_FROZEN` that `assets/ci.yml` sets `uv run`
+refuses a script that has none.
 
 **Why:** the lock file is what makes a build reproducible, so it belongs in version control with the
 source. A second lock artifact is a source of truth nothing in this toolchain reads — `uv sync`
 cannot consume one — so it drifts silently until whoever trusted it finds it stale.
 
-**Check:** the lock file in `.gitignore` is the finding. A second lock artifact committed beside it
-is the other one.
+**Check:** the lock file in `.gitignore` is the finding. A second lock artifact committed beside it,
+other than a script's own, is the other one.
 
 ### PS-BUILD-11 [M] Lock nothing younger than seven days but what you pinned exactly
 
@@ -201,17 +204,20 @@ covers, is the finding.
 
 ### PS-BUILD-13 [M] Build with `uv_build`, and never invoke `setup.py`
 
-`requires = ["uv_build>=0.13.3,<0.14"]` and `build-backend = "uv_build"`. Build with `uv build`. The
+`requires = ["uv_build>=0.14.0,<0.15"]` and `build-backend = "uv_build"`. Build with `uv build`. The
 upper bound is required: `uv_build` follows uv's versioning policy and may break across minor
 versions. That is not the ceiling PS-BUILD-04 forbids — that rule governs `requires-python`, a claim
-about interpreters you cannot test, while this is a build dependency you do.
+about interpreters you cannot test, while this is a build dependency you do. Move the range with the
+`uv` that CI pins: `uv` builds with the backend it bundles while the range admits it, and otherwise
+downloads one, which a build without the network cannot (PS-BUILD-14).
 
 **Why:** `python setup.py install` and its relatives are deprecated, and `distutils` is not in the
 standard library. A declared backend that the frontend calls makes the build reproducible from the
 declaration rather than from whatever a script happens to do.
 
 **Check:** `rg -n 'setup.py' .` — every invocation is the finding. `setup.py` may still exist as a
-shim; calling it directly may not.
+shim; calling it directly may not. Then the range: one that leaves out the `uv` the workflow
+installs is the other finding.
 
 ### PS-BUILD-14 [M] Keep the built artifact reproducible from the repository alone
 

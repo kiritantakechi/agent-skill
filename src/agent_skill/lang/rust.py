@@ -23,7 +23,7 @@ from agent_skill.doc.chapter import ELIDED
 from agent_skill.ids import Op, Pin, Version
 from agent_skill.lang import Extraction, Language, Step, Unit, extracted
 from agent_skill.layout import CHECKOUT
-from agent_skill.proc import have, run
+from agent_skill.proc import have, off_path, run
 from agent_skill.report import Finding, Level, declare, fail, unrun
 from agent_skill.text import group, unquoted
 lazy from agent_skill.checks.lints import CARGO, table
@@ -297,7 +297,7 @@ class Rust:
 
     def missing(self) -> list[str]:
         """Return `cargo` itself, when it is not on PATH."""
-        return [f"`{tool}` is not on PATH" for tool in self.needs if not have(tool)]
+        return off_path(self.needs)
 
     def extract(self, skill: Skill, out: Path) -> Extraction:
         """Write each verified block as a module file of one crate.

@@ -240,7 +240,7 @@ def _repo_for(command: str, args: argparse.Namespace) -> Path | None:
 
     None, having said why, when `--skills` is not a repository's skills
     directory or holds no such skill. A rewrite reaches the repository's
-    `src/`, `tests/` and README as well as its skills, so it works in
+    `src/`, `tests/` and documents as well as its skills, so it works in
     the root `--skills` sits in, not in this checkout.
     """
     skills = args.skills.resolve()

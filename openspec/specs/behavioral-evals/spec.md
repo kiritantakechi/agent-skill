@@ -84,8 +84,8 @@ release, and SHALL NOT be a shape.
 ### Requirement: Running the suite is the owner's decision
 
 No check and no test SHALL run the suite: each run is a full model session on the owner's
-credential. The README SHALL give the command that runs it, with a cost ceiling. The suite's results
-directory SHALL be ignored by git.
+credential. `docs/harness.md` SHALL give the command that runs it, with a cost ceiling. The suite's
+results directory SHALL be ignored by git.
 
 #### Scenario: The full check
 
@@ -94,6 +94,6 @@ directory SHALL be ignored by git.
 
 #### Scenario: The owner runs it
 
-- **WHEN** the owner runs the README's command
+- **WHEN** the owner runs that command
 - **THEN** each case runs with and without the plugin, and the report gives each standard's score
   and its difference from the no-plugin baseline

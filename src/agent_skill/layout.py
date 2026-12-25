@@ -39,12 +39,24 @@ ABSTRACT = Path("abstract")
 #: plugin, since they check the repository rather than ship with it.
 WORKFLOWS = Path(".github") / "workflows"
 
+#: The documents a person reads about the repository: what it is, how to
+#: work on it, and, under `DOCS`, how a standard is written and held.
+README = Path("README.md")
+CONTRIBUTING = Path("CONTRIBUTING.md")
+DOCS = Path("docs")
+
+
+def documents(root: Path) -> list[Path]:
+    """Return the documents at the repository `root`, README first."""
+    named = (root / README, root / CONTRIBUTING, *sorted((root / DOCS).glob("*.md")))
+    return [path for path in named if path.is_file()]
+
 
 def root_of(skills: Path) -> Path:
     """Return the repository root a skills directory sits in.
 
-    A copy of the tree is laid out the same way, so a check that reads
-    the README beside the root reads the copy's, not the original's.
+    A copy of the tree is laid out the same way, so a check that reads a
+    document beside the root reads the copy's, not the original's.
     """
     return skills.parents[len(SKILLS.parts) - 1]
 

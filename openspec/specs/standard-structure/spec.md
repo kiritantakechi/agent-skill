@@ -672,10 +672,9 @@ its ref SHALL be passed as that action's input instead.
 
 The prose of every standard and the comments and docstrings of its examples and assets SHALL spell
 English the American way: `color`, `behavior`, `-ize`, `analyze`, `labeled`, `canceled`, `center`,
-`catalog`. So SHALL the abstract standard, the shared templates, the README, the specs and the
-harness's own prose, comments, docstrings and names. Code an example writes against an API SHALL
-keep the spelling that API gives it, and an archived change SHALL keep the spelling it was written
-in.
+`catalog`. So SHALL the abstract standard, the shared templates, the repository's documents, the
+specs and the harness's own prose, comments, docstrings and names. Code an example writes against an
+API SHALL keep that API's spelling, and an archived change SHALL keep its own.
 
 #### Scenario: A standard spells a word the British way
 
@@ -685,8 +684,8 @@ in.
 
 #### Scenario: A British form outside the standards
 
-- **WHEN** the README, the abstract standard, a spec, a shared template, or a comment or docstring
-  of the harness holds such a form
+- **WHEN** a document of the repository, the abstract standard, a spec, a shared template, or a
+  comment or docstring of the harness holds such a form
 - **THEN** the test suite fails, naming the file, the line and the fix
 
 #### Scenario: Code spells a word as its API does

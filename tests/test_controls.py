@@ -1,7 +1,7 @@
 """Each control injects one defect and asserts its branch reports it.
 
 A check that cannot fail looks exactly like a check that passes, so the
-controls are tests in their own right rather than a claim in a README.
+controls are tests in their own right rather than a claim in a document.
 They run through the runner the `controls` check uses, its thread pool
 included, so a control cannot fire in one and not the other, and the
 suite waits for them no longer than the check does.

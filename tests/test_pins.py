@@ -224,7 +224,7 @@ def test_anything_but_the_exact_pin_fails(requirement: str) -> None:
 
 def test_a_requirement_anywhere_in_the_project_is_read() -> None:
     project = {
-        "build-system": {"requires": ["uv_build>=0.13.3,<0.14"]},
+        "build-system": {"requires": ["uv_build>=0.14.0,<0.15"]},
         "project": {
             "dependencies": ["ruff>=0.1"],
             "optional-dependencies": {"cli": ["typer>=0.15"]},
@@ -233,6 +233,41 @@ def test_a_requirement_anywhere_in_the_project_is_read() -> None:
     }
     [found] = python.project_pins(project, HARNESS, HERE)
     assert "requires `ruff>=0.1`" in found.message
+
+
+UV_STEP = """jobs:
+  test:
+    steps:
+      - uses: astral-sh/setup-uv@v10
+        with: { version: "0.14.2" }
+"""
+
+
+def _backend(requirement: str) -> list[str]:
+    """Return what `backend` finds of a requirement, under `UV_STEP`."""
+    project = {"build-system": {"requires": [requirement]}}
+    return [f.message for f in python.backend(project, UV_STEP, HERE)]
+
+
+@pytest.mark.parametrize(
+    "requirement", ["uv_build>=0.14.0,<0.15", "uv-build >= 0.14, < 0.15.0", "hatchling"]
+)
+def test_a_backend_range_around_the_uv_installed_is_quiet(requirement: str) -> None:
+    assert _backend(requirement) == []
+
+
+@pytest.mark.parametrize(
+    "requirement",
+    [
+        "uv_build>=0.13.3,<0.14",
+        "uv_build>=0.14.3,<0.15",
+        "uv_build>=0.14.0",
+        "uv_build",
+    ],
+)
+def test_a_backend_range_without_the_uv_installed_fails(requirement: str) -> None:
+    [found] = _backend(requirement)
+    assert "installs uv 0.14.2" in found
 
 
 #: A commit of `actions/checkout`, as the assets pin it.

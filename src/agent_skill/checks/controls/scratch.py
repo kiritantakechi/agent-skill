@@ -15,8 +15,11 @@ lazy from typing import Concatenate
 from agent_skill.checks import plugin
 from agent_skill.layout import (
     ABSTRACT,
+    CONTRIBUTING,
+    DOCS,
     EVALS,
     PLUGIN,
+    README,
     RESULTS,
     SKILLS,
     WORKFLOWS,
@@ -33,7 +36,6 @@ PY = (SKILLS / python_style.PROFILE.name).as_posix()
 RS = (SKILLS / rust_style.PROFILE.name).as_posix()
 ZS = (SKILLS / zig_style.PROFILE.name).as_posix()
 
-README = "README.md"
 LICENSE = "LICENSE"
 
 # The chapters more than one check's controls edit.
@@ -227,11 +229,11 @@ def throwaway_tree(skills: Path, into: Path) -> Path:
 def _beside(root: Path) -> Iterator[Path]:
     """Yield each file and directory a check reads beside the skills.
 
-    The README, the license, the abstract standard, the workflows, the
-    eval suite and the manifests, then each file the plugin keeps at its
-    own root, such as the icon its manifest names.
+    The documents, the license, the abstract standard, the workflows,
+    the eval suite and the manifests, then each file the plugin keeps at
+    its own root, such as the icon its manifest names.
     """
-    yield from (Path(README), Path(LICENSE), ABSTRACT, WORKFLOWS, EVALS)
+    yield from (README, CONTRIBUTING, DOCS, Path(LICENSE), ABSTRACT, WORKFLOWS, EVALS)
     yield plugin.MARKETPLACE.parent
     yield PLUGIN / plugin.CLAUDE_MANIFEST.parent
     yield PLUGIN / plugin.ANTIGRAVITY_MANIFEST.parent

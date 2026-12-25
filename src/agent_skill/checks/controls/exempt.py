@@ -15,9 +15,9 @@ from agent_skill.checks.controls.record import (
 from agent_skill.lang import python, rust, zig
 lazy from agent_skill.ids import Branch
 
-#: What `controls` covers, as the README's row must state it: the rule,
-#: not a count, so the row stays true when a check or an exemption is
-#: added.
+#: What `controls` covers, as its documented row must state it: the
+#: rule, not a count, so the row stays true when a check or an exemption
+#: is added.
 SCOPE = "every branch that can fail a run, except those exempted"
 
 #: Fires on a release upstream newer than the pin: network state the
@@ -37,7 +37,7 @@ OTHER_TOOL = (
 COMPILES = (
     "a branch of `toolchain` or `mutation`, which compile and run every example: "
     "a control would cost a toolchain run, `--fast` runs none on a slow check, "
-    "and the README exempts both checks"
+    "and its documented row exempts both checks"
 )
 
 #: A branch of `controls` itself.

@@ -510,7 +510,7 @@ class Tree:
         None when there is no skill, or when the skills sit outside that
         layout, as a test's tree written straight under its temporary
         directory does: there is no root to read anything beside them
-        from. What a check reads beside the skills — the README, the
+        from. What a check reads beside the skills — a document, the
         workflows, the manifests — it reads from here, so a control's
         copy is read rather than this checkout.
         """

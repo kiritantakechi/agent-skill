@@ -11,13 +11,12 @@ on them.
 import pytest
 
 from agent_skill.checks import all_checks
-from agent_skill.checks.documented import documented_rows
+from agent_skill.checks.documented import DOCUMENT, documented_rows
 from agent_skill.layout import CHECKOUT
 
-README = CHECKOUT / "README.md"
+SHIPPED = (CHECKOUT / DOCUMENT).read_text()
 
-
-#: The README table's header, which makes the lines under it a table.
+#: The table's header, which makes the lines under it a table.
 HEADER = "| Check | Catches | Why |\n|---|---|---|\n"
 
 
@@ -27,7 +26,7 @@ def row(name: str, catches: str, why: str) -> str:
 
 def test_the_shipped_table_reads_in_full() -> None:
     """A reason holding an escaped pipe is read in full."""
-    rows = documented_rows(README.read_text())
+    rows = documented_rows(SHIPPED)
     catches, why = rows["dialect"]
     assert why.startswith("`\\|` is alternation"), (
         "the reason was truncated at its escaped pipe"
@@ -37,7 +36,7 @@ def test_the_shipped_table_reads_in_full() -> None:
 
 
 def test_every_shipped_row_carries_a_reason() -> None:
-    rows = documented_rows(README.read_text())
+    rows = documented_rows(SHIPPED)
     assert rows, "no rows parsed at all"
     thin = {name: why for name, (_, why) in rows.items() if len(why) < 20}
     assert not thin, f"rows whose reason reads as a fragment: {thin}"
@@ -100,7 +99,7 @@ def test_a_stated_scope_is_read_from_the_first_cell() -> None:
 
     A shift in the cells would match it against the wrong text.
     """
-    rows = documented_rows(README.read_text())
+    rows = documented_rows(SHIPPED)
     stated = [c for c in all_checks() if c.covers]
     assert stated, "no check states its scope, so nothing is compared"
     for c in stated:

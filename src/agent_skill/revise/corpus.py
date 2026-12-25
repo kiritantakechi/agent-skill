@@ -8,7 +8,7 @@ from agent_skill import vocabulary
 from agent_skill.doc import Doc, text_of
 from agent_skill.doc.chapter import history
 from agent_skill.ids import RuleId, cited
-from agent_skill.layout import ABSTRACT, SKILLS
+from agent_skill.layout import ABSTRACT, SKILLS, documents
 from agent_skill.revise.rewrite import respelled
 from agent_skill.revise.skill_md import counted
 lazy from agent_skill.revise.rewrite import Rewrite
@@ -30,8 +30,7 @@ def files(repo: Path) -> list[Path]:
     out = [p for p in sorted(skills.rglob("*")) if p.is_file() and p.suffix in _TEXT]
     out += sorted((repo / ABSTRACT).glob("*.md"))
     out += sorted((repo / "src").rglob("*.py")) + sorted((repo / "tests").rglob("*.py"))
-    readme = repo / "README.md"
-    return out + ([readme] if readme.is_file() else [])
+    return out + documents(repo)
 
 
 class Corpus:

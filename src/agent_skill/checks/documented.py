@@ -1,8 +1,8 @@
-"""The README's claims about the checks, compared against the checks.
+"""What is documented of each check, compared against the checks.
 
-`README.md` says of each check what it catches and why that is worth a
-check. A table of every check is held to every check: a registered check
-with no row, or a row with no reason, fails.
+`docs/harness.md` says of each check what it catches and why that is
+worth a check. A table of every check is held to every check: a
+registered check with no row, or a row with no reason, fails.
 
 The row describing `controls` states its scope as the check states it: a
 claim about "every other check" would be false while any check is
@@ -27,7 +27,7 @@ lazy from pathlib import Path
 from agent_skill.checks import check
 from agent_skill.doc import Doc, Table, walk
 from agent_skill.ids import Location
-from agent_skill.layout import CHECKOUT
+from agent_skill.layout import CHECKOUT, DOCS
 from agent_skill.report import Level, declare, fail
 lazy from agent_skill.checks import all_checks
 lazy from agent_skill.model import Tree
@@ -42,19 +42,19 @@ NAME = re.compile(r"`([a-z-]+)`")
 #: The cells a row needs after the name: what it catches, and why.
 MIN_CELLS = 2
 
-#: The file this check reads, where every finding of it lies.
-README = "README.md"
+#: The document this check reads, where every finding of it lies.
+DOCUMENT = (DOCS / "harness.md").as_posix()
 
 # The branches a finding of this check comes from.
-NO_README = declare("documented", "no_readme", Level.FAIL)
+ABSENT = declare("documented", "absent", Level.FAIL)
 UNDOCUMENTED = declare("documented", "undocumented", Level.FAIL)
 STALE_ROW = declare("documented", "stale_row", Level.FAIL)
 NO_REASON = declare("documented", "no_reason", Level.FAIL)
 SCOPE = declare("documented", "scope", Level.FAIL)
 
 
-def readme(tree: Tree) -> Path:
-    """Return the README beside the tree checked, not beside this file.
+def document(tree: Tree) -> Path:
+    """Return the document beside the tree checked, not this checkout.
 
     `controls` copies the tree, injects a defect and re-runs the check
     over the copy. A check that reads a path fixed at import time reads
@@ -62,13 +62,13 @@ def readme(tree: Tree) -> Path:
     is how a check ends up exempt from the guarantee that it can fail.
     """
     root = tree.repository
-    return (CHECKOUT if root is None else root) / README
+    return (CHECKOUT if root is None else root) / DOCUMENT
 
 
 def documented_rows(text: str) -> dict[str, tuple[str, str]]:
     r"""Return each documented check: what it catches, and why.
 
-    Both as the table of checks states them, read from the README's
+    Both as the table of checks states them, read from the document's
     tree, whose table cells are split only at an unescaped `|`. A GFM
     table needs `\|` for a literal pipe, code span or not, and a cell
     scanned as `[^|]*` stops at the escape: a reason that opens with
@@ -87,13 +87,13 @@ def documented_rows(text: str) -> dict[str, tuple[str, str]]:
     }
 
 
-@check("documented", "the README's claims about the checks, against the checks")
+@check("documented", "the table of checks, against the checks")
 def documented(tree: Tree) -> Iterator[Finding]:
-    """Check the README's table of checks against those registered."""
-    source = readme(tree)
-    where = Location(file=README)
+    """Check the document's table of checks against those registered."""
+    source = document(tree)
+    where = Location(file=DOCUMENT)
     if not source.is_file():
-        yield fail("there is no README", where, NO_README)
+        yield fail("is absent, and with it the table of checks", where, ABSENT)
         return
 
     rows = documented_rows(source.read_text())
@@ -102,14 +102,14 @@ def documented(tree: Tree) -> Iterator[Finding]:
 
     for name in sorted(registered - set(rows)):
         yield fail(
-            f"`{name}` is registered and the README documents no row for it — "
+            f"`{name}` is registered and has no row — "
             "the table that gives a reason for every check is missing one",
             where,
             UNDOCUMENTED,
         )
     for name in sorted(set(rows) - registered):
         yield fail(
-            f"the README documents `{name}`, which is not a registered check — "
+            f"has a row for `{name}`, which is not a registered check — "
             f"documentation outliving its subject is documentation nobody re-read",
             where,
             STALE_ROW,
@@ -126,7 +126,7 @@ def documented(tree: Tree) -> Iterator[Finding]:
             )
 
     # A row that describes a check's coverage as a rule over a set that
-    # changes goes stale when the set does, not when the README is
+    # changes goes stale when the set does, not when the document is
     # edited. Which rows those are is the checks' to say (`covers`).
     for c in registered_checks:
         if c.covers and c.name in rows and c.covers not in rows[c.name][0]:

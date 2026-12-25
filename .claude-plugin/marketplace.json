@@ -1,10 +1,10 @@
 {
   "name": "kiritantakechi",
   "owner": {
-    "name": "kiritantakechi",
+    "name": "Takechi Kiritan",
     "url": "https://github.com/kiritantakechi"
   },
-  "description": "kiritantakechi's Claude Code plugins.",
+  "description": "Takechi Kiritan's Claude Code plugins.",
   "plugins": [
     {
       "name": "style-standards",

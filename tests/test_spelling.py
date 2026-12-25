@@ -1,9 +1,9 @@
 """American spelling: its table, what is read as English, and the repo.
 
 The `spelling` check reads each standard. What it cannot reach, the
-README, the abstract standard, the specs, the plugin's README and evals,
-and the harness itself, is read here, so a British form cannot come back
-anywhere through the files no check reads.
+documents, the abstract standard, the specs, the plugin's README and
+evals, and the harness itself, is read here, so a British form cannot
+come back anywhere through the files no check reads.
 """
 
 import subprocess

@@ -1,8 +1,8 @@
 # Style Standards
 
 Engineering standards for Python, Rust, Bevy and Zig, as agent skills. Each rule states a tier, a
-reason and a check, and every example is verified on the toolchain the standard targets. Each
-skill's description names that release.
+reason and a check, and an example marked `verified` is compiled, and its tests run, on the release
+the standard targets. Each skill's description names that release.
 
 ## Skills
 

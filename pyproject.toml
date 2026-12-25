@@ -1,12 +1,12 @@
 [project]
 name = "agent-skill"
 version = "0.1.0"
-description = "Build and verify Claude Code skills"
+description = "The harness that verifies, formats and packages the style standards"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
-    { name = "kiritantakechi", email = "kiritantakechi@gmail.com" }
+    { name = "Takechi Kiritan", email = "kiritantakechi@gmail.com" }
 ]
 requires-python = ">=3.15"
 dependencies = []
@@ -15,7 +15,7 @@ dependencies = []
 agent-skill = "agent_skill.cli:main"
 
 [build-system]
-requires = ["uv_build>=0.13.3,<0.14"]
+requires = ["uv_build>=0.14.0,<0.15"]
 build-backend = "uv_build"
 
 [dependency-groups]

@@ -278,7 +278,7 @@ deprecated it, for a `changed` row the one that changed it. Section 2.1 lists th
 | `addTranslateC` | the translate-c package: `zig fetch --save git+https://codeberg.org/ziglang/translate-c`, then `Translator.init(b.dependency("translate_c", .{}), .{ .c_source_file = … })`; the release notes deprecate it, and the source does not mark it | deprecated | 0.17 | ZS-INTEROP-15 |
 | `addWin32ResourceFile` | nothing in std: the release notes move the resource APIs, `.win32_manifest`, `.rc_includes` and `Compile.out_filename` with it, to an external `rc` package | deprecated | 0.17 | ZS-MIG-01 |
 | `--zig-lib-dir` | `--zig-lib=path` | gone | 0.17 | ZS-MIG-01 |
-| `--global-cache-dir` | nothing; `--build-runner` and `--verbose-llvm-bc` likewise | gone | 0.17 | ZS-MIG-01 |
+| `--global-cache-dir` | nothing | gone | 0.17 | ZS-MIG-01 |
 | `--build-runner` | nothing | gone | 0.17 | ZS-MIG-01 |
 | `--verbose-llvm-bc` | nothing | gone | 0.17 | ZS-MIG-01 |
 | `-Doptimize=ReleaseSafe` | `-Doptimize=safe`; `ReleaseFast` and `ReleaseSmall`, and `-O` likewise; the old names parse through the deprecated `Optimize.fromString` | alias | 0.17 | ZS-ASSERT-04 |

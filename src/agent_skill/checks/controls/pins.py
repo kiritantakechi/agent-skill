@@ -61,6 +61,14 @@ def _no_release(root: Path) -> Edited:
     return edit(_RS_CI, found[0], named)(root)
 
 
+def _old_backend(root: Path) -> Edited:
+    """Leave the template's `uv_build` range behind the uv of its CI."""
+    found = python.BACKEND.search((root / _PYPROJECT).read_text())
+    if found is None:
+        raise FixtureGoneError(_PYPROJECT, "a range of `uv_build`")
+    return edit(_PYPROJECT, found[0], "uv_build>=0.1.0,<0.2")(root)
+
+
 def _no_uv_interpreter(root: Path) -> Edited:
     """Remove every `uv python install` from the workflow.
 
@@ -104,6 +112,7 @@ CONTROLS = (
     ),
     # An exact pin left waiting out the week it was reviewed past.
     Control(python.COOLDOWN_EXEMPT, edit(_PYPROJECT, ", ty = false }", " }")),
+    Control(python.BACKEND_RANGE, _old_backend),
     # An action named by a tag runs whatever the tag names by then; one
     # named by a bare commit says nothing of the release a bump leaves.
     Control(pins.MOVABLE_ACTION, _by_tag),

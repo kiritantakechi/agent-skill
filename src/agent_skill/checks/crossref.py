@@ -27,6 +27,7 @@ from agent_skill.ids import (
     cited,
     cited_lines,
 )
+from agent_skill.layout import documents
 from agent_skill.model import SKILL_MD
 from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.checks.corpus import Corpus, corpus_for
@@ -57,10 +58,11 @@ DEPARTS = declare("crossref", "departs", Level.FAIL)
 REDEFINES = declare("crossref", "redefines", Level.FAIL)
 
 
-#: Everything outside the skills that names a rule. `assets` validates
-#: the IDs a skill ships; these are checked here, or renumbering a
-#: chapter would leave a comment pointing at a rule that moved.
-APPARATUS = ("src", "tests", "README.md")
+#: The code outside the skills that names a rule, as the repository's
+#: documents do. `assets` validates the IDs a skill ships; these are
+#: checked here, or renumbering a chapter would leave a comment pointing
+#: at a rule that moved.
+CODE = ("src", "tests")
 
 #: What holds IDs that are meant to name no rule: the negative controls,
 #: and the tests of this check. Each is there to prove that a check
@@ -71,20 +73,17 @@ FIXTURES = ("src/agent_skill/checks/controls/", "tests/test_crossref.py")
 def _apparatus_citations(
     known: dict[str, frozenset[RuleId]], root: Path
 ) -> Iterator[Finding]:
-    """Check that a rule id named in the code or the README resolves.
+    """Check that a rule ID named in the code or a document resolves.
 
     `root` is the repository the checked tree sits in, not the one this
-    file sits in: a control's copy holds the README beside the skills,
-    and its code and tests not at all, so a control reaches this branch
-    through the copy's README, at the line it wrote.
+    file sits in: a control's copy holds the documents beside the
+    skills, and its code and tests not at all, so a control reaches this
+    branch through the copy's README, at the line it wrote.
     """
-    files: list[Path] = []
-    for name in APPARATUS:
-        target = root / name
-        files += sorted(target.rglob("*.py")) if target.is_dir() else [target]
-    for path in files:
+    code = (path for tree in CODE for path in sorted((root / tree).rglob("*.py")))
+    for path in (*code, *documents(root)):
         rel = path.relative_to(root).as_posix()
-        if not path.exists() or rel.startswith(FIXTURES):
+        if rel.startswith(FIXTURES):
             continue
         for rid, line in cited_lines(path.read_text()):
             if rid.standard in known and rid not in known[rid.standard]:
