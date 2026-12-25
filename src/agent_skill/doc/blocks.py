@@ -4,9 +4,9 @@ Each records the line it starts on, for findings to cite. The line takes
 no part in equality, so a tree compares equal to itself re-printed.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
-lazy from collections.abc import Iterable, Iterator
+lazy from collections.abc import Callable, Iterable, Iterator
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,3 +154,29 @@ def walk(blocks: Iterable[Block]) -> Iterator[Block]:
                 yield from walk(inner)
             case _:
                 pass
+
+
+def each_text(block: Block, swap: Callable[[str], str]) -> Block:
+    """Return `block` with every text it holds rewritten by `swap`."""
+    out: Block = block
+    match block:
+        case Heading(text=text):
+            out = replace(block, text=swap(text))
+        case Paragraph(words=said):
+            out = replace(block, words=tuple(swap(w) for w in said))
+        case Fence(body=body):
+            out = replace(block, body=swap(body))
+        case Table(header=header, rows=rows):
+            cells = tuple(tuple(swap(c) for c in row) for row in rows)
+            out = replace(block, header=tuple(swap(c) for c in header), rows=cells)
+        case ListBlock(items=items):
+            held = tuple(
+                replace(item, blocks=tuple(each_text(b, swap) for b in item.blocks))
+                for item in items
+            )
+            out = replace(block, items=held)
+        case Quote(blocks=blocks):
+            out = replace(block, blocks=tuple(each_text(b, swap) for b in blocks))
+        case _:
+            pass
+    return out

@@ -76,17 +76,6 @@ def _why_copied(root: Path, rel: str, source: str, rid: str) -> Edited:
     return _why(rel, rid, said)(root)
 
 
-@defect
-def _contents_swapped(root: Path, rel: str, first: str, second: str) -> Edited:
-    """Swap the contents lines of two rules listed in a row."""
-    lines = (root / rel).read_text().splitlines(keepends=True)
-    at = next((i for i, ln in enumerate(lines) if ln.startswith(f"  - {first} ")), None)
-    if at is None or not lines[at + 1].startswith(f"  - {second} "):
-        raise FixtureGoneError(rel, f"{first} then {second} in the contents")
-    lines[at], lines[at + 1] = lines[at + 1], lines[at]
-    return write(rel, "".join(lines))(root)
-
-
 #: `PS-MIG-09`, uncited, renamed to an ID `async.md` holds. The map
 #: moves with it, so only the duplicate is wrong.
 _DUPLICATED: Final = each(
@@ -100,25 +89,7 @@ CONTROLS: Final = (
         anatomy.BOLD_DEFINITIONS, append(TESTING, "\n**PS-TEST-01** is defined here.\n")
     ),
     Control(anatomy.DUPLICATE, _DUPLICATED),
-    Control(
-        anatomy.CONTENTS_MISSING,
-        drop_line(TESTING, "  - PS-TEST-27 [M]"),
-        also={
-            anatomy.CONTENTS_ORDER: (
-                "a contents list missing an entry differs from the headings, "
-                "which is how its order is compared"
-            )
-        },
-    ),
-    Control(
-        anatomy.CONTENTS_TIER, edit(TESTING, "  - PS-TEST-27 [M]", "  - PS-TEST-27 [S]")
-    ),
-    Control(
-        anatomy.CONTENTS_TITLE,
-        edit(
-            TESTING, "in a test run on several threads", "in a test run on many threads"
-        ),
-    ),
+    Control(anatomy.CONTENTS, drop_line(TESTING, "  - PS-TEST-27 [M]")),
     Control(
         anatomy.NO_RELAXED,
         edit(
@@ -163,9 +134,6 @@ CONTROLS: Final = (
             "from several threads, and the maintainers have said they do not "
             "intend to make pytest so.",
         ),
-    ),
-    Control(
-        anatomy.CONTENTS_ORDER, _contents_swapped(TESTING, "PS-TEST-26", "PS-TEST-27")
     ),
     Control(
         anatomy.SHARED_TITLE,

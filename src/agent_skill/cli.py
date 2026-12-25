@@ -262,18 +262,18 @@ def _repo_for(command: str, args: argparse.Namespace) -> Path | None:
     `src/`, `tests/` and documents as well as its skills, so it works in
     the root `--skills` sits in, not in this checkout.
     """
-    skills = args.skills.resolve()
-    if not in_repository(skills):
+    if not in_repository(args.skills):
         print(
             f"{command}: {args.skills} is not a repository's `{SKILLS}`, "
             "so there is no repository to rewrite citations in",
             file=sys.stderr,
         )
         return None
-    if complaint := _unknown("skill", [args.skill], [s.name for s in discover(skills)]):
+    known = [skill.name for skill in discover(args.skills)]
+    if complaint := _unknown("skill", [args.skill], known):
         print(f"{command}: {complaint}", file=sys.stderr)
         return None
-    return root_of(skills)
+    return root_of(args.skills)
 
 
 def _plan(command: str, args: argparse.Namespace, skill: Skill) -> revise.Plan | None:
@@ -359,21 +359,20 @@ def cmd_evals(args: argparse.Namespace) -> int:
     written nothing, when a selection names nothing a case can be built
     from, and 2 when `--skills` is not a repository's.
     """
-    skills = args.skills.resolve()
-    if not in_repository(skills):
+    if not in_repository(args.skills):
         print(
             f"evals: {args.skills} is not a repository's `{SKILLS}`, so there is no "
             f"`{EVALS}` to write",
             file=sys.stderr,
         )
         return 2
-    suite = generate(Tree.of(discover(skills)))
+    suite = generate(Tree.of(discover(args.skills)))
     if suite.refused:
         for refused in suite.refused:
             print(f"  FAIL  {refused}")
         print("nothing was written", file=sys.stderr)
         return 1
-    written, removed = write(root_of(skills), suite)
+    written, removed = write(root_of(args.skills), suite)
     for rel in written:
         print(f"  write   {EVALS / rel}")
     for rel in removed:
@@ -506,6 +505,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.skills.is_dir():
         print(f"--skills: {args.skills} is not a directory", file=sys.stderr)
         return 2
+    # Absolute, since a tool is run from a directory of its own, and the
+    # repository is found by the directories above this one.
+    args.skills = args.skills.resolve()
     try:
         status = args.func(args)
         sys.stdout.flush()

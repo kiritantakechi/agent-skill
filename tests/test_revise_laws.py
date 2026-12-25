@@ -12,7 +12,8 @@ repository, so a few draws cover the laws without costing the run much.
 
 import shutil
 from collections import Counter
-lazy from collections.abc import Iterator, Mapping
+from dataclasses import replace
+lazy from collections.abc import Mapping
 lazy from pathlib import Path
 lazy from typing import Final
 
@@ -23,10 +24,7 @@ from agent_skill.checks import skeleton
 from agent_skill.doc import Doc, text_of
 from agent_skill.doc.chapter import (
     Chapter,
-    Contents,
     Demoted,
-    Entry,
-    Group,
     LintRow,
     Removed,
     RenameTable,
@@ -246,7 +244,7 @@ def test_a_move_into_a_chapter_not_shipped_creates_it_and_back_removes_it(
     assert typed.title == target.capitalize()
     assert [s.title for s in typed.sections] == ["Moved here"]
     assert typed.contents is not None
-    assert [e.id for e in typed.contents.entries] == [r.id for r in typed.rules]
+    assert typed == typed.indexed()
     assert f"`references/{target}.md` | `ZS-{family}` (2) |" in created.text
     unscoped = [
         f for f in skeleton.skeleton.of(created) if f.branch == skeleton.NO_SCOPE
@@ -496,19 +494,7 @@ def deleted(text: str, rid: RuleId) -> str:
         Section(s.title, s.lead, tuple(r for r in s.rules if r.id != rid), s.line)
         for s in read.sections
     )
-    assert read.contents is not None
-    items = tuple(_listed(read.contents.items, rid))
-    contents = Contents(items, read.contents.loose, read.contents.line)
-    return str(Chapter(read.title, read.scope, contents, sections).doc())
-
-
-def _listed(items: tuple[Group | Entry, ...], rid: RuleId) -> Iterator[Group | Entry]:
-    """Yield contents `items` without the entry for `rid`."""
-    for item in items:
-        if isinstance(item, Group):
-            yield Group(item.label, tuple(_listed(item.children, rid)), item.line)
-        elif item.id != rid:
-            yield item
+    return str(replace(read, sections=sections).indexed().doc())
 
 
 def capture(repo: Path, seed: int) -> tuple[str, dict[str, str], RuleId, RuleId]:

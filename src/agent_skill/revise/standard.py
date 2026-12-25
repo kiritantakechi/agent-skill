@@ -80,12 +80,14 @@ class Standard:
             c.path: with_rows(
                 without(c.typed, [rid for rid in asked if home.get(rid) is c]),
                 rows.get(c.path, ()),
-                c.name,
             )
             for c in skill.chapters
             if any(home.get(rid) is c for rid in asked)
         }
-        created = placed(skill, moving, home, edited)
+        created = {
+            path: c.indexed() for path, c in placed(skill, moving, home, edited).items()
+        }
+        edited = {path: c.indexed() for path, c in edited.items()}
         deleted = frozenset(
             path for path, c in edited.items() if not c.rules and not c.sections
         )

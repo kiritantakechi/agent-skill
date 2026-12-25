@@ -16,7 +16,7 @@ which is a file that does not parse as written.
 
 import re
 from functools import partial
-lazy from collections.abc import Callable, Iterator, Sequence
+lazy from collections.abc import Callable, Iterator
 lazy from typing import Final
 
 from agent_skill.checks.record import check, per_skill
@@ -35,6 +35,7 @@ from agent_skill.doc import (
     words,
 )
 from agent_skill.report import Branch, Finding, Level
+from agent_skill.text import difference
 lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Skill
 
@@ -105,30 +106,18 @@ def _code(tree: Doc) -> set[int]:
 
 def _canonical(text: str, want: str, at: At) -> Iterator[Finding]:
     """Yield the first line where the file is not as `fmt` prints."""
-    if text == want:
+    if (found := difference(text.split("\n"), want.split("\n"))) is None:
         return
-    have, wanted = text.split("\n"), want.split("\n")
-    i = next(
-        (k for k, (a, b) in enumerate(zip(have, wanted, strict=False)) if a != b),
-        min(len(have), len(wanted)),
-    )
+    line, stated, wanted = found
     if f"{text}\n" == want:
         differs = "the file does not end in a newline"
     else:
-        differs = f"the line is {_shown(have, i)}, canonical is {_shown(wanted, i)}"
+        differs = f"the line is {stated}, canonical is {wanted}"
     yield Finding(
         f"not in canonical form: {differs} — `agent-skill fmt` re-prints it",
-        at(i + 1),
+        at(line + 1),
         CANONICAL,
     )
-
-
-def _shown(lines: Sequence[str], i: int) -> str:
-    """Quote line `i` of `lines`, its tabs and CRs made visible."""
-    if i >= len(lines):
-        return "the end of the file"
-    line = lines[i][:60].replace("\t", "\\t").replace("\r", "\\r")
-    return f"`{line}`"
 
 
 def _kept(want: str, at: At) -> Iterator[Finding]:

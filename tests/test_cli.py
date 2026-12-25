@@ -13,7 +13,7 @@ import pytest
 from agent_skill import cli
 from agent_skill.checks import Check, per_skill
 from agent_skill.ids import Location
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import Skill, Tree
 from agent_skill.report import Branch, Finding, Level
 from support import build, snapshot
@@ -197,6 +197,15 @@ def test_a_skills_directory_that_is_not_there_exits_2(
 ) -> None:
     assert cli.main(["--skills", str(tmp_path / "nowhere"), "list"]) == 2
     assert "is not a directory" in capsys.readouterr().err
+
+
+def test_a_relative_skills_directory_is_the_one_it_names(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The abstract standard is found from it, beside the plugin."""
+    monkeypatch.chdir(CHECKOUT)
+    assert cli.main(["--skills", str(SKILLS), "check", "--only", "concepts"]) == 0
+    assert "ALL CHECKS PASSED" in capsys.readouterr().out
 
 
 def test_a_skills_directory_outside_a_repository_has_nothing_to_renumber(

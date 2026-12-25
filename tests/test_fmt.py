@@ -7,6 +7,7 @@ lazy from typing import Final
 import pytest
 
 from agent_skill import passages
+from agent_skill.checks import anatomy
 from agent_skill.doc import canonical
 from agent_skill.fmt import format_skill, put_back
 from agent_skill.lang.zig import ZigBuild
@@ -167,6 +168,27 @@ def test_fmt_leaves_every_file_canonical_and_then_changes_nothing(
     assert all(text == canonical(text) for text in texts.values())
     assert format_skill(drifted) == []
     assert {p: p.read_text() for p in drifted.markdown} == texts
+
+
+def test_fmt_lists_and_counts_a_rule_its_chapter_gains(tmp_path: Path) -> None:
+    """A new rule is written once: what lists or counts it follows."""
+    demo = build(tmp_path)
+    grown = edit(
+        demo,
+        "references/errors.md",
+        "## Decided by tools",
+        "### DS-ERR-03 [M] Close what a failure leaves open\n\nBefore returning it."
+        "\n\n**Why:** nothing after it does.\n\n**Check:** read it.\n\n"
+        "## Decided by tools",
+    )
+    assert any(f.branch == anatomy.CONTENTS for f in anatomy.anatomy.of(grown))
+    assert format_skill(grown)
+    fixed = reparse(grown)
+    errors = fixed.chapter("errors")
+    assert errors is not None
+    assert "  - DS-ERR-03 [M] Close what a failure leaves open\n" in errors.text
+    assert "`DS-ERR` (3)" in fixed.text
+    assert anatomy.anatomy.of(fixed) == anatomy.anatomy.of(demo)
 
 
 def test_how_a_shared_passage_is_filled_is_never_a_finding(tmp_path: Path) -> None:

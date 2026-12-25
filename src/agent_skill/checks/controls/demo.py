@@ -143,7 +143,6 @@ Naming a failure is the naming chapter's.
 - **Failing**
   - DS-ERR-01 [M!] Return an error for a failure the caller can handle
   - DS-ERR-02 [M] Never stop the program from a library
-
 - Decided by tools
 
 ---
@@ -194,7 +193,8 @@ Scope: the spellings Demo 1.1 and 1.2 renamed or changed, and what replaces each
 
 ## Contents
 
-- DS-MIG-01 [M] Write the new name of a renamed function
+- **Renamed**
+  - DS-MIG-01 [M] Write the new name of a renamed function
 
 ---
 
@@ -434,7 +434,7 @@ Scope: the spellings a release removed or changed, and what replaces each.
 
 ## Contents
 
-- **Concepts**
+- Concepts
 
 ---
 

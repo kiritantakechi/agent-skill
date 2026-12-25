@@ -12,6 +12,7 @@ rather than merely correct.
 """
 
 import tempfile
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 lazy from collections.abc import Iterable, Mapping
@@ -30,6 +31,7 @@ from agent_skill.sections import (
     rules_mapped,
     subsections,
     target,
+    with_counts,
 )
 from agent_skill.toolchains import toolchain_for
 from agent_skill.toolchains.step import execute, judged
@@ -73,9 +75,10 @@ def _reprint(skill: Skill) -> list[Finding]:
     example is left for a person rather than turned into a line break.
 
     It is printed in its normal form as well: every citation bare, every
-    rule's elements in order; `SKILL.md`'s sections 4, 2.1 and 2.2
-    rendered as the projections they are, and the command after the
-    migration table generated from its rows.
+    rule's elements in order; each contents list, `SKILL.md`'s sections
+    4, 2.1 and 2.2 and section 6's counts rendered as the projections
+    they are, and the command after the migration table generated from
+    its rows.
     """
     changed: list[Finding] = []
     chapters = {c.path for c in skill.chapters}
@@ -85,6 +88,8 @@ def _reprint(skill: Skill) -> list[Finding]:
         if path == skill.skill_md:
             tree, unrendered = _projected(skill, tree)
             changed += unrendered
+            counts = Counter(rule.id.family for rule in skill.chapter_rules)
+            tree = with_counts(tree, skill.prefix, counts)
             tree = _reality_rendered(skill, tree)
         if path.stem == MIGRATION:
             tree = with_command(tree, migration_header(target(skill)))

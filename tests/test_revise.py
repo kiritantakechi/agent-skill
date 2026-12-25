@@ -34,10 +34,11 @@ RULE: Final = """### {id} [M] {title}
 
 
 def chapter(title: str, rules: list[tuple[str, str]], extra: str = "") -> str:
-    contents = "\n".join(f"- {rid} [M] {t}" for rid, t in rules)
+    listed = "\n".join(f"  - {rid} [M] {t}" for rid, t in rules)
     body = "\n".join(RULE.format(id=rid, title=t) for rid, t in rules)
     return (
-        f"# {title}\n\n## Contents\n\n{contents}\n\n---\n\n## {title}\n\n{body}{extra}"
+        f"# {title}\n\n## Contents\n\n- **{title}**\n{listed}\n\n---\n\n"
+        f"## {title}\n\n{body}{extra}"
     )
 
 

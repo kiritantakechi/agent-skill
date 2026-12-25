@@ -16,6 +16,7 @@ belongs; `anatomy` reports it until they have.
 
 import itertools
 import re
+from dataclasses import replace
 lazy from collections.abc import Collection, Iterable, Iterator, Sequence
 lazy from typing import Final
 
@@ -170,10 +171,12 @@ def in_order(rule: Rule) -> Rule:
 
 
 def normal(doc: Doc, *, chapter: bool) -> Doc:
-    """Return `doc` with citations bare, and a chapter's rules in order.
+    """Return `doc` with citations bare, and a chapter's parts in order.
 
-    A chapter the chapter layer refuses keeps its rules as they are;
-    `skeleton` reports why it does not read.
+    Each rule's elements stand in the one order, and the contents list
+    is rendered from the sections and rules it lists. A chapter the
+    chapter layer refuses keeps both as they are; `skeleton` reports why
+    it does not read.
     """
     cited = Doc(
         doc.frontmatter,
@@ -189,7 +192,7 @@ def normal(doc: Doc, *, chapter: bool) -> Doc:
         Section(s.title, s.lead, tuple(in_order(r) for r in s.rules), s.line)
         for s in read.sections
     )
-    ordered = Chapter(read.title, read.scope, read.contents, sections).doc()
+    ordered = replace(read, sections=sections).indexed().doc()
     return Doc(cited.frontmatter, ordered.blocks)
 
 

@@ -27,6 +27,7 @@ from agent_skill.doc.blocks import (
     Paragraph,
     Quote,
     Table,
+    each_text,
     walk,
 )
 from agent_skill.doc.document import Doc, canonical
@@ -49,6 +50,7 @@ __all__ = [
     "Quote",
     "Table",
     "canonical",
+    "each_text",
     "entry",
     "opening_span",
     "printed",

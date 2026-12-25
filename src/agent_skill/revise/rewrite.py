@@ -1,23 +1,14 @@
 """The one rewrite a revision applies to each text citing a rule."""
 
 import re
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from functools import partial
 lazy from collections.abc import Callable, Iterable, Mapping
 lazy from typing import Self
 
-from agent_skill.doc import (
-    Doc,
-    Fence,
-    Heading,
-    ListBlock,
-    Paragraph,
-    Quote,
-    Table,
-)
+from agent_skill.doc import Doc, each_text
 from agent_skill.doc.chapter import history
 from agent_skill.ids import respell
-lazy from agent_skill.doc import Block
 lazy from agent_skill.ids import RuleId
 lazy from agent_skill.revise.standard import Standard
 
@@ -84,29 +75,3 @@ def respelled(doc: Doc, swap: Callable[[str], str], *, keep: bool) -> Doc:
     )
     front = None if doc.frontmatter is None else swap(doc.frontmatter)
     return Doc(front, blocks)
-
-
-def each_text(block: Block, swap: Callable[[str], str]) -> Block:
-    """Return `block` with every text it holds rewritten by `swap`."""
-    out: Block = block
-    match block:
-        case Heading(text=text):
-            out = replace(block, text=swap(text))
-        case Paragraph(words=said):
-            out = replace(block, words=tuple(swap(w) for w in said))
-        case Fence(body=body):
-            out = replace(block, body=swap(body))
-        case Table(header=header, rows=rows):
-            cells = tuple(tuple(swap(c) for c in row) for row in rows)
-            out = replace(block, header=tuple(swap(c) for c in header), rows=cells)
-        case ListBlock(items=items):
-            held = tuple(
-                replace(item, blocks=tuple(each_text(b, swap) for b in item.blocks))
-                for item in items
-            )
-            out = replace(block, items=held)
-        case Quote(blocks=blocks):
-            out = replace(block, blocks=tuple(each_text(b, swap) for b in blocks))
-        case _:
-            pass
-    return out

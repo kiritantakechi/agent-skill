@@ -34,8 +34,10 @@ from agent_skill.ids import (
     rule_id,
 )
 from agent_skill.report import Branch, Finding, Level
+from agent_skill.text import difference
 lazy from agent_skill.doc import Block
-lazy from agent_skill.doc.chapter import Entry, Rule
+lazy from agent_skill.doc import chapter as layer
+lazy from agent_skill.doc.chapter import Rule
 lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Chapter, Skill
 
@@ -94,14 +96,11 @@ NEAR_DUPLICATE: Final = 0.45
 # The branches a finding of this check comes from.
 BOLD_DEFINITIONS: Final = Branch("anatomy", "bold_definitions", Level.FAIL)
 DUPLICATE: Final = Branch("anatomy", "duplicate", Level.FAIL)
-CONTENTS_MISSING: Final = Branch("anatomy", "contents_missing", Level.FAIL)
-CONTENTS_TIER: Final = Branch("anatomy", "contents_tier", Level.FAIL)
-CONTENTS_TITLE: Final = Branch("anatomy", "contents_title", Level.FAIL)
+CONTENTS: Final = Branch("anatomy", "contents", Level.FAIL)
 NO_RELAXED: Final = Branch("anatomy", "no_relaxed", Level.FAIL)
 RELAXED_LABEL: Final = Branch("anatomy", "relaxed_label", Level.FAIL)
 RELAXED_ORDER: Final = Branch("anatomy", "relaxed_order", Level.FAIL)
 RESTATES_RULE: Final = Branch("anatomy", "restates", Level.FAIL)
-CONTENTS_ORDER: Final = Branch("anatomy", "contents_order", Level.FAIL)
 SHARED_TITLE: Final = Branch("anatomy", "shared_title", Level.FAIL)
 UNSTATED: Final = Branch("anatomy", "unstated", Level.FAIL)
 ABBREVIATED: Final = Branch("anatomy", "abbreviated", Level.FAIL)
@@ -153,7 +152,6 @@ def anatomy(skill: Skill) -> Iterator[Finding]:
             yield Finding(
                 "bold-inline rule definitions", chapter.where(), BOLD_DEFINITIONS
             )
-        toc = _toc(chapter)
         for rule in chapter.typed.rules:
             if rule.id in seen:
                 yield Finding(
@@ -163,13 +161,13 @@ def anatomy(skill: Skill) -> Iterator[Finding]:
                 )
             seen[rule.id] = chapter.name
             titles[rule.title].append(rule.id)
-            yield from _rule(chapter, rule, toc)
+            yield from _rule(chapter, rule)
             for label, part in (("Why", rule.why), ("Check", rule.check)):
                 if part:
                     parts[rule.id, label] = _said(part)
 
     yield from structural(skill)
-    yield from _contents_order(skill)
+    yield from _contents(skill)
     yield from _unique_titles(skill, titles)
     yield from _dangling(skill)
     yield from _paths(skill, seen)
@@ -177,12 +175,6 @@ def anatomy(skill: Skill) -> Iterator[Finding]:
     yield from _counts(skill)
     yield from _near_duplicates(skill, parts)
     yield from _normal_form(skill)
-
-
-def _toc(chapter: Chapter) -> dict[RuleId, Entry]:
-    """Return the chapter's contents entries, by the ID each lists."""
-    contents = chapter.typed.contents
-    return {e.id: e for e in contents.entries} if contents is not None else {}
 
 
 def _said(part: Iterable[Block]) -> str:
@@ -216,23 +208,9 @@ def _opens_bold_id(text: str, prefix: str) -> bool:
 _RELAXED: Final = re.compile(r"\*{1,2}Relaxed\s+form:?\*{1,2}:?")
 
 
-def _rule(
-    chapter: Chapter, rule: Rule, toc: Mapping[RuleId, Entry]
-) -> Iterator[Finding]:
-    """Check a rule against its contents line, tier and parts."""
+def _rule(chapter: Chapter, rule: Rule) -> Iterator[Finding]:
+    """Check a rule's parts: each there, and each saying its own."""
     where = chapter.where(rule.line)
-    entry = toc.get(rule.id)
-    if entry is None:
-        yield Finding(
-            f"{rule.id} missing from the chapter contents", where, CONTENTS_MISSING
-        )
-    elif entry.tier != rule.tier:
-        yield Finding(f"{rule.id} contents tier != heading tier", where, CONTENTS_TIER)
-    elif entry.title != rule.title:
-        yield Finding(
-            f"{rule.id} contents title != heading title", where, CONTENTS_TITLE
-        )
-
     yield from _relaxed(rule, where)
     yield from _shape(rule, where)
 
@@ -280,14 +258,25 @@ def _relaxed(rule: Rule, where: Location) -> Iterator[Finding]:
         )
 
 
-def _contents_order(skill: Skill) -> Iterator[Finding]:
-    """Check that the contents list keeps the chapter's order."""
+def _contents(skill: Skill) -> Iterator[Finding]:
+    """Check each contents list is its chapter's sections and rules."""
     for chapter in skill.chapters:
-        listed = list(_toc(chapter))
-        if listed and listed != [r.id for r in chapter.typed.rules]:
+        typed = chapter.typed
+        found = difference(_listed(typed), _listed(typed.indexed()))
+        if found is not None:
+            line, stated, rendered = found
             yield Finding(
-                "contents order != heading order", chapter.where(), CONTENTS_ORDER
+                f"the contents list has {stated} where the chapter's sections and "
+                f"rules give {rendered}; `agent-skill fmt` renders it",
+                chapter.where(typed.contents.line + line if typed.contents else None),
+                CONTENTS,
             )
+
+
+def _listed(chapter: layer.Chapter) -> list[str]:
+    """Return the chapter's contents list, printed, line by line."""
+    contents = chapter.contents
+    return list(printed(contents.block())) if contents is not None else []
 
 
 def _unique_titles(

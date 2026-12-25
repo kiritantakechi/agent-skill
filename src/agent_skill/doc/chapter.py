@@ -151,6 +151,11 @@ class Rule:
             out.append(Part(opened, (block,)))
         return tuple(out)
 
+    @property
+    def entry(self) -> Entry:
+        """The rule's line in a list of rules: ID, tier and title."""
+        return Entry(self.id, self.tier, self.title)
+
     def heading(self) -> Heading:
         """Return the `###` heading this rule is read from."""
         return Heading(3, f"{self.id} {self.tier} {self.title}", self.line)
@@ -367,6 +372,23 @@ class Contents:
         )
 
     @classmethod
+    def of(cls, sections: Iterable[Section]) -> Self:
+        """Return the contents of a chapter that holds `sections`.
+
+        A label for each: bold over its rules' entries, or plain for a
+        section that states no rule.
+        """
+        return cls(
+            tuple(
+                Group(
+                    f"**{section.title}**" if section.rules else section.title,
+                    tuple(rule.entry for rule in section.rules),
+                )
+                for section in sections
+            )
+        )
+
+    @classmethod
     def read(cls, block: ListBlock) -> Self:
         """Return the contents a list states.
 
@@ -570,6 +592,16 @@ class Chapter:
         if self.contents is not None:
             head += [Heading(2, CONTENTS), self.contents.block(), Divider()]
         return Doc(None, (*head, *(b for s in self.sections for b in s.blocks())))
+
+    def indexed(self) -> Self:
+        """Return this chapter, its contents rendered from its sections.
+
+        One with no rules and no contents, as the review protocol is,
+        needs none.
+        """
+        if self.contents is None and not self.rules:
+            return self
+        return replace(self, contents=Contents.of(self.sections))
 
     def section(self, title: str) -> Section | None:
         """Return the section titled `title`, if there is one."""

@@ -1,27 +1,28 @@
 """The sections of `SKILL.md` that index the chapters, and from what.
 
-Three are renderings. Section 4 lists chapter rules under the chapters
-section 6 maps, and sections 2.1 and 2.2 are rows of the migration
-chapter's table. `fmt` writes each, `skeleton` fails where one is not
-its rendering, and `revise` renders section 4 again as rules move, so
-what they are rendered from is read here, once.
+Each is a rendering. Section 4 lists chapter rules under the chapters
+section 6 maps, section 6 counts each family's rules, and sections 2.1
+and 2.2 are rows of the migration chapter's table. `fmt` writes them, a
+check fails where one is not its rendering, and `revise` renders
+sections 4 and 6 again as rules move, so what they are rendered from is
+read here, once.
 """
 
 import re
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterator, Mapping
 lazy from typing import Final
 
 from agent_skill import passages, vocabulary
-from agent_skill.doc import Heading, Table
+from agent_skill.doc import Doc, Heading, Table, each_text
 from agent_skill.doc.chapter import (
     PROJECTED,
     SUBSECTION_LEVEL,
-    Entry,
     migration_header,
     migrations,
     reality_header,
 )
 from agent_skill.doc.normal import reality
+from agent_skill.ids import FAMILY
 from agent_skill.text import group
 lazy from agent_skill.doc import Block
 lazy from agent_skill.doc import chapter as layer
@@ -82,7 +83,7 @@ def stems_mapped(md: SkillMd) -> tuple[str, ...]:
 
 def entries(chapter: layer.Chapter) -> Mapped:
     """Return a chapter as section 4 lists it: title, rules' lines."""
-    rules = tuple(Entry(r.id, r.tier, r.title) for r in chapter.rules)
+    rules = tuple(rule.entry for rule in chapter.rules)
     return chapter.title, rules
 
 
@@ -90,6 +91,22 @@ def rules_mapped(skill: Skill) -> tuple[Mapped, ...]:
     """Return each chapter section 6 maps, as section 4 lists it."""
     chapters = map(skill.chapter, stems_mapped(skill.typed))
     return tuple(entries(c.typed) for c in chapters if c is not None)
+
+
+def with_counts(doc: Doc, prefix: str, counts: Mapping[str, int]) -> Doc:
+    """Return `SKILL.md`, each family's count the one `counts` gives it.
+
+    Section 6 states one after each family, `` `RS-ERR` (12) ``; a
+    family `counts` does not hold keeps what it says.
+    """
+    stated = re.compile(rf"`{re.escape(prefix)}-(?P<family>{FAMILY})` \(\d+\)")
+
+    def restated(m: re.Match[str]) -> str:
+        family = m["family"]
+        return f"`{prefix}-{family}` ({counts[family]})" if family in counts else m[0]
+
+    blocks = (each_text(b, lambda text: stated.sub(restated, text)) for b in doc.blocks)
+    return Doc(doc.frontmatter, tuple(blocks))
 
 
 # ------------------------------------------------------------------

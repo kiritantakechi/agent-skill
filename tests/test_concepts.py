@@ -40,9 +40,7 @@ def test_every_pair_of_base_standards_is_compared_and_a_delta_with_its_anchor(
     }
 
 
-EMPTY: Final = (
-    "# {0}\n\nScope: s.\n\n## Contents\n\n- **Concepts**\n\n---\n\n## Concepts\n"
-)
+EMPTY: Final = "# {0}\n\nScope: s.\n\n## Contents\n\n- Concepts\n\n---\n\n## Concepts\n"
 
 
 def _unheld(scratch: Path, chapter: str) -> Tree:
@@ -81,7 +79,8 @@ def test_an_entry_holding_two_rules_takes_their_pair_out_of_the_notes(
     )
     root = root_of(scratch)
     (root / ABSTRACT / "naming.md").write_text(
-        "# Naming\n\nScope: s.\n\n## Contents\n\n- AS-NAME-01 [M] Pair names\n\n---\n\n"
+        "# Naming\n\nScope: s.\n\n## Contents\n\n"
+        "- **Pairs**\n  - AS-NAME-01 [M] Pair names\n\n---\n\n"
         "## Pairs\n\n### AS-NAME-01 [M] Pair names\n\nSaid.\n\n"
         "| Standard | Rule | Relation | Tier | Reason |\n|---|---|---|---|---|\n" + rows
     )

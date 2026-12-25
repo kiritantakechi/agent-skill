@@ -128,8 +128,7 @@ def _template(abstract: Abstract, chapter: Chapter) -> Iterator[Finding]:
     """Check for a title naming the concept, a scope, agreeing contents.
 
     The template every standard's chapter is in: a title with no family
-    code, a `Scope:` paragraph, then a contents list that lists each
-    entry by its ID, tier and title, in order.
+    code, a `Scope:` paragraph, then the contents its sections give.
     """
     typed = chapter.typed
     where = abstract.at(chapter.path)
@@ -138,13 +137,8 @@ def _template(abstract: Abstract, chapter: Chapter) -> Iterator[Finding]:
         said.append("a title naming the concept, with no family code")
     if not (typed.scope and is_scope(typed.scope[0])):
         said.append(f"a `{SCOPE}` paragraph saying what it owns")
-    listed = (
-        None
-        if typed.contents is None
-        else [(e.id, e.tier, e.title) for e in typed.contents.entries]
-    )
-    if listed != [(r.id, r.tier, r.title) for r in typed.rules]:
-        said.append("contents listing each entry's ID, tier and title, in order")
+    if typed.contents is None or typed != typed.indexed():
+        said.append("contents listing each section's entries, as `fmt` renders them")
     if said:
         yield Finding(
             f"`{chapter.name}` is not in the chapter template: it lacks "
