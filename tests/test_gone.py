@@ -240,17 +240,15 @@ def test_the_driver_fails_a_gone_row_the_release_provides(tmp_path: Path) -> Non
     demo.build(tmp_path)
     root = tmp_path / demo.PROFILE.name
     migration = root / "references" / "migration.md"
-    migration.write_text(
-        migration.read_text().replace(
-            "| `old_flag` | `new_flag` | alias | 1.1 | DS-MIG-01 |\n",
-            "| `old_flag` | `new_flag` | alias | 1.1 | DS-MIG-01 |\n"
-            "| `os.getcwd` | `pathlib.Path.cwd` | gone | 1.1 | DS-MIG-01 |\n"
-            "| `glob.glob0` | `glob.glob` | gone | 1.1 | DS-MIG-01 |\n"
-            "| `print >>f` | `print(file=f)` | gone | 1.1 | DS-MIG-01 |\n",
-        )
-    )
+    live = "| `os.getcwd` | `pathlib.Path.cwd` | gone | 1.1 | DS-MIG-01 |"
+    taken = "| `glob.glob0` | `glob.glob` | gone | 1.1 | DS-MIG-01 |"
+    unprobed = "| `print >>f` | `print(file=f)` | gone | 1.1 | DS-MIG-01 |"
+    lines = migration.read_text().splitlines()
+    last = lines.index("| `old_flag` | `new_flag` | alias | 1.1 | DS-MIG-01 |")
+    lines[last + 1 : last + 1] = [live, taken, unprobed]
+    migration.write_text("\n".join(lines) + "\n")
     found = list(gone(python.TOOLCHAIN, Skill(root, demo.PROFILE), tmp_path / "out"))
-    assert [(str(f.branch), f.where.line) for f in found] == [
-        (str(GONE_LIVE), 17),
-        (str(GONE_UNPROBED), 19),
+    assert [(f.branch, f.where.line) for f in found] == [
+        (GONE_LIVE, lines.index(live) + 1),
+        (GONE_UNPROBED, lines.index(unprobed) + 1),
     ]
