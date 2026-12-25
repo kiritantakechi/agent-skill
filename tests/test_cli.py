@@ -16,7 +16,7 @@ from agent_skill.ids import Location
 from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import Skill, Tree
 from agent_skill.report import Branch, Finding, Level
-from support import build, snapshot
+from support import build, snapshot, versioned
 
 
 def help_text(capsys: pytest.CaptureFixture[str], *argv: str) -> str:
@@ -107,6 +107,7 @@ def test_skill_chooses_findings_and_never_what_a_check_reads(
 def repo(tmp_path: Path) -> Path:
     """Return a repository of one demo standard, off this checkout."""
     build(tmp_path / SKILLS)
+    versioned(tmp_path, "1.2.0")
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()
     return tmp_path

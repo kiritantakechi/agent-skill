@@ -41,9 +41,9 @@ DECIDED: Final = "Decided by tools"
 #: The H2 a contents list sits under.
 CONTENTS: Final = "Contents"
 
-#: The H2 a renumbering's rename table sits under, after the revision
-#: it names.
-RENAMED: Final = re.compile(r"Rule IDs before the .+ revision")
+#: The H2 a renumbering's rename table sits under, naming the version
+#: that first had the new IDs.
+RENAMED: Final = re.compile(r"Rule IDs before \d+\.0\.0")
 
 #: The labels a rule's parts open with, and the shape any label has.
 WHY: Final = "**Why:**"

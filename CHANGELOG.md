@@ -28,8 +28,8 @@ The standards target Python 3.15, Rust 1.101, Zig 0.17 and Bevy 0.20. No rule ID
 
 ### Changed
 
-- Every `[M]` and `[M!]` title commands or prohibits, so 112 titles read differently and ask for the
-  same thing.
+- Every `[M]` and `[M!]` title commands or prohibits. 113 titles read differently, and each asks for
+  what it did.
 - python-style pins ruff 0.17.8, ty 1.5.0, CPython 3.15.3 and uv 0.14.
 - rust-style no longer asks for a `BufReader` around stdin, whose lock already is one (RS-PERF-19).
 - zig-style's workflow reads the repository and nothing else, and keeps no token on disk.
@@ -37,6 +37,9 @@ The standards target Python 3.15, Rust 1.101, Zig 0.17 and Bevy 0.20. No rule ID
 
 ### Fixed
 
+- All four: `references/renames.md` says what each ID of 1.0.0 is now, and names each table by the
+  version that changed the IDs. It had a table only for the IDs from before 1.0.0, in which an ID
+  cited under 1.0.0 finds another rule.
 - rust-style and bevy-style: the workflow's minimum-version job installed Rust 1.1, because YAML
   reads an unquoted `1.100` as a number. Whoever copied `assets/ci.yml` from 3.0.0 has to quote the
   version.

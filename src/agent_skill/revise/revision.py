@@ -15,6 +15,7 @@ from agent_skill.revise.plan import (
     ReviseError,
 )
 from agent_skill.revise.projection import reprojected
+from agent_skill.revise.renames import heading
 from agent_skill.revise.repository import Repository
 from agent_skill.revise.rewrite import Rewrite
 from agent_skill.revise.standard import Standard
@@ -117,9 +118,11 @@ def revise(
     read = Repository.read(repo, standards, rewrite)
     _refuse(standards, read.cites)
     writes = dict(read.writes)
+    title = heading(repo)
     for std in standards:
-        if (renames := std.renames(read.renames.get(std.skill.renames_md))) is not None:
-            writes[std.skill.renames_md] = renames
+        path = std.skill.renames_md
+        if (renames := std.renames(read.renames.get(path), title)) is not None:
+            writes[path] = renames
     for std in standards:
         if std.relocated and (md := reprojected(std, writes)) is not None:
             writes[std.skill.skill_md] = md

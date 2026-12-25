@@ -25,7 +25,6 @@ from agent_skill.revise.renames import (
     TITLE,
     carried,
     extended,
-    heading,
     rowed,
     started,
 )
@@ -186,17 +185,17 @@ class Standard:
         scope = (*typed.scope, Paragraph(words(NAMED)))
         self.edited[migration.path] = replace(typed, scope=scope)
 
-    def renames(self, doc: Doc | None) -> str | None:
+    def renames(self, doc: Doc | None, title: str) -> str | None:
         """Carry `renames.md` through the revision; None if unchanged.
 
         `doc` is the file as it stands with its prose respelled, or None
         when there is no file yet. Each table maps the IDs from before
-        one revision to the IDs now, so every change moves each of its
-        originals forward; the table for this revision is started if an
-        ID changed and it is missing, and goes again once its rows are
-        gone, as when a move is moved back: it records no change.
+        one version to the IDs now, so every change moves each of its
+        originals forward. The one under `title`, for the version this
+        revision ships in, is started if an ID changed and it is
+        missing, and goes again once its rows are gone, as when a move
+        is moved back: it records no change.
         """
-        title = heading(self.skill)
         if doc is None:
             if not self.renamed:
                 return None

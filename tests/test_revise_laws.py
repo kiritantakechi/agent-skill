@@ -385,13 +385,13 @@ def titled(standard: Skill) -> dict[RuleId, str]:
     return titles | {r.id: str(r.id) for r in standard.core}
 
 
-def history(standard: Skill) -> dict[RuleId, Becomes]:
-    """Return where the table for `standard`'s revision sends each ID.
+def history(repo: Path, standard: Skill) -> dict[RuleId, Becomes]:
+    """Return where the table for the coming version sends each ID.
 
-    A target with no table yet has changed no ID: each rule is itself.
+    With no table yet, no ID has changed: each rule is itself.
     """
     renames = Chapter.read(Doc.parse(standard.renames_md.read_text())).renames
-    table = next((t for t in renames if t.heading == heading(standard)), None)
+    table = next((t for t in renames if t.heading == heading(repo)), None)
     if table is None:
         return {r.id: r.id for r in (*standard.chapter_rules, *standard.core)}
     return mapped(table)
@@ -445,7 +445,7 @@ def test_every_citation_names_its_rule_after_or_the_table_says_why(
 ) -> None:
     name, plan = plans(repo, seed)
     before = skill(repo, name)
-    prefix, titles, table = before.prefix, titled(before), history(before)
+    prefix, titles, table = before.prefix, titled(before), history(repo, before)
     edited = {
         c.path.relative_to(repo)
         for c in before.chapters
@@ -468,7 +468,7 @@ def test_every_citation_names_its_rule_after_or_the_table_says_why(
             assert found == expected, path
 
     # The table: every original goes where the plan sent it.
-    for original, was in history(after).items():
+    for original, was in history(repo, after).items():
         prior = table[original]
         if not isinstance(prior, RuleId):
             assert was == prior, original

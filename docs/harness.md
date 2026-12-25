@@ -125,9 +125,11 @@ and that the renumbering would give to one. For the same reason no shared passag
 `fmt` would write back the citation `revise` had to remove. A revision followed by its inverse
 restores every byte, which the tests hold on copies of the shipped standards.
 
-Each revision adds a table to the standard's `references/renames.md`: the range each family ran
-before it, and the rule, tool row or removal that each changed ID became. Only the migration chapter
-names that file, so a reader holding an old ID finds it and nobody else loads it.
+A revision is recorded in the standard's `references/renames.md`, in the table of the major version
+it ships in: the range each family ran before that version, and the rule, tool row or removal that
+each changed ID became. The tables of earlier versions are carried forward, so each gives what its
+IDs are now. Only the migration chapter names that file, so a reader holding an old ID finds it and
+nobody else loads it.
 
 ## The eval suite
 

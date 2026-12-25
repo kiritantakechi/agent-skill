@@ -276,7 +276,7 @@ def test_a_rename_row_that_says_nothing_known_reads_as_nothing() -> None:
     assert parse_becomes("see above") is None
 
 
-RENAMED: Final = """## Rule IDs before the Demo 1.2 revision
+RENAMED: Final = """## Rule IDs before 2.0.0
 
 Before the revision the family ran `XS-OUT-01`\u2013`XS-OUT-04`.
 
@@ -311,7 +311,7 @@ def test_only_the_rename_tables_section_cites_nothing() -> None:
     kept = list(citing(doc))
     assert Heading(2, "Format") in kept
     assert Heading(2, "After") in kept
-    assert Heading(2, "Rule IDs before the Demo 1.2 revision") not in kept
+    assert Heading(2, "Rule IDs before 2.0.0") not in kept
     assert not any(isinstance(b, Table) and b.header[0] == "Before" for b in kept)
 
 

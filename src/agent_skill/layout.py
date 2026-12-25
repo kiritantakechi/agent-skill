@@ -22,6 +22,15 @@ CHECKOUT: Final = Path(__file__).resolve().parents[2]
 #: The plugin this repository publishes: its manifest, and its skills.
 PLUGIN: Final = Path("plugins") / "style-standards"
 
+#: Where each host reads the plugin's manifest, from the plugin's root.
+#: Beside a `.claude-plugin/`, Antigravity's docs give its own folder,
+#: which wins over a `plugin.json` at the root.
+CLAUDE_MANIFEST: Final = Path(".claude-plugin") / "plugin.json"
+ANTIGRAVITY_MANIFEST: Final = Path(".antigravity-plugin") / "plugin.json"
+
+#: Where Claude Code reads the marketplace.
+MARKETPLACE: Final = Path(".claude-plugin") / "marketplace.json"
+
 #: Every skill, one directory each.
 SKILLS: Final = PLUGIN / "skills"
 

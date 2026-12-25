@@ -491,12 +491,11 @@ row SHALL have a probe, and every probe SHALL have a row.
 
 ### Requirement: Rule IDs are dense, and a renumbering ships its rename table
 
-Within a chapter, rule numbers SHALL run 01, 02, … with no gaps and no letter suffixes. Whenever IDs
-change, the standard's `references/renames.md` SHALL state the range each family ran before the
-revision, and SHALL carry a table mapping every old ID that changed to its new ID, or to the
-lint-table row or removal that replaced it. An old ID in range that the table does not list is
-unchanged. `migration.md` SHALL name `renames.md` once; nothing on the reading path in SKILL.md
-SHALL name it.
+Within a chapter, rule numbers SHALL run 01, 02, … with no gaps and no letter suffixes. For each
+major version that changed IDs, `references/renames.md` SHALL have a table named by that version:
+the range each family ran before it, and each old ID that changed, with its ID now or the lint-table
+row or removal that replaced it. An old ID in range that the table does not list is unchanged.
+`migration.md` SHALL name `renames.md` once; nothing on the reading path in SKILL.md SHALL name it.
 
 #### Scenario: A chapter has a gap
 
@@ -508,6 +507,12 @@ SHALL name it.
 - **WHEN** a rule is removed or demoted to a lint-table row
 - **THEN** the chapter is renumbered, and the rename table records the old ID with what replaced it,
   so a citation made before the change can still be resolved
+
+#### Scenario: A citation made under an earlier major version
+
+- **WHEN** a reader holds an ID cited under one major version, and two later ones changed IDs
+- **THEN** the first table named by a later version gives what that ID is now, because each table is
+  carried through every revision after it
 
 #### Scenario: An ID kept its number
 

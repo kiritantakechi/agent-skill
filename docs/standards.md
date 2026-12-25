@@ -21,7 +21,8 @@ A reader who knows where one standard keeps something finds it in the next.
 - A chapter's contents list its sections and their rules, and section 6 counts each family's rules.
   `fmt` renders both, so a rule's tier and title are written once, in its heading (`anatomy`,
   `skeleton`).
-- Rule numbers are dense, and `references/renames.md` maps every old ID to what it became.
+- Rule numbers are dense, and `references/renames.md` has a table for each major version that
+  changed them, from every ID before it to what the ID is now.
 - Section 2 is three subsections. 2.1 and 2.2 are the migration table's `changed` and `gone` rows of
   the target release, rendered by `fmt`; each item of 2.3 names the rule that owns it (`skeleton`).
 - Section 3 opens with the abstract standard's design questions, word for word and in order, each

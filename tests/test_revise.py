@@ -19,7 +19,7 @@ from agent_skill.layout import SKILLS
 from agent_skill.model import Skill, Tree
 from agent_skill.revise.chapters import COMPILER_LEAD, LEAD
 from agent_skill.revise.renames import TITLE, heading
-from support import DEMO, build, snapshot
+from support import DEMO, build, snapshot, versioned
 lazy from agent_skill.doc.chapter import Becomes, RenameTable
 
 #: A rule of the repositories built here, which no check reads whole.
@@ -75,6 +75,7 @@ def repo(tmp_path: Path) -> Path:
         'PATH = "demo-style/references/free-threading.md"  # DS-FT-01, DS-ERR-99\n'
     )
     (tmp_path / "README.md").write_text("Nothing about DS rules.\n")
+    versioned(tmp_path, "1.2.0")
     return tmp_path
 
 
@@ -164,7 +165,7 @@ def test_another_skills_rename_table_follows_the_renumbering(repo: Path) -> None
     other = repo / SKILLS / "other-style" / "references" / "renames.md"
     other.parent.mkdir(parents=True)
     other.write_text(
-        "# Renamed\n\n## Rule IDs before the Other 1.0 revision\n\n"
+        "# Renamed\n\n## Rule IDs before 1.0.0\n\n"
         "Before the revision the families ran `OS-ERR-01`.\n\n"
         "| Before | Now |\n|---|---|\n"
         "| `OS-ERR-01` | removed — DS-ERR-02 states it |\n"
@@ -203,17 +204,27 @@ def test_the_rename_table_starts_renames_md_and_migration_names_it_once(
     assert text(repo, "migration.md").count("renames.md") == 1
 
 
-def test_the_table_is_named_by_the_target_not_the_patch(repo: Path) -> None:
-    """A patch release moves the pin and is not a new revision."""
-    assert heading(demo(repo)) == "Rule IDs before the Demo 1.2 revision"
+def test_the_table_is_named_by_the_version_with_the_new_ids(repo: Path) -> None:
+    """A changed ID is what moves the plugin to a major version."""
+    assert heading(repo) == "Rule IDs before 2.0.0"
+
+
+def test_a_revision_after_a_release_starts_a_table_of_its_own(repo: Path) -> None:
+    """An ID means one rule in one version and another in the next."""
+    run(repo, chapters=THREADS)
+    versioned(repo, "2.0.0")
+    run(repo, chapters={"concurrency": "async"})
+    first, second = tables(repo)
+    assert first.heading == "Rule IDs before 2.0.0"
+    assert rows(first)["DS-FT-01"] == rid("DS-ASYNC-01")
+    assert second.heading == "Rule IDs before 3.0.0"
+    assert rows(second) == {"DS-CONC-01": rid("DS-ASYNC-01")}
 
 
 def test_a_run_that_changes_nothing_starts_no_table(repo: Path) -> None:
     run(repo, chapters=THREADS)
     renames = demo(repo).renames_md
-    renames.write_text(
-        renames.read_text().replace("Demo 1.2 revision", "Demo 1.1 revision")
-    )
+    renames.write_text(renames.read_text().replace("before 2.0.0", "before 1.0.0"))
     before = renames.read_text()
     run(repo)
     assert renames.read_text() == before
@@ -396,7 +407,7 @@ def test_the_run_that_renames_the_migration_chapter_names_renames_md_there(
 def test_a_rename_table_anywhere_but_renames_md_stops_the_run(repo: Path) -> None:
     migration = repo / SKILLS / "demo-style/references/migration.md"
     migration.write_text(
-        migration.read_text() + "\n## Rule IDs before the Demo 1.1 revision\n\n"
+        migration.read_text() + "\n## Rule IDs before 1.0.0\n\n"
         "Before the revision the families ran `DS-ERR-01`.\n"
     )
     with pytest.raises(revise.ReviseError, match=r"in migration\.md; every one"):
@@ -445,7 +456,7 @@ MIGRATION: Final = f"""# Migration
 #: rule the revision added.
 TABLE: Final = f"""# Renamed
 
-## Rule IDs before the Demo 1.2 revision
+## Rule IDs before 2.0.0
 
 Before the revision the families ran `DS-ERR-01`{DASH}`DS-ERR-03` and `DS-MIG-01`.
 
@@ -470,6 +481,7 @@ def planned(tmp_path: Path) -> Path:
     )
     (root / "references" / "errors.md").write_text(ERRORS)
     (root / "references" / "migration.md").write_text(MIGRATION)
+    versioned(tmp_path, "1.2.0")
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()
     return tmp_path
@@ -792,6 +804,7 @@ def test_a_revision_leaves_a_conforming_skill_conforming(tmp_path: Path) -> None
     title and tier on it are the removed rule's until `fmt` renders it.
     """
     built = build(tmp_path / SKILLS)
+    versioned(tmp_path, "1.2.0")
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()
     run(tmp_path, {rid("DS-ERR-01"): rid("DS-ERR-02")})

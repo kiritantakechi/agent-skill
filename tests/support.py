@@ -3,10 +3,12 @@
 There is one demo, `checks.controls.demo`: a standard of three rules in
 normal form, which the controls break one property at a time. `build`
 writes it under a test's directory, `edit` and `reparse` read it again,
-and `repository` lays it out with its delta and its abstract standard.
+`repository` lays it out with its delta and its abstract standard, and
+`versioned` gives the plugin around it a version.
 """
 
 import importlib
+import json
 import pkgutil
 import random
 lazy from pathlib import Path
@@ -15,7 +17,7 @@ lazy from typing import Final
 import agent_skill
 from agent_skill import passages
 from agent_skill.checks.controls import demo
-from agent_skill.layout import SKILLS
+from agent_skill.layout import CLAUDE_MANIFEST, PLUGIN, SKILLS
 from agent_skill.model import Skill, Tree
 lazy from agent_skill.profiles import Profile
 
@@ -65,6 +67,13 @@ def repository(root: Path) -> Tree:
     demo.build_delta(skills)
     demo.build_abstract(root)
     return Tree.of(Skill(skills / name, p) for name, p in demo.PROFILES.items())
+
+
+def versioned(repo: Path, version: str) -> None:
+    """Write the manifest that states the version the plugin is at."""
+    manifest = repo / PLUGIN / CLAUDE_MANIFEST
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps({"version": version}))
 
 
 def seeded(seed: int) -> random.Random:

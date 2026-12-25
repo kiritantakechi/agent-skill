@@ -123,7 +123,7 @@ CONTROLS: Final = (
         edit(
             _MIGRATION,
             "\n## Decided by tools\n",
-            "\n## Rule IDs before the Python 3.14 revision\n\n"
+            "\n## Rule IDs before 1.0.0\n\n"
             "Before the revision the families ran `PS-MIG-01`.\n\n"
             "## Decided by tools\n",
         ),

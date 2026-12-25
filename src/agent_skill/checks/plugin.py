@@ -25,19 +25,18 @@ from agent_skill.changelog import notes
 from agent_skill.checks.record import check
 from agent_skill.doc import Doc
 from agent_skill.ids import Location
-from agent_skill.layout import CHANGELOG, PLUGIN, SKILL_MD, SKILLS
+from agent_skill.layout import (
+    ANTIGRAVITY_MANIFEST,
+    CHANGELOG,
+    CLAUDE_MANIFEST,
+    MARKETPLACE,
+    PLUGIN,
+    SKILL_MD,
+    SKILLS,
+)
 from agent_skill.proc import have, run
 from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.model import Tree
-
-#: Where each host reads the plugin's manifest, from the plugin's root.
-#: Beside a `.claude-plugin/`, Antigravity's docs give its own folder,
-#: which wins over a `plugin.json` at the root.
-CLAUDE_MANIFEST: Final = Path(".claude-plugin") / "plugin.json"
-ANTIGRAVITY_MANIFEST: Final = Path(".antigravity-plugin") / "plugin.json"
-
-#: Where Claude Code reads the marketplace, from the repository's root.
-MARKETPLACE: Final = Path(".claude-plugin") / "marketplace.json"
 
 #: Each manifest, where a finding about it lies.
 AT_CLAUDE: Final = Location(file=(PLUGIN / CLAUDE_MANIFEST).as_posix())

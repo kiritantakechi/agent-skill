@@ -55,7 +55,7 @@ the build turns into an error breaks it on a toolchain bump, in code nobody chan
 
 | Standard | Rule | Relation | Tier | Reason |
 |---|---|---|---|---|
-| python-style | PS-MIG-06 | realizes | [M] | |
+| python-style | PS-MIG-07 | overrides | [S] | A deprecated name only warns, for two releases or more, so the move is a default that a comment may put off |
 | rust-style | RS-MIG-04 | realizes | [M] | |
 | zig-style | ZS-MIG-01 | realizes | [M] | |
 

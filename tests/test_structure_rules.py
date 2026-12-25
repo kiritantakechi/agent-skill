@@ -51,7 +51,7 @@ HISTORY: Final = "# Renamed Rule IDs\n"
 
 RENAMES: Final = f"""
 
-## Rule IDs before the Demo 1.2 revision
+## Rule IDs before 2.0.0
 
 {RANGES}
 

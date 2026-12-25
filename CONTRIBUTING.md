@@ -173,12 +173,14 @@ version here.
 ## Releasing
 
 A release bumps `version` in both `plugin.json` files, which `plugin` holds to one value, and an
-install stays on its version until that changes. The version has a section in `CHANGELOG.md`, for
-whoever follows the standards: rules by ID, targets, and what they have to change.
-`claude plugin tag plugins/style-standards` tags the commit `style-standards--v<version>`, and the
-tag runs `package.yml`, which publishes that section as the release's notes and attaches each skill
-as `<name>.skill` and `<name>.zip`: one archive under two names, a folder named after the skill with
-`SKILL.md` directly in it, the shape a skill upload takes.
+install stays on its version until that changes. It is the last change before the tag, since a
+revision records its IDs under the major version after the one it finds there. The version has a
+section in `CHANGELOG.md`, for whoever follows the standards: rules by ID, targets, and what they
+have to change. `claude plugin tag plugins/style-standards` tags the commit
+`style-standards--v<version>`, and the tag runs `package.yml`, which publishes that section as the
+release's notes and attaches each skill as `<name>.skill` and `<name>.zip`: one archive under two
+names, a folder named after the skill with `SKILL.md` directly in it, the shape a skill upload
+takes.
 
 The major version moves when an ID cited under the last one may name another rule or none: a
 renumbering, a family removed, or a rule moved to another chapter.

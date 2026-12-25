@@ -20,7 +20,7 @@ files the root sits among is the modules chapter's.
   - ZS-API-07 [M] Centralize state manipulation: helpers compute the change, the parent applies it
 - **Symmetry**
   - ZS-API-08 [M] Give every operation its inverse, or document why there is none
-  - ZS-API-09 [M] Keep parameter order identical across sibling functions
+  - ZS-API-09 [M] Keep argument order identical across sibling functions
   - ZS-API-10 [M] Give the members of one error set a uniform shape
 - **Evolution**
   - ZS-API-11 [M] Keep a deprecated declaration for a release, and name its replacement
@@ -310,7 +310,7 @@ elsewhere — and silence reads as an oversight that gets worked around.
 **Check:** list the public operations on each type in pairs. Every unpaired one either gains its
 inverse or gains a doc comment saying why it cannot have one.
 
-### ZS-API-09 [M] Keep parameter order identical across sibling functions
+### ZS-API-09 [M] Keep argument order identical across sibling functions
 
 Fix the order once and do not vary it: if one function takes `(io, gpa, target, source)`, its
 siblings do too. ZS-NAME-11 fixes the order for function-value slots by copying `std.sort`; this
