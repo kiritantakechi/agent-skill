@@ -10,7 +10,7 @@ compared it.
 
 import pytest
 
-from agent_skill.lang.python import _catalog, _codes_in
+from agent_skill.toolchains.python import _catalog, _codes_in
 
 
 @pytest.fixture(scope="module")

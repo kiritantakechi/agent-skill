@@ -19,7 +19,7 @@ from agent_skill.profiles.record import (
     rules,
 )
 from agent_skill.report import Level, declare, fail, note
-lazy from agent_skill.model import Block
+lazy from agent_skill.examples import Block
 lazy from agent_skill.report import Branch, Finding
 
 #: Why an example is excused from `missing_docs`.

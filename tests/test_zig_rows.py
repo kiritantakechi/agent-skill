@@ -6,8 +6,8 @@ import pytest
 
 from agent_skill.doc.chapter import LintRow
 from agent_skill.ids import Location
-from agent_skill.lang.zig import compile_errors, phrase, zig_rows
 from agent_skill.proc import have
+from agent_skill.toolchains.zig import compile_errors, phrase, zig_rows
 lazy from agent_skill.model import ToolRow
 
 UNUSED = "unused local constant"

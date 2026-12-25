@@ -21,8 +21,7 @@ from agent_skill.abstract import with_tiers
 from agent_skill.doc import Doc, Fence, Item, ListBlock, Quote, walk
 from agent_skill.doc.chapter import SkillMd, migration_header
 from agent_skill.doc.normal import listed, normal, projection, with_command
-from agent_skill.lang import execute, judged, toolchain_for
-from agent_skill.model import Block, Skill
+from agent_skill.model import Skill
 from agent_skill.report import Finding, Level, declare, fail, note
 from agent_skill.sections import (
     numbered,
@@ -31,9 +30,12 @@ from agent_skill.sections import (
     subsections,
     target,
 )
+from agent_skill.toolchains import toolchain_for
+from agent_skill.toolchains.step import execute, judged
 from agent_skill.vocabulary import MIGRATION
 lazy from agent_skill import doc
 lazy from agent_skill.abstract import Abstract
+lazy from agent_skill.examples import Block
 
 # The branches `fmt` reports through. It is a command rather than a
 # check, so no control is owed them.

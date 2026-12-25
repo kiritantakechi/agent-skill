@@ -25,9 +25,9 @@ from agent_skill import workflow
 from agent_skill.checks import check, per_skill
 from agent_skill.harness import HARNESS, pinned, version_mismatch
 from agent_skill.ids import Location, Version
-from agent_skill.lang import needs, toolchain_for
 from agent_skill.proc import have, run, tool_path
 from agent_skill.report import Level, declare, fail, unrun
+from agent_skill.toolchains import needs, toolchain_for
 lazy from agent_skill.harness import Tool
 lazy from agent_skill.model import Skill, Tree
 lazy from agent_skill.report import Finding

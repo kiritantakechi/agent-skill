@@ -4,44 +4,19 @@ They must be the same table: a reader who copies the shipped one has to
 get the lints the examples pass under, each at the level its rule names.
 """
 
-import re
 import tomllib
 lazy from collections.abc import Iterator
 
 from agent_skill.checks import check, per_skill
+from agent_skill.lang.rust import CARGO, CLIPPY, lint_table
 from agent_skill.report import Finding, Level, declare, fail
-from agent_skill.text import group
 lazy from agent_skill.model import Skill
-
-#: The asset whose `[workspace.lints]` is compared.
-CARGO = "assets/Cargo.toml"
-
-#: The asset holding clippy's own configuration.
-CLIPPY = "assets/clippy.toml"
 
 # The branches a finding of this check comes from.
 UNVERIFIED = declare("lints", "unverified", Level.FAIL)
 UNSHIPPED = declare("lints", "unshipped", Level.FAIL)
 LEVEL = declare("lints", "level", Level.FAIL)
 CLIPPY_CONFIG = declare("lints", "clippy_config", Level.FAIL)
-
-
-def table(text: str, prefix: str = "") -> dict[str, str]:
-    """Return a manifest's lint table: `section.lint` -> raw value."""
-    out: dict[str, str] = {}
-    section: str | None = None
-    for line in text.split("\n"):
-        if m := re.match(rf"^\[{prefix}lints\.(\w+)\]", line.strip()):
-            section = group(m)
-            continue
-        if line.strip().startswith("["):
-            section = None
-            continue
-        # Never empty when set: `\w+` matched at least one character.
-        if section is not None and "=" in line and not line.strip().startswith("#"):
-            key, value = line.split("=", 1)
-            out[f"{section}.{key.strip()}"] = value.split("#")[0].strip()
-    return out
 
 
 @check("lints", "the shipped lint table equals the verified one")
@@ -52,7 +27,7 @@ def lints(skill: Skill) -> Iterator[Finding]:
     crate = skill.profile.crate
     if crate is None or not manifest.exists():
         return
-    shipped = table(manifest.read_text(), "workspace.")
+    shipped = lint_table(manifest.read_text(), "workspace.")
     verified = {f"{s}.{k}": v for s, t in crate.lints.items() for k, v in t.items()}
 
     where = skill.at(CARGO)

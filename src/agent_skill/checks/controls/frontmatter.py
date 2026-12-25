@@ -4,7 +4,7 @@ from agent_skill.checks import frontmatter
 from agent_skill.checks.controls.demo import DEMO_MD, on_demo
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import RS, edit
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import SKILL_MD
 from agent_skill.profiles import rust_style
 
 _MD = f"{RS}/{SKILL_MD}"

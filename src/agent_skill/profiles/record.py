@@ -9,10 +9,10 @@ from dataclasses import dataclass, field
 lazy from collections.abc import Callable, Iterable, Mapping
 
 from agent_skill.ids import RuleId, Version
+lazy from agent_skill.examples import Block
 lazy from agent_skill.ids import Branch, Pin
 lazy from agent_skill.lang import Config
 lazy from agent_skill.lang.rust import RustCrate
-lazy from agent_skill.model import Block
 lazy from agent_skill.report import Finding
 
 #: A rule of a standard's own that reads an example's structure rather

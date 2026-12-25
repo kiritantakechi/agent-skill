@@ -44,7 +44,8 @@ from agent_skill.doc.chapter import (
 )
 from agent_skill.doc.normal import generated, listed, projection, stated
 from agent_skill.ids import RuleId, Version, cited, leading
-from agent_skill.model import REFERENCES, RENAMES_MD, SKILL_MD
+from agent_skill.layout import REFERENCES, SKILL_MD
+from agent_skill.model import RENAMES_MD
 from agent_skill.report import Level, declare, fail
 from agent_skill.sections import (
     CHAPTER_FILE,

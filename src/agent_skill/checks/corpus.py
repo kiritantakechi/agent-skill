@@ -15,7 +15,8 @@ lazy from collections.abc import Iterable
 lazy from agent_skill.checks.patterns import Pattern
 lazy from agent_skill.ids import Location, RuleId
 lazy from agent_skill.lang import language
-lazy from agent_skill.model import Skill, located
+lazy from agent_skill.layout import located
+lazy from agent_skill.model import Skill
 
 
 @dataclass(frozen=True, slots=True)

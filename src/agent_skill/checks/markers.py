@@ -8,10 +8,11 @@ import re
 lazy from collections.abc import Iterator
 
 from agent_skill.checks import check, per_skill
+from agent_skill.examples import MARKERS
 from agent_skill.lang import comments
-from agent_skill.model import MARKERS
 from agent_skill.report import Finding, Level, declare, fail
-lazy from agent_skill.model import Block, Skill
+lazy from agent_skill.examples import Block
+lazy from agent_skill.model import Skill
 
 
 def _stray_verdict() -> re.Pattern[str]:

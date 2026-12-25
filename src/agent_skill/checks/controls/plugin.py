@@ -5,8 +5,7 @@ lazy from pathlib import Path
 from agent_skill.checks import plugin
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import LICENSE, drop_line, edit, remove
-from agent_skill.layout import PLUGIN, SKILLS
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import PLUGIN, SKILL_MD, SKILLS
 lazy from agent_skill.checks.controls.record import Edited
 
 _CLAUDE = (PLUGIN / plugin.CLAUDE_MANIFEST).as_posix()

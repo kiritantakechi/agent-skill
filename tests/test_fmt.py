@@ -8,12 +8,13 @@ import pytest
 from agent_skill import shared
 from agent_skill.doc import canonical
 from agent_skill.fmt import format_skill, put_back
-from agent_skill.lang import toolchain_for
-from agent_skill.lang.rust import RustCrate, rebase, unrebase
 from agent_skill.lang.zig import ZigBuild
 from agent_skill.profiles import PROFILES, bevy_style, python_style, rust_style
 from agent_skill.report import Level
+from agent_skill.toolchains import toolchain_for
+from agent_skill.toolchains.rust import rebase, unrebase
 from support import DEMO, build, edit, reparse
+lazy from agent_skill.lang.rust import RustCrate
 
 
 def test_rebasing_points_a_block_into_its_module_and_back() -> None:

@@ -18,13 +18,13 @@ from agent_skill.doc.chapter import (
     Section,
 )
 from agent_skill.ids import RuleId
-from agent_skill.model import REFERENCES
+from agent_skill.layout import REFERENCES
 from agent_skill.revise.plan import ReviseError
 lazy from agent_skill.doc.chapter import LintRow, Rule
-lazy from agent_skill.lang import toolchains
 lazy from agent_skill.model import Chapter as File
 lazy from agent_skill.model import Skill
 lazy from agent_skill.revise.plan import Moved
+lazy from agent_skill.toolchains import TOOLCHAINS
 
 #: What a contents list holds, at one depth.
 type Items = tuple[Group | Entry, ...]
@@ -98,7 +98,7 @@ _HEADER = ("Tool", "Lint", "Level", "Forbids")
 
 def compilers() -> frozenset[str]:
     """Return the tools whose rows are errors the compiler reports."""
-    return frozenset(t for tc in toolchains() for t in tc.compilers)
+    return frozenset(t for tc in TOOLCHAINS for t in tc.compilers)
 
 
 def with_rows(chapter: Chapter, rows: Sequence[LintRow], name: str) -> Chapter:

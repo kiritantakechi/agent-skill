@@ -22,8 +22,7 @@ lazy from collections.abc import Iterator
 from agent_skill.checks import check
 from agent_skill.doc import Doc
 from agent_skill.ids import Location
-from agent_skill.layout import PLUGIN, SKILLS
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import PLUGIN, SKILL_MD, SKILLS
 from agent_skill.proc import have, run
 from agent_skill.report import Level, declare, fail, note, unrun
 lazy from agent_skill.model import Tree

@@ -25,7 +25,7 @@ from agent_skill.profiles.record import (
 )
 from agent_skill.report import Finding, Level, declare, fail
 from agent_skill.text import group
-lazy from agent_skill.model import Block
+lazy from agent_skill.examples import Block
 
 #: `#[derive(Component, Debug, …)]`, possibly wrapped across lines by
 #: rustfmt.

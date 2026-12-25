@@ -95,9 +95,9 @@ def _templated(skill: Skill, desc: str) -> Iterator[Finding]:
     """
     where = skill.at()
     if desc and shared.description(skill).fullmatch(desc) is None:
-        template = " ".join((shared.HERE / shared.DESCRIPTION).read_text().split())
         yield fail(
-            f"description does not fill the shared template `{template}`",
+            "description does not fill the shared template "
+            f"`{shared.description_template()}`",
             where,
             TEMPLATE,
         )

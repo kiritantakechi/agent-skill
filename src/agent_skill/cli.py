@@ -20,10 +20,10 @@ from agent_skill.doc.chapter import print_becomes
 from agent_skill.evals import generate, write
 from agent_skill.fmt import format_abstract, format_skill
 from agent_skill.ids import RuleId
-from agent_skill.lang import toolchain_for
 from agent_skill.layout import CHECKOUT, EVALS, SKILLS, in_repository, root_of
 from agent_skill.model import Skill, Tree, discover
 from agent_skill.report import Level, Result
+from agent_skill.toolchains import toolchain_for
 lazy from agent_skill import revise
 lazy from agent_skill.measure import entries, table
 lazy from agent_skill.report import Finding

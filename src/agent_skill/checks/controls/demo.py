@@ -25,8 +25,8 @@ from agent_skill.doc import canonical
 from agent_skill.doc.normal import older
 from agent_skill.ids import Pin
 from agent_skill.lang.python import PythonSnippet
-from agent_skill.layout import ABSTRACT, SKILLS
-from agent_skill.model import REFERENCES, SKILL_MD, Skill
+from agent_skill.layout import ABSTRACT, REFERENCES, SKILL_MD, SKILLS
+from agent_skill.model import Skill
 from agent_skill.profiles import Delta, Evals, Profile
 from agent_skill.profiles.record import listed, rules
 lazy from agent_skill.checks.controls.record import Defect, Edited

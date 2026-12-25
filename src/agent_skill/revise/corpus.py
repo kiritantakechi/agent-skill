@@ -9,8 +9,8 @@ from agent_skill.doc import Doc, text_of
 from agent_skill.doc.chapter import history
 from agent_skill.ids import RuleId, cited
 from agent_skill.layout import ABSTRACT, SKILLS, documents
+from agent_skill.revise.projection import counted
 from agent_skill.revise.rewrite import respelled
-from agent_skill.revise.skill_md import counted
 lazy from agent_skill.revise.rewrite import Rewrite
 lazy from agent_skill.revise.standard import Standard
 

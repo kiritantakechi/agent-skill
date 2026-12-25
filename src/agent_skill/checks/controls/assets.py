@@ -15,7 +15,7 @@ from agent_skill.checks.controls.scratch import (
     remove,
     write,
 )
-from agent_skill.lang import zig
+from agent_skill.toolchains import zig
 lazy from agent_skill.checks.controls.record import Edited
 
 _RUSTFMT = f"{RS}/assets/rustfmt.toml"

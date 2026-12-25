@@ -4,7 +4,7 @@
 line, so each case here is a crate root written out in full.
 """
 
-from agent_skill.model import Block, Marker
+from agent_skill.examples import Block, Marker
 from agent_skill.profiles.rust_style import public_crates, public_modules
 
 

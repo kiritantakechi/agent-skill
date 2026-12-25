@@ -7,9 +7,9 @@ from agent_skill.checks import pins
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import PY, RS, FixtureGoneError, edit
 from agent_skill.harness import pinned
-from agent_skill.lang import python
 from agent_skill.lang.python import INTERPRETER
 from agent_skill.lang.rust import RUST_RELEASE
+from agent_skill.toolchains import python
 lazy from agent_skill.checks.controls.record import Edited
 
 _PYPROJECT = f"{PY}/assets/pyproject.toml"

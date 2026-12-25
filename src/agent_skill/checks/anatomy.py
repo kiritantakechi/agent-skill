@@ -21,6 +21,7 @@ from agent_skill.doc import (
 )
 from agent_skill.doc.chapter import LABEL, ORDER, RELAXED, WHY, Element, citing
 from agent_skill.doc.normal import qualified, quoted, runs
+from agent_skill.examples import Marker, marker_line
 from agent_skill.ids import (
     DASH,
     FAMILY,
@@ -31,7 +32,6 @@ from agent_skill.ids import (
     releases,
     rule_id,
 )
-from agent_skill.model import Marker, marker_line
 from agent_skill.report import Level, declare, fail, note
 lazy from agent_skill.doc import Block
 lazy from agent_skill.doc.chapter import Entry, Rule

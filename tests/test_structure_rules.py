@@ -16,9 +16,9 @@ from agent_skill.checks.skeleton import skeleton
 from agent_skill.doc import text_of
 from agent_skill.doc.chapter import DECIDED, LintRow
 from agent_skill.ids import DASH, Location, Pin, RuleId
-from agent_skill.lang.python import python_rows
-from agent_skill.lang.rust import rust_catalog, rust_rows
 from agent_skill.model import Tree
+from agent_skill.toolchains.python import python_rows
+from agent_skill.toolchains.rust import rust_catalog, rust_rows
 from support import DEMO, build, edit, reparse
 lazy from agent_skill.model import Skill, ToolRow
 

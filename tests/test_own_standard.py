@@ -16,9 +16,10 @@ lazy from collections.abc import Iterator
 lazy from pathlib import Path
 
 from agent_skill.ids import Location
-from agent_skill.lang.python import INTERPRETER, cooldown
+from agent_skill.lang.python import INTERPRETER
 from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.proc import run
+from agent_skill.toolchains.python import cooldown
 
 ASSETS = CHECKOUT / SKILLS / "python-style" / "assets"
 TY = ("ty", "check", "--config-file", str(ASSETS / "ty.toml"))

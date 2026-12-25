@@ -10,9 +10,9 @@ import pytest
 
 from agent_skill.checks.controls import demo
 from agent_skill.ids import Relation
-from agent_skill.lang import toolchain_for
 from agent_skill.measure import concepts_measured, entries, found, measured, table
 from agent_skill.model import Skill
+from agent_skill.toolchains import toolchain_for
 from support import repository
 
 

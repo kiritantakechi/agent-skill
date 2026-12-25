@@ -12,7 +12,7 @@ from agent_skill.checks.controls.record import (
     GONE,
     SILENT,
 )
-from agent_skill.lang import python, rust, zig
+from agent_skill.toolchains import python, rust, zig
 lazy from agent_skill.ids import Branch
 
 #: What `controls` covers, as its documented row must state it: the

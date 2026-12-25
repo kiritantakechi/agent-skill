@@ -19,8 +19,8 @@ lazy from collections.abc import Iterable, Iterator
 from agent_skill.checks import check, per_skill
 from agent_skill.doc import text_of
 from agent_skill.doc.chapter import CHECK
-from agent_skill.lang import needs, toolchain_for, toolchains
 from agent_skill.report import Level, declare, fail
+from agent_skill.toolchains import TOOLCHAINS, needs, toolchain_for
 lazy from agent_skill.doc.chapter import LintRow, Rule
 lazy from agent_skill.model import Skill, ToolRow
 lazy from agent_skill.report import Finding
@@ -45,7 +45,7 @@ def levels() -> dict[str, frozenset[str]]:
     which is a rule with its Why and Check deleted. Each toolchain says
     which tools its rows name, and at which levels each fails.
     """
-    return {tool: lv for tc in toolchains() for tool, lv in tc.rows.items()}
+    return {tool: lv for tc in TOOLCHAINS for tool, lv in tc.rows.items()}
 
 
 def row_shape(rows: Iterable[ToolRow], tools: tuple[str, ...]) -> Iterator[Finding]:
@@ -242,7 +242,7 @@ def only_lint(rule: Rule) -> bool:
     and the words that join them: `**Check:** ruff `UP040`.` Such a rule
     is that lint's row.
     """
-    tools = {tool for tc in toolchains() for tool in tc.rows}
+    tools = {tool for tc in TOOLCHAINS for tool in tc.rows}
     said = text_of(rule.check).removeprefix(CHECK)
     spans = re.findall(r"`([^`]+)`", said)
     rest = re.findall(r"[A-Za-z][\w-]*", re.sub(r"`[^`]+`", " ", said))

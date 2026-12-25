@@ -7,8 +7,8 @@ import pytest
 from agent_skill import shared
 from agent_skill.doc import Doc, ListBlock
 from agent_skill.ids import cited
-from agent_skill.lang import toolchain_for
 from agent_skill.profiles import bevy_style, rust_style
+from agent_skill.toolchains import toolchain_for
 lazy from agent_skill.lang.rust import RustCrate
 lazy from agent_skill.model import Skill
 

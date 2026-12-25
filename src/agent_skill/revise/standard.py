@@ -16,7 +16,7 @@ from agent_skill.doc.chapter import (
     print_becomes,
 )
 from agent_skill.ids import RuleId
-from agent_skill.model import SKILL_MD, Skill
+from agent_skill.layout import SKILL_MD
 from agent_skill.revise.chapters import placed, with_rows, without
 from agent_skill.revise.plan import Moved, ReviseError
 from agent_skill.revise.renames import (
@@ -30,7 +30,7 @@ from agent_skill.revise.renames import (
     started,
 )
 from agent_skill.revise.skill_md import core_edited, remapped
-lazy from agent_skill.model import Chapter
+lazy from agent_skill.model import Chapter, Skill
 lazy from agent_skill.revise.plan import Becomes, Plan
 
 

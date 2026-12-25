@@ -24,7 +24,7 @@ from agent_skill.checks.anatomy import overlap
 from agent_skill.doc import Table, canonical, walk
 from agent_skill.doc.chapter import SCOPE, departures, departures_header, is_scope
 from agent_skill.ids import Breach, Location, Relation, RuleId, breaches, cited_lines
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import SKILL_MD
 from agent_skill.report import Level, declare, fail, note
 from agent_skill.sections import numbered
 lazy from agent_skill.abstract import Abstract, Realization

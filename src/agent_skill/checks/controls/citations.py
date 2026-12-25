@@ -24,8 +24,8 @@ from agent_skill.checks.controls.scratch import (
     remove,
     untouched,
 )
-from agent_skill.lang import python, rust, zig
 from agent_skill.lang.python import PythonSnippet
+from agent_skill.toolchains import python, rust, zig
 lazy from agent_skill.checks.controls.record import Defect
 
 # The configuration python-style ships.

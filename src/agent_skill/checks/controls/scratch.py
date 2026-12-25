@@ -20,12 +20,12 @@ from agent_skill.layout import (
     EVALS,
     PLUGIN,
     README,
+    REFERENCES,
     RESULTS,
     SKILLS,
     WORKFLOWS,
     root_of,
 )
-from agent_skill.model import REFERENCES
 from agent_skill.profiles import bevy_style, python_style, rust_style, zig_style
 lazy from agent_skill.checks.controls.record import Defect, Edited
 

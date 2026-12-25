@@ -9,10 +9,11 @@ lazy from pathlib import Path
 
 import pytest
 
-from agent_skill.lang.python import PythonSnippet, _enabled, _shipped
+from agent_skill.lang.python import PythonSnippet
 from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import Skill
 from agent_skill.proc import run
+from agent_skill.toolchains.python import _enabled, _shipped
 
 RUFF_TOML = CHECKOUT / SKILLS / "python-style" / "assets" / "ruff.toml"
 

@@ -27,8 +27,7 @@ from agent_skill.ids import (
     cited,
     cited_lines,
 )
-from agent_skill.layout import documents
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import SKILL_MD, documents
 from agent_skill.report import Level, declare, fail, unrun
 lazy from agent_skill.checks.corpus import Corpus, corpus_for
 lazy from agent_skill.checks.patterns import patterns_of

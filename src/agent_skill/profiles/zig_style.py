@@ -17,7 +17,7 @@ from agent_skill.profiles.record import (
     rules,
 )
 from agent_skill.report import Level, declare, fail
-lazy from agent_skill.model import Block
+lazy from agent_skill.examples import Block
 lazy from agent_skill.report import Finding
 
 # The branches of `conventions` and of `prose` this standard's own rules

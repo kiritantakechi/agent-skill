@@ -31,10 +31,10 @@ import agent_skill.proc
 from agent_skill.checks import all_checks, by_name, crossref, evals, pins
 from agent_skill.checks import toolchain as toolchain_check
 from agent_skill.checks.controls.record import UNEXERCISED
-from agent_skill.lang import python, rust, toolchain_for
 from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import Tree, discover
 from agent_skill.report import DECLARED, Level
+from agent_skill.toolchains import python, rust, toolchain_for
 lazy from agent_skill.checks import Check
 lazy from agent_skill.ids import Branch
 lazy from agent_skill.model import Skill

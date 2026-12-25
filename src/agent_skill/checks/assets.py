@@ -16,9 +16,9 @@ lazy from typing import Any
 
 from agent_skill.checks import check, per_skill
 from agent_skill.ids import cited
-from agent_skill.lang import needs, toolchains
 from agent_skill.proc import have, run
 from agent_skill.report import Level, declare, fail, unrun
+from agent_skill.toolchains import TOOLCHAINS, needs
 lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Skill
 lazy from agent_skill.report import Finding
@@ -139,7 +139,7 @@ def _kind(skill: Skill, path: Path, text: str) -> Iterator[Finding]:
     its shape.
     """
     tag = skill.at(path)
-    for toolchain in toolchains():
+    for toolchain in TOOLCHAINS:
         if path.suffix in toolchain.asset_suffixes:
             yield from toolchain.asset(path, tag)
     match path.suffix:

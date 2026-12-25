@@ -8,6 +8,9 @@ Every path below but `CHECKOUT` is relative to the repository root.
 
 from pathlib import Path
 
+from agent_skill.ids import Location
+lazy from agent_skill.ids import RuleId
+
 #: The checkout this package runs from: `src/agent_skill/` sits two
 #: levels below it. The one place the harness finds its own repository
 #: rather than the one a tree sits in, which `Tree.repository` names.
@@ -45,6 +48,12 @@ README = Path("README.md")
 CONTRIBUTING = Path("CONTRIBUTING.md")
 DOCS = Path("docs")
 
+#: The file every skill is read from first.
+SKILL_MD = "SKILL.md"
+
+#: The directory a skill keeps its chapters in.
+REFERENCES = "references"
+
 
 def documents(root: Path) -> list[Path]:
     """Return the documents at the repository `root`, README first."""
@@ -68,3 +77,23 @@ def in_repository(skills: Path) -> bool:
     and has no root to read anything beside it from.
     """
     return len(skills.parts) > len(SKILLS.parts) and root_of(skills) / SKILLS == skills
+
+
+def located(
+    skill: str | None,
+    document: str = "",
+    line: int | None = None,
+    rule: RuleId | None = None,
+) -> Location:
+    """Locate `line` of `document` in `skill`, under `rule`, if known.
+
+    A block or a chapter names its document by file name alone —
+    `SKILL.md`, or a chapter's `errors.md` — while a location names a
+    file by its path in the skill, so a bare chapter name is put under
+    `references/`; a name with a directory in it is already a path.
+    """
+    file = None
+    if document:
+        bare = document != SKILL_MD and "/" not in document
+        file = f"{REFERENCES}/{document}" if bare else document
+    return Location(skill, file, line, rule)

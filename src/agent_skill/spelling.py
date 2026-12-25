@@ -25,7 +25,7 @@ lazy from collections.abc import Iterable, Iterator, Mapping
 lazy from pathlib import Path
 
 from agent_skill.doc import CODE_SPAN
-lazy from agent_skill.lang import toolchains
+lazy from agent_skill.toolchains import TOOLCHAINS
 
 #: Words that are spelled `-our` in British English and `-or` here.
 _OUR = (
@@ -491,7 +491,7 @@ _SUFFIX = {
 
 def written_in(path: Path) -> str | None:
     """Return the language `path`'s extension says it is written in."""
-    declared = {tc.language.suffix: tc.language.fence for tc in toolchains()}
+    declared = {tc.language.suffix: tc.language.fence for tc in TOOLCHAINS}
     return {**_SUFFIX, **declared}.get(path.suffix)
 
 
@@ -500,9 +500,7 @@ def _reader(fence: str) -> _Comments | None:
     if fence in _COMMENT:
         marker = _COMMENT[fence]
         return _Comments(marker, "\"'" if marker == "#" else '"', docstrings=False)
-    found = next(
-        (tc.language for tc in toolchains() if tc.language.fence == fence), None
-    )
+    found = next((tc.language for tc in TOOLCHAINS if tc.language.fence == fence), None)
     if found is None:
         return None
     return _Comments(found.comment, found.quotes, docstrings=found.docstrings)

@@ -20,8 +20,7 @@ from agent_skill.checks.controls.scratch import (
     edit,
     retype,
 )
-from agent_skill.layout import README
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import README, SKILL_MD
 from agent_skill.profiles import bevy_style, rust_style
 lazy from agent_skill.checks.controls.record import Edited
 

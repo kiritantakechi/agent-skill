@@ -18,11 +18,12 @@ import agent_skill
 from agent_skill import vocabulary
 from agent_skill.checks import all_checks
 from agent_skill.ids import Version
-from agent_skill.lang import toolchain_for
-from agent_skill.lang.python import PythonSnippet, listed
+from agent_skill.lang.python import PythonSnippet
 from agent_skill.lang.rust import RustCrate
 from agent_skill.profiles import PROFILES, Profile
 from agent_skill.sections import gone_rows
+from agent_skill.toolchains import toolchain_for
+from agent_skill.toolchains.python import listed
 lazy from agent_skill.model import Skill
 
 PROFILED = list(PROFILES.values())
@@ -132,7 +133,7 @@ def test_a_domain_chapter_is_a_word_and_names_its_owner(profile: Profile) -> Non
 PACKAGE = Path(agent_skill.__file__).resolve().parent
 
 #: Where a fact about one skill or one toolchain may be spelled.
-OWNERS = ("profiles", "lang")
+OWNERS = ("profiles", "lang", "toolchains")
 
 
 def _names() -> tuple[set[str], set[str]]:

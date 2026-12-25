@@ -5,9 +5,9 @@ lazy from pathlib import Path
 import pytest
 
 from agent_skill.checks.toolchain import verify
-from agent_skill.lang.zig import ZIG, force_analysis, libc
 from agent_skill.model import Skill
 from agent_skill.proc import have
+from agent_skill.toolchains.zig import TOOLCHAIN, force_analysis, libc
 
 #: A private function with a type error that no test reaches: the
 #: compiler analyzes neither it nor a list of the `pub` declarations.
@@ -94,8 +94,8 @@ def test_a_private_function_is_analyzed(tmp_path: Path) -> None:
     (skill / "references" / "data.md").write_text(
         "# Data\n\n## Contents\n\n---\n\n### DS-DATA-01 [M] X\n\n" + fence
     )
-    extraction = ZIG.extract(Skill(skill, None), tmp_path / "out")
+    extraction = TOOLCHAIN.extract(Skill(skill, None), tmp_path / "out")
 
-    findings = list(verify(ZIG, extraction))
+    findings = list(verify(TOOLCHAIN, extraction))
 
     assert any("expected type 'bool'" in f.message for f in findings), findings

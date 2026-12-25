@@ -40,8 +40,7 @@ lazy from pathlib import Path
 from agent_skill.doc import Doc, Fence, Paragraph, opening_span, words
 from agent_skill.doc.chapter import ELIDED
 from agent_skill.ids import Location, RuleId, cited_lines
-from agent_skill.layout import EVALS, RESULTS
-from agent_skill.model import SKILL_MD
+from agent_skill.layout import EVALS, RESULTS, SKILL_MD
 lazy from agent_skill.doc import Block
 lazy from agent_skill.doc.chapter import Migration
 lazy from agent_skill.model import Skill, Tree
