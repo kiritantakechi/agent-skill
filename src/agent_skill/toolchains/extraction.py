@@ -8,7 +8,7 @@ unreachable.
 """
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from agent_skill.layout import located
@@ -46,7 +46,7 @@ class Unit:
         return self.block.where_at(offset if inside else 0)
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class Extraction:
     """A skill's examples, written where a toolchain can build them.
 
@@ -57,7 +57,7 @@ class Extraction:
 
     root: Path
     skill: Skill
-    units: list[Unit] = field(default_factory=list)
+    units: tuple[Unit, ...]
 
     def __bool__(self) -> bool:
         """Return whether any block was extracted at all."""
@@ -96,12 +96,12 @@ def standalone(skill: Skill, language: Language, root: Path) -> Extraction:
     for stale in root.glob(f"*{language.suffix}"):
         stale.unlink()
 
-    ex = Extraction(root, skill)
+    units: list[Unit] = []
     seen: Counter[str] = Counter()
     for block in extracted(skill, language):
         stem = Path(block.file).stem.replace("-", "_")
         path = root / f"{stem}_{seen[stem]:03d}{language.suffix}"
         seen[stem] += 1
         path.write_text(block.body)
-        ex.units.append(Unit(path, block))
-    return ex
+        units.append(Unit(path, block))
+    return Extraction(root, skill, tuple(units))

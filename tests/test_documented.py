@@ -8,16 +8,18 @@ its first two characters, and "every row carries a reason" would pass
 on them.
 """
 
+lazy from typing import Final
+
 import pytest
 
-from agent_skill.checks import all_checks
+from agent_skill.checks import CHECKS
 from agent_skill.checks.documented import DOCUMENT, documented_rows
 from agent_skill.layout import CHECKOUT
 
-SHIPPED = (CHECKOUT / DOCUMENT).read_text()
+SHIPPED: Final = (CHECKOUT / DOCUMENT).read_text()
 
 #: The table's header, which makes the lines under it a table.
-HEADER = "| Check | Catches | Why |\n|---|---|---|\n"
+HEADER: Final = "| Check | Catches | Why |\n|---|---|---|\n"
 
 
 def row(name: str, catches: str, why: str) -> str:
@@ -100,7 +102,7 @@ def test_a_stated_scope_is_read_from_the_first_cell() -> None:
     A shift in the cells would match it against the wrong text.
     """
     rows = documented_rows(SHIPPED)
-    stated = [c for c in all_checks() if c.covers]
+    stated = [c for c in CHECKS.values() if c.covers]
     assert stated, "no check states its scope, so nothing is compared"
     for c in stated:
         assert c.covers in rows[c.name][0], c.name

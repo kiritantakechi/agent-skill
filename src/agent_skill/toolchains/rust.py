@@ -12,11 +12,12 @@ import os
 import re
 import shutil
 from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from types import MappingProxyType
 lazy import urllib.request
-lazy from collections.abc import Generator, Iterable, Iterator, Mapping
+lazy from collections.abc import Generator, Iterable, Iterator, Mapping, Sequence
+lazy from typing import ClassVar, Final
 
 from agent_skill.doc.chapter import ELIDED
 from agent_skill.ids import Pin, Version
@@ -31,7 +32,7 @@ from agent_skill.lang.rust import (
     lint_table,
 )
 from agent_skill.proc import have, off_path, run
-from agent_skill.report import Finding, Level, declare, fail, unrun
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.text import group
 from agent_skill.toolchains.extraction import Extraction, Unit, extracted
 from agent_skill.toolchains.step import Step
@@ -41,47 +42,48 @@ lazy from agent_skill.lang import Language
 lazy from agent_skill.model import Skill, ToolRow
 
 # The branches of `citations` Rust's lint rows report through.
-TOOL_ABSENT = declare("citations", "rust_tool_absent", Level.UNRUN)
-NO_CARGO_TOML = declare("citations", "no_cargo_toml", Level.FAIL)
-CATALOG_UNREAD = declare("citations", "rust_catalog_unread", Level.UNRUN)
-UNKNOWN_LINT = declare("citations", "rust_unknown_lint", Level.FAIL)
-LINT_LEVEL = declare("citations", "rust_level", Level.FAIL)
+TOOL_ABSENT: Final = Branch("citations", "rust_tool_absent", Level.UNRUN)
+NO_CARGO_TOML: Final = Branch("citations", "no_cargo_toml", Level.FAIL)
+CATALOG_UNREAD: Final = Branch("citations", "rust_catalog_unread", Level.UNRUN)
+UNKNOWN_LINT: Final = Branch("citations", "rust_unknown_lint", Level.FAIL)
+LINT_LEVEL: Final = Branch("citations", "rust_level", Level.FAIL)
 
 # The branches of `pins` the Rust pin and a library's report through.
-RUSTC_SILENT = declare("pins", "rustc_silent", Level.UNRUN)
-RUSTC_DIFFERS = declare("pins", "rustc_differs", Level.FAIL)
-STABLE_SILENT = declare("pins", "stable_silent", Level.UNRUN)
-RUST_STALE = declare("pins", "rust_stale", Level.FAIL)
-CRATES_SILENT = declare("pins", "crates_silent", Level.UNRUN)
-LIBRARY_UNORDERED = declare("pins", "library_unordered", Level.UNRUN)
-LIBRARY_STALE = declare("pins", "library_stale", Level.FAIL)
+RUSTC_SILENT: Final = Branch("pins", "rustc_silent", Level.UNRUN)
+RUSTC_DIFFERS: Final = Branch("pins", "rustc_differs", Level.FAIL)
+STABLE_SILENT: Final = Branch("pins", "stable_silent", Level.UNRUN)
+RUST_STALE: Final = Branch("pins", "rust_stale", Level.FAIL)
+CRATES_SILENT: Final = Branch("pins", "crates_silent", Level.UNRUN)
+LIBRARY_UNORDERED: Final = Branch("pins", "library_unordered", Level.UNRUN)
+LIBRARY_STALE: Final = Branch("pins", "library_stale", Level.FAIL)
 
 #: The `[lints]` table each Rust row's tool is configured under.
-SECTION = {"rustc": "rust", "clippy": "clippy", "rustdoc": "rustdoc"}
+SECTION: Final = frozendict({"rustc": "rust", "clippy": "clippy", "rustdoc": "rustdoc"})
 
 #: The levels at which a Rust lint fails a run, under `-D warnings`.
-LINT_LEVELS = frozenset({"warn", "deny", "forbid"})
+LINT_LEVELS: Final = frozenset({"warn", "deny", "forbid"})
 
 
+@dataclass(frozen=True, slots=True)
 class Rust:
     """The `cargo` toolchain: a crate of one module per block."""
 
-    name = "rust"
-    tool = "cargo"
-    language: Language = LANGUAGE
-    needs: tuple[str, ...] = ("cargo",)
+    name: ClassVar[str] = "rust"
+    tool: ClassVar[str] = "cargo"
+    language: ClassVar[Language] = LANGUAGE
+    needs: ClassVar[tuple[str, ...]] = ("cargo",)
     #: Each row's tool, and the levels at which it fails a run.
-    rows: Mapping[str, frozenset[str]] = MappingProxyType(
+    rows: ClassVar[Mapping[str, frozenset[str]]] = frozendict(
         dict.fromkeys(SECTION, LINT_LEVELS)
     )
-    compilers: frozenset[str] = frozenset[str]()
-    cites_with: tuple[str, ...] = ("clippy-driver", "rustdoc")
-    pins_with: tuple[str, ...] = ("rustc",)
-    asset_suffixes: tuple[str, ...] = ()
-    assets_with: tuple[str, ...] = ()
+    compilers: ClassVar[frozenset[str]] = frozenset[str]()
+    cites_with: ClassVar[tuple[str, ...]] = ("clippy-driver", "rustdoc")
+    pins_with: ClassVar[tuple[str, ...]] = ("rustc",)
+    asset_suffixes: ClassVar[tuple[str, ...]] = ()
+    assets_with: ClassVar[tuple[str, ...]] = ()
     #: A mutant rebuilds the crate before its tests run.
-    mutant_timeout: float = 180
-    outside: re.Pattern[str] | None = None
+    mutant_timeout: ClassVar[float] = 180
+    outside: ClassVar[re.Pattern[str] | None] = None
 
     def missing(self) -> list[str]:
         """Return `cargo` itself, when it is not on PATH."""
@@ -106,7 +108,7 @@ class Rust:
         shutil.rmtree(src, ignore_errors=True)
         src.mkdir(parents=True)
 
-        ex = Extraction(out, skill)
+        units: list[Unit] = []
         #: each chapter's module, the document it is read from, and the
         #: module of each of its blocks
         chapters: dict[str, tuple[str, list[str]]] = {}
@@ -120,7 +122,7 @@ class Rust:
             path = src / stem / f"{mod}.rs"
             path.parent.mkdir(exist_ok=True)
             path.write_text(rebase(b.body, crate, stem, mod))
-            ex.units.append(Unit(path, b))
+            units.append(Unit(path, b))
 
         for stem, (document, mods) in chapters.items():
             head = f"//! Blocks extracted from `{skill.at(document).file}`.\n\n"
@@ -137,7 +139,7 @@ class Rust:
         (out / "Cargo.toml").write_text(crate.manifest())
         if crate.clippy:
             (out / "clippy.toml").write_text(crate.clippy_toml())
-        return ex
+        return Extraction(out, skill, tuple(units))
 
     def restore(self, ex: Extraction) -> dict[Block, str]:
         """Return each block's module file, its paths rebased back."""
@@ -208,7 +210,7 @@ class Rust:
         # reported clean by a check that could not have looked.
         for tool in self.cites_with:
             if not have(tool):
-                yield unrun(
+                yield Finding(
                     f"`{tool}` is not available, so no Rust lint row was compared",
                     skill.at(),
                     TOOL_ABSENT,
@@ -219,7 +221,7 @@ class Rust:
         if not rows:
             return
         if not manifest.exists():
-            yield fail(
+            yield Finding(
                 f"Rust lint rows, and no `{CARGO}` to enforce them",
                 skill.at(),
                 NO_CARGO_TOML,
@@ -227,7 +229,7 @@ class Rust:
             return
         catalog = rust_catalog()
         if catalog is None:
-            yield unrun(
+            yield Finding(
                 "`clippy-driver` or `rustdoc` did not list its lints",
                 skill.at(),
                 CATALOG_UNREAD,
@@ -321,13 +323,13 @@ class Rust:
 
 
 #: A name a probe can look up: a path of identifiers.
-PATH = re.compile(r"[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*")
+PATH: Final = re.compile(r"[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*")
 
 #: A spelling a probe compiles rather than looks up: an outer attribute.
-ATTRIBUTE = re.compile(r"#\[[^\[\]]+\]")
+ATTRIBUTE: Final = re.compile(r"#\[[^\[\]]+\]")
 
 #: What rustc reports for a call to an `unsafe fn` outside `unsafe`.
-UNSAFE_CALL = "E0133"
+UNSAFE_CALL: Final = "E0133"
 
 
 def _tidy(crate: RustCrate) -> None:
@@ -367,7 +369,7 @@ def _exclusive(lock: Path) -> Generator[None]:
 
 
 #: An identifier: a name an edition can reserve, as 2024 did `gen`.
-IDENT = re.compile(r"[A-Za-z_]\w*")
+IDENT: Final = re.compile(r"[A-Za-z_]\w*")
 
 
 def _edition_source(spelling: str) -> str | None:
@@ -439,13 +441,15 @@ def _implements(owner: str) -> str:
 #: `impl` line, `$2` the method's definition, then the directories.
 #: Exits as `rg` does — 1 when no file implements the type, or none of
 #: them defines the method.
-_METHOD = (
+_METHOD: Final = (
     'impl=$1; def=$2; shift 2; files=$(rg -l -t rust -e "$impl" -- "$@") || exit $?; '
     'exec rg -n -m1 --no-heading -e "$def" -- $files'
 )
 
 
-def _within(name: str, sources: list[Path], library: Library | None) -> list[Path]:
+def _within(
+    name: str, sources: Sequence[Path], library: Library | None
+) -> Sequence[Path]:
     """Return where `name` can be defined: its crate, if it names one.
 
     A crate's directory is `<crate>-<version>`; a path whose first
@@ -488,10 +492,10 @@ def _sysroot() -> Path:
 
 
 #: How long one cargo step may take: Bevy builds from cold in minutes.
-_STEP = 900
+_STEP: Final = 900
 
 #: What clippy is given after `--`: every warning a failure.
-DENY = ("--", "-D", "warnings")
+DENY: Final = ("--", "-D", "warnings")
 
 
 def _crate(skill: Skill) -> RustCrate:
@@ -505,7 +509,7 @@ def _crate(skill: Skill) -> RustCrate:
 
 #: Words a chapter may be named that Rust will not take as a module
 #: name.
-KEYWORDS = frozenset(
+KEYWORDS: Final = frozenset(
     [
         "as",
         "async",
@@ -593,13 +597,13 @@ def unrebase(text: str, crate: RustCrate, stem: str, mod: str) -> str:
 
 
 #: The line the extractor puts at the top of the crate.
-INJECTED = "#![allow(dead_code, unused_imports)]"
+INJECTED: Final = "#![allow(dead_code, unused_imports)]"
 
 
 def rust_rows(
     rows: Iterable[ToolRow],
-    shipped: dict[str, str],
-    catalog: dict[str, tuple[str, set[str]]],
+    shipped: Mapping[str, str],
+    catalog: Mapping[str, tuple[str, set[str]]],
 ) -> Iterator[Finding]:
     """Yield each Rust row not enforced as the row states.
 
@@ -617,7 +621,7 @@ def rust_rows(
             continue
         key = f"{section}.{row.lint}"
         if key not in catalog:
-            yield fail(
+            yield Finding(
                 f"`{row.lint}` is not a {row.tool} lint the pinned toolchain knows",
                 where,
                 UNKNOWN_LINT,
@@ -633,7 +637,7 @@ def rust_rows(
             default,
         )
         if level != row.level:
-            yield fail(
+            yield Finding(
                 f"`{row.lint}` is `{row.level}` in the row and `{level}` as shipped",
                 where,
                 LINT_LEVEL,
@@ -699,7 +703,7 @@ def _key(name: str) -> str:
 
 
 #: Where the Rust project publishes what the current stable release is.
-STABLE = "https://static.rust-lang.org/dist/channel-rust-stable.toml"
+STABLE: Final = "https://static.rust-lang.org/dist/channel-rust-stable.toml"
 
 
 def rust_pin(
@@ -713,27 +717,27 @@ def rust_pin(
     """
     want = pinned.series
     if not running:
-        yield unrun(
+        yield Finding(
             "could not ask `rustc` its version, "
             f"so the Rust pin {pinned} was not compared",
             where,
             RUSTC_SILENT,
         )
     elif _series(running) != want:
-        yield fail(
+        yield Finding(
             f"the examples are pinned to Rust {pinned} and `rustc` here is {running}",
             where,
             RUSTC_DIFFERS,
         )
     if not newest:
-        yield unrun(
+        yield Finding(
             "the stable channel did not answer, "
             "so the Rust pin was not compared with it",
             where,
             STABLE_SILENT,
         )
     elif (there := _series(newest)) is not None and there > want:
-        yield fail(
+        yield Finding(
             f"the Rust pin is {pinned} and {newest} is stable — move "
             "`RUST_RELEASE` in `lang/rust.py` and the assets, re-read the "
             "release notes, and re-run the suite",
@@ -783,7 +787,7 @@ def library_pin(pin: Pin, newest: str, where: Location) -> Iterator[Finding]:
     """
     name, pinned = pin.tool, str(pin.version)
     if not newest:
-        yield unrun(
+        yield Finding(
             f"crates.io did not answer, so the `{name}` pin {pinned} was not compared",
             where,
             CRATES_SILENT,
@@ -791,14 +795,14 @@ def library_pin(pin: Pin, newest: str, where: Location) -> Iterator[Finding]:
         return
     here, there = Version.released(pinned), Version.released(newest)
     if here is None or there is None:
-        yield unrun(
+        yield Finding(
             f"`{name}` was not compared: {pinned} or {newest} is not a "
             "version this orders",
             where,
             LIBRARY_UNORDERED,
         )
     elif there > here:
-        yield fail(
+        yield Finding(
             f"`{name}` is pinned to {pinned} and {newest} is released — move "
             "the pin in its profile and the assets, read the migration "
             "guide, and re-run the suite",
@@ -829,4 +833,4 @@ def _crates_io(name: str) -> str:
     return newest if isinstance(newest, str) else ""
 
 
-TOOLCHAIN = Rust()
+TOOLCHAIN: Final = Rust()

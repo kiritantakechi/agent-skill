@@ -15,11 +15,12 @@ lazy from collections.abc import Collection, Iterable, Iterator, Sequence
 from agent_skill.doc import Doc, Fence, Paragraph, printed
 from agent_skill.doc.chapter import CHECK, owned
 from agent_skill.lang import language
-from agent_skill.report import DECLARED, Finding
+from agent_skill.report import Finding
 lazy from agent_skill.doc import Block
-lazy from agent_skill.ids import Branch, Location, RuleId
+lazy from agent_skill.ids import Location, RuleId
 lazy from agent_skill.model import Skill
 lazy from agent_skill.profiles import LineRule, Near, Unless
+lazy from agent_skill.report import Branch
 
 
 def near(found: Near, lines: Sequence[str], j: int) -> bool:
@@ -91,7 +92,7 @@ def _broken(
             hits[rule.branch] = (rule, m)
     for rule, m in hits.values():
         message = rule.message.format(m.group(0), *m.groups())
-        yield Finding(DECLARED[rule.branch], message, where, rule.branch)
+        yield Finding(message, where, rule.branch)
 
 
 def examples(skill: Skill) -> Iterator[Finding]:

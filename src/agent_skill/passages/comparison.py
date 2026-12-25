@@ -3,25 +3,26 @@
 from dataclasses import dataclass
 lazy from collections.abc import Iterator
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.doc import Block, Doc, Heading
-from agent_skill.report import Finding, Level, declare, fail, note
-from agent_skill.shared.alignment import Alignment, align, first_difference, flat
-from agent_skill.shared.templates import FREE, PASSAGES, Passage, render, slots
+from agent_skill.passages.alignment import Alignment, align, first_difference, flat
+from agent_skill.passages.templates import FREE, PASSAGES, Passage, render, slots
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.ids import Location
 lazy from agent_skill.layout import located
 lazy from agent_skill.model import Skill
 
 # The branches of `shared-text` that `compare` finds through, and of
 # `fmt` that `rewrite` reports through.
-MISSING = declare("shared-text", "missing", Level.FAIL)
-DIFFERS = declare("shared-text", "differs", Level.FAIL)
-STRAY = declare("shared-text", "stray", Level.FAIL)
-FREE_REGION = declare("fmt", "free_region", Level.FAIL)
-REWRITTEN = declare("fmt", "rewritten", Level.NOTE)
+MISSING: Final = Branch("shared-text", "missing", Level.FAIL)
+DIFFERS: Final = Branch("shared-text", "differs", Level.FAIL)
+STRAY: Final = Branch("shared-text", "stray", Level.FAIL)
+FREE_REGION: Final = Branch("fmt", "free_region", Level.FAIL)
+REWRITTEN: Final = Branch("fmt", "rewritten", Level.NOTE)
 
 #: What every finding of `compare` ends with.
-REWRITES = " — `agent-skill fmt` rewrites it"
+REWRITES: Final = " — `agent-skill fmt` rewrites it"
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,14 +74,14 @@ def compare(skill: Skill) -> Iterator[Finding]:
                 continue
             a = al.pairs.get(t)
             if a is None:
-                yield fail(
+                yield Finding(
                     f"missing shared text: `{flat(block)[:70]}`{REWRITES}",
                     copy.where(),
                     MISSING,
                 )
             elif al.actual[a] != block:
                 differs = first_difference(block, al.actual[a])
-                yield fail(
+                yield Finding(
                     f"differs from the shared template — {differs}{REWRITES}",
                     copy.where(al.actual[a]),
                     DIFFERS,
@@ -88,7 +89,7 @@ def compare(skill: Skill) -> Iterator[Finding]:
         for t, extra in al.gaps():
             if not al.free_before(t):
                 stray = al.actual[extra[0]]
-                yield fail(
+                yield Finding(
                     f"text the template has no place for: `{flat(stray)[:70]}`"
                     f"{REWRITES}",
                     copy.where(stray),
@@ -111,7 +112,7 @@ def rewrite(skill: Skill) -> list[Finding]:
         where = copy.where()
         if any(not al.free_before(t) for t, _ in al.gaps()):
             changed.append(
-                fail("text outside a free region; not rewritten", where, FREE_REGION)
+                Finding("text outside a free region; not rewritten", where, FREE_REGION)
             )
             continue
         gaps = dict(al.gaps())
@@ -127,7 +128,7 @@ def rewrite(skill: Skill) -> list[Finding]:
         new = Doc(doc.frontmatter, (*doc.blocks[:start], *out, *doc.blocks[end:]))
         if new != doc:
             copy.path.write_text(str(new))
-            changed.append(note("rewritten from the template", where, REWRITTEN))
+            changed.append(Finding("rewritten from the template", where, REWRITTEN))
     return changed
 
 

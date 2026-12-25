@@ -10,21 +10,22 @@ uses: … }`) is not read as a step.
 
 import re
 from dataclasses import dataclass, field
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterator, Sequence
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.ids import Version
 from agent_skill.layout import WORKFLOWS
 from agent_skill.text import group, strip_comment
 
 #: What a workflow file is called.
-SUFFIXES = (".yml", ".yaml")
+SUFFIXES: Final = (".yml", ".yaml")
 
 #: A `uses:` key and its value, alone on its line or opening a step,
 #: commented out or not, and the comment after it. A line of prose that
 #: mentions `uses:` is not one: the key opens the line, and nothing but
 #: a comment follows the value.
-_USES = re.compile(
+_USES: Final = re.compile(
     r"^ *(?:# *)*(?:- +)?uses: *"
     r"(?P<value>\"[^\"]*\"|'[^']*'|[^\s#]+)"
     r" *(?:# *(?P<comment>.*?))? *$"
@@ -32,23 +33,25 @@ _USES = re.compile(
 
 #: What a workflow asks an action to install, unquoted, on its own line
 #: or in a flow mapping: `toolchain: 1.100`, `python-version: 3.15`.
-_UNQUOTED = re.compile(r"\b(?:[\w-]*version|toolchain): +(?P<value>[^\s,}#\"']+)")
+_UNQUOTED: Final = re.compile(
+    r"\b(?:[\w-]*version|toolchain): +(?P<value>[^\s,}#\"']+)"
+)
 
 #: A key and what follows it, after a step's `- ` if there is one.
-_KEY = re.compile(r"^ *(?:- +)?(?P<key>[\w-]+):(?: +(?P<value>.*))?$")
+_KEY: Final = re.compile(r"^ *(?:- +)?(?P<key>[\w-]+):(?: +(?P<value>.*))?$")
 
 #: The key a job's list of steps is under.
-_STEPS = re.compile(r"^ *steps: *(?:#.*)?$")
+_STEPS: Final = re.compile(r"^ *steps: *(?:#.*)?$")
 
 #: A step's `- `, and the indent before it.
-_ITEM = re.compile(r"^ *- +")
+_ITEM: Final = re.compile(r"^ *- +")
 
 #: A commit, as `git` names one in full.
-_COMMIT = re.compile(r"[0-9a-f]{40}")
+_COMMIT: Final = re.compile(r"[0-9a-f]{40}")
 
 #: How a workflow names an action that is no third party's: a path in
 #: the repository it runs in, or a container image.
-_NOT_THIRD_PARTY = ("./", "docker://")
+_NOT_THIRD_PARTY: Final = ("./", "docker://")
 
 #: What two steps of one identity must agree on: the action and its
 #: ref, the `with:` pairs, and the command run.
@@ -132,7 +135,7 @@ class Step:
         return f"`{self.uses.named}`" + (f" with `{{{given}}}`" if given else "")
 
 
-def shipped(assets: list[Path]) -> list[Path]:
+def shipped(assets: Sequence[Path]) -> list[Path]:
     """Return the workflows among a skill's assets."""
     return [p for p in assets if p.suffix in SUFFIXES]
 
@@ -187,7 +190,7 @@ def steps(text: str) -> list[Step]:
     return found
 
 
-def _spans(lines: list[str]) -> Iterator[tuple[int, int]]:
+def _spans(lines: Sequence[str]) -> Iterator[tuple[int, int]]:
     """Yield each step's first line, and the line after its last.
 
     A `steps:` list holds every line under its key that is indented
@@ -216,6 +219,7 @@ def _spans(lines: list[str]) -> Iterator[tuple[int, int]]:
         yield start, len(lines)
 
 
+# Not frozen: `take` fills it a line at a time.
 @dataclass(slots=True)
 class _Draft:
     """A step as its lines are read."""

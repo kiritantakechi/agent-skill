@@ -6,6 +6,7 @@ example, and a skill is where the examples are.
 
 import re
 from dataclasses import dataclass
+lazy from typing import Final
 
 from agent_skill.lang import language
 from agent_skill.layout import located
@@ -22,14 +23,14 @@ lazy from agent_skill.ids import Location, RuleId
 #: wrong and one word for all of them names none of them: Python has the
 #: interpreter, the type checker and the linter, and Rust has `rustc`
 #: and `clippy`. Every standard uses these three words.
-MARKERS = ("verified", "fragment", "rejected")
+MARKERS: Final = ("verified", "fragment", "rejected")
 
 #: `// verified — GOOD: the qualifier`. The comment syntax varies by
 #: language and so does the vocabulary; the shape does not. `kind` is
 #: matched loosely here and judged against the owning profile in
 #: `checks/markers.py`, because a grammar that hardcodes the words
 #: cannot be extended without being rewritten.
-_MARKER = re.compile(
+_MARKER: Final = re.compile(
     r"^(?://|#) (?P<kind>[a-z][a-z-]*)"
     r"(?: — (?P<verdict>GOOD|BAD))?"
     r"(?:[ :—] ?(?P<qualifier>.*))?$"

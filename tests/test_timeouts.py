@@ -10,6 +10,7 @@ import re
 from dataclasses import replace
 lazy from collections.abc import Callable
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -22,11 +23,11 @@ from agent_skill.toolchains import toolchain_for
 from support import DEMO, build, reparse
 lazy from agent_skill.lang import Config
 lazy from agent_skill.report import Finding
+lazy from agent_skill.toolchains import Toolchain
 lazy from agent_skill.toolchains.extraction import Extraction
-lazy from agent_skill.toolchains.protocol import Toolchain
 
-PASSED = Ran(0, "", "", timed_out=False)
-HUNG = Ran(None, "", "", timed_out=True)
+PASSED: Final = Ran(0, "", "", timed_out=False)
+HUNG: Final = Ran(None, "", "", timed_out=True)
 
 
 def answers(*ran: Ran) -> Callable[..., Ran]:
@@ -43,7 +44,7 @@ def levels(findings: list[Finding]) -> set[Level]:
     return {f.level for f in findings}
 
 
-RUST_BLOCK = """// verified
+RUST_BLOCK: Final = """// verified
 pub fn bump(v: &mut u32) {
     *v += 1;
 }
@@ -55,7 +56,7 @@ mod tests {
 }
 """
 
-ZIG_BLOCK = """// verified
+ZIG_BLOCK: Final = """// verified
 const std = @import("std");
 
 fn bump(v: *u32) void {
@@ -69,7 +70,7 @@ test "bump" {
 }
 """
 
-PYTHON_BLOCK = """# verified
+PYTHON_BLOCK: Final = """# verified
 def bump(v: int) -> int:
     v = v + 1
     return v
@@ -81,11 +82,13 @@ def test_bump() -> None:
 
 #: Each toolchain's settings, its fence, and a block that ships a test
 #: with one statement outside it worth deleting, on body line 2 or 3.
-KINDS = {
-    "python": (python_style.SNIPPET, "python", PYTHON_BLOCK),
-    "rust": (rust_style.CRATE, "rust", RUST_BLOCK),
-    "zig": (ZigBuild(), "zig", ZIG_BLOCK),
-}
+KINDS: Final = frozendict(
+    {
+        "python": (python_style.SNIPPET, "python", PYTHON_BLOCK),
+        "rust": (rust_style.CRATE, "rust", RUST_BLOCK),
+        "zig": (ZigBuild(), "zig", ZIG_BLOCK),
+    }
+)
 
 
 def extraction(tmp_path: Path, kind: str) -> tuple[Toolchain, Extraction]:

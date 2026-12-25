@@ -1,6 +1,7 @@
 """zig-style: its own `[M]` rules, applied to its examples and prose."""
 
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
 from agent_skill.ids import RuleId
 from agent_skill.lang.zig import ZigBuild
@@ -16,23 +17,22 @@ from agent_skill.profiles.record import (
     listed,
     rules,
 )
-from agent_skill.report import Level, declare, fail
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.examples import Block
-lazy from agent_skill.report import Finding
 
 # The branches of `conventions` and of `prose` this standard's own rules
 # fire through.
-CATCH = declare("conventions", "zs_catch", Level.FAIL)
-UNWRAP = declare("conventions", "zs_unwrap", Level.FAIL)
-AS_WRAPPER = declare("conventions", "zs_as_wrapper", Level.FAIL)
-META_DOC = declare("conventions", "zs_meta_doc", Level.FAIL)
-IMPORT_ORDER = declare("conventions", "zs_import_order", Level.FAIL)
-UNWRAP_PROSE = declare("prose", "zs_unwrap", Level.FAIL)
+CATCH: Final = Branch("conventions", "zs_catch", Level.FAIL)
+UNWRAP: Final = Branch("conventions", "zs_unwrap", Level.FAIL)
+AS_WRAPPER: Final = Branch("conventions", "zs_as_wrapper", Level.FAIL)
+META_DOC: Final = Branch("conventions", "zs_meta_doc", Level.FAIL)
+IMPORT_ORDER: Final = Branch("conventions", "zs_import_order", Level.FAIL)
+UNWRAP_PROSE: Final = Branch("prose", "zs_unwrap", Level.FAIL)
 
 #: A comment on the line, or opening one of the three above it.
-COMMENTED = Unless(near=(Near("//"), Near(r"^\s*//", above=3, own=False)))
+COMMENTED: Final = Unless(near=(Near("//"), Near(r"^\s*//", above=3, own=False)))
 
-CONVENTIONS = (
+CONVENTIONS: Final = (
     # ZS-ERR-08 and ZS-ERR-09 [M] — a `catch unreachable` carries its
     # proof, and a `catch {}` its justification, in a comment, which may
     # sit on the line above.
@@ -73,7 +73,7 @@ CONVENTIONS = (
     ),
 )
 
-PROSE = (
+PROSE: Final = (
     # The standard must not recommend a spelling it forbids: prose that
     # names `.?` is ZS-ERR-26, or cites it.
     LineRule(
@@ -101,14 +101,14 @@ def import_order(b: Block) -> Iterator[Finding]:
         if f'@import("{kind}")' in lines[i]
     }
     if "builtin" in first and "std" in first and first["builtin"] > first["std"]:
-        yield fail(
+        yield Finding(
             '`@import("builtin")` below `@import("std")` (ZS-MOD-09)',
             b.where_at(first["builtin"]),
             IMPORT_ORDER,
         )
 
 
-PROFILE = Profile(
+PROFILE: Final = Profile(
     name="zig-style",
     prefix="ZS",
     languages=("zig",),

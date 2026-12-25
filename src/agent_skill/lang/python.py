@@ -6,9 +6,10 @@ one in, which is also the stronger claim: this text runs as written.
 
 import ast
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 lazy from collections.abc import Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.ids import Pin
 from agent_skill.lang.record import Language
@@ -76,7 +77,7 @@ def _inert(node: ast.stmt) -> bool:
 
 #: A mutant deletes no declaration or import, which only stops the block
 #: running, and no assertion.
-LANGUAGE = Language(
+LANGUAGE: Final = Language(
     "python",
     comment="#",
     quotes="\"'",
@@ -93,7 +94,7 @@ LANGUAGE = Language(
 #: The interpreter the examples are written for, resolved through `uv`
 #: rather than through PATH: what PATH holds is as a rule a GIL build,
 #: where the race a free-threading rule is about does not show.
-INTERPRETER = Pin.parse("cpython-3.15.3+freethreaded")
+INTERPRETER: Final = Pin.parse("cpython-3.15.3+freethreaded")
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,9 +131,9 @@ class PythonSnippet:
     )
     #: What the examples are excused from of the shipped `ruff.toml`,
     #: each code with its reason.
-    allowlist: Mapping[str, str] = field(default_factory=dict)
+    allowlist: Mapping[str, str] = frozendict()
     #: The `ty` rules the examples are checked under, each at its level.
-    ty_rules: Mapping[str, str] = field(default_factory=dict)
+    ty_rules: Mapping[str, str] = frozendict()
 
     @property
     def pin(self) -> Pin:

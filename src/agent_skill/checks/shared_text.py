@@ -2,15 +2,15 @@
 
 A passage copied from one `SKILL.md` to the next and edited in place
 agrees with the others only nearly, and nothing notices. The template is
-kept once in the package (`agent_skill/shared/`); each skill carries the
-filled-in copy, because a skill is installed alone and must read without
-its siblings. `agent-skill fmt` rewrites a drifted copy.
+kept once in the package (`agent_skill/passages/`); each skill carries
+the filled-in copy, because a skill is installed alone and must read
+without its siblings. `agent-skill fmt` rewrites a drifted copy.
 """
 
 lazy from collections.abc import Iterator
 
-from agent_skill import shared
-from agent_skill.checks import check, per_skill
+from agent_skill import passages
+from agent_skill.checks.record import check, per_skill
 lazy from agent_skill.model import Skill
 lazy from agent_skill.report import Finding
 
@@ -19,4 +19,4 @@ lazy from agent_skill.report import Finding
 @per_skill
 def shared_text(skill: Skill) -> Iterator[Finding]:
     """Yield each shared passage that is not its template, filled."""
-    yield from shared.compare(skill)
+    yield from passages.compare(skill)

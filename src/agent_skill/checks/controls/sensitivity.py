@@ -1,5 +1,7 @@
 """The controls of `sensitivity`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import sensitivity
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import (
@@ -13,9 +15,9 @@ from agent_skill.checks.controls.scratch import (
 )
 
 #: The pattern of PS-CONC-24's Check, which its fixture proves.
-_TASKS = "rg -n 'create_task|ensure_future' src/"
+_TASKS: Final = "rg -n 'create_task|ensure_future' src/"
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
         sensitivity.ORPHAN_FIXTURE, drop_rule(f"{PY}/references/api.md", "PS-API-06")
     ),

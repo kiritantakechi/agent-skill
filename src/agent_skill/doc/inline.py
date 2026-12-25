@@ -6,17 +6,18 @@ link is one word, never split.
 
 import re
 lazy from collections.abc import Sequence
+lazy from typing import Final
 
 #: The column limit: every paragraph is filled to it, and the `layout`
 #: check reports any other line that passes it.
-WIDTH = 100
+WIDTH: Final = 100
 
 #: A word that would begin a block if it began a line: a list marker,
 #: a heading's hashes, a rule or a setext underline, a quote, a pipe,
 #: an HTML tag, a fence, an alert. Filling never starts a line with one
 #: or leaves one alone on its first line, so a filled paragraph reads
 #: back as the paragraph it was, here and in any CommonMark renderer.
-_LEADS = re.compile(
+_LEADS: Final = re.compile(
     r"[-+*=]+|_{3,}|\d{1,9}[.)]|#{1,6}|[>|<].*|(?:```|~~~).*|\[![A-Z]+\]"
 )
 
@@ -24,7 +25,7 @@ _LEADS = re.compile(
 #: prose: `"1.2"` as a requirement, `from_secs_f32(0.5)` as a literal. A
 #: run of backticks closes only on a run of the same length, as in
 #: CommonMark, so a ``x`y`` span holds a backtick.
-CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
+CODE_SPAN: Final = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 
 
 def words(text: str) -> tuple[str, ...]:

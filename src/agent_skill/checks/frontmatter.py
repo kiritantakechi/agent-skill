@@ -2,40 +2,43 @@
 
 import re
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
-from agent_skill import shared
-from agent_skill.checks import check, per_skill
-from agent_skill.report import Finding, Level, declare, fail
+from agent_skill import passages
+from agent_skill.checks.record import check, per_skill
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.model import Skill
 
-ALLOWED = {
-    "name",
-    "description",
-    "license",
-    "allowed-tools",
-    "metadata",
-    "compatibility",
-}
+ALLOWED: Final = frozenset(
+    {
+        "name",
+        "description",
+        "license",
+        "allowed-tools",
+        "metadata",
+        "compatibility",
+    }
+)
 
 # The branches a finding of this check comes from.
-MISSING = declare("frontmatter", "missing", Level.FAIL)
-EXTRA_KEYS = declare("frontmatter", "extra_keys", Level.FAIL)
-REQUIRED = declare("frontmatter", "required", Level.FAIL)
-NAME = declare("frontmatter", "name", Level.FAIL)
-FOLDED = declare("frontmatter", "folded", Level.FAIL)
-ANGLE_BRACKET = declare("frontmatter", "angle_bracket", Level.FAIL)
+MISSING: Final = Branch("frontmatter", "missing", Level.FAIL)
+EXTRA_KEYS: Final = Branch("frontmatter", "extra_keys", Level.FAIL)
+REQUIRED: Final = Branch("frontmatter", "required", Level.FAIL)
+NAME: Final = Branch("frontmatter", "name", Level.FAIL)
+FOLDED: Final = Branch("frontmatter", "folded", Level.FAIL)
+ANGLE_BRACKET: Final = Branch("frontmatter", "angle_bracket", Level.FAIL)
 
 # The branches of the shared template.
-TEMPLATE = declare("frontmatter", "template", Level.FAIL)
-COUNTED = declare("frontmatter", "counted", Level.FAIL)
-BOUNDED = declare("frontmatter", "bounded", Level.FAIL)
+TEMPLATE: Final = Branch("frontmatter", "template", Level.FAIL)
+COUNTED: Final = Branch("frontmatter", "counted", Level.FAIL)
+BOUNDED: Final = Branch("frontmatter", "bounded", Level.FAIL)
 
 #: A description is this short or shorter: a use case, what triggers it,
 #: and a target; well under the specification's 1024 characters.
-BOUND = 500
+BOUND: Final = 500
 
 #: A count of rules, as a description states one: `a 262-rule library`.
-_COUNT = re.compile(r"\b\d+[- ]rules?\b", re.IGNORECASE)
+_COUNT: Final = re.compile(r"\b\d+[- ]rules?\b", re.IGNORECASE)
 
 
 def described(body: str) -> str | None:
@@ -64,25 +67,25 @@ def frontmatter(skill: Skill) -> Iterator[Finding]:
     where = skill.at()
     body = skill.doc.frontmatter
     if body is None:
-        yield fail("SKILL.md has no frontmatter block", where, MISSING)
+        yield Finding("SKILL.md has no frontmatter block", where, MISSING)
         return
     keys = set(re.findall(r"^([a-z-]+):", body, re.MULTILINE))
     if extra := keys - ALLOWED:
-        yield fail(f"non-spec frontmatter keys {sorted(extra)}", where, EXTRA_KEYS)
+        yield Finding(f"non-spec frontmatter keys {sorted(extra)}", where, EXTRA_KEYS)
     for required in ("name", "description"):
         if required not in keys:
-            yield fail(f"frontmatter has no `{required}`", where, REQUIRED)
+            yield Finding(f"frontmatter has no `{required}`", where, REQUIRED)
 
     name = re.search(r"^name:\s*(\S+)", body, re.MULTILINE)
     if name and name.group(1) != skill.name:
-        yield fail(f"frontmatter name {name.group(1)!r} != directory", where, NAME)
+        yield Finding(f"frontmatter name {name.group(1)!r} != directory", where, NAME)
 
     folded = described(body)
     if "description" in keys and folded is None:
-        yield fail("description is not a `>-` folded block", where, FOLDED)
+        yield Finding("description is not a `>-` folded block", where, FOLDED)
     desc = folded or ""
     if "<" in desc or ">" in desc:
-        yield fail("angle bracket in description", where, ANGLE_BRACKET)
+        yield Finding("angle bracket in description", where, ANGLE_BRACKET)
     yield from _templated(skill, desc)
 
 
@@ -90,23 +93,23 @@ def _templated(skill: Skill, desc: str) -> Iterator[Finding]:
     """Check that the description fills the shared template.
 
     The use case first, the artifacts that trigger it, the target
-    (`shared/description.md`); no count of rules, which every revision
+    (`passages/description.md`); no count of rules, which every revision
     changes and which tells a reader nothing; and well under the limit.
     """
     where = skill.at()
-    if desc and shared.description(skill).fullmatch(desc) is None:
-        yield fail(
+    if desc and passages.description(skill).fullmatch(desc) is None:
+        yield Finding(
             "description does not fill the shared template "
-            f"`{shared.description_template()}`",
+            f"`{passages.description_template()}`",
             where,
             TEMPLATE,
         )
     if (m := _COUNT.search(desc)) is not None:
-        yield fail(
+        yield Finding(
             f"description counts rules (`{m.group(0)}`); the count changes with every "
             "revision and tells a reader nothing",
             where,
             COUNTED,
         )
     if len(desc) > BOUND:
-        yield fail(f"description {len(desc)} > {BOUND}", where, BOUNDED)
+        yield Finding(f"description {len(desc)} > {BOUND}", where, BOUNDED)

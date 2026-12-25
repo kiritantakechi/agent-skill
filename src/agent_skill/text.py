@@ -5,7 +5,12 @@ narrowed to the text it found.
 """
 
 lazy import re
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterator, Mapping
+lazy from typing import Any
+
+#: A table as `tomllib` reads it. `Any`, since the file decides what a
+#: key holds: a reader asks for the one path it knows.
+type Toml = Mapping[str, Any]
 
 
 def group(m: re.Match[str] | None, key: int | str = 1) -> str:

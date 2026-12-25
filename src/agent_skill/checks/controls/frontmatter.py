@@ -1,5 +1,7 @@
 """The controls of `frontmatter`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import frontmatter
 from agent_skill.checks.controls.demo import DEMO_MD, on_demo
 from agent_skill.checks.controls.record import Control
@@ -7,12 +9,12 @@ from agent_skill.checks.controls.scratch import RS, edit
 from agent_skill.layout import SKILL_MD
 from agent_skill.profiles import rust_style
 
-_MD = f"{RS}/{SKILL_MD}"
+_MD: Final = f"{RS}/{SKILL_MD}"
 
 #: The line naming the skill, as the frontmatter opens with it.
-_NAME = f"name: {rust_style.PROFILE.name}\n"
+_NAME: Final = f"name: {rust_style.PROFILE.name}\n"
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(frontmatter.MISSING, edit(_MD, f"---\n{_NAME}", _NAME)),
     Control(frontmatter.EXTRA_KEYS, edit(_MD, _NAME, f"{_NAME}owner: nobody\n")),
     # Frontmatter with no name. Misspelling the key instead also adds a

@@ -11,11 +11,12 @@ import os
 import sys
 from functools import partial
 from pathlib import Path
-lazy from collections.abc import Callable
+lazy from collections.abc import Callable, Iterable, Sequence
+lazy from typing import Final
 
 from agent_skill import build
 from agent_skill.abstract import abstract_of
-from agent_skill.checks import all_checks
+from agent_skill.checks import CHECKS
 from agent_skill.doc.chapter import print_becomes
 from agent_skill.evals import generate, write
 from agent_skill.fmt import format_abstract, format_skill
@@ -28,22 +29,22 @@ lazy from agent_skill import revise
 lazy from agent_skill.measure import entries, table
 lazy from agent_skill.report import Finding
 
-DEFAULT_SKILLS = CHECKOUT / SKILLS
+DEFAULT_SKILLS: Final = CHECKOUT / SKILLS
 
 #: What `--help` says the command is for, above the list of what each
 #: subcommand does.
-DESCRIPTION = (
+DESCRIPTION: Final = (
     "Check, format and revise the standards in this repository, and package and "
     "install them."
 )
 
 #: What each command that revises a standard does besides.
-_RECORDED = "rewrite every citation, and record each old ID"
+_RECORDED: Final = "rewrite every citation, and record each old ID"
 
 #: The commands that revise a standard: `revise`, and the two that are
 #: it under another name. Each with what it does, and the plan it takes:
 #: one or none, none, or one.
-_REVISING = (
+_REVISING: Final = (
     ("revise", "Merge, demote, remove or move rules, renumber densely", "optional"),
     ("renumber", "Rename chapters, renumber rules densely", None),
     ("demote", "Turn rules into lint-table rows, merges or removals", "needed"),
@@ -58,11 +59,9 @@ class _Parsed(argparse.Namespace):
 
 
 def _emit(result: Result, *, verbose: bool, limit: int = 25) -> None:
-    """Print one check's verdict, its details, and its findings."""
+    """Print one check's verdict, and its findings by level."""
     label = "ok  " if result.ok else ("FAIL" if result.fails else "????")
     print(f"  {label}  {result.name}")
-    for detail in result.details:
-        print(f"          {detail}")
     for level, items in (
         (Level.FAIL, result.fails),
         (Level.UNRUN, result.unrun),
@@ -81,7 +80,7 @@ def _emit(result: Result, *, verbose: bool, limit: int = 25) -> None:
             )
 
 
-def _unknown(flag: str, asked: list[str] | None, known: list[str]) -> str:
+def _unknown(flag: str, asked: Sequence[str] | None, known: Iterable[str]) -> str:
     """Return the complaint about each name in `asked` not in `known`.
 
     "" when every name is known. A name that matches nothing would
@@ -111,9 +110,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     would fail because the plugin ships four.
     """
     tree = Tree.of(discover(args.skills))
-    checks = all_checks()
     complaint = _unknown("--skill", args.skill, [s.name for s in tree]) or _unknown(
-        "--only", args.only, [c.name for c in checks]
+        "--only", args.only, CHECKS
     )
     if complaint:
         print(complaint, file=sys.stderr)
@@ -126,12 +124,12 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"== {', '.join(s.name for s in tree.only(chosen))} ==")
     failed = False
     results: list[Result] = []
-    for c in checks:
+    for c in CHECKS.values():
         if args.only and c.name not in args.only:
             continue
         if args.fast and c.slow:
             continue
-        result = c.run(tree, about=chosen, fast=args.fast).within(chosen)
+        result = c.run(tree, CHECKS, about=chosen, fast=args.fast).within(chosen)
         results.append(result)
         _emit(result, verbose=args.verbose)
         failed |= not result.ok
@@ -266,7 +264,7 @@ def _plan(command: str, args: argparse.Namespace, skill: Skill) -> revise.Plan |
         return dict[RuleId, revise.Becomes]()
     try:
         return revise.read_plan(json.loads(args.plan.read_text()), skill)
-    except (OSError, ValueError, revise.PlanError) as e:
+    except (OSError, ValueError) as e:
         print(f"{command}: {args.plan}: {e}", file=sys.stderr)
         return None
 
@@ -475,7 +473,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run the subcommand `argv` names and return its exit status.
 
     `argv` defaults to the process's own arguments.

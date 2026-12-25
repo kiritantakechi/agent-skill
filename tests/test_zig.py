@@ -1,6 +1,7 @@
 """The zig toolchain analyzes every declaration a verified block has."""
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -11,7 +12,7 @@ from agent_skill.toolchains.zig import TOOLCHAIN, force_analysis, libc
 
 #: A private function with a type error that no test reaches: the
 #: compiler analyzes neither it nor a list of the `pub` declarations.
-PRIVATE_DEFECT = """const std = @import("std");
+PRIVATE_DEFECT: Final = """const std = @import("std");
 
 fn private() u32 {
     const flag: bool = 3;

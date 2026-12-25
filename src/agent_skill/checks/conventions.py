@@ -10,8 +10,8 @@ too.
 
 lazy from collections.abc import Iterator
 
-from agent_skill.checks import check, per_skill
 from agent_skill.checks.lines import examples
+from agent_skill.checks.record import check, per_skill
 lazy from agent_skill.model import Skill
 lazy from agent_skill.report import Finding
 

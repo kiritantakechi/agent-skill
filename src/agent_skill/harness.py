@@ -8,6 +8,7 @@ the package and read from there, so each version is written once.
 
 import re
 from dataclasses import dataclass
+lazy from typing import Final
 
 from agent_skill.ids import Location, Pin, Version
 from agent_skill.layout import CHECKOUT
@@ -56,7 +57,7 @@ class Harness:
         return next((t for t in self.tools if t.binary == binary), Tool(binary))
 
 
-HARNESS = Harness(
+HARNESS: Final = Harness(
     tools=(Tool("ruff"), Tool("ty"), Tool("pytest"), Tool("rg", "ripgrep-bin")),
     declared_in="pyproject.toml",
 )

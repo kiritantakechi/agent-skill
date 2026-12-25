@@ -6,6 +6,7 @@ Each edit keeps the chapter's contents list in step with its sections.
 from dataclasses import replace
 lazy from collections.abc import Collection, Mapping, Sequence
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill import vocabulary
 from agent_skill.doc import Align, Paragraph, Table, words
@@ -81,19 +82,19 @@ def _pruned(
 
 
 #: The lead of a `Decided by tools` table a revision starts.
-LEAD = (
+LEAD: Final = (
     "A tool settles these on its own; the shipped configuration enables each "
     "at the level shown."
 )
 
 #: The lead of a table whose rows a compiler decides. A compiler ships
 #: no configuration, so nothing about its rows is "enabled".
-COMPILER_LEAD = (
+COMPILER_LEAD: Final = (
     "The compiler rejects each of these on its own; no setting turns one off."
 )
 
 #: A `Decided by tools` table's columns.
-_HEADER = ("Tool", "Lint", "Level", "Forbids")
+_HEADER: Final = ("Tool", "Lint", "Level", "Forbids")
 
 
 def compilers() -> frozenset[str]:
@@ -147,7 +148,7 @@ def with_rows(chapter: Chapter, rows: Sequence[LintRow], name: str) -> Chapter:
 #: What a chapter a move creates opens with, where its scope belongs:
 #: a paragraph that is no `Scope:`, so `skeleton` fails the chapter
 #: until its author has written what it owns.
-UNSCOPED = (
+UNSCOPED: Final = (
     "TODO: write this chapter's `Scope:` paragraph — what it owns, and which chapters "
     "neighbor it — in place of this one."
 )

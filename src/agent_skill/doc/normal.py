@@ -17,6 +17,7 @@ belongs; `anatomy` reports it until they have.
 import itertools
 import re
 lazy from collections.abc import Collection, Iterable, Iterator, Sequence
+lazy from typing import Final
 
 from agent_skill.doc import (
     Align,
@@ -50,11 +51,11 @@ from agent_skill.doc.chapter import (
 from agent_skill.ids import RuleId, Version, leading
 
 #: A code span of one backtick on each side, and what it holds.
-_SPAN = re.compile(r"(?<!`)`([^`]+)`(?!`)")
+_SPAN: Final = re.compile(r"(?<!`)`([^`]+)`(?!`)")
 
 #: A word that is a path under `references/`, after any punctuation
 #: that opens it: `` (`references/errors.md` ``.
-_PATH = re.compile(r"(?P<lead>[^`]*)`(?P<path>references/[^`\s]+\.md)`")
+_PATH: Final = re.compile(r"(?P<lead>[^`]*)`(?P<path>references/[^`\s]+\.md)`")
 
 
 def quoted(word: str) -> Iterator[RuleId]:
@@ -251,7 +252,7 @@ def projection(ids: Iterable[RuleId], chapters: Sequence[Mapped]) -> tuple[Block
 # the migration table's command
 
 #: The info string of the fence holding the reader's command.
-SHELL = "sh"
+SHELL: Final = "sh"
 
 
 def sought(rows: Sequence[Migration]) -> tuple[str, ...]:

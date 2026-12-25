@@ -4,9 +4,9 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
-lazy from collections.abc import Iterator, Sequence
+lazy from collections.abc import Collection, Iterator, Mapping, Sequence
+lazy from typing import Final
 
-from agent_skill.checks import check
 from agent_skill.checks.controls import (
     anatomy,
     assets,
@@ -41,18 +41,19 @@ from agent_skill.checks.controls.record import (
     Control,
 )
 from agent_skill.checks.controls.scratch import FixtureGoneError, throwaway_tree
+from agent_skill.checks.record import check
 from agent_skill.ids import Location
 from agent_skill.layout import SKILLS, root_of
-from agent_skill.report import fail, unrun
-lazy from agent_skill.checks import Check, by_name
+from agent_skill.report import Finding
+lazy from agent_skill.checks.record import Check
 lazy from agent_skill.layout import SKILL_MD
 lazy from agent_skill.model import Skill, Tree, discover
 lazy from agent_skill.profiles import PROFILES
-lazy from agent_skill.report import Finding, Result
+lazy from agent_skill.report import Result
 lazy from agent_skill.toolchains import toolchain_for
 
 #: The controls of each check, by the module named after it.
-MODULES = (
+MODULES: Final = (
     anatomy,
     assets,
     citations,
@@ -76,7 +77,7 @@ MODULES = (
     spelling,
 )
 
-CONTROLS: tuple[Control, ...] = tuple(
+CONTROLS: Final[tuple[Control, ...]] = tuple(
     control for module in MODULES for control in module.CONTROLS
 )
 
@@ -86,7 +87,9 @@ CONTROLS: tuple[Control, ...] = tuple(
     "each branch that can fail a run still fails on its own defect",
     covers=SCOPE,
 )
-def controls(tree: Tree, *, fast: bool = False) -> Iterator[Finding]:
+def controls(
+    tree: Tree, *, checks: Mapping[str, Check], fast: bool = False
+) -> Iterator[Finding]:
     """Yield a finding for each control not firing as its branch.
 
     Nothing when they all do. A control on a slow check compiles and
@@ -95,12 +98,14 @@ def controls(tree: Tree, *, fast: bool = False) -> Iterator[Finding]:
     """
     if (source := tree.directory) is None:
         return
-    chosen = [c for c in CONTROLS if not (fast and target_of(c).slow)]
-    yield from exercise_all(chosen, source)
+    chosen = [c for c in CONTROLS if not (fast and checks[c.branch.check].slow)]
+    yield from exercise_all(chosen, source, checks)
     yield from _empty_corpus()
 
 
-def exercise_all(chosen: Sequence[Control], source: Path) -> Iterator[Finding]:
+def exercise_all(
+    chosen: Sequence[Control], source: Path, checks: Mapping[str, Check]
+) -> Iterator[Finding]:
     """Yield what `controls` says of each of `chosen`, in order.
 
     The one pool, which the `controls` check and the test suite both
@@ -108,11 +113,13 @@ def exercise_all(chosen: Sequence[Control], source: Path) -> Iterator[Finding]:
     they share is written.
     """
     with ThreadPoolExecutor() as pool:
-        for found in pool.map(partial(exercise, source=source), chosen):
+        for found in pool.map(partial(exercise, source=source, checks=checks), chosen):
             yield from found
 
 
-def exercise(control: Control, source: Path) -> list[Finding]:
+def exercise(
+    control: Control, source: Path, checks: Mapping[str, Check]
+) -> list[Finding]:
     """Return what `controls` says of a control: nothing, if it fires.
 
     `source` is the skills tree to copy. A per-skill check reads only
@@ -121,14 +128,14 @@ def exercise(control: Control, source: Path) -> list[Finding]:
     those are, from how the check was written. An edit beside the skills
     names none, and the check reads every skill.
     """
-    target = target_of(control)
+    target = checks[control.branch.check]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         copy = throwaway_tree(source, Path(tmp))
         try:
             edited = control.inject(root_of(copy))
         except FixtureGoneError as e:
             said = f"{control.branch}: cannot be injected any more — {e}"
-            return [fail(said, Location(), GONE)]
+            return [Finding(said, Location(), GONE)]
         tree = Tree.of(
             Skill(s.root, control.profiles.get(s.name)) for s in discover(copy)
         )
@@ -138,12 +145,12 @@ def exercise(control: Control, source: Path) -> list[Finding]:
             for path in map(Path, edited)
             if path.is_relative_to(SKILLS)
         }
-        result = target.run(tree, about=about)
+        result = target.run(tree, checks, about=about)
     return list(verdict(control, target, result, names & about or names))
 
 
 def verdict(
-    control: Control, target: Check, result: Result, read: set[str]
+    control: Control, target: Check, result: Result, read: Collection[str]
 ) -> Iterator[Finding]:
     """Yield what is wrong in how `target` met `control`'s defect.
 
@@ -163,7 +170,7 @@ def verdict(
     upstream = {b for b, why in EXEMPT.items() if why is NEWER_RELEASE}
     allowed = {control.branch, *control.also, *upstream}
     if beside := sorted(str(b) for b in fired - allowed):
-        yield fail(
+        yield Finding(
             f"{control.branch}: also fires {', '.join(beside)}, and the control "
             "does not say why the defect reaches it",
             nowhere,
@@ -172,7 +179,7 @@ def verdict(
     if target.reads_one_skill:
         for f in result.findings:
             if f.where.skill not in read:
-                yield fail(
+                yield Finding(
                     f"{control.branch}: `{target.name}` read {sorted(read)} "
                     f"and found `{f}`",
                     nowhere,
@@ -188,32 +195,19 @@ def _silent(control: Control, target: Check, result: Result) -> Finding:
     as `FAIL` does.
     """
     if result.unrun:
-        return unrun(
+        return Finding(
             f"{control.branch}: `{target.name}` could not run here, "
             "so the control was not exercised",
             Location(),
             UNEXERCISED,
         )
     instead = ", ".join(sorted({str(f.branch) for f in result.fails})) or "nothing"
-    return fail(
+    return Finding(
         f"{control.branch}: the control no longer fires — "
         f"`{target.name}` reports {instead}",
         Location(),
         SILENT,
     )
-
-
-def target_of(control: Control) -> Check:
-    """Return the check `control`'s branch belongs to.
-
-    Always registered: the bijection test holds every control's branch
-    to a declared branch of a registered check.
-    """
-    target = by_name(control.branch.check)
-    if target is None:
-        msg = f"{control.branch} names no registered check"
-        raise LookupError(msg)
-    return target
 
 
 def _empty_corpus() -> Iterator[Finding]:
@@ -233,7 +227,7 @@ def _empty_corpus() -> Iterator[Finding]:
             (root / "references").mkdir(parents=True)
             (root / SKILL_MD).write_text("---\nname: x\n---\n")
             if tc.extract(Skill(root), Path(tmp) / "out"):
-                yield fail(
+                yield Finding(
                     f"an empty {tc.name} corpus still extracts blocks",
                     Location(),
                     EMPTY_CORPUS,

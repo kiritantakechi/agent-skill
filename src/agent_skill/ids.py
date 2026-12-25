@@ -18,18 +18,19 @@ from enum import Enum
 from string import ascii_lowercase
 from typing import Self, override
 lazy from collections.abc import Callable, Iterator, Mapping
+lazy from typing import Final
 
 #: A standard's prefix, such as `RS`.
-STANDARD = r"[A-Z]{2}"
+STANDARD: Final = r"[A-Z]{2}"
 
 #: A rule family's code, such as `ERR` or `CORE`.
-FAMILY = r"[A-Z]+"
+FAMILY: Final = r"[A-Z]+"
 
 #: The number a rule ID ends in. A letter after it marks a rule
 #: inserted between two others, as in `XS-ERR-12a`, until a
 #: renumbering closes the gap. The letter is part of every spelling:
 #: a pattern that leaves it out reads an inserted rule as no rule.
-NUMBER = r"\d+[a-z]?"
+NUMBER: Final = r"\d+[a-z]?"
 
 
 def rule_id(prefix: str = STANDARD, family: str = FAMILY) -> str:
@@ -158,11 +159,11 @@ def leading(text: str) -> RuleId | None:
 
 #: The en dash a range of IDs is written with, as prose writes a range
 #: of numbers.
-DASH = "\u2013"
+DASH: Final = "\u2013"
 
 #: A range as prose states one: two IDs, each in a code span, joined by
 #: the dash; or one ID alone, a range of one.
-_RANGE = re.compile(rf"`({rule_id()})`(?:{DASH}`({rule_id()})`)?")
+_RANGE: Final = re.compile(rf"`({rule_id()})`(?:{DASH}`({rule_id()})`)?")
 
 
 def ranges(text: str) -> Iterator[tuple[RuleId, RuleId]]:
@@ -188,7 +189,9 @@ def print_range(first: RuleId, last: RuleId) -> str:
 
 #: A rule ID, or a family alone: `RS-ERR-03`, or `RS-ERR` with no number
 #: after it. The same parts as `rule_id`, the number made optional.
-_TOKEN = re.compile(rf"\b(?P<family>{STANDARD}-{FAMILY})(?:-(?P<number>{NUMBER}))?\b")
+_TOKEN: Final = re.compile(
+    rf"\b(?P<family>{STANDARD}-{FAMILY})(?:-(?P<number>{NUMBER}))?\b"
+)
 
 
 def respell(
@@ -315,7 +318,7 @@ class Relation(Enum):
 #: The relations a delta's rule may stand in to its anchor's: a delta
 #: says nothing of a concept its anchor does not, so it departs from a
 #: rule or defers to it.
-DEPARTING = (Relation.OVERRIDES, Relation.TIGHTENS, Relation.EXTENDS)
+DEPARTING: Final = (Relation.OVERRIDES, Relation.TIGHTENS, Relation.EXTENDS)
 
 
 class Breach(Enum):
@@ -364,11 +367,11 @@ def breaches(
 
 
 #: A skill's directory name.
-_SKILL = re.compile(r"[a-z0-9][a-z0-9-]*")
+_SKILL: Final = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 #: A file path as a location prints it: no whitespace, no colon, which
 #: separates the line, and no bracket, which encloses the rule.
-_FILE = re.compile(r"[^\s:\[\]]+")
+_FILE: Final = re.compile(r"[^\s:\[\]]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -452,30 +455,30 @@ class Stage(Enum):
 
 
 #: A version has at least a major and a minor number.
-_MAJOR_MINOR = 2
+_MAJOR_MINOR: Final = 2
 
 #: A version's release numbers, a pre-release stage and its count, then
 #: a local label. No leading zeros, so every text it accepts is the one
 #: it prints.
-_VERSION = re.compile(
+_VERSION: Final = re.compile(
     r"(?P<release>(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))+)"
     r"(?:(?P<stage>a|b|rc)(?P<candidate>0|[1-9]\d*))?"
     r"(?:\+(?P<local>[a-z0-9]+(?:\.[a-z0-9]+)*))?"
 )
 
 #: A local label: what follows a `+`.
-_LOCAL = re.compile(r"[a-z0-9]+(?:\.[a-z0-9]+)*")
+_LOCAL: Final = re.compile(r"[a-z0-9]+(?:\.[a-z0-9]+)*")
 
 #: An edition: a year, four digits, as Rust names one. One number where
 #: a release has at least two, so neither reads as the other.
-_EDITION = re.compile(r"[1-9]\d{3}")
+_EDITION: Final = re.compile(r"[1-9]\d{3}")
 
 #: A version among other words: no word character or dot on either
 #: side, so a version is never read out of a longer token.
-_NAMED = re.compile(rf"(?<![\w.]){_VERSION.pattern}(?![\w.])")
+_NAMED: Final = re.compile(rf"(?<![\w.]){_VERSION.pattern}(?![\w.])")
 
 #: How many numbers a published release has: major, minor and patch.
-_RELEASED = 3
+_RELEASED: Final = 3
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -645,15 +648,15 @@ class Op(Enum):
 
 
 #: A tool's name, as a pin spells it.
-_TOOL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+_TOOL: Final = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 #: An interpreter's name in a request: letters only, so the first `-`
 #: is the one that divides it from the version.
-_IMPLEMENTATION = re.compile(r"[a-z]+")
+_IMPLEMENTATION: Final = re.compile(r"[a-z]+")
 
 #: A tool's name, then the operator, then the version. The name holds
 #: no `=` or `>`, so the first of them divides it from the operator.
-_PIN = re.compile(
+_PIN: Final = re.compile(
     rf"(?P<tool>{_TOOL.pattern})(?P<op>==|>=|=)(?P<version>\S+)"
     rf"|(?P<implementation>{_IMPLEMENTATION.pattern})-(?P<requested>\S+)"
 )
@@ -713,7 +716,7 @@ class Answered[T]:
 
 
 #: How a printed `NoAnswer` begins.
-_NO_ANSWER = "no answer: "
+_NO_ANSWER: Final = "no answer: "
 
 
 @dataclass(frozen=True, slots=True)
@@ -743,43 +746,3 @@ def parse_answer[T](text: str, parse: Callable[[str], T]) -> Answer[T]:
     if text.startswith(_NO_ANSWER):
         return NoAnswer(text.removeprefix(_NO_ANSWER))
     return Answered(parse(text))
-
-
-#: A check's name, as the command line spells it: `shared-text`.
-_CHECK = re.compile(r"[a-z][a-z0-9-]*")
-
-#: A branch's name within its check, as Python spells a name:
-#: `disabled_code`.
-_NAME = re.compile(r"[a-z][a-z0-9_]*")
-
-
-@dataclass(frozen=True, slots=True)
-class Branch:
-    """The place in a check a finding came from: `layout.canonical`.
-
-    A negative control is named for the branch it exists to make fire,
-    so a finding has to say which branch produced it.
-    """
-
-    check: str
-    name: str
-
-    def __post_init__(self) -> None:
-        """Refuse a name its own printer could not spell."""
-        if not (_CHECK.fullmatch(self.check) and _NAME.fullmatch(self.name)):
-            msg = f"not a branch: {self!r}"
-            raise ValueError(msg)
-
-    @classmethod
-    def parse(cls, text: str) -> Self:
-        """Return the branch `text` spells, `check.name`."""
-        check, dot, name = text.partition(".")
-        if not dot:
-            msg = f"not a branch: {text!r}"
-            raise ValueError(msg)
-        return cls(check, name)
-
-    @override
-    def __str__(self) -> str:
-        """Return `check.name`."""
-        return f"{self.check}.{self.name}"

@@ -1,6 +1,7 @@
 """The controls of `citations`."""
 
 from dataclasses import replace
+lazy from typing import Final
 
 from agent_skill.checks import citations
 from agent_skill.checks.controls.demo import (
@@ -29,25 +30,25 @@ from agent_skill.toolchains import python, rust, zig
 lazy from agent_skill.checks.controls.record import Defect
 
 # The configuration python-style ships.
-_RUFF_TOML = f"{PY}/assets/ruff.toml"
-_TY_TOML = f"{PY}/assets/ty.toml"
+_RUFF_TOML: Final = f"{PY}/assets/ruff.toml"
+_TY_TOML: Final = f"{PY}/assets/ty.toml"
 
 # The chapters whose tables the controls edit, beside `TESTING`.
-_TYPES = f"{PY}/references/types.md"
-_BUILD_RS = f"{RS}/references/build.md"
-_ERRORS_ZS = f"{ZS}/references/errors.md"
+_TYPES: Final = f"{PY}/references/types.md"
+_BUILD_RS: Final = f"{RS}/references/build.md"
+_ERRORS_ZS: Final = f"{ZS}/references/errors.md"
 
 #: The Check of the rule on `f_locals` in `CONCURRENCY`, which a control
 #: makes cite a code.
-_F_LOCALS = "`rg -n 'f_locals' src/`"
+_F_LOCALS: Final = "`rg -n 'f_locals' src/`"
 
 #: What a row injected for a lint `ALL` sets says after what it forbids,
 #: so that the defect it carries is the only one.
-_LISTED = "— listed because a control says so"
+_LISTED: Final = "— listed because a control says so"
 
 #: The head of a chapter's `Decided by tools` table. A chapter has one,
 #: so a row is injected under it: a second table is not read.
-_TABLE = "| Tool | Lint | Level | Forbids |\n|---|---|---|---|\n"
+_TABLE: Final = "| Tool | Lint | Level | Forbids |\n|---|---|---|---|\n"
 
 
 def _row(rel: str, row: str) -> Defect:
@@ -66,11 +67,11 @@ def _citing(code: str) -> Defect:
 #: the family `C4` would not hold, so the citation would be dropped as
 #: prose. No row names `C408`, so only the cited-code branch can report
 #: it.
-_DISABLED_C4 = each(
+_DISABLED_C4: Final = each(
     edit(_RUFF_TOML, '"CPY001",\n', '"CPY001",\n  "C408",\n'), _citing("C408")
 )
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
         python.TY_UNKNOWN_SETTING,
         edit(_TY_TOML, "[analysis]", 'not-a-ty-rule = "error"\n\n[analysis]'),

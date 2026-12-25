@@ -14,22 +14,22 @@ the harness runs, so every step the two share is held to the asset's.
 """
 
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
 from agent_skill import workflow
-from agent_skill.checks import check, per_skill
 from agent_skill.checks.corpus import corpus_for
 from agent_skill.checks.lines import excused
 from agent_skill.checks.patterns import NEGATED, check_text, filtered_of, patterns_of
+from agent_skill.checks.record import check, per_skill
 from agent_skill.checks.search import find, searcher_problem
 from agent_skill.ids import Location
-from agent_skill.report import Level, declare, fail, note, unrun
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.checks.corpus import Corpus
 lazy from agent_skill.checks.patterns import Pattern
 lazy from agent_skill.checks.search import Span
 lazy from agent_skill.doc.chapter import Rule
 lazy from agent_skill.ids import RuleId
 lazy from agent_skill.model import Skill, Tree
-lazy from agent_skill.report import Finding
 lazy from agent_skill.workflow import Step
 
 #: One pattern's surviving hits: the rule whose Check it is, the
@@ -40,17 +40,17 @@ type Row = tuple[Rule, Pattern, list[Span]]
 type Tiers = tuple[list[Row], list[Row], list[Row]]
 
 # The branches a finding of this check comes from.
-SEARCHER = declare("self-application", "searcher", Level.UNRUN)
-EMPTY = declare("self-application", "empty", Level.FAIL)
-STALE_EXEMPTION = declare("self-application", "stale_exemption", Level.FAIL)
-ORPHAN_EXEMPTION = declare("self-application", "orphan_exemption", Level.FAIL)
-FILTERED_NO_ANSWER = declare("self-application", "filtered_no_answer", Level.FAIL)
-FILTERED = declare("self-application", "filtered", Level.NOTE)
-NO_ANSWER = declare("self-application", "no_answer", Level.FAIL)
-DECIDES = declare("self-application", "decides", Level.FAIL)
-NARROWS = declare("self-application", "narrows", Level.NOTE)
-ENUMERATES = declare("self-application", "enumerates", Level.NOTE)
-DRIFTED_STEP = declare("self-application", "drifted_step", Level.FAIL)
+SEARCHER: Final = Branch("self-application", "searcher", Level.UNRUN)
+EMPTY: Final = Branch("self-application", "empty", Level.FAIL)
+STALE_EXEMPTION: Final = Branch("self-application", "stale_exemption", Level.FAIL)
+ORPHAN_EXEMPTION: Final = Branch("self-application", "orphan_exemption", Level.FAIL)
+FILTERED_NO_ANSWER: Final = Branch("self-application", "filtered_no_answer", Level.FAIL)
+FILTERED: Final = Branch("self-application", "filtered", Level.NOTE)
+NO_ANSWER: Final = Branch("self-application", "no_answer", Level.FAIL)
+DECIDES: Final = Branch("self-application", "decides", Level.FAIL)
+NARROWS: Final = Branch("self-application", "narrows", Level.NOTE)
+ENUMERATES: Final = Branch("self-application", "enumerates", Level.NOTE)
+DRIFTED_STEP: Final = Branch("self-application", "drifted_step", Level.FAIL)
 
 
 @check(
@@ -72,7 +72,7 @@ def own_patterns(skill: Skill) -> Iterator[Finding]:
     if not lang:
         return
     if problem := searcher_problem():
-        yield unrun(problem, skill.at(), SEARCHER)
+        yield Finding(problem, skill.at(), SEARCHER)
         return
     yield from _run(skill, lang)
 
@@ -83,7 +83,7 @@ def _run(skill: Skill, lang: str) -> Iterator[Finding]:
     corpus = corpus_for(skill, lang)
     rules = skill.chapter_rules
     if not corpus.blocks or not rules:
-        yield fail(
+        yield Finding(
             f"nothing to check: {corpus.blocks} blocks, {len(rules)} rules — "
             f"an empty corpus passes every pattern in the library",
             skill.at(),
@@ -103,7 +103,7 @@ def _run(skill: Skill, lang: str) -> Iterator[Finding]:
         if entry := profile.not_decisive.get(rule.id):
             claimed.add(rule.id)
             if entry.anchor not in " ".join(check.split()):
-                yield fail(
+                yield Finding(
                     f"{rule.id}: the exemption quotes {entry.anchor!r}, which its "
                     f"**Check:** no longer says",
                     skill.at(),
@@ -117,7 +117,7 @@ def _run(skill: Skill, lang: str) -> Iterator[Finding]:
     # Only this skill's own entries: an entry naming a rule the skill no
     # longer defines is a suppression standing over nothing.
     for rid in sorted(set(profile.not_decisive) - claimed):
-        yield fail(
+        yield Finding(
             f"{rid}: the exemption names a rule this skill does not define",
             skill.at(),
             ORPHAN_EXEMPTION,
@@ -142,7 +142,7 @@ def _filtered(
     for pattern in found:
         lines = find(corpus, pattern)
         if lines is None:
-            yield fail(
+            yield Finding(
                 f"{rule.id}: the search gave no answer for its own Check pattern "
                 f"/{pattern.text}/ — rejected, timed out, or not installed",
                 skill.at(),
@@ -152,7 +152,7 @@ def _filtered(
         hits.append(f"/{pattern.text}/ ({len(lines)} hit(s))")
     if hits:
         dropped = ", ".join(f"/{p.text}/" for p in filters) or "a second search"
-        yield note(
+        yield Finding(
             f"{rule.id}: ran {', '.join(hits)}, and its Check then drops hits with "
             f"`rg -v` {dropped}, which an example — one crate root — cannot "
             "answer; nothing here decides it",
@@ -169,7 +169,7 @@ def _search(
     for pattern in patterns_of(check):
         lines = find(corpus, pattern)
         if lines is None:
-            yield fail(
+            yield Finding(
                 f"{rule.id}: the search gave no answer for its own Check pattern "
                 f"/{pattern.text}/ — rejected, timed out, or not installed",
                 skill.at(),
@@ -198,7 +198,7 @@ def _report(skill: Skill, corpus: Corpus, tiers: Tiers) -> Iterator[Finding]:
     """Report each tier as findings, rows with the most hits first."""
     tier1, tier2, tier3 = tiers
     for row in sorted(tier1, key=_hits):
-        yield fail(_render(corpus, row), skill.at(), DECIDES)
+        yield Finding(_render(corpus, row), skill.at(), DECIDES)
     for row in sorted(tier2, key=_hits):
         entry = skill.profile.not_decisive.get(row[0].id)
         why = (
@@ -206,9 +206,9 @@ def _report(skill: Skill, corpus: Corpus, tiers: Tiers) -> Iterator[Finding]:
             if entry
             else "prose span: the pattern narrows, a person decides"
         )
-        yield note(_render(corpus, row, limit=3) + f"  ({why})", skill.at(), NARROWS)
+        yield Finding(_render(corpus, row, limit=3) + f"  ({why})", skill.at(), NARROWS)
     for row in sorted(tier3, key=_hits):
-        yield note(
+        yield Finding(
             _render(corpus, row, limit=0) + "  (enumerates rather than accuses)",
             skill.at(),
             ENUMERATES,
@@ -265,7 +265,7 @@ def _workflows(tree: Tree) -> Iterator[Finding]:
             taken = asset.get(step.identity, [])
             if taken and all(step.held != other.held for other in taken):
                 theirs = " or ".join(other.stated for other in taken)
-                yield fail(
+                yield Finding(
                     f"{step.stated}, where {standard.name}'s workflow has {theirs}: "
                     "a step the two share is taken as the standard takes it",
                     Location(file=rel, line=step.line),

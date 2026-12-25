@@ -1,6 +1,7 @@
 """The controls of `plugin`."""
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.checks import plugin
 from agent_skill.checks.controls.record import Control
@@ -8,17 +9,19 @@ from agent_skill.checks.controls.scratch import LICENSE, drop_line, edit, remove
 from agent_skill.layout import PLUGIN, SKILL_MD, SKILLS
 lazy from agent_skill.checks.controls.record import Edited
 
-_CLAUDE = (PLUGIN / plugin.CLAUDE_MANIFEST).as_posix()
-_ANTIGRAVITY = (PLUGIN / plugin.ANTIGRAVITY_MANIFEST).as_posix()
-_MARKETPLACE = plugin.MARKETPLACE.as_posix()
+_CLAUDE: Final = (PLUGIN / plugin.CLAUDE_MANIFEST).as_posix()
+_ANTIGRAVITY: Final = (PLUGIN / plugin.ANTIGRAVITY_MANIFEST).as_posix()
+_MARKETPLACE: Final = plugin.MARKETPLACE.as_posix()
 
 #: Why the validator refuses what `plugin`'s own branches report: it
 #: warns on it, and `--strict` fails on a warning.
-_STRICT = "`claude plugin validate --strict` warns on it, and fails on a warning"
+_STRICT: Final = "`claude plugin validate --strict` warns on it, and fails on a warning"
 
 #: Why a defect in a field both plugin manifests state reaches
 #: `antigravity_drift` too: Antigravity's still states it as it was.
-_SHARED = "Antigravity's manifest still states the field as it was, so the two differ"
+_SHARED: Final = (
+    "Antigravity's manifest still states the field as it was, so the two differ"
+)
 
 
 def _dangling_skill_md(root: Path) -> Edited:
@@ -29,7 +32,7 @@ def _dangling_skill_md(root: Path) -> Edited:
     return ((ghost / SKILL_MD).as_posix(),)
 
 
-CONTROLS = (
+CONTROLS: Final = (
     # A manifest that is there and does not parse is unread, as a
     # missing one is: it fails, rather than passing with no finding.
     Control(

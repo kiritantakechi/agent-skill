@@ -16,7 +16,7 @@ the copy are compared as the trees they parse to, so how a paragraph is
 filled is never a finding but changing a word is.
 """
 
-from agent_skill.shared.comparison import (
+from agent_skill.passages.comparison import (
     DIFFERS,
     MISSING,
     STRAY,
@@ -24,7 +24,7 @@ from agent_skill.shared.comparison import (
     copies,
     rewrite,
 )
-from agent_skill.shared.outline import (
+from agent_skill.passages.outline import (
     MAP,
     REVIEW,
     REVIEW_SECTIONS,
@@ -32,7 +32,7 @@ from agent_skill.shared.outline import (
     skill_sections,
     title,
 )
-from agent_skill.shared.templates import (
+from agent_skill.passages.templates import (
     PASSAGES,
     Passage,
     description,

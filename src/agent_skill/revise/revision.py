@@ -4,18 +4,18 @@ from dataclasses import dataclass
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from pathlib import Path
 
-from agent_skill import shared
+from agent_skill import passages
 from agent_skill.doc.chapter import print_becomes
 from agent_skill.layout import SKILLS, root_of
 from agent_skill.model import Skill
 from agent_skill.proc import run
-from agent_skill.revise.corpus import Corpus
 from agent_skill.revise.plan import (
     Becomes,
     Plan,
     ReviseError,
 )
 from agent_skill.revise.projection import reprojected
+from agent_skill.revise.repository import Repository
 from agent_skill.revise.rewrite import Rewrite
 from agent_skill.revise.standard import Standard
 lazy from agent_skill.doc.chapter import Becomes as Became
@@ -71,7 +71,7 @@ class Revision:
             path.unlink()
         if self.moves or self.writes:
             for skill in self.skills:
-                shared.rewrite(Skill(skill.root, skill.profile))
+                passages.rewrite(Skill(skill.root, skill.profile))
 
 
 def _move(repo: Path, old: Path, new: Path) -> None:
@@ -107,20 +107,18 @@ def revise(
     asked: dict[RuleId, Becomes] = dict(plan) if plan is not None else {}
     stems: dict[str, str] = dict(chapters) if chapters is not None else {}
     repo = _repo(tree)
-    # Every path is compared with the corpus's, which are resolved.
+    # Every path is compared with the repository's, which is resolved.
     skills = [Skill(s.root.resolve(), s.profile) for s in tree]
     _all_named(skills, asked, stems)
     standards = [Standard.read(skill, asked, stems) for skill in skills]
     for std in standards:
         std.name_renames()
-    rewrite = Rewrite(standards)
-    corpus = Corpus(repo, standards, rewrite)
-    _refuse(standards, corpus.cites)
-    writes = dict(corpus.writes)
+    rewrite = Rewrite.of(standards)
+    read = Repository.read(repo, standards, rewrite)
+    _refuse(standards, read.cites)
+    writes = dict(read.writes)
     for std in standards:
-        if (
-            renames := std.renames(corpus.renames.get(std.skill.renames_md))
-        ) is not None:
+        if (renames := std.renames(read.renames.get(std.skill.renames_md))) is not None:
             writes[std.skill.renames_md] = renames
     for std in standards:
         if std.relocated and (md := reprojected(std, writes)) is not None:
@@ -129,7 +127,7 @@ def revise(
         std.verify(writes, rewrite.swap(std))
     leftovers = [
         line
-        for path, lines in corpus.leftovers.items()
+        for path, lines in read.leftovers.items()
         if path in writes
         for line in lines
     ]
@@ -140,7 +138,7 @@ def revise(
         sum(len(s.skill.chapter_rules) for s in standards),
         {k: v for s in standards for k, v in s.moves.items()},
         writes,
-        tuple(sorted(set(leftovers + corpus.unnamed))),
+        tuple(sorted(set(leftovers + read.unnamed))),
         tuple(sorted(p for s in standards for p in s.deleted)),
     )
 

@@ -34,7 +34,8 @@ lazy from agent_skill.model import Chapter, Skill
 lazy from agent_skill.revise.plan import Becomes, Plan
 
 
-@dataclass
+# Not frozen: `name_renames` edits the migration chapter after the rest.
+@dataclass(slots=True)
 class Standard:
     """One standard as the revision leaves it, before any respelling."""
 

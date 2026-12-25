@@ -9,8 +9,9 @@ what they are rendered from is read here, once.
 
 import re
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
-from agent_skill import shared, vocabulary
+from agent_skill import passages, vocabulary
 from agent_skill.doc import Heading, Table
 from agent_skill.doc.chapter import (
     PROJECTED,
@@ -31,7 +32,7 @@ lazy from agent_skill.model import Chapter, Skill
 
 #: A chapter named by its file: `` `references/errors.md` ``, or
 #: `` `errors.md` ``. Which stems are chapters is the vocabulary's.
-CHAPTER_FILE = re.compile(r"`(?:references/)?(?P<stem>[a-z0-9-]+)\.md`")
+CHAPTER_FILE: Final = re.compile(r"`(?:references/)?(?P<stem>[a-z0-9-]+)\.md`")
 
 
 def numbered(md: SkillMd, skill: Skill, number: int) -> Section | None:
@@ -40,7 +41,7 @@ def numbered(md: SkillMd, skill: Skill, number: int) -> Section | None:
     `md` is `skill`'s `SKILL.md`, as it stands or as a command has
     rewritten it so far.
     """
-    return md.section(shared.skill_sections(skill)[number])
+    return md.section(passages.skill_sections(skill)[number])
 
 
 def subsections(
@@ -73,7 +74,7 @@ def stems_mapped(md: SkillMd) -> tuple[str, ...]:
     A row names its chapter's file, `` `references/errors.md` ``; one
     whose file has no family code maps no rules.
     """
-    section = md.section(shared.MAP)
+    section = md.section(passages.MAP)
     rows = section.tables[0].rows if section is not None and section.tables else ()
     stems = (group(CHAPTER_FILE.fullmatch(row[0]), "stem") for row in rows if row)
     return tuple(stem for stem in stems if vocabulary.code_for(stem))

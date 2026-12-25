@@ -15,6 +15,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Self, override
 lazy from collections.abc import Collection, Iterable, Iterator
+lazy from typing import Final
 
 from agent_skill.doc import Doc, Fence, walk
 from agent_skill.doc import chapter as layer
@@ -25,16 +26,15 @@ from agent_skill.profiles import Profile, profile_for
 from agent_skill.vocabulary import RENAMES
 
 #: The file under `references/` that every rename table lives in.
-RENAMES_MD = f"{RENAMES}.md"
+RENAMES_MD: Final = f"{RENAMES}.md"
 
 
-@dataclass(eq=False)
+# Not slotted: `cached_property` needs a `__dict__`.
+@dataclass(frozen=True, eq=False)
 class Chapter:
     """One markdown file of a skill, parsed once.
 
     A chapter under `references/`, or `SKILL.md` read for its examples.
-    `cached_property` needs a `__dict__`, so this is deliberately
-    neither frozen nor slotted.
     """
 
     path: Path

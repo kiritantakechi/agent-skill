@@ -2,6 +2,7 @@
 
 import re
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.checks import self_application
 from agent_skill.checks.controls.record import Control
@@ -22,12 +23,12 @@ from agent_skill.profiles import python_style
 lazy from agent_skill.checks.controls.record import Edited
 
 #: The repository's own workflow.
-_CHECK_YML = f"{WORKFLOWS.as_posix()}/check.yml"
+_CHECK_YML: Final = f"{WORKFLOWS.as_posix()}/check.yml"
 
 #: How the repository's workflow gives uv its version, and the version
 #: no release of uv has.
-_UV_VERSION = re.compile(r'with: \{ version: "[^"]*" \}')
-_NO_UV = 'with: { version: "0.0.0" }'
+_UV_VERSION: Final = re.compile(r'with: \{ version: "[^"]*" \}')
+_NO_UV: Final = 'with: { version: "0.0.0" }'
 
 
 def _uv_elsewhere(root: Path) -> Edited:
@@ -41,7 +42,7 @@ def _uv_elsewhere(root: Path) -> Edited:
     return edit(_CHECK_YML, found[0], _NO_UV)(root)
 
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(self_application.EMPTY, retype(PY, python_style.PROFILE.languages[0])),
     # An exemption quoting words the rule no longer says.
     Control(

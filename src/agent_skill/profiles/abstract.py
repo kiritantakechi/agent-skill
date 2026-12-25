@@ -6,6 +6,8 @@ carries, and no skill may cite. It ships nothing, so it has no
 toolchain, no languages and no `SKILL.md` to hold a frontmatter.
 """
 
+lazy from typing import Final
+
 from agent_skill.profiles.record import Profile
 
-PROFILE = Profile(name="abstract", prefix="AS", language="Abstract")
+PROFILE: Final = Profile(name="abstract", prefix="AS", language="Abstract")

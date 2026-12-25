@@ -1,6 +1,7 @@
 """A compiler row is proved by a probe, and a probe needs its row."""
 
 lazy from collections.abc import Callable
+lazy from typing import Final
 
 import pytest
 
@@ -10,8 +11,8 @@ from agent_skill.proc import have
 from agent_skill.toolchains.zig import compile_errors, phrase, zig_rows
 lazy from agent_skill.model import ToolRow
 
-UNUSED = "unused local constant"
-SHADOW = "local constant … shadows local constant from outer scope"
+UNUSED: Final = "unused local constant"
+SHADOW: Final = "local constant … shadows local constant from outer scope"
 
 
 def row(lint: str) -> ToolRow:

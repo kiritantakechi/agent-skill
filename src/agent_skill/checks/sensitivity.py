@@ -30,27 +30,27 @@ both ways: a rule that ships a pattern is proven or listed, and an entry
 that is no longer true fails.
 """
 
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterator, Sequence
+lazy from typing import Final
 
-from agent_skill.checks import check, per_skill
 from agent_skill.checks.patterns import check_text, filtered_of, patterns_of
+from agent_skill.checks.record import check, per_skill
 from agent_skill.checks.search import matches, searcher_problem
-from agent_skill.report import Level, declare, fail, unrun
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.checks.patterns import Pattern
 lazy from agent_skill.doc.chapter import Rule
 lazy from agent_skill.model import Skill
-lazy from agent_skill.report import Finding
 
 # The branches a finding of this check comes from.
-SEARCHER = declare("sensitivity", "searcher", Level.UNRUN)
-ORPHAN_FIXTURE = declare("sensitivity", "orphan_fixture", Level.FAIL)
-UNACCOUNTED = declare("sensitivity", "unaccounted", Level.FAIL)
-STALE_UNPROVEN = declare("sensitivity", "stale_unproven", Level.FAIL)
-NO_CHECK = declare("sensitivity", "no_check", Level.FAIL)
-NO_COMMAND = declare("sensitivity", "no_command", Level.FAIL)
-NO_ANSWER = declare("sensitivity", "no_answer", Level.FAIL)
-PATTERN_UNCOVERED = declare("sensitivity", "pattern_uncovered", Level.FAIL)
-FIXTURE_UNCOVERED = declare("sensitivity", "fixture_uncovered", Level.FAIL)
+SEARCHER: Final = Branch("sensitivity", "searcher", Level.UNRUN)
+ORPHAN_FIXTURE: Final = Branch("sensitivity", "orphan_fixture", Level.FAIL)
+UNACCOUNTED: Final = Branch("sensitivity", "unaccounted", Level.FAIL)
+STALE_UNPROVEN: Final = Branch("sensitivity", "stale_unproven", Level.FAIL)
+NO_CHECK: Final = Branch("sensitivity", "no_check", Level.FAIL)
+NO_COMMAND: Final = Branch("sensitivity", "no_command", Level.FAIL)
+NO_ANSWER: Final = Branch("sensitivity", "no_answer", Level.FAIL)
+PATTERN_UNCOVERED: Final = Branch("sensitivity", "pattern_uncovered", Level.FAIL)
+FIXTURE_UNCOVERED: Final = Branch("sensitivity", "fixture_uncovered", Level.FAIL)
 
 
 @check(
@@ -71,7 +71,7 @@ def sensitivity(skill: Skill) -> Iterator[Finding]:
     if not declared:
         return
     if problem := searcher_problem():
-        yield unrun(problem, skill.at(), SEARCHER)
+        yield Finding(problem, skill.at(), SEARCHER)
         return
     # `tests/test_profiles.py` holds a profile with fixtures to naming
     # the language they are prepared as, as the corpus they stand in for
@@ -80,7 +80,7 @@ def sensitivity(skill: Skill) -> Iterator[Finding]:
 
     by_id = {r.id: r for r in skill.chapter_rules}
     for rid in sorted(set(declared) - set(by_id)):
-        yield fail(
+        yield Finding(
             f"{rid}: a fixture names a rule this skill does not define",
             skill.at(),
             ORPHAN_FIXTURE,
@@ -109,7 +109,7 @@ def _accounted(skill: Skill) -> Iterator[Finding]:
         if any(p.kind == "command" for p in patterns_of(check_text(rule)))
     }
     for rid in sorted(shipping - set(profile.fires) - profile.unproven):
-        yield fail(
+        yield Finding(
             f"{rid}: ships an `rg` pattern that no fixture proves and `unproven` "
             f"does not list — give it a fixture in `fires`, or say it is unproven "
             f"— {by_id[rid].title}",
@@ -125,7 +125,7 @@ def _accounted(skill: Skill) -> Iterator[Finding]:
             stale = "ships no `rg` pattern, so nothing of it is left to prove"
         else:
             continue
-        yield fail(
+        yield Finding(
             f"{rid}: listed as unproven, and {stale}", skill.at(), STALE_UNPROVEN
         )
 
@@ -137,7 +137,7 @@ def _fixtures(
     rid = rule.id
     check = check_text(rule)
     if not check:
-        yield fail(
+        yield Finding(
             f"{rid}: has a fixture but no **Check:** to run against it",
             skill.at(),
             NO_CHECK,
@@ -146,7 +146,7 @@ def _fixtures(
     # What a Check drops (`| rg -v …`) is no pattern of the rule's own.
     runnable = [p for p in filtered_of(check)[0] if p.kind == "command"]
     if not runnable:
-        yield fail(
+        yield Finding(
             f"{rid}: has a fixture but its **Check:** ships no command — a fixture "
             "with nothing to run against it proves nothing",
             skill.at(),
@@ -159,7 +159,7 @@ def _fixtures(
 def _cover(
     skill: Skill,
     rule: Rule,
-    runnable: list[Pattern],
+    runnable: Sequence[Pattern],
     fixtures: tuple[str, ...],
     lang: str,
 ) -> Iterator[Finding]:
@@ -170,7 +170,7 @@ def _cover(
     # answers.
     grid = [[matches(fixture, p, lang) for fixture in fixtures] for p in runnable]
     if any(a is None for row in grid for a in row):
-        yield fail(
+        yield Finding(
             f"{rid}: a pattern gave no answer against its own fixture — rejected, "
             "timed out, or the searcher is missing",
             skill.at(),
@@ -180,7 +180,7 @@ def _cover(
 
     for pattern, row in zip(runnable, grid, strict=True):
         if not any(row):
-            yield fail(
+            yield Finding(
                 f"{rid}: /{pattern.text}/ matches none of this rule's fixtures, so "
                 f"nothing shows it can catch anything — {rule.title}",
                 skill.at(),
@@ -188,7 +188,7 @@ def _cover(
             )
     for i, fixture in enumerate(fixtures):
         if not any(row[i] for row in grid):
-            yield fail(
+            yield Finding(
                 f"{rid}: the fixture {fixture.strip()[:60]!r} is matched by none of "
                 "this rule's patterns — a fixture nothing relates to the rule is how "
                 "an uncovered pattern gets covered without being fixed",

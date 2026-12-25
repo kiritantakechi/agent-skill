@@ -1,13 +1,15 @@
 """The controls of `lints`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import lints
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import RS, drop_line, edit
 
-_CARGO = f"{RS}/{lints.CARGO}"
-_CLIPPY = f"{RS}/{lints.CLIPPY}"
+_CARGO: Final = f"{RS}/{lints.CARGO}"
+_CLIPPY: Final = f"{RS}/{lints.CLIPPY}"
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
         lints.UNVERIFIED,
         edit(

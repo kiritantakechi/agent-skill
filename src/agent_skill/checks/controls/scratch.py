@@ -10,9 +10,10 @@ import shutil
 from functools import wraps
 from pathlib import Path
 lazy from collections.abc import Callable, Iterator
-lazy from typing import Concatenate
+lazy from typing import Concatenate, Final
 
 from agent_skill.checks import plugin
+from agent_skill.errors import HarnessError
 from agent_skill.layout import (
     ABSTRACT,
     CONTRIBUTING,
@@ -31,33 +32,33 @@ lazy from agent_skill.checks.controls.record import Defect, Edited
 
 # Each shipped standard, by its directory. `PY` is the one the structure
 # controls inject into.
-BV = (SKILLS / bevy_style.PROFILE.name).as_posix()
-PY = (SKILLS / python_style.PROFILE.name).as_posix()
-RS = (SKILLS / rust_style.PROFILE.name).as_posix()
-ZS = (SKILLS / zig_style.PROFILE.name).as_posix()
+BV: Final = (SKILLS / bevy_style.PROFILE.name).as_posix()
+PY: Final = (SKILLS / python_style.PROFILE.name).as_posix()
+RS: Final = (SKILLS / rust_style.PROFILE.name).as_posix()
+ZS: Final = (SKILLS / zig_style.PROFILE.name).as_posix()
 
-LICENSE = "LICENSE"
+LICENSE: Final = "LICENSE"
 
 # The chapters more than one check's controls edit.
-CONCURRENCY = f"{PY}/{REFERENCES}/concurrency.md"
-TESTING = f"{PY}/{REFERENCES}/testing.md"
-UNSAFE = f"{RS}/{REFERENCES}/unsafe.md"
-DATA = f"{ZS}/{REFERENCES}/data.md"
+CONCURRENCY: Final = f"{PY}/{REFERENCES}/concurrency.md"
+TESTING: Final = f"{PY}/{REFERENCES}/testing.md"
+UNSAFE: Final = f"{RS}/{REFERENCES}/unsafe.md"
+DATA: Final = f"{ZS}/{REFERENCES}/data.md"
 
 #: The opening of PS-CONC-01's example in `CONCURRENCY`.
-BUILD_CONSTANT = "import sys\nfrom typing import Final\n\nFREE_THREADED_BUILD"
+BUILD_CONSTANT: Final = "import sys\nfrom typing import Final\n\nFREE_THREADED_BUILD"
 
 #: A line of an example in `UNSAFE`, which an item is added after.
-HEADER = "const _: () = assert!(align_of::<Header>() == 4);\n"
+HEADER: Final = "const _: () = assert!(align_of::<Header>() == 4);\n"
 
 #: `HEADER`, then a public field on a type whose layout nothing fixes.
-PUB_FIELD = HEADER + (
+PUB_FIELD: Final = HEADER + (
     "\n/// Not layout-sensitive; this field must not be public.\n"
     "#[derive(Debug)]\npub struct Cursor {\n    pub offset: usize,\n}\n"
 )
 
 
-class FixtureGoneError(LookupError):
+class FixtureGoneError(HarnessError, LookupError):
     """The text a control edits is no longer in the repository."""
 
     def __init__(self, rel: str, sought: str = "") -> None:

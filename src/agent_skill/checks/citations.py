@@ -15,27 +15,27 @@ reads its own configuration.
 import re
 from collections import Counter
 lazy from collections.abc import Iterable, Iterator
+lazy from typing import Final
 
-from agent_skill.checks import check, per_skill
+from agent_skill.checks.record import check, per_skill
 from agent_skill.doc import text_of
 from agent_skill.doc.chapter import CHECK
-from agent_skill.report import Level, declare, fail
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.toolchains import TOOLCHAINS, needs, toolchain_for
 lazy from agent_skill.doc.chapter import LintRow, Rule
 lazy from agent_skill.model import Skill, ToolRow
-lazy from agent_skill.report import Finding
 
 # The branches a finding of this check comes from. Each toolchain
 # declares those its rows and citations report through.
-ROW_TOOL = declare("citations", "row_tool", Level.FAIL)
-ROW_LEVEL = declare("citations", "row_level", Level.FAIL)
+ROW_TOOL: Final = Branch("citations", "row_tool", Level.FAIL)
+ROW_LEVEL: Final = Branch("citations", "row_level", Level.FAIL)
 
 # The branches of the lint bijection (`bijection`) and the allowlist.
-UNROWED = declare("citations", "unrowed", Level.FAIL)
-ROWED_TWICE = declare("citations", "rowed_twice", Level.FAIL)
-ROW_REASON = declare("citations", "row_reason", Level.FAIL)
-ONLY_LINT = declare("citations", "only_lint", Level.FAIL)
-ALLOW_REASON = declare("citations", "allow_reason", Level.FAIL)
+UNROWED: Final = Branch("citations", "unrowed", Level.FAIL)
+ROWED_TWICE: Final = Branch("citations", "rowed_twice", Level.FAIL)
+ROW_REASON: Final = Branch("citations", "row_reason", Level.FAIL)
+ONLY_LINT: Final = Branch("citations", "only_lint", Level.FAIL)
+ALLOW_REASON: Final = Branch("citations", "allow_reason", Level.FAIL)
 
 
 def levels() -> dict[str, frozenset[str]]:
@@ -57,14 +57,14 @@ def row_shape(rows: Iterable[ToolRow], tools: tuple[str, ...]) -> Iterator[Findi
     failing = levels()
     for where, row in rows:
         if row.tool not in tools or row.tool not in failing:
-            yield fail(
+            yield Finding(
                 f"`{row.tool}` is not a tool this standard requires",
                 where,
                 ROW_TOOL,
             )
         elif row.level not in failing[row.tool]:
             stated = " / ".join(sorted(failing[row.tool]))
-            yield fail(
+            yield Finding(
                 f"`{row.lint}` at `{row.level}` fails no run; a row is one of {stated}",
                 where,
                 ROW_LEVEL,
@@ -98,7 +98,7 @@ def _excused(skill: Skill) -> Iterator[Finding]:
     excused = toolchain.excused(skill) if toolchain is not None else {}
     for code, reason in sorted(excused.items()):
         if not reason.strip():
-            yield fail(
+            yield Finding(
                 f"the examples are excused from `{code}` with no reason; a rule a "
                 "snippet cannot satisfy says why it cannot",
                 skill.at(),
@@ -111,7 +111,7 @@ def _excused(skill: Skill) -> Iterator[Finding]:
 
 #: What a row for a lint the configuration does not set one by one says
 #: before the reason it is listed at all.
-LISTED = "listed because"
+LISTED: Final = "listed because"
 
 #: A lint and the tool that reports it, as a row names the two.
 type Lint = tuple[str, str]
@@ -173,7 +173,7 @@ def bijection(skill: Skill) -> Iterator[Finding]:
     rows = skill.tool_rows
     seen = Counter((row.tool, row.lint) for _, row in rows)
     for tool, lint in sorted(set(due) - set(seen)):
-        yield fail(
+        yield Finding(
             f"the configuration sets `{tool}:{lint}` to `{due[tool, lint]}` and no "
             "chapter lists it; a reader learns what the build forbids from the rows",
             skill.at(),
@@ -187,21 +187,21 @@ def bijection(skill: Skill) -> Iterator[Finding]:
         lint = (row.tool, row.lint)
         listed[lint] += 1
         if listed[lint] == 2:  # noqa: PLR2004 — the second row is the one too many
-            yield fail(
+            yield Finding(
                 f"`{row.tool}:{row.lint}` has {seen[lint]} rows; a lint has one, in "
                 "the chapter that owns its subject",
                 where,
                 ROWED_TWICE,
             )
         elif lint in anchors:
-            yield fail(
+            yield Finding(
                 f"`{row.tool}:{row.lint}` is set here as `{skill.profile.anchor}` sets "
                 "it, so its row is the anchor's; one lint, one row",
                 where,
                 ROWED_TWICE,
             )
         if lint not in every and row.tool not in compilers and not _reasoned(row):
-            yield fail(
+            yield Finding(
                 f"`{row.tool}:{row.lint}` is not set one by one, and its row does not "
                 f"say why it is listed (`{LISTED} …`)",
                 where,
@@ -210,7 +210,7 @@ def bijection(skill: Skill) -> Iterator[Finding]:
     for chapter in skill.chapters:
         for rule in chapter.typed.rules:
             if only_lint(rule):
-                yield fail(
+                yield Finding(
                     f"{rule.id}'s Check is a lint and nothing more; the rule is that "
                     "lint's row, and `revise` demotes it",
                     chapter.where(rule.line),
@@ -226,13 +226,15 @@ def _reasoned(row: LintRow) -> bool:
 
 #: What a Check that is only a lint says beside its lint: the words that
 #: join a tool's name to a code.
-_JOINING = frozenset({"and", "or", "the", "its", "by", "lint", "lints", "decides"})
+_JOINING: Final = frozenset(
+    {"and", "or", "the", "its", "by", "lint", "lints", "decides"}
+)
 
 #: A lint as a Check names one in a code span: `UP006`, `unwrap_used`.
-_LINT = re.compile(r"[\w:-]+")
+_LINT: Final = re.compile(r"[\w:-]+")
 
 #: A lint code written outside a code span: `TRY002`.
-_CODE = re.compile(r"[A-Z]+\d+")
+_CODE: Final = re.compile(r"[A-Z]+\d+")
 
 
 def only_lint(rule: Rule) -> bool:

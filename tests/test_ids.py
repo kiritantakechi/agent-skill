@@ -8,6 +8,7 @@ so `crossref` does not read it as a citation.
 import itertools
 import re
 lazy import random
+lazy from typing import Final
 
 import pytest
 
@@ -15,7 +16,6 @@ from agent_skill.ids import (
     DASH,
     DEPARTING,
     Answered,
-    Branch,
     Breach,
     Location,
     NoAnswer,
@@ -41,7 +41,7 @@ from agent_skill.ids import (
 from agent_skill.layout import CHECKOUT, SKILLS
 from support import seeded
 
-SAMPLES = 400
+SAMPLES: Final = 400
 
 
 def shuffled[T](values: list[T]) -> list[T]:
@@ -91,13 +91,6 @@ def _location(rng: random.Random) -> Location:
     return Location(skill, file, line, rule)
 
 
-def _branch(rng: random.Random) -> Branch:
-    return Branch(
-        rng.choice(["layout", "shared-text", "self-application"]),
-        _word(rng, "abcdefgh_0", 1, 10).lstrip("_0") or "w",
-    )
-
-
 @pytest.mark.parametrize(
     ("make", "parse"),
     [
@@ -106,9 +99,8 @@ def _branch(rng: random.Random) -> Branch:
         (_location, Location.parse),
         (_version, Version.parse),
         (_pin, Pin.parse),
-        (_branch, Branch.parse),
     ],
-    ids=["RuleId", "Tier", "Location", "Version", "Pin", "Branch"],
+    ids=["RuleId", "Tier", "Location", "Version", "Pin"],
 )
 def test_parsing_what_was_printed_gives_the_value_back(make, parse) -> None:  # noqa: ANN001 — a value type and its parser, of every type above
     rng = seeded(15)
@@ -314,12 +306,6 @@ def test_a_line_without_a_file_is_refused() -> None:
         Location("rust-style", line=3)
 
 
-def test_a_branch_reads_as_check_then_name() -> None:
-    assert Branch.parse("shared-text.drift") == Branch("shared-text", "drift")
-    with pytest.raises(ValueError, match="not a branch"):
-        Branch.parse("layout")
-
-
 def test_every_rule_id_the_skills_spell_is_canonical() -> None:
     spelled = {
         m.group(0)
@@ -438,12 +424,15 @@ def test_a_delta_departs_by_the_three_relations_that_name_a_rule() -> None:
     assert all(r.ruled for r in DEPARTING)
 
 
-S, MB, M = Tier.S, Tier.M_BANG, Tier.M
-TIER, REASON = Breach.TIER, Breach.REASON
+S: Final = Tier.S
+MB: Final = Tier.M_BANG
+M: Final = Tier.M
+TIER: Final = Breach.TIER
+REASON: Final = Breach.REASON
 
 #: The law, row by row: the relation, the tier held against, the rule's
 #: tier, whether a reason is given, and how the row breaks it.
-LAW = [
+LAW: Final = (
     (Relation.REALIZES, M, M, False, ()),
     (Relation.REALIZES, M, M, True, ()),
     (Relation.REALIZES, M, S, False, (TIER,)),
@@ -469,7 +458,7 @@ LAW = [
     # A tier not known breaks nothing: no rule is another finding.
     (Relation.REALIZES, M, None, False, ()),
     (Relation.TIGHTENS, None, M, True, ()),
-]
+)
 
 
 @pytest.mark.parametrize(("relation", "held", "tier", "said", "broken"), LAW)

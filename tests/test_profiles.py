@@ -11,12 +11,13 @@ import ast
 import re
 from pathlib import Path
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
 import pytest
 
 import agent_skill
 from agent_skill import vocabulary
-from agent_skill.checks import all_checks
+from agent_skill.checks import CHECKS
 from agent_skill.ids import Version
 from agent_skill.lang.python import PythonSnippet
 from agent_skill.lang.rust import RustCrate
@@ -26,9 +27,9 @@ from agent_skill.toolchains import toolchain_for
 from agent_skill.toolchains.python import listed
 lazy from agent_skill.model import Skill
 
-PROFILED = list(PROFILES.values())
+PROFILED: Final = list(PROFILES.values())
 
-each_profile = pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
+each_profile: Final = pytest.mark.parametrize("profile", PROFILED, ids=lambda p: p.name)
 
 
 @each_profile
@@ -130,10 +131,10 @@ def test_a_domain_chapter_is_a_word_and_names_its_owner(profile: Profile) -> Non
 
 
 #: The package, every module of which is read for literals.
-PACKAGE = Path(agent_skill.__file__).resolve().parent
+PACKAGE: Final = Path(agent_skill.__file__).resolve().parent
 
 #: Where a fact about one skill or one toolchain may be spelled.
-OWNERS = ("profiles", "lang", "toolchains")
+OWNERS: Final = ("profiles", "lang", "toolchains")
 
 
 def _names() -> tuple[set[str], set[str]]:
@@ -239,7 +240,7 @@ def test_no_module_branches_on_a_check_name() -> None:
     registered and where a branch is declared under it; nothing compares
     against it.
     """
-    names = {c.name for c in all_checks()}
+    names = CHECKS.keys()
     found = [
         f"{path.relative_to(PACKAGE)}:{line}: {value!r}"
         for path in sorted(PACKAGE.rglob("*.py"))

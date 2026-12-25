@@ -2,6 +2,7 @@
 
 lazy from collections.abc import Iterator
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -11,7 +12,7 @@ from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import discover
 lazy from agent_skill.model import Skill
 
-SKILLS_DIR = CHECKOUT / SKILLS
+SKILLS_DIR: Final = CHECKOUT / SKILLS
 
 
 @pytest.fixture(scope="session")

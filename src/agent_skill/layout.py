@@ -7,6 +7,7 @@ Every path below but `CHECKOUT` is relative to the repository root.
 """
 
 from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.ids import Location
 lazy from agent_skill.ids import RuleId
@@ -16,43 +17,43 @@ lazy from agent_skill.ids import RuleId
 #: rather than the one a tree sits in, which `Tree.repository` names.
 #: An installed distribution has no checkout, and nothing named under
 #: this path is there.
-CHECKOUT = Path(__file__).resolve().parents[2]
+CHECKOUT: Final = Path(__file__).resolve().parents[2]
 
 #: The plugin this repository publishes: its manifest, and its skills.
-PLUGIN = Path("plugins") / "style-standards"
+PLUGIN: Final = Path("plugins") / "style-standards"
 
 #: Every skill, one directory each.
-SKILLS = PLUGIN / "skills"
+SKILLS: Final = PLUGIN / "skills"
 
 #: The plugin's behavioral eval suite, as `claude plugin eval` reads it
 #: and `agent-skill evals` writes it: a directory per standard, a case
 #: per directory under it. Inside the plugin, where the command looks.
-EVALS = PLUGIN / "evals"
+EVALS: Final = PLUGIN / "evals"
 
 #: Where each run of the suite writes its results: ignored by git, and
 #: left alone by the harness, which neither writes nor compares them.
-RESULTS = EVALS / "results"
+RESULTS: Final = EVALS / "results"
 
 #: The abstract standard: one file per abstract chapter, and the design
 #: questions. Outside the plugin, since no skill reads it: it is the
 #: harness's and the authors', and installs with nothing.
-ABSTRACT = Path("abstract")
+ABSTRACT: Final = Path("abstract")
 
 #: The repository's own CI: the workflows GitHub runs on it. Outside the
 #: plugin, since they check the repository rather than ship with it.
-WORKFLOWS = Path(".github") / "workflows"
+WORKFLOWS: Final = Path(".github") / "workflows"
 
 #: The documents a person reads about the repository: what it is, how to
 #: work on it, and, under `DOCS`, how a standard is written and held.
-README = Path("README.md")
-CONTRIBUTING = Path("CONTRIBUTING.md")
-DOCS = Path("docs")
+README: Final = Path("README.md")
+CONTRIBUTING: Final = Path("CONTRIBUTING.md")
+DOCS: Final = Path("docs")
 
 #: The file every skill is read from first.
-SKILL_MD = "SKILL.md"
+SKILL_MD: Final = "SKILL.md"
 
 #: The directory a skill keeps its chapters in.
-REFERENCES = "references"
+REFERENCES: Final = "references"
 
 
 def documents(root: Path) -> list[Path]:

@@ -6,10 +6,11 @@ demo (`checks.controls.demo`) broken one way.
 
 from dataclasses import replace
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill.checks import by_name
+from agent_skill.checks import CHECKS
 from agent_skill.checks.anatomy import structural
 from agent_skill.checks.citations import row_shape
 from agent_skill.checks.skeleton import skeleton
@@ -23,30 +24,32 @@ from support import DEMO, build, edit, reparse
 lazy from agent_skill.model import Skill, ToolRow
 
 #: The demo's errors chapter.
-ERRORS = "references/errors.md"
+ERRORS: Final = "references/errors.md"
 
 #: The one row of the demo's `Decided by tools`.
-ROW = "| ty | `division-by-zero` | error | a division the checker proves is by zero |\n"
+ROW: Final = (
+    "| ty | `division-by-zero` | error | a division the checker proves is by zero |\n"
+)
 
 #: Two rows a test puts in its place.
-ROWS = """| ruff | `B006` | error | a mutable default argument |
+ROWS: Final = """| ruff | `B006` | error | a mutable default argument |
 | ty | `possibly-unresolved-reference` | warn | a name that may not be bound |
 """
 
 #: DS-ERR-01's reason, and DS-ERR-02's Why and Check, as printed.
-REASON = "only the caller knows whether a missing file is fatal or expected."
-WHY = (
+REASON: Final = "only the caller knows whether a missing file is fatal or expected."
+WHY: Final = (
     "**Why:** a library that stops its host takes the decision from the one place "
     "that can make it."
 )
-FINDING = "every hit in library code is the finding."
+FINDING: Final = "every hit in library code is the finding."
 
-RANGES = f"Before the revision the families ran `DS-ERR-01`{DASH}`DS-ERR-09`."
+RANGES: Final = f"Before the revision the families ran `DS-ERR-01`{DASH}`DS-ERR-09`."
 
 #: The rename history's opening, which the tables below follow.
-HISTORY = "# Renamed Rule IDs\n"
+HISTORY: Final = "# Renamed Rule IDs\n"
 
-RENAMES = f"""
+RENAMES: Final = f"""
 
 ## Rule IDs before the Demo 1.2 revision
 
@@ -71,7 +74,7 @@ def structural_messages(skill: Skill) -> list[str]:
 
 def shape(skill: Skill) -> list[str]:
     """Return what `skeleton` says of `skill`."""
-    return [f.message for f in skeleton.each(skill)]
+    return [f.message for f in skeleton.of(skill)]
 
 
 def rowed(skill: Skill, rows: str = ROWS) -> Skill:
@@ -103,13 +106,12 @@ def test_a_line_break_is_no_line_of_a_why(demo: Skill) -> None:
 
 
 def anatomy_messages(skill: Skill) -> list[str]:
-    check = by_name("anatomy")
-    assert check is not None
-    return [f.message for f in check.run(Tree.of([skill])).findings]
+    check = CHECKS["anatomy"]
+    return [f.message for f in check.run(Tree.of([skill]), CHECKS).findings]
 
 
 #: DS-ERR-01's relaxed form, as printed.
-RELAXED = (
+RELAXED: Final = (
     "*Relaxed form:* outside a library, a program may stop where no caller is left "
     "to decide.\n\n"
 )
@@ -172,9 +174,8 @@ def test_a_citation_broken_across_lines_is_still_read(demo: Skill) -> None:
 
 def test_an_abbreviated_id_list_fails(demo: Skill) -> None:
     broken = edit(demo, ERRORS, FINDING, "read DS-ERR-01, -02.")
-    check = by_name("anatomy")
-    assert check is not None
-    messages = [f.message for f in check.run(Tree.of([broken])).findings]
+    check = CHECKS["anatomy"]
+    messages = [f.message for f in check.run(Tree.of([broken]), CHECKS).findings]
     assert any("`DS-ERR-01, -02` abbreviates rule IDs" in m for m in messages)
 
 
@@ -186,9 +187,8 @@ def test_a_rule_that_only_points_at_its_owner_fails(demo: Skill) -> None:
         f"{WHY}\n\n**Check:** `rg -n 'process::exit' src/` — {FINDING}",
         "Owned by DS-ERR-01.",
     )
-    check = by_name("anatomy")
-    assert check is not None
-    messages = [f.message for f in check.run(Tree.of([broken])).findings]
+    check = CHECKS["anatomy"]
+    messages = [f.message for f in check.run(Tree.of([broken]), CHECKS).findings]
     assert "DS-ERR-02 states no Why" in messages
 
 
@@ -198,7 +198,7 @@ def test_a_three_line_why_is_fine(demo: Skill) -> None:
 
 
 #: The demo at 1.20, whose older releases have two-digit minors.
-TWENTY = replace(DEMO, subject=Pin.parse("demo==1.20.3"))
+TWENTY: Final = replace(DEMO, subject=Pin.parse("demo==1.20.3"))
 
 
 @pytest.fixture
@@ -402,7 +402,7 @@ def test_skill_md_does_not_name_renames_md(demo: Skill) -> None:
     broken = edit(demo, "SKILL.md", "Subtract.", "Subtract. See renames.md.")
     (message,) = shape(broken)
     assert message.startswith("`SKILL.md` names `renames.md`")
-    (finding,) = list(skeleton.each(broken))
+    (finding,) = skeleton.of(broken)
     assert finding.where.file == "SKILL.md"
     assert finding.where.line is not None
     assert "renames.md" in broken.text.split("\n")[finding.where.line - 1]

@@ -20,15 +20,17 @@ the API spells it.
 """
 
 import re
+from dataclasses import dataclass, field
 from itertools import product
-lazy from collections.abc import Iterable, Iterator, Mapping
+lazy from collections.abc import Iterable, Iterator, Mapping, Sequence
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.doc import CODE_SPAN
 lazy from agent_skill.toolchains import TOOLCHAINS
 
 #: Words that are spelled `-our` in British English and `-or` here.
-_OUR = (
+_OUR: Final = (
     "ardour",
     "armour",
     "behaviour",
@@ -55,7 +57,7 @@ _OUR = (
     "vapour",
     "vigour",
 )
-_OUR_ENDINGS = (
+_OUR_ENDINGS: Final = (
     "",
     "s",
     "ed",
@@ -80,7 +82,7 @@ _OUR_ENDINGS = (
 )
 
 #: Stems that take `-ise` in British English and `-ize` here.
-_ISE = (
+_ISE: Final = (
     "accessor",
     "actual",
     "agon",
@@ -213,33 +215,37 @@ _ISE = (
     "visual",
     "vocal",
 )
-_ISE_ENDINGS = {
-    "ise": "ize",
-    "ised": "ized",
-    "ises": "izes",
-    "ising": "izing",
-    "isation": "ization",
-    "isations": "izations",
-    "isational": "izational",
-    "iser": "izer",
-    "isers": "izers",
-    "isable": "izable",
-}
+_ISE_ENDINGS: Final = frozendict(
+    {
+        "ise": "ize",
+        "ised": "ized",
+        "ises": "izes",
+        "ising": "izing",
+        "isation": "ization",
+        "isations": "izations",
+        "isational": "izational",
+        "iser": "izer",
+        "isers": "izers",
+        "isable": "izable",
+    }
+)
 
 #: Stems that take `-yse` in British English and `-yze` here. `-yses`
 #: is left out: it is also the plural of a noun in `-ysis`.
-_YSE = ("anal", "catal", "dial", "electrol", "hydrol", "paral")
-_YSE_ENDINGS = {
-    "yse": "yze",
-    "ysed": "yzed",
-    "ysing": "yzing",
-    "yser": "yzer",
-    "ysers": "yzers",
-}
+_YSE: Final = ("anal", "catal", "dial", "electrol", "hydrol", "paral")
+_YSE_ENDINGS: Final = frozendict(
+    {
+        "yse": "yze",
+        "ysed": "yzed",
+        "ysing": "yzing",
+        "yser": "yzer",
+        "ysers": "yzers",
+    }
+)
 
 #: Verbs that double a final `l` before a suffix in British English
 #: only. `cancellation` keeps both: American dictionaries list it first.
-_DOUBLE_L = (
+_DOUBLE_L: Final = (
     "bevel",
     "cancel",
     "channel",
@@ -276,10 +282,10 @@ _DOUBLE_L = (
     "unravel",
     "yodel",
 )
-_DOUBLE_L_ENDINGS = ("ed", "ing", "ings", "er", "ers")
+_DOUBLE_L_ENDINGS: Final = ("ed", "ing", "ings", "er", "ers")
 
 #: Words that end in `-re` in British English and `-er` here.
-_RE = (
+_RE: Final = (
     "calibre",
     "centimetre",
     "centre",
@@ -297,97 +303,99 @@ _RE = (
     "spectre",
     "theatre",
 )
-_RE_ENDINGS = {"": "", "s": "s", "d": "ed", "ing": "ing"}
+_RE_ENDINGS: Final = frozendict({"": "", "s": "s", "d": "ed", "ing": "ing"})
 
 #: Everything else, inflections included, British form first.
-_WORDS = {
-    "acknowledgement": "acknowledgment",
-    "acknowledgements": "acknowledgments",
-    "ageing": "aging",
-    "aluminium": "aluminum",
-    "amongst": "among",
-    "analogue": "analog",
-    "analogues": "analogs",
-    "artefact": "artifact",
-    "artefacts": "artifacts",
-    "benefitted": "benefited",
-    "benefitting": "benefiting",
-    "catalogue": "catalog",
-    "catalogued": "cataloged",
-    "catalogues": "catalogs",
-    "cataloguing": "cataloging",
-    "cheque": "check",
-    "cheques": "checks",
-    "counsellor": "counselor",
-    "counsellors": "counselors",
-    "defence": "defense",
-    "defenceless": "defenseless",
-    "defences": "defenses",
-    "distil": "distill",
-    "distils": "distills",
-    "dreamt": "dreamed",
-    "enrol": "enroll",
-    "enrolment": "enrollment",
-    "enrolments": "enrollments",
-    "enrols": "enrolls",
-    "focussed": "focused",
-    "focusses": "focuses",
-    "focussing": "focusing",
-    "fulfil": "fulfill",
-    "fulfilment": "fulfillment",
-    "fulfils": "fulfills",
-    "grey": "gray",
-    "greyed": "grayed",
-    "greys": "grays",
-    "instalment": "installment",
-    "instalments": "installments",
-    "instil": "instill",
-    "instils": "instills",
-    "jewellery": "jewelry",
-    "judgement": "judgment",
-    "judgements": "judgments",
-    "learnt": "learned",
-    "licence": "license",
-    "licenced": "licensed",
-    "licences": "licenses",
-    "licencing": "licensing",
-    "manoeuvre": "maneuver",
-    "manoeuvred": "maneuvered",
-    "manoeuvres": "maneuvers",
-    "manoeuvring": "maneuvering",
-    "marvellous": "marvelous",
-    "maths": "math",
-    "misspelt": "misspelled",
-    "mould": "mold",
-    "moulded": "molded",
-    "moulds": "molds",
-    "offence": "offense",
-    "offences": "offenses",
-    "orientated": "oriented",
-    "plough": "plow",
-    "practise": "practice",
-    "practised": "practiced",
-    "practises": "practices",
-    "practising": "practicing",
-    "pretence": "pretense",
-    "programme": "program",
-    "programmes": "programs",
-    "sceptic": "skeptic",
-    "sceptical": "skeptical",
-    "scepticism": "skepticism",
-    "skilful": "skillful",
-    "speciality": "specialty",
-    "specialities": "specialties",
-    "spelt": "spelled",
-    "tyre": "tire",
-    "tyres": "tires",
-    "whilst": "while",
-    "wilful": "willful",
-    "woollen": "woolen",
-}
+_WORDS: Final = frozendict(
+    {
+        "acknowledgement": "acknowledgment",
+        "acknowledgements": "acknowledgments",
+        "ageing": "aging",
+        "aluminium": "aluminum",
+        "amongst": "among",
+        "analogue": "analog",
+        "analogues": "analogs",
+        "artefact": "artifact",
+        "artefacts": "artifacts",
+        "benefitted": "benefited",
+        "benefitting": "benefiting",
+        "catalogue": "catalog",
+        "catalogued": "cataloged",
+        "catalogues": "catalogs",
+        "cataloguing": "cataloging",
+        "cheque": "check",
+        "cheques": "checks",
+        "counsellor": "counselor",
+        "counsellors": "counselors",
+        "defence": "defense",
+        "defenceless": "defenseless",
+        "defences": "defenses",
+        "distil": "distill",
+        "distils": "distills",
+        "dreamt": "dreamed",
+        "enrol": "enroll",
+        "enrolment": "enrollment",
+        "enrolments": "enrollments",
+        "enrols": "enrolls",
+        "focussed": "focused",
+        "focusses": "focuses",
+        "focussing": "focusing",
+        "fulfil": "fulfill",
+        "fulfilment": "fulfillment",
+        "fulfils": "fulfills",
+        "grey": "gray",
+        "greyed": "grayed",
+        "greys": "grays",
+        "instalment": "installment",
+        "instalments": "installments",
+        "instil": "instill",
+        "instils": "instills",
+        "jewellery": "jewelry",
+        "judgement": "judgment",
+        "judgements": "judgments",
+        "learnt": "learned",
+        "licence": "license",
+        "licenced": "licensed",
+        "licences": "licenses",
+        "licencing": "licensing",
+        "manoeuvre": "maneuver",
+        "manoeuvred": "maneuvered",
+        "manoeuvres": "maneuvers",
+        "manoeuvring": "maneuvering",
+        "marvellous": "marvelous",
+        "maths": "math",
+        "misspelt": "misspelled",
+        "mould": "mold",
+        "moulded": "molded",
+        "moulds": "molds",
+        "offence": "offense",
+        "offences": "offenses",
+        "orientated": "oriented",
+        "plough": "plow",
+        "practise": "practice",
+        "practised": "practiced",
+        "practises": "practices",
+        "practising": "practicing",
+        "pretence": "pretense",
+        "programme": "program",
+        "programmes": "programs",
+        "sceptic": "skeptic",
+        "sceptical": "skeptical",
+        "scepticism": "skepticism",
+        "skilful": "skillful",
+        "speciality": "specialty",
+        "specialities": "specialties",
+        "spelt": "spelled",
+        "tyre": "tire",
+        "tyres": "tires",
+        "whilst": "while",
+        "wilful": "willful",
+        "woollen": "woolen",
+    }
+)
 
 #: Prefixes a listed word keeps: `unoptimised`, `recentre`, `re-centre`.
-_PREFIXES = ("un", "re", "de", "non", "pre", "over", "under", "mis", "co", "sub")
+_PREFIXES: Final = ("un", "re", "de", "non", "pre", "over", "under", "mis", "co", "sub")
 
 
 def _table() -> dict[str, str]:
@@ -407,11 +415,11 @@ def _table() -> dict[str, str]:
 
 
 #: Every British form, lowercase, and the American form it becomes.
-BRITISH: Mapping[str, str] = _table()
+BRITISH: Final[Mapping[str, str]] = _table()
 
 #: A word as this module reads one: letters only, so `snake_case` and a
 #: hyphenated compound are read part by part.
-_WORD = re.compile(r"[A-Za-z]+")
+_WORD: Final = re.compile(r"[A-Za-z]+")
 
 
 def american(word: str) -> str | None:
@@ -458,35 +466,39 @@ def americanize(text: str) -> str:
 
 
 #: Where a link points, and a bare address: neither is prose.
-_TARGET = re.compile(r"\]\([^)]*\)|<https?://[^>]*>|https?://\S+")
+_TARGET: Final = re.compile(r"\]\([^)]*\)|<https?://[^>]*>|https?://\S+")
 
 #: A fence's opening or closing line, and the language it names.
-_FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([\w+-]*)")
+_FENCE: Final = re.compile(r"^\s*(`{3,}|~{3,})\s*([\w+-]*)")
 
 #: What opens a comment in each language an asset or a fence is written
 #: in that no toolchain declares; a toolchain's own is its `Language`'s.
 #: A language named by neither is not read: `text` is a tool's output,
 #: quoted as the tool printed it.
-_COMMENT = {
-    "bash": "#",
-    "c": "//",
-    "gitignore": "#",
-    "sh": "#",
-    "toml": "#",
-    "yaml": "#",
-    "yml": "#",
-    "zon": "//",
-}
+_COMMENT: Final = frozendict(
+    {
+        "bash": "#",
+        "c": "//",
+        "gitignore": "#",
+        "sh": "#",
+        "toml": "#",
+        "yaml": "#",
+        "yml": "#",
+        "zon": "//",
+    }
+)
 
 #: What an extension says a file is written in, beside the suffix each
 #: toolchain's `Language` declares.
-_SUFFIX = {
-    ".md": "markdown",
-    ".toml": "toml",
-    ".yml": "yaml",
-    ".yaml": "yaml",
-    ".zon": "zon",
-}
+_SUFFIX: Final = frozendict(
+    {
+        ".md": "markdown",
+        ".toml": "toml",
+        ".yml": "yaml",
+        ".yaml": "yaml",
+        ".zon": "zon",
+    }
+)
 
 
 def written_in(path: Path) -> str | None:
@@ -532,18 +544,15 @@ def code(lines: Iterable[str], language: str) -> Iterator[str]:
         yield " " * len(line) if reader is None else prose(reader.read(line))
 
 
+# Not frozen: `read` carries an open docstring to the next line.
+@dataclass(slots=True)
 class _Comments:
-    """A reader of one file's comments, line by line.
+    """A reader of one file's comments, line by line."""
 
-    It carries one thing from a line to the next: an open docstring.
-    """
-
-    def __init__(self, marker: str, quotes: str, *, docstrings: bool) -> None:
-        """Read comments `marker` opens, past strings `quotes` open."""
-        self.marker = marker
-        self.quotes = quotes
-        self.docstrings = docstrings
-        self.closing: str | None = None
+    marker: str  #: what opens a comment
+    quotes: str  #: each quote that opens a string
+    docstrings: bool = field(kw_only=True)  #: whether the language has them
+    closing: str | None = field(default=None, init=False)  #: of an open docstring
 
     def read(self, line: str) -> str:
         """Return `line` blanked but for its comment and docstring."""
@@ -575,7 +584,7 @@ def _past_string(line: str, start: int) -> int:
     return i + 1
 
 
-def _markdown(lines: list[str]) -> Iterator[str]:
+def _markdown(lines: Sequence[str]) -> Iterator[str]:
     """Yield each of `lines` of markdown as the English it holds."""
     i = 0
     while i < len(lines):

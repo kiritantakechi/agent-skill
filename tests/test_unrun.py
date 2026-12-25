@@ -23,55 +23,60 @@ import sys
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
-lazy from collections.abc import Callable, Iterator
+lazy from collections.abc import Callable, Iterator, Mapping
+lazy from typing import Final
 
 import pytest
 
 import agent_skill.proc
-from agent_skill.checks import all_checks, by_name, crossref, evals, pins
+from agent_skill.checks import CHECKS, crossref, evals, pins
 from agent_skill.checks import toolchain as toolchain_check
 from agent_skill.checks.controls.record import UNEXERCISED
 from agent_skill.layout import CHECKOUT, SKILLS
 from agent_skill.model import Tree, discover
-from agent_skill.report import DECLARED, Level
+from agent_skill.report import Level
 from agent_skill.toolchains import python, rust, toolchain_for
+from support import bound
 lazy from agent_skill.checks import Check
-lazy from agent_skill.ids import Branch
 lazy from agent_skill.model import Skill
-lazy from agent_skill.report import Result
+lazy from agent_skill.report import Branch, Result
 
 #: The checks known to need a tool. The declared set may grow; it may
 #: not shrink past this. A derivation that quietly stops finding
 #: subjects passes every assertion made about it, which is the failure a
 #: derived list introduces and the reason this floor is written down
 #: rather than computed.
-FLOOR = {
-    "assets",
-    "citations",
-    "crossref",
-    "mutation",
-    "pins",
-    "self-application",
-    "sensitivity",
-    "toolchain",
-}
+FLOOR: Final = frozenset(
+    {
+        "assets",
+        "citations",
+        "crossref",
+        "mutation",
+        "pins",
+        "self-application",
+        "sensitivity",
+        "toolchain",
+    }
+)
 
 #: `have("x")`, `tool_path("x")`, and a command that names its binary:
 #: `run(["ruff", …])`.
-TOOL_CALL = re.compile(
+TOOL_CALL: Final = re.compile(
     r'(?:have|tool_path)\("([a-z][a-z-]*)"\)|\brun\(\s*\[\s*"([a-z][a-z-]*)"'
 )
 
 #: Checks the recording below does not run, and why.
-NOT_RECORDED = {
-    "controls": (
-        "it runs every other check over a copy of the tree, so what it reaches "
-        "for is theirs; a control whose check could not run is UNRUN there"
-    ),
-}
+NOT_RECORDED: Final = frozendict(
+    {
+        "controls": (
+            "it runs every other check over a copy of the tree, so what it reaches "
+            "for is theirs; a control whose check could not run is UNRUN there"
+        ),
+    }
+)
 
-REAL_POPEN = subprocess.Popen
-REAL_TOOL_PATH = agent_skill.proc.tool_path
+REAL_POPEN: Final = subprocess.Popen
+REAL_TOOL_PATH: Final = agent_skill.proc.tool_path
 
 
 @dataclass
@@ -123,7 +128,7 @@ def forget() -> None:
 
 
 def declaring() -> list[Check]:
-    return [c for c in all_checks() if c.needs]
+    return [c for c in CHECKS.values() if c.needs]
 
 
 def test_the_declared_set_covers_the_floor() -> None:
@@ -152,7 +157,7 @@ def source_of(check: Check) -> Path:
     return Path(found)
 
 
-@pytest.mark.parametrize("check", [c.name for c in all_checks()], ids=lambda n: n)
+@pytest.mark.parametrize("check", CHECKS, ids=lambda n: n)
 def test_a_declaration_is_not_missing_a_tool(check: str) -> None:
     """Every tool the source visibly asks for must be declared.
 
@@ -162,8 +167,7 @@ def test_a_declaration_is_not_missing_a_tool(check: str) -> None:
     `have(tool)` in a loop, so reading it finds `uv` and nothing else —
     and the recording below is the stronger one.
     """
-    target = by_name(check)
-    assert target is not None
+    target = CHECKS[check]
     seen = {a or b for a, b in TOOL_CALL.findall(source_of(target).read_text())}
     assert seen <= set(target.needs), (
         f"{check} names {sorted(seen - set(target.needs))} but does not declare it — "
@@ -191,7 +195,7 @@ def test_every_declaring_check_is_actually_read() -> None:
 
 @pytest.mark.parametrize(
     "check",
-    [c.name for c in all_checks() if c.name not in NOT_RECORDED],
+    [c.name for c in CHECKS.values() if c.name not in NOT_RECORDED],
     ids=lambda n: n,
 )
 def test_every_tool_a_check_reaches_for_is_declared(
@@ -202,11 +206,10 @@ def test_every_tool_a_check_reaches_for_is_declared(
     A slow check runs with every tool absent, so it stops at the tools
     it asks for before compiling anything; the rest run as they are.
     """
-    target = by_name(check)
-    assert target is not None
+    target = CHECKS[check]
     shim = absent(monkeypatch, lambda _name: target.slow)
     try:
-        target.run(Tree.of(skills))
+        target.run(Tree.of(skills), CHECKS)
     finally:
         forget()
     assert shim.asked <= set(target.needs), (
@@ -216,7 +219,7 @@ def test_every_tool_a_check_reaches_for_is_declared(
 
 
 def test_every_recorded_exemption_names_a_check() -> None:
-    known = {c.name for c in all_checks()}
+    known = CHECKS.keys()
     assert set(NOT_RECORDED) <= known
 
 
@@ -238,7 +241,7 @@ def subjects(target: Check, tool: str, skills: list[Skill]) -> list[Skill]:
 
 
 #: Every tool a check declares, as a (check, tool) pair.
-PAIRS = [(c.name, tool) for c in declaring() for tool in c.needs]
+PAIRS: Final = [(c.name, tool) for c in declaring() for tool in c.needs]
 
 
 @cache
@@ -248,8 +251,7 @@ def withheld(check: str, tool: str) -> Result:
     Once a process: the test of each pair and the test of every branch
     read the same runs.
     """
-    target = by_name(check)
-    assert target is not None, f"{check} is registered"
+    target = CHECKS[check]
     skills = discover(CHECKOUT / SKILLS)
     with pytest.MonkeyPatch.context() as monkeypatch:
         absent(monkeypatch, lambda name: name == tool)
@@ -258,7 +260,7 @@ def withheld(check: str, tool: str) -> Result:
             assert over, (
                 f"no skill's toolchain needs `{tool}`, so declaring it covers nothing"
             )
-            return target.run(Tree.of(over))
+            return target.run(Tree.of(over), CHECKS)
         finally:
             forget()
 
@@ -278,80 +280,79 @@ def test_a_missing_tool_withholds_the_pass(check: str, tool: str) -> None:
 #: The branches that report `UNRUN` and that no absent tool reaches, and
 #: why. Each is listed by name, so a branch added beside them is
 #: uncovered until someone decides which it is.
-NOT_BY_ABSENCE: dict[Branch, str] = {
-    UNEXERCISED: (
-        "fires when a control's own check could not run; each check's absent tool "
-        "is covered here, and `controls` runs every other check rather than a tool"
-    ),
-    evals.UNCOMPARED: (
-        "fires on a refused selection, which leaves no suite to compare the "
-        "directory with; the check asks for no tool, so no absence reaches it"
-    ),
-    crossref.ANCHOR_ABSENT: (
-        "fires on a tree without the delta's anchor skill, which a run of the "
-        "shipped skills never is: every run reads every skill"
-    ),
-    python.ENABLED_UNREAD: (
-        "fires on a `ruff` present that answers `--show-settings` with nothing; "
-        "absent, `ruff_absent` reports first"
-    ),
-    python.CATALOG_UNREAD: (
-        "fires on a `ruff` present that lists no rules; absent, `ruff_absent` "
-        "reports first"
-    ),
-    rust.CATALOG_UNREAD: (
-        "fires on a `clippy-driver` and `rustdoc` present that list no lints; "
-        "absent, `rust_tool_absent` reports first"
-    ),
-    pins.TOOL_SILENT: (
-        "fires on a tool present that does not answer `--version`; absent, "
-        "`tool_absent` reports first"
-    ),
-    pins.INDEX_UNREAD: (
-        "fires on an index answer with no version for the package, which is the "
-        "index's state rather than a tool's absence"
-    ),
-    pins.INDEX_UNORDERED: (
-        "fires on a version the index offers that cannot be ordered, which is the "
-        "index's state rather than a tool's absence"
-    ),
-    rust.STABLE_SILENT: (
-        "fires when the Rust stable channel does not answer over the network, "
-        "which is no declared tool"
-    ),
-    rust.CRATES_SILENT: (
-        "fires when crates.io does not answer over the network, which is no "
-        "declared tool"
-    ),
-    rust.LIBRARY_UNORDERED: (
-        "fires on a crate version crates.io offers that cannot be ordered, which "
-        "is the registry's state"
-    ),
-    python.PROJECT_UNPARSED: (
-        "fires on a shipped `pyproject.toml` that does not parse, a defect of the "
-        "tree that `assets.toml` fails and controls"
-    ),
-    python.UV_SILENT: (
-        "fires on a `uv` present that lists no interpreters; absent, `uv_absent` "
-        "reports first"
-    ),
-    python.RELEASE_UNORDERED: (
-        "fires on an interpreter release `uv` offers that cannot be ordered, "
-        "which is the release list's state"
-    ),
-    toolchain_check.MUTATION_EMPTY: (
-        "fires on a skill with no verified block to extract, which is the tree's "
-        "state; with a tool absent, `mutation.missing` reports first"
-    ),
-}
+NOT_BY_ABSENCE: Final[Mapping[Branch, str]] = frozendict(
+    {
+        UNEXERCISED: (
+            "fires when a control's own check could not run; each check's absent tool "
+            "is covered here, and `controls` runs every other check rather than a tool"
+        ),
+        evals.UNCOMPARED: (
+            "fires on a refused selection, which leaves no suite to compare the "
+            "directory with; the check asks for no tool, so no absence reaches it"
+        ),
+        crossref.ANCHOR_ABSENT: (
+            "fires on a tree without the delta's anchor skill, which a run of the "
+            "shipped skills never is: every run reads every skill"
+        ),
+        python.ENABLED_UNREAD: (
+            "fires on a `ruff` present that answers `--show-settings` with nothing; "
+            "absent, `ruff_absent` reports first"
+        ),
+        python.CATALOG_UNREAD: (
+            "fires on a `ruff` present that lists no rules; absent, `ruff_absent` "
+            "reports first"
+        ),
+        rust.CATALOG_UNREAD: (
+            "fires on a `clippy-driver` and `rustdoc` present that list no lints; "
+            "absent, `rust_tool_absent` reports first"
+        ),
+        pins.TOOL_SILENT: (
+            "fires on a tool present that does not answer `--version`; absent, "
+            "`tool_absent` reports first"
+        ),
+        pins.INDEX_UNREAD: (
+            "fires on an index answer with no version for the package, which is the "
+            "index's state rather than a tool's absence"
+        ),
+        pins.INDEX_UNORDERED: (
+            "fires on a version the index offers that cannot be ordered, which is the "
+            "index's state rather than a tool's absence"
+        ),
+        rust.STABLE_SILENT: (
+            "fires when the Rust stable channel does not answer over the network, "
+            "which is no declared tool"
+        ),
+        rust.CRATES_SILENT: (
+            "fires when crates.io does not answer over the network, which is no "
+            "declared tool"
+        ),
+        rust.LIBRARY_UNORDERED: (
+            "fires on a crate version crates.io offers that cannot be ordered, which "
+            "is the registry's state"
+        ),
+        python.PROJECT_UNPARSED: (
+            "fires on a shipped `pyproject.toml` that does not parse, a defect of the "
+            "tree that `assets.toml` fails and controls"
+        ),
+        python.UV_SILENT: (
+            "fires on a `uv` present that lists no interpreters; absent, `uv_absent` "
+            "reports first"
+        ),
+        python.RELEASE_UNORDERED: (
+            "fires on an interpreter release `uv` offers that cannot be ordered, "
+            "which is the release list's state"
+        ),
+        toolchain_check.MUTATION_EMPTY: (
+            "fires on a skill with no verified block to extract, which is the tree's "
+            "state; with a tool absent, `mutation.missing` reports first"
+        ),
+    }
+)
 
 
 def unrun_branches() -> set[Branch]:
-    """Return every branch a registered check declares at `UNRUN`."""
-    checks = {c.name for c in all_checks()}
-    return {
-        b for b, level in DECLARED.items() if level is Level.UNRUN and b.check in checks
-    }
+    """Return every branch of a check that says it could not look."""
+    return {b for b in bound(Branch) if b.level is Level.UNRUN and b.check in CHECKS}
 
 
 def reached() -> Iterator[Branch]:

@@ -5,9 +5,10 @@ table: the one the skill ships, which `lint_table` reads.
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 lazy from collections.abc import Iterator, Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.ids import Op, Pin
 from agent_skill.lang.record import Language
@@ -15,7 +16,7 @@ from agent_skill.layout import CHECKOUT
 from agent_skill.text import group, unquoted
 
 #: An attribute that makes the item under it a test.
-_TEST = re.compile(r"^\s*#\[(?:cfg\(test\)|test)\]")
+_TEST: Final = re.compile(r"^\s*#\[(?:cfg\(test\)|test)\]")
 
 
 def inside_tests(body: str) -> set[int]:
@@ -41,7 +42,7 @@ def inside_tests(body: str) -> set[int]:
 
 #: A mutant deletes no binding or item declaration: removing one stops
 #: the build, so it could only be killed, at the cost of a build.
-LANGUAGE = Language(
+LANGUAGE: Final = Language(
     "rust",
     suffix=".rs",
     tests=inside_tests,
@@ -53,17 +54,17 @@ LANGUAGE = Language(
 )
 
 #: The edition the examples are written in, and the one before it.
-EDITION = "2024"
-PREVIOUS_EDITION = "2021"
+EDITION: Final = "2024"
+PREVIOUS_EDITION: Final = "2021"
 
 #: The asset whose `[workspace.lints]` is compared.
-CARGO = "assets/Cargo.toml"
+CARGO: Final = "assets/Cargo.toml"
 
 #: The asset holding clippy's own configuration.
-CLIPPY = "assets/clippy.toml"
+CLIPPY: Final = "assets/clippy.toml"
 
 #: Shared, gitignored, and safe to delete: cargo rebuilds it.
-CACHE = CHECKOUT / ".cache" / "target"
+CACHE: Final = CHECKOUT / ".cache" / "target"
 
 #: The lock Cargo takes, with `flock`, on each profile directory of a
 #: build directory while it builds there (`debug/.cargo-lock`). Older
@@ -71,16 +72,16 @@ CACHE = CHECKOUT / ".cache" / "target"
 #: exclusive `.cargo-build-lock`. An exclusive hold on it therefore
 #: waits for a build by either to finish, and a build that starts while
 #: it is held waits ("Blocking waiting for file lock").
-CARGO_LOCK = ".cargo-lock"
+CARGO_LOCK: Final = ".cargo-lock"
 
 
 #: The Rust release a crate is compiled under unless it says otherwise.
-RUST_RELEASE = Pin.parse("rust==1.101")
+RUST_RELEASE: Final = Pin.parse("rust==1.101")
 
 #: What no extracted crate can carry: a lint about the author's
 #: attributes, where the extractor puts one of its own (`INJECTED`) at
 #: the crate's root.
-ATTRIBUTE_LINTS = frozenset(
+ATTRIBUTE_LINTS: Final = frozenset(
     {"clippy.allow_attributes", "clippy.allow_attributes_without_reason"}
 )
 
@@ -133,19 +134,19 @@ class RustCrate:
     #: the table the extracted crate is compiled under;
     #: `checks/lints.py` compares it against the one the skill ships in
     #: `assets/Cargo.toml`
-    lints: dict[str, dict[str, str]]
+    lints: Mapping[str, Mapping[str, str]]
     #: shipped entries the extracted crate legitimately cannot carry
     unverifiable: frozenset[str] = frozenset()
     #: Each lint of `unverifiable` an example visibly breaks, with the
     #: reason, for the reader: `SKILL.md` names them beside the marker
     #: legend. The `allow_attributes` pair is the extractor's own
     #: attribute's, not an example's, so it is not one.
-    excused: Mapping[str, str] = field(default_factory=dict)
+    excused: Mapping[str, str] = frozendict()
     dependencies: tuple[str, ...] = ()
     #: `clippy.toml` beside the manifest; `checks/lints.py` compares it
     #: with the one the skill ships, the same way it compares the lint
     #: table
-    clippy: dict[str, object] = field(default_factory=dict)
+    clippy: Mapping[str, object] = frozendict()
     #: The Rust release the examples are verified against, at the
     #: precision `rust-version` takes. `pins` compares it with `rustc
     #: -V` and with the newest stable release, at that same precision: a
@@ -159,7 +160,7 @@ class RustCrate:
     #: arguments it does not give. The probe compiles the call outside
     #: `unsafe`, under each edition, and only `UNSAFE_CALL` from the
     #: target's verifies the row.
-    unsafe_calls: Mapping[str, str] = field(default_factory=dict)
+    unsafe_calls: Mapping[str, str] = frozendict()
 
     @property
     def pin(self) -> Pin:

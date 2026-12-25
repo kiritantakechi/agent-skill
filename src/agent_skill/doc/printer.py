@@ -1,6 +1,7 @@
 """Blocks printed as the lines of their one canonical form."""
 
 lazy from collections.abc import Iterable, Iterator, Sequence
+lazy from typing import Final
 
 from agent_skill.doc.blocks import (
     Divider,
@@ -16,7 +17,7 @@ from agent_skill.ids import RuleId, Tier
 lazy from agent_skill.doc.blocks import Block
 
 #: The tiers as a contents entry spells them.
-_TIERS = frozenset(str(t) for t in Tier)
+_TIERS: Final = frozenset(str(t) for t in Tier)
 
 
 def printed(block: Block, width: int = WIDTH) -> list[str]:

@@ -1,10 +1,11 @@
 """Every language a toolchain compiles, by its fence tag."""
 
 lazy from collections.abc import Mapping
+lazy from typing import Final
 
 from agent_skill.lang import python, rust, zig
-from agent_skill.lang.record import Language
 from agent_skill.lang.python import PythonSnippet
+from agent_skill.lang.record import Language
 from agent_skill.lang.rust import RustCrate
 from agent_skill.lang.zig import ZigBuild
 
@@ -13,7 +14,7 @@ from agent_skill.lang.zig import ZigBuild
 type Config = PythonSnippet | RustCrate | ZigBuild
 
 #: Every language a toolchain compiles, by its fence tag.
-LANGUAGES: Mapping[str, Language] = frozendict(
+LANGUAGES: Final[Mapping[str, Language]] = frozendict(
     (known.fence, known) for known in (python.LANGUAGE, rust.LANGUAGE, zig.LANGUAGE)
 )
 

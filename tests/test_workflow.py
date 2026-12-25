@@ -9,6 +9,7 @@ repository's workflow is held to python-style's, step by shared step, as
 
 import re
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -20,10 +21,10 @@ from agent_skill.layout import CHECKOUT, SKILLS, root_of
 from agent_skill.model import Tree, discover
 from agent_skill.profiles import PROFILES
 
-COMMIT = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+COMMIT: Final = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 
 #: A job in each form a step's keys are written in.
-JOB = f"""\
+JOB: Final = f"""\
 jobs:
   test:
     runs-on: ubuntu-latest

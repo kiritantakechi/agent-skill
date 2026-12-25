@@ -1,6 +1,7 @@
 """The physical shape of markdown: its canonical form, and the rest."""
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -9,10 +10,10 @@ from agent_skill.model import Skill
 from agent_skill.report import Finding, Level
 from support import DEMO
 
-TABLE = "| Stale | Current |\n|---|---|\n"
+TABLE: Final = "| Stale | Current |\n|---|---|\n"
 
 #: A word one column wider than any line.
-LONG = "x" * (WIDTH + 1)
+LONG: Final = "x" * (WIDTH + 1)
 
 
 def found(tmp_path: Path, text: str) -> list[Finding]:
@@ -20,7 +21,7 @@ def found(tmp_path: Path, text: str) -> list[Finding]:
     root = tmp_path / "demo-style"
     root.mkdir(parents=True)
     (root / "SKILL.md").write_text(text)
-    return list(layout.each(Skill(root, DEMO)))
+    return list(layout.of(Skill(root, DEMO)))
 
 
 def failures(tmp_path: Path, text: str) -> list[str]:

@@ -1,31 +1,28 @@
 """Every check, over the skills this repository ships."""
 
+lazy from typing import Final
+
 import pytest
 
-from agent_skill.checks import all_checks
+from agent_skill.checks import CHECKS
 from agent_skill.model import Tree
 lazy from agent_skill.checks import Check
 lazy from agent_skill.model import Skill
+lazy from support import bound
 
 #: Each check, those that compile every example marked `toolchain`.
-CHECKS = [
+CASES: Final = [
     pytest.param(c, id=c.name, marks=[pytest.mark.toolchain] if c.slow else [])
-    for c in all_checks()
+    for c in CHECKS.values()
 ]
 
 
-@pytest.mark.parametrize("check", CHECKS)
+@pytest.mark.parametrize("check", CASES)
 def test_check_is_clean(check: Check, skills: list[Skill]) -> None:
-    result = check.run(Tree.of(skills))
+    result = check.run(Tree.of(skills), CHECKS)
     assert result.ok, "\n".join(f"  {f}" for f in result.fails)
 
 
-def test_every_check_has_a_label() -> None:
-    for check in all_checks():
-        assert check.label
-        assert check.name
-
-
-def test_names_are_unique() -> None:
-    names = [c.name for c in all_checks()]
-    assert len(names) == len(set(names))
+def test_every_check_a_module_makes_is_listed_under_its_name() -> None:
+    """One left out of `CHECKS`, or two of one name, would never run."""
+    assert sorted(map(id, bound(Check))) == sorted(map(id, CHECKS.values()))

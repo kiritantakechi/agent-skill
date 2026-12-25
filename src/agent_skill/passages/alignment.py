@@ -3,14 +3,15 @@
 import difflib
 from dataclasses import dataclass
 from operator import itemgetter
+lazy from typing import Final
 
 from agent_skill.doc import printed
-from agent_skill.shared.templates import FREE
+from agent_skill.passages.templates import FREE
 lazy from agent_skill.doc import Block
 
 #: The `difflib` ratio at or above which an edited block still counts as
 #: the copy of a template block.
-_ALIKE = 0.6
+_ALIKE: Final = 0.6
 
 
 @dataclass(frozen=True, slots=True)

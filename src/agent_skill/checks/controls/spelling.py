@@ -1,10 +1,12 @@
 """The controls of `spelling`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import spelling
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import DATA, RS, append
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(
         spelling.BRITISH_DOCUMENT,
         append(DATA, "\nA field keeps the colour it was given.\n"),

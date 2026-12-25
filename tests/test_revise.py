@@ -2,11 +2,13 @@
 
 import re
 import shutil
+lazy from collections.abc import Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill import revise, shared
+from agent_skill import passages, revise
 from agent_skill.checks.anatomy import structural
 from agent_skill.checks.skeleton import skeleton
 from agent_skill.doc import WIDTH, Doc, canonical
@@ -21,7 +23,7 @@ from support import DEMO, build, snapshot
 lazy from agent_skill.doc.chapter import Becomes, RenameTable
 
 #: A rule of the repositories built here, which no check reads whole.
-RULE = """### {id} [M] {title}
+RULE: Final = """### {id} [M] {title}
 
 {title}.
 
@@ -82,7 +84,7 @@ def demo(repo: Path) -> Skill:
 def plan(
     repo: Path,
     asked: revise.Plan | None = None,
-    chapters: dict[str, str] | None = None,
+    chapters: Mapping[str, str] | None = None,
 ) -> revise.Revision:
     return revise.revise(Tree.of([demo(repo)]), asked, chapters)
 
@@ -90,7 +92,7 @@ def plan(
 def run(
     repo: Path,
     asked: revise.Plan | None = None,
-    chapters: dict[str, str] | None = None,
+    chapters: Mapping[str, str] | None = None,
 ) -> revise.Revision:
     revision = plan(repo, asked, chapters)
     revision.apply()
@@ -125,7 +127,7 @@ def rid(text: str) -> RuleId:
     return RuleId.parse(text)
 
 
-THREADS = {"free-threading": "concurrency"}
+THREADS: Final = frozendict({"free-threading": "concurrency"})
 
 
 # ------------------------------------------------------------------
@@ -404,7 +406,7 @@ def test_a_rename_table_anywhere_but_renames_md_stops_the_run(repo: Path) -> Non
 # a plan
 
 
-ERRORS = f"""# Errors
+ERRORS: Final = f"""# Errors
 
 ## Contents
 
@@ -424,7 +426,7 @@ ERRORS = f"""# Errors
 
 {RULE.format(id="DS-ERR-03", title="Catch narrowly")}"""
 
-MIGRATION = f"""# Migration
+MIGRATION: Final = f"""# Migration
 
 ## Contents
 
@@ -440,7 +442,7 @@ MIGRATION = f"""# Migration
 #: The current revision's table, part-way through: the old -02 was
 #: removed, the old -03 is the new -02, and the -03 there is now is a
 #: rule the revision added.
-TABLE = f"""# Renamed
+TABLE: Final = f"""# Renamed
 
 ## Rule IDs before the Demo 1.2 revision
 
@@ -452,7 +454,9 @@ Before the revision the families ran `DS-ERR-01`{DASH}`DS-ERR-03` and `DS-MIG-01
 | `DS-ERR-03` | `DS-ERR-02` |
 """
 
-ROW = LintRow("clippy", "unwrap_used", "deny", "an `unwrap` on a `Result` | `Option`")
+ROW: Final = LintRow(
+    "clippy", "unwrap_used", "deny", "an `unwrap` on a `Result` | `Option`"
+)
 
 
 @pytest.fixture
@@ -593,7 +597,7 @@ def test_a_merge_into_an_inserted_rule_follows_it_through_the_renumbering(
 
 
 #: A section 4 stating two core rules of its own.
-CORE = """## 4. Core rules
+CORE: Final = """## 4. Core rules
 
 - **DS-CORE-01 `[M]`** Catch narrowly, always (DS-ERR-03).
 - **DS-CORE-02 `[M]`** Say it twice.
@@ -793,12 +797,12 @@ def test_a_revision_leaves_a_conforming_skill_conforming(tmp_path: Path) -> None
     format_skill(Skill(built.root, DEMO))
     after = Skill(built.root, DEMO)
     assert list(titles(after)) == ["DS-ERR-01", "DS-MIG-01"]
-    assert list(shared.compare(after)) == []
-    assert [f.message for f in [*skeleton.each(after), *structural(after)]] == []
+    assert list(passages.compare(after)) == []
+    assert [f.message for f in [*skeleton.of(after), *structural(after)]] == []
 
 
 #: DS-ERR-02, with an example holding a line that reads like a section.
-FENCED = """### DS-ERR-02 [M] Wrap them
+FENCED: Final = """### DS-ERR-02 [M] Wrap them
 
 Wrap them.
 

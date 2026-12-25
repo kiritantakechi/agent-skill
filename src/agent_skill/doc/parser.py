@@ -5,6 +5,8 @@ inside an example is ever read as a heading, a table row or a list item.
 """
 
 import re
+lazy from collections.abc import Sequence
+lazy from typing import Final
 
 from agent_skill.doc.blocks import (
     Alert,
@@ -21,15 +23,15 @@ from agent_skill.doc.blocks import (
 )
 from agent_skill.doc.inline import words
 
-_FENCE = re.compile(r"(?P<ticks>`{3,})(?P<info>[^`]*)")
-_HEADING = re.compile(r"(?P<marks>#{1,6})(?:[ \t]+(?P<text>.*))?")
-_DIVIDER = re.compile(r"-{3,}")
-_ITEM = re.compile(r"(?P<marker>-|(?P<number>\d{1,9})\.)(?: (?P<rest>.*))?")
-_DELIMITER = re.compile(r"\|(?:[ \t]*:?-+:?[ \t]*\|)+")
-_ALERT = re.compile(rf"\[!(?P<kind>{'|'.join(a.value for a in Alert)})\]")
+_FENCE: Final = re.compile(r"(?P<ticks>`{3,})(?P<info>[^`]*)")
+_HEADING: Final = re.compile(r"(?P<marks>#{1,6})(?:[ \t]+(?P<text>.*))?")
+_DIVIDER: Final = re.compile(r"-{3,}")
+_ITEM: Final = re.compile(r"(?P<marker>-|(?P<number>\d{1,9})\.)(?: (?P<rest>.*))?")
+_DELIMITER: Final = re.compile(r"\|(?:[ \t]*:?-+:?[ \t]*\|)+")
+_ALERT: Final = re.compile(rf"\[!(?P<kind>{'|'.join(a.value for a in Alert)})\]")
 
 
-def parsed(lines: list[str], first: int) -> tuple[Block, ...]:
+def parsed(lines: Sequence[str], first: int) -> tuple[Block, ...]:
     """Return the blocks of `lines`, whose first is its file's `first`.
 
     Each reader takes the lines from `i` and says where it stopped. Two
@@ -89,7 +91,7 @@ def _interrupts(line: str) -> bool:
     )
 
 
-def _fence(lines: list[str], i: int, at: int) -> tuple[Fence, int]:
+def _fence(lines: Sequence[str], i: int, at: int) -> tuple[Fence, int]:
     """Return the fence opening at `i`, to its closing line or the end.
 
     A body line loses as much indentation as the opening line had.
@@ -111,7 +113,7 @@ def _fence(lines: list[str], i: int, at: int) -> tuple[Fence, int]:
     return Fence(info, "".join(f"{b}\n" for b in body), at, closed), j
 
 
-def _is_delimiter(lines: list[str], i: int) -> bool:
+def _is_delimiter(lines: Sequence[str], i: int) -> bool:
     """Return whether line `i` is a table's delimiter row."""
     return i < len(lines) and bool(_DELIMITER.fullmatch(lines[i].strip()))
 
@@ -135,7 +137,7 @@ def _cells(row: str) -> tuple[str, ...]:
     return tuple(cell.strip() for cell in cells)
 
 
-def _table(lines: list[str], i: int, at: int) -> tuple[Table, int]:
+def _table(lines: Sequence[str], i: int, at: int) -> tuple[Table, int]:
     """Return the table whose header is line `i`."""
     header = _cells(lines[i])
     align = tuple(
@@ -150,7 +152,7 @@ def _table(lines: list[str], i: int, at: int) -> tuple[Table, int]:
     return Table(header, align, tuple(rows), at), j
 
 
-def _quote(lines: list[str], i: int, at: int) -> tuple[Quote, int]:
+def _quote(lines: Sequence[str], i: int, at: int) -> tuple[Quote, int]:
     """Return the block quote at `i`: its `>` lines, read as blocks."""
     inner: list[str] = []
     j = i
@@ -164,7 +166,7 @@ def _quote(lines: list[str], i: int, at: int) -> tuple[Quote, int]:
     return Quote(parsed(inner, at), None, at, lazy), j
 
 
-def _paragraph(lines: list[str], i: int, at: int) -> tuple[Paragraph, int]:
+def _paragraph(lines: Sequence[str], i: int, at: int) -> tuple[Paragraph, int]:
     """Return the paragraph at `i`, up to a blank line or a block."""
     j = i + 1
     while j < len(lines) and lines[j].strip() and not _interrupts(lines[j]):
@@ -173,7 +175,7 @@ def _paragraph(lines: list[str], i: int, at: int) -> tuple[Paragraph, int]:
     return Paragraph(words(text), at), j
 
 
-def _list(lines: list[str], i: int, first: int) -> tuple[ListBlock, int]:
+def _list(lines: Sequence[str], i: int, first: int) -> tuple[ListBlock, int]:
     """Return the list whose first item is line `i`.
 
     It runs while items of the same kind follow at the same indent. An
@@ -207,7 +209,7 @@ def _list(lines: list[str], i: int, first: int) -> tuple[ListBlock, int]:
 
 
 def _item_at(
-    lines: list[str], i: int, indent: int, *, ordered: bool
+    lines: Sequence[str], i: int, indent: int, *, ordered: bool
 ) -> re.Match[str] | None:
     """Return the item of this list on line `i`, if one is there."""
     if i >= len(lines) or _indent(lines[i]) != indent:
@@ -218,7 +220,7 @@ def _item_at(
     return m
 
 
-def _next_content(lines: list[str], j: int, content_indent: int) -> int | None:
+def _next_content(lines: Sequence[str], j: int, content_indent: int) -> int | None:
     """Return the next line of an item's content from `j`, if any.
 
     Blank lines are passed over only when a line indented to the content

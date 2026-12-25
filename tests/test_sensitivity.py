@@ -12,6 +12,7 @@ pattern nobody has proven.
 """
 
 from types import SimpleNamespace
+lazy from typing import Final
 
 import pytest
 
@@ -24,7 +25,9 @@ lazy from agent_skill.model import Skill
 
 #: Two patterns over disjoint constructs: a fixture of one says nothing
 #: of the other.
-TWO_PATTERNS = "**Check:** `rg -n 'alpha_call' src/` and `rg -n 'beta_call' src/`"
+TWO_PATTERNS: Final = (
+    "**Check:** `rg -n 'alpha_call' src/` and `rg -n 'beta_call' src/`"
+)
 
 
 def fake(
@@ -51,7 +54,7 @@ def fake(
 
 
 def messages(skill: SimpleNamespace) -> list[str]:
-    return [f.message for f in sensitivity.each(skill)]  # ty: ignore[invalid-argument-type] — a stand-in with only what the check reads
+    return [f.message for f in sensitivity.of(skill)]  # ty: ignore[invalid-argument-type] — a stand-in with only what the check reads
 
 
 def test_a_full_cover_passes() -> None:
@@ -161,6 +164,6 @@ def test_an_entry_that_stopped_being_true_fails(
 def test_the_shipped_standards_are_covered(skills: list[Skill]) -> None:
     """The shipped profiles, held to both directions."""
     for skill in skills:
-        assert list(sensitivity.each(skill)) == [], (
+        assert list(sensitivity.of(skill)) == [], (
             f"{skill.name} has an unproven pattern"
         )

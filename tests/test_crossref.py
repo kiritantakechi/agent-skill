@@ -9,6 +9,7 @@ search that never ran.
 
 import ast
 from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -24,7 +25,7 @@ from agent_skill.model import Tree, discover
 from agent_skill.report import Level
 lazy from agent_skill.model import Skill
 
-SOURCE = Path(crossref.__file__)
+SOURCE: Final = Path(crossref.__file__)
 
 #: The bevy delta, and every skill by name.
 type Bevy = tuple[Skill, dict[str, Skill]]
@@ -151,7 +152,7 @@ def test_an_apparatus_citation_is_reported_at_its_line(scratch: Path) -> None:
     line = readme.index(APPARATUS_CITED.strip()) + 1
     found = [
         f.where
-        for f in crossref.crossref(Tree.of(discover(scratch)))
+        for f in crossref.crossref.fn(Tree.of(discover(scratch)))
         if f.branch == crossref.APPARATUS_CITATION
     ]
     assert found == [Location(file="README.md", line=line)]

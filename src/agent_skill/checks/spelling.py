@@ -10,17 +10,16 @@ an identifier is spelled as its API spells it.
 
 lazy from collections.abc import Iterator
 lazy from pathlib import Path
+lazy from typing import Final
 
-from agent_skill.checks import check, per_skill
-from agent_skill.report import Level, declare, fail
+from agent_skill.checks.record import check, per_skill
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.spelling import british, english, written_in
-lazy from agent_skill.ids import Branch
 lazy from agent_skill.model import Skill
-lazy from agent_skill.report import Finding
 
 # The branches a finding of this check comes from.
-BRITISH_DOCUMENT = declare("spelling", "document", Level.FAIL)
-BRITISH_ASSET = declare("spelling", "asset", Level.FAIL)
+BRITISH_DOCUMENT: Final = Branch("spelling", "document", Level.FAIL)
+BRITISH_ASSET: Final = Branch("spelling", "asset", Level.FAIL)
 
 
 @check("spelling", "prose, comments and docstrings spell English the American way")
@@ -41,7 +40,7 @@ def _british(
     """Yield a finding for each British word in `path`'s English."""
     for number, line in enumerate(english(path.read_text(), language), 1):
         for _, word, fixed in british(line):
-            yield fail(
+            yield Finding(
                 f"`{word}` is the British spelling; write `{fixed}`",
                 skill.at(path, number),
                 branch,

@@ -1,10 +1,12 @@
 """The control of `dialect`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import dialect
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import ZS, edit
 
-CONTROLS = (
+CONTROLS: Final = (
     # The silent class: a `grep` pattern run by `rg` unchanged. `\\|`
     # compiles, runs, exits 1, and matches nothing.
     Control(

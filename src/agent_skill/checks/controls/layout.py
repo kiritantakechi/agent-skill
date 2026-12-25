@@ -1,10 +1,12 @@
 """The controls of `layout`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import layout
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import DATA, PY, append, edit
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(layout.UNCLOSED, append(DATA, "\n```text\nnever closed\n")),
     # A paragraph the printer would fill onto two lines, so the file is
     # not canonical. Joined, not repeated: `"x " * 60` ends in a space,

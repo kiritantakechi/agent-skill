@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 lazy from collections.abc import Iterable, Iterator, Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.doc import Doc, ListBlock, Paragraph, Table
 from agent_skill.doc.chapter import LABEL, Rule
@@ -32,10 +33,10 @@ lazy from agent_skill.model import Tree
 lazy from agent_skill.profiles import Profile
 
 #: The file the design questions are in.
-PRINCIPLES = "principles.md"
+PRINCIPLES: Final = "principles.md"
 
 #: An entry's realization table: a row per base standard.
-HEADER = ("Standard", "Rule", "Relation", "Tier", "Reason")
+HEADER: Final = ("Standard", "Rule", "Relation", "Tier", "Reason")
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,7 +207,7 @@ class Question:
 
 
 #: An item's opening bold words, and what follows them.
-_BOLD = re.compile(r"\*\*(?P<question>.+?)\*\*\s*(?P<rest>.*)", re.DOTALL)
+_BOLD: Final = re.compile(r"\*\*(?P<question>.+?)\*\*\s*(?P<rest>.*)", re.DOTALL)
 
 
 def questions(blocks: Iterable[Block]) -> tuple[Question, ...]:
@@ -230,6 +231,8 @@ def questions(blocks: Iterable[Block]) -> tuple[Question, ...]:
     return tuple(out)
 
 
+# Not slotted: `cached_property` needs a `__dict__`.
+@dataclass(frozen=True, eq=False)
 class Abstract:
     """The abstract standard at `root`, each file parsed once.
 
@@ -238,10 +241,8 @@ class Abstract:
     it would have held is reported missing rather than passed over.
     """
 
-    def __init__(self, root: Path | None, profile: Profile = PROFILE) -> None:
-        """Read the abstract standard at `root` with its record."""
-        self.root = root
-        self.profile = profile
+    root: Path | None
+    profile: Profile = PROFILE
 
     @property
     def prefix(self) -> str:

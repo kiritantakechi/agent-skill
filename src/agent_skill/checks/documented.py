@@ -2,7 +2,7 @@
 
 `docs/harness.md` says of each check what it catches and why that is
 worth a check. A table of every check is held to every check: a
-registered check with no row, or a row with no reason, fails.
+check with no row, or a row with no reason, fails.
 
 The row describing `controls` states its scope as the check states it: a
 claim about "every other check" would be false while any check is
@@ -21,36 +21,36 @@ that cannot.
 """
 
 import re
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterator, Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
-from agent_skill.checks import check
+from agent_skill.checks.record import check
 from agent_skill.doc import Doc, Table, walk
 from agent_skill.ids import Location
 from agent_skill.layout import CHECKOUT, DOCS
-from agent_skill.report import Level, declare, fail
-lazy from agent_skill.checks import all_checks
+from agent_skill.report import Branch, Finding, Level
+lazy from agent_skill.checks.record import Check
 lazy from agent_skill.model import Tree
-lazy from agent_skill.report import Finding
 
 #: The header of the table of checks, which tells it from any other.
-HEADER = ("Check", "Catches", "Why")
+HEADER: Final = ("Check", "Catches", "Why")
 
 #: The first cell of a row naming a check: its name in a code span.
-NAME = re.compile(r"`([a-z-]+)`")
+NAME: Final = re.compile(r"`([a-z-]+)`")
 
 #: The cells a row needs after the name: what it catches, and why.
-MIN_CELLS = 2
+MIN_CELLS: Final = 2
 
 #: The document this check reads, where every finding of it lies.
-DOCUMENT = (DOCS / "harness.md").as_posix()
+DOCUMENT: Final = (DOCS / "harness.md").as_posix()
 
 # The branches a finding of this check comes from.
-ABSENT = declare("documented", "absent", Level.FAIL)
-UNDOCUMENTED = declare("documented", "undocumented", Level.FAIL)
-STALE_ROW = declare("documented", "stale_row", Level.FAIL)
-NO_REASON = declare("documented", "no_reason", Level.FAIL)
-SCOPE = declare("documented", "scope", Level.FAIL)
+ABSENT: Final = Branch("documented", "absent", Level.FAIL)
+UNDOCUMENTED: Final = Branch("documented", "undocumented", Level.FAIL)
+STALE_ROW: Final = Branch("documented", "stale_row", Level.FAIL)
+NO_REASON: Final = Branch("documented", "no_reason", Level.FAIL)
+SCOPE: Final = Branch("documented", "scope", Level.FAIL)
 
 
 def document(tree: Tree) -> Path:
@@ -88,36 +88,34 @@ def documented_rows(text: str) -> dict[str, tuple[str, str]]:
 
 
 @check("documented", "the table of checks, against the checks")
-def documented(tree: Tree) -> Iterator[Finding]:
-    """Check the document's table of checks against those registered."""
+def documented(tree: Tree, *, checks: Mapping[str, Check]) -> Iterator[Finding]:
+    """Check the document's table of checks against those there are."""
     source = document(tree)
     where = Location(file=DOCUMENT)
     if not source.is_file():
-        yield fail("is absent, and with it the table of checks", where, ABSENT)
+        yield Finding("is absent, and with it the table of checks", where, ABSENT)
         return
 
     rows = documented_rows(source.read_text())
-    registered_checks = all_checks()
-    registered = {c.name for c in registered_checks}
 
-    for name in sorted(registered - set(rows)):
-        yield fail(
-            f"`{name}` is registered and has no row — "
+    for name in sorted(checks.keys() - rows.keys()):
+        yield Finding(
+            f"`{name}` is a check and has no row — "
             "the table that gives a reason for every check is missing one",
             where,
             UNDOCUMENTED,
         )
-    for name in sorted(set(rows) - registered):
-        yield fail(
-            f"has a row for `{name}`, which is not a registered check — "
+    for name in sorted(rows.keys() - checks.keys()):
+        yield Finding(
+            f"has a row for `{name}`, which is not a check — "
             f"documentation outliving its subject is documentation nobody re-read",
             where,
             STALE_ROW,
         )
 
-    for name in sorted(set(rows) & registered):
+    for name in sorted(rows.keys() & checks.keys()):
         if not rows[name][1].strip():
-            yield fail(
+            yield Finding(
                 f"`{name}` is documented with no reason it exists — the table's "
                 "claim is that every check has one. Whether the reason is true is a "
                 "reviewer's call; whether there is one is this check's",
@@ -128,9 +126,9 @@ def documented(tree: Tree) -> Iterator[Finding]:
     # A row that describes a check's coverage as a rule over a set that
     # changes goes stale when the set does, not when the document is
     # edited. Which rows those are is the checks' to say (`covers`).
-    for c in registered_checks:
+    for c in checks.values():
         if c.covers and c.name in rows and c.covers not in rows[c.name][0]:
-            yield fail(
+            yield Finding(
                 f"the `{c.name}` row describes its scope as "
                 f"{rows[c.name][0].strip()!r}, which does not say {c.covers!r} — a "
                 "row stating a count or an 'every' goes stale the next time what "

@@ -17,44 +17,45 @@ from dataclasses import replace
 from enum import Enum
 from pathlib import Path
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
-from agent_skill.checks import check, per_skill
+from agent_skill.checks.record import check, per_skill
 from agent_skill.lang.record import deletable
-from agent_skill.report import Finding, Level, declare, fail, note, unrun
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.toolchains import needs, toolchain_for
 from agent_skill.toolchains.step import execute, first_error, judged
 lazy from agent_skill.model import Skill
 lazy from agent_skill.sections import gone_rows
+lazy from agent_skill.toolchains import Toolchain
 lazy from agent_skill.toolchains.extraction import Extraction, Unit
-lazy from agent_skill.toolchains.protocol import Toolchain
 lazy from agent_skill.toolchains.step import Step
 
 #: What every toolchain asks `have` for. Each declares it beside its
 #: `missing`, because a toolchain's `tool` does not say it — Python's is
 #: the interpreter, which is resolved through its venv rather than
 #: `PATH`, and its `missing()` asks for `ty` and `ruff` as well.
-TOOLCHAINS = needs(lambda tc: tc.needs)
+TOOLCHAINS: Final = needs(lambda tc: tc.needs)
 
 # The branches of `toolchain`. One set for every toolchain, because one
 # policy decides them.
-MISSING = declare("toolchain", "missing", Level.UNRUN)
-EMPTY = declare("toolchain", "empty", Level.FAIL)
-OUTSIDE = declare("toolchain", "outside", Level.FAIL)
-TIMEOUT = declare("toolchain", "timeout", Level.FAIL)
-FAILED = declare("toolchain", "failed", Level.FAIL)
-UNFORMATTED = declare("toolchain", "unformatted", Level.FAIL)
+MISSING: Final = Branch("toolchain", "missing", Level.UNRUN)
+EMPTY: Final = Branch("toolchain", "empty", Level.FAIL)
+OUTSIDE: Final = Branch("toolchain", "outside", Level.FAIL)
+TIMEOUT: Final = Branch("toolchain", "timeout", Level.FAIL)
+FAILED: Final = Branch("toolchain", "failed", Level.FAIL)
+UNFORMATTED: Final = Branch("toolchain", "unformatted", Level.FAIL)
 
 # The branches of the migration table's `gone` rows.
-GONE_LIVE = declare("toolchain", "gone_live", Level.FAIL)
-GONE_UNPROBED = declare("toolchain", "gone_unprobed", Level.NOTE)
+GONE_LIVE: Final = Branch("toolchain", "gone_live", Level.FAIL)
+GONE_UNPROBED: Final = Branch("toolchain", "gone_unprobed", Level.NOTE)
 
 # The branches of `mutation`.
-MUTATION_MISSING = declare("mutation", "missing", Level.UNRUN)
-MUTATION_EMPTY = declare("mutation", "empty", Level.UNRUN)
-UNMUTATED_TIMEOUT = declare("mutation", "unmutated_timeout", Level.FAIL)
-UNMUTATED = declare("mutation", "unmutated", Level.FAIL)
-INCONCLUSIVE = declare("mutation", "inconclusive", Level.NOTE)
-SURVIVOR = declare("mutation", "survivor", Level.NOTE)
+MUTATION_MISSING: Final = Branch("mutation", "missing", Level.UNRUN)
+MUTATION_EMPTY: Final = Branch("mutation", "empty", Level.UNRUN)
+UNMUTATED_TIMEOUT: Final = Branch("mutation", "unmutated_timeout", Level.FAIL)
+UNMUTATED: Final = Branch("mutation", "unmutated", Level.FAIL)
+INCONCLUSIVE: Final = Branch("mutation", "inconclusive", Level.NOTE)
+SURVIVOR: Final = Branch("mutation", "survivor", Level.NOTE)
 
 
 @check(
@@ -72,7 +73,7 @@ def toolchain(skill: Skill) -> Iterator[Finding]:
     absent = tc.missing()
     if absent:
         for what in absent:
-            yield unrun(
+            yield Finding(
                 f"{what}, so nothing verified these examples", skill.at(), MISSING
             )
         return
@@ -80,7 +81,7 @@ def toolchain(skill: Skill) -> Iterator[Finding]:
         yield from gone(tc, skill, Path(work) / "gone")
         extraction = tc.extract(skill, Path(work) / "out")
         if not extraction:
-            yield fail(
+            yield Finding(
                 "no `// verified` block was extracted — is the skill still there?",
                 skill.at(),
                 EMPTY,
@@ -104,7 +105,7 @@ def gone(tc: Toolchain, skill: Skill, out: Path) -> Iterator[Finding]:
         spelling = row.spelling or ""
         step = tc.probe(skill, spelling, out, row.landed)
         if step is None:
-            yield note(
+            yield Finding(
                 f"`{spelling}` is marked gone, and {tc.name}'s probe cannot look it up "
                 "in the pinned release, so nothing verified it",
                 where,
@@ -113,19 +114,19 @@ def gone(tc: Toolchain, skill: Skill, out: Path) -> Iterator[Finding]:
             continue
         ran = execute(step)
         if ran.timed_out:
-            yield fail(
+            yield Finding(
                 f"{step.name} did not finish in {step.timeout:g}s", where, TIMEOUT
             )
         elif ran.ok:
             found = ran.out.strip().split("\n")[0][:100]
-            yield fail(
+            yield Finding(
                 f"`{spelling}` is marked gone, and the pinned release still provides it"
                 + (f": {found}" if found else ""),
                 where,
                 GONE_LIVE,
             )
         elif ran.rc != 1:
-            yield fail(
+            yield Finding(
                 f"{step.name} `{spelling}`: {first_error(ran)[:100]}", where, FAILED
             )
 
@@ -147,7 +148,7 @@ def mutation(skill: Skill) -> Iterator[Finding]:
     absent = tc.missing()
     if absent:
         for what in absent:
-            yield unrun(
+            yield Finding(
                 f"{what}, so no shipped test was mutated", skill.at(), MUTATION_MISSING
             )
         return
@@ -157,7 +158,7 @@ def mutation(skill: Skill) -> Iterator[Finding]:
             # `toolchain` fails the empty extraction; what this check
             # says is that it had nothing to mutate, which is not a
             # mutation run that found every test pinned.
-            yield unrun(
+            yield Finding(
                 "no `// verified` block was extracted, so no shipped test was mutated",
                 skill.at(),
                 MUTATION_EMPTY,
@@ -179,7 +180,7 @@ def verify(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
         if tc.outside is not None and tc.outside.search(unit.block.body):
             stopped.add(unit.path)
             c = tc.language.comment
-            yield fail(
+            yield Finding(
                 f"a `{c} verified` block may not need the network, the clock, "
                 f"or stdin; mark it `{c} fragment`",
                 unit.where,
@@ -210,7 +211,7 @@ def _unformatted(tc: Toolchain, ex: Extraction) -> Iterator[Finding]:
     restored = tc.restore(ex)
     for unit in ex.units:
         if restored[unit.block] != unit.block.body:
-            yield fail(
+            yield Finding(
                 f"not `{step.name}` clean — `agent-skill fmt` rewrites it",
                 unit.where,
                 UNFORMATTED,
@@ -272,13 +273,13 @@ def _mutants(tc: Toolchain, unit: Unit, step: Step) -> Iterator[Finding]:
         finally:
             unit.path.write_text(original)
         if verdict is Verdict.INCONCLUSIVE:
-            yield note(
+            yield Finding(
                 f"`{statement[:44]}` timed out — inconclusive: hung, or slow",
                 unit.where_at(i),
                 INCONCLUSIVE,
             )
         elif verdict is Verdict.SURVIVED:
-            yield note(
+            yield Finding(
                 f"`{statement[:52]}` can be deleted and every test still passes",
                 unit.where_at(i),
                 SURVIVOR,

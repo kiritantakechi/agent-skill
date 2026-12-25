@@ -1,5 +1,7 @@
 """The controls of `markers`."""
 
+lazy from typing import Final
+
 from agent_skill.checks import markers
 from agent_skill.checks.controls.record import Control
 from agent_skill.checks.controls.scratch import BUILD_CONSTANT, CONCURRENCY, ZS, edit
@@ -12,7 +14,7 @@ def _marked(marker: str) -> Defect:
     return edit(CONCURRENCY, verified, f"{marker}\n{BUILD_CONSTANT}")
 
 
-CONTROLS = (
+CONTROLS: Final = (
     Control(markers.NO_MARKER, _marked("# does-not-compile — GOOD")),
     Control(markers.OFF_GRAMMAR, _marked("# verified1 — GOOD")),
     Control(markers.UNKNOWN_KIND, _marked("# verifieds — GOOD")),

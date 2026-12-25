@@ -6,6 +6,7 @@ in, which is also the stronger claim: this text compiles as written.
 
 import re
 from dataclasses import dataclass
+lazy from typing import Final
 
 from agent_skill.ids import Pin
 from agent_skill.lang.record import Language
@@ -40,7 +41,7 @@ def inside_tests(body: str) -> set[int]:
 #: `undefined`, the poison write zig-style ends every `deinit` with:
 #: reading `undefined` is illegal behavior, so the store changes only
 #: what an illegal read would see, and no test can kill its deletion.
-LANGUAGE = Language(
+LANGUAGE: Final = Language(
     "zig",
     suffix=".zig",
     tests=inside_tests,
@@ -52,7 +53,7 @@ LANGUAGE = Language(
 )
 
 #: The Zig release a build uses unless it says otherwise.
-ZIG_RELEASE = Pin.parse("zig==0.17.1")
+ZIG_RELEASE: Final = Pin.parse("zig==0.17.1")
 
 
 @dataclass(frozen=True, slots=True)

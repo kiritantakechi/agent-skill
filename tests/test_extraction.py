@@ -10,6 +10,7 @@ import fcntl
 import threading
 from dataclasses import replace
 from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -25,9 +26,9 @@ from agent_skill.toolchains.rust import rebase
 from agent_skill.toolchains.zig import SENTINEL, throwaway
 from support import DEMO, build, reparse
 lazy from agent_skill.model import Skill
-lazy from agent_skill.toolchains.protocol import Toolchain
+lazy from agent_skill.toolchains import Toolchain
 
-SHIPPED = discover(CHECKOUT / SKILLS)
+SHIPPED: Final = discover(CHECKOUT / SKILLS)
 
 
 def _extracted(skill: Skill, out: Path) -> tuple[Toolchain, Extraction]:

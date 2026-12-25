@@ -1,6 +1,7 @@
 """Every profile this build knows, and the one a skill has."""
 
 lazy from collections.abc import Mapping
+lazy from typing import Final
 
 from agent_skill.profiles import bevy_style, python_style, rust_style, zig_style
 from agent_skill.profiles.record import Profile
@@ -10,15 +11,17 @@ from agent_skill.profiles.record import Profile
 #: A check that needs the roster asks for it rather than restating it:
 #: an empty-corpus guard that names two toolchains literally reports
 #: clean on a third that silently extracts nothing.
-PROFILES: Mapping[str, Profile] = {
-    p.name: p
-    for p in (
-        bevy_style.PROFILE,
-        python_style.PROFILE,
-        rust_style.PROFILE,
-        zig_style.PROFILE,
-    )
-}
+PROFILES: Final[Mapping[str, Profile]] = frozendict(
+    {
+        p.name: p
+        for p in (
+            bevy_style.PROFILE,
+            python_style.PROFILE,
+            rust_style.PROFILE,
+            zig_style.PROFILE,
+        )
+    }
+)
 
 
 def profile_for(name: str) -> Profile:

@@ -15,14 +15,15 @@ import tempfile
 from dataclasses import replace
 from pathlib import Path
 lazy from collections.abc import Iterable, Mapping
+lazy from typing import Final
 
-from agent_skill import shared
+from agent_skill import passages
 from agent_skill.abstract import with_tiers
 from agent_skill.doc import Doc, Fence, Item, ListBlock, Quote, walk
 from agent_skill.doc.chapter import SkillMd, migration_header
 from agent_skill.doc.normal import listed, normal, projection, with_command
 from agent_skill.model import Skill
-from agent_skill.report import Finding, Level, declare, fail, note
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.sections import (
     numbered,
     reality_rendered,
@@ -39,12 +40,12 @@ lazy from agent_skill.examples import Block
 
 # The branches `fmt` reports through. It is a command rather than a
 # check, so no control is owed them.
-REPRINTED = declare("fmt", "reprinted", Level.NOTE)
-FORMATTER = declare("fmt", "formatter", Level.FAIL)
-FORMATTER_TIMEOUT = declare("fmt", "formatter_timeout", Level.FAIL)
-UNLOCATABLE = declare("fmt", "unlocatable", Level.FAIL)
-REFORMATTED = declare("fmt", "reformatted", Level.NOTE)
-CORE_UNRENDERED = declare("fmt", "core_unrendered", Level.FAIL)
+REPRINTED: Final = Branch("fmt", "reprinted", Level.NOTE)
+FORMATTER: Final = Branch("fmt", "formatter", Level.FAIL)
+FORMATTER_TIMEOUT: Final = Branch("fmt", "formatter_timeout", Level.FAIL)
+UNLOCATABLE: Final = Branch("fmt", "unlocatable", Level.FAIL)
+REFORMATTED: Final = Branch("fmt", "reformatted", Level.NOTE)
+CORE_UNRENDERED: Final = Branch("fmt", "core_unrendered", Level.FAIL)
 
 
 def format_skill(skill: Skill) -> list[Finding]:
@@ -56,7 +57,7 @@ def format_skill(skill: Skill) -> list[Finding]:
     text comes first, shared passages and then every file's canonical
     form: it needs no toolchain to rewrite.
     """
-    changed = shared.rewrite(skill) + _reprint(skill)
+    changed = passages.rewrite(skill) + _reprint(skill)
     # Read again: the text just written moved the blocks' lines.
     return changed + _examples(Skill(skill.root, skill.profile))
 
@@ -90,7 +91,7 @@ def _reprint(skill: Skill) -> list[Finding]:
         if (printed := str(tree)) != text:
             path.write_text(printed)
             changed.append(
-                note("re-printed in its canonical form", skill.at(path), REPRINTED)
+                Finding("re-printed in its canonical form", skill.at(path), REPRINTED)
             )
     return changed
 
@@ -114,7 +115,9 @@ def format_abstract(abstract: Abstract, skills: Iterable[Skill]) -> list[Finding
         if printed != text:
             path.write_text(printed)
             changed.append(
-                note("re-printed in its canonical form", abstract.at(path), REPRINTED)
+                Finding(
+                    "re-printed in its canonical form", abstract.at(path), REPRINTED
+                )
             )
     return changed
 
@@ -137,7 +140,7 @@ def _projected(skill: Skill, tree: Doc) -> tuple[Doc, list[Finding]]:
     known = {e.id for _, entries in chapters for e in entries}
     if ids is None or any(rid not in known for rid in ids):
         return tree, [
-            fail(
+            Finding(
                 "section 4 holds what its projection would drop — a rule of its own, "
                 "prose, or a rule no chapter section 6 maps holds; not rendered",
                 skill.at(skill.skill_md, section.line),
@@ -214,7 +217,7 @@ def put_back(skill: Skill, bodies: Mapping[Block, str]) -> list[Finding]:
             fence = fences.get(block.line - 1)
             if fence is None or (fence.info, fence.body) != (block.lang, block.body):
                 changed.append(
-                    fail("not where it was read; skipped", block.where, UNLOCATABLE)
+                    Finding("not where it was read; skipped", block.where, UNLOCATABLE)
                 )
                 continue
             swaps[fence.line] = bodies[block].removesuffix("\n") + "\n"
@@ -222,7 +225,7 @@ def put_back(skill: Skill, bodies: Mapping[Block, str]) -> list[Finding]:
             new = (_swapped(b, swaps) for b in tree.blocks)
             path.write_text(str(Doc(tree.frontmatter, tuple(new))))
             changed.append(
-                note(
+                Finding(
                     f"{len(swaps)} block(s) reformatted",
                     skill.at(document),
                     REFORMATTED,

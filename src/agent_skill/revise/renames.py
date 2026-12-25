@@ -6,6 +6,7 @@ families ran over, and a row for each ID in them that changed.
 
 from dataclasses import replace
 lazy from collections.abc import Callable, Sequence
+lazy from typing import Final
 
 from agent_skill.doc import Align, Paragraph, Table, words
 from agent_skill.doc.chapter import RenameTable, Section, print_becomes
@@ -15,10 +16,10 @@ lazy from agent_skill.doc.chapter import Becomes
 lazy from agent_skill.model import Skill
 
 #: The title `renames.md` opens with.
-TITLE = "Renamed Rule IDs"
+TITLE: Final = "Renamed Rule IDs"
 
 #: The scope it opens with.
-SCOPE = (
+SCOPE: Final = (
     "Scope: every rule ID a revision of this standard changed, and what it is now: a "
     "rule ID, a row of a `Decided by tools` table, or a removal and its reason. It "
     "states no rules; it is for a reader holding a citation made before a revision."
@@ -26,22 +27,22 @@ SCOPE = (
 
 #: The sentence that names `renames.md` in the migration chapter, the
 #: one place a reader holding an old ID is pointed to it.
-NAMED = (
+NAMED: Final = (
     "Every rule ID a revision of this standard changed, and what it became, is in "
     "`references/renames.md`."
 )
 
 #: The sentence of a rename table's lead that states its ranges.
-_RAN = "Before the revision the families ran {}."
+_RAN: Final = "Before the revision the families ran {}."
 
 #: How a rename table opens: the ranges the families ran before.
-_RANGES = (
+_RANGES: Final = (
     f"{_RAN} The table lists every ID in those ranges that changed, and what it is "
     "now; an ID it does not list is unchanged."
 )
 
 #: A rename table's columns.
-_HEADER = ("Before", "Now")
+_HEADER: Final = ("Before", "Now")
 
 
 def heading(skill: Skill) -> str:

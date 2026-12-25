@@ -9,6 +9,7 @@ running anything.
 import re
 from dataclasses import dataclass
 from typing import Literal
+lazy from typing import Final
 
 from agent_skill.doc import CODE_SPAN, text_of
 from agent_skill.doc.chapter import CHECK
@@ -18,14 +19,16 @@ lazy from agent_skill.lang import language
 
 #: A backticked span is worth running only if it looks like code, not
 #: prose.
-CODEISH = re.compile(r"[\[\](){}<>:\\|*+?^$]|_")
+CODEISH: Final = re.compile(r"[\[\](){}<>:\\|*+?^$]|_")
 #: Patterns this broad match everything and teach nothing.
-TOO_BROAD = {"pub ", "fn ", r"\.clone\(\)", "unsafe", "mut ", "&mut ", "impl "}
+TOO_BROAD: Final = frozenset(
+    {"pub ", "fn ", r"\.clone\(\)", "unsafe", "mut ", "&mut ", "impl "}
+)
 #: The quoted token in `rg -n 'pat' -g '*.zig'` that is the file, not
 #: the pattern: a glob, a directory, or a project's own configuration
 #: file. Read as a pattern, it would fail every example that mentions
 #: the name.
-FILE_ARG = re.compile(
+FILE_ARG: Final = re.compile(
     r"\*\.(zig|rs|py|md|toml|zon|c|h)$"
     r"|^src/|^references/"
     r"|^(build\.zig|pyproject\.toml|pytest\.toml|ruff\.toml|ty\.toml)$"
@@ -34,15 +37,15 @@ FILE_ARG = re.compile(
 #: What a Check that ships no command says before the code to look for.
 #: "grep for" and "search for" are not among them: `anatomy` asks for
 #: the command they stand in for.
-LOOKS = re.compile(r"\bscan\b|\blook for\b", re.IGNORECASE)
+LOOKS: Final = re.compile(r"\bscan\b|\blook for\b", re.IGNORECASE)
 
-COMMAND = re.compile(r"`(rg\s[^`]*)`")
+COMMAND: Final = re.compile(r"`(rg\s[^`]*)`")
 #: `| rg -v '…'` to the end of its command: a second search that drops
 #: lines from the first one's output.
-NEGATED = re.compile(r"\|\s*(rg\s+-v\b[^`]*)")
-QUOTED = re.compile(r"'([^']*)'|\"([^\"]*)\"")
+NEGATED: Final = re.compile(r"\|\s*(rg\s+-v\b[^`]*)")
+QUOTED: Final = re.compile(r"'([^']*)'|\"([^\"]*)\"")
 #: A prose span shorter than this is not run as a pattern.
-SHORTEST = 4
+SHORTEST: Final = 4
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,5 +1,7 @@
 """python-style: its own `[M]` rules, applied to examples and prose."""
 
+lazy from typing import Final
+
 from agent_skill.lang.python import PythonSnippet
 from agent_skill.profiles.record import (
     ABOUT_THE_EXAMPLE,
@@ -13,13 +15,13 @@ from agent_skill.profiles.record import (
     listed,
     rules,
 )
-from agent_skill.report import Level, declare
+from agent_skill.report import Branch, Level
 
 #: How the examples are run, typed and linted. A fenced snippet has no
 #: project around it, so the allowlist holds the rules about a project's
 #: shape; `ty_rules` is each rule `assets/ty.toml` enables that is off
 #: by default, named one at a time for the reason the asset gives.
-SNIPPET = PythonSnippet(
+SNIPPET: Final = PythonSnippet(
     allowlist={
         "D100": "a snippet is not a module, so it has no module docstring",
         "D103": (
@@ -68,12 +70,12 @@ SNIPPET = PythonSnippet(
 
 # The branches of `conventions` and of `prose` this standard's own rules
 # fire through.
-FUTURE = declare("conventions", "ps_future", Level.FAIL)
-AUGMENTED = declare("conventions", "ps_augmented", Level.FAIL)
-META_DOC = declare("conventions", "ps_meta_doc", Level.FAIL)
-FUTURE_PROSE = declare("prose", "ps_future", Level.FAIL)
+FUTURE: Final = Branch("conventions", "ps_future", Level.FAIL)
+AUGMENTED: Final = Branch("conventions", "ps_augmented", Level.FAIL)
+META_DOC: Final = Branch("conventions", "ps_meta_doc", Level.FAIL)
+FUTURE_PROSE: Final = Branch("prose", "ps_future", Level.FAIL)
 
-CONVENTIONS = (
+CONVENTIONS: Final = (
     # PS-TYPE — PEP 563 is Superseded, and on 3.14 and later the future
     # import does harm: a library reading annotations gets text it must
     # `eval`.
@@ -100,7 +102,7 @@ CONVENTIONS = (
     ),
 )
 
-PROSE = (
+PROSE: Final = (
     # The standard must not recommend a spelling it forbids. A table row
     # is its own list of dead APIs, and a line calling the spelling
     # stale, superseded or forbidden is the rule doing its job; what is
@@ -122,7 +124,7 @@ PROSE = (
 )
 
 
-PROFILE = Profile(
+PROFILE: Final = Profile(
     name="python-style",
     prefix="PS",
     languages=("python",),

@@ -6,17 +6,17 @@ import subprocess
 import sys
 lazy from collections.abc import Iterator
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
 from agent_skill import cli
 from agent_skill.checks import Check, per_skill
-from agent_skill.ids import Branch, Location
+from agent_skill.ids import Location
 from agent_skill.layout import SKILLS
 from agent_skill.model import Skill, Tree
-from agent_skill.report import note
+from agent_skill.report import Branch, Finding, Level
 from support import build, snapshot
-lazy from agent_skill.report import Finding
 
 
 def help_text(capsys: pytest.CaptureFixture[str], *argv: str) -> str:
@@ -66,7 +66,7 @@ def test_an_unknown_skill_is_refused_with_the_names_there_are(
 
 
 #: The branch the stand-in checks below report through.
-SAID = Branch("x", "said")
+SAID: Final = Branch("x", "said", Level.NOTE)
 
 
 def test_skill_chooses_findings_and_never_what_a_check_reads(
@@ -82,15 +82,15 @@ def test_skill_chooses_findings_and_never_what_a_check_reads(
     def across(tree: Tree) -> Iterator[Finding]:
         given["across"] = [s.name for s in tree]
         for s in tree:
-            yield note(f"across read {s.name}", Location(s.name), SAID)
-        yield note("across read the repository", Location(file="README.md"), SAID)
+            yield Finding(f"across read {s.name}", Location(s.name), SAID)
+        yield Finding("across read the repository", Location(file="README.md"), SAID)
 
     def each(skill: Skill) -> Iterator[Finding]:
         given.setdefault("each", []).append(skill.name)
-        yield note(f"each read {skill.name}", skill.at(), SAID)
+        yield Finding(f"each read {skill.name}", skill.at(), SAID)
 
     fakes = [Check("across", "x", across), Check("each", "x", per_skill(each))]
-    monkeypatch.setattr(cli, "all_checks", lambda: fakes)
+    monkeypatch.setattr(cli, "CHECKS", {c.name: c for c in fakes})
 
     assert cli.main(["check", "--verbose", "--skill", "bevy-style"]) == 0
     assert given["each"] == ["bevy-style"]
@@ -152,7 +152,7 @@ def test_revise_takes_a_plan_and_chapter_renames_at_once(
 
 
 #: A demotion whose plan file is not there.
-NO_PLAN = "<no plan file>"
+NO_PLAN: Final = "<no plan file>"
 
 
 @pytest.mark.parametrize(
@@ -169,6 +169,10 @@ NO_PLAN = "<no plan file>"
         (["demote", "demo-style", "[]"], "naming at least one rule"),
         (["demote", "demo-style", '{"DS-ERR-01": {"rows": "x"}}'], "rows are"),
         (["demote", "demo-style", '{"DS-ERR-01": {"lint": ["x"]}}'], "a lint is"),
+        (
+            ["demote", "demo-style", '{"DS-ERR-01": {"lint": ["x", "y"]}}'],
+            "no chapter lists the lint `x:y`",
+        ),
         (["demote", "demo-style", '{"DS-ERR-01": {"merge": 1}}'], "a merge names"),
     ],
 )

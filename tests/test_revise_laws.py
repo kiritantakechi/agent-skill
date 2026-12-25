@@ -12,12 +12,13 @@ repository, so a few draws cover the laws without costing the run much.
 
 import shutil
 from collections import Counter
-lazy from collections.abc import Iterator
+lazy from collections.abc import Iterator, Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill import cli, revise, shared, vocabulary
+from agent_skill import cli, passages, revise, vocabulary
 from agent_skill.checks import skeleton
 from agent_skill.doc import Doc, text_of
 from agent_skill.doc.chapter import (
@@ -35,13 +36,13 @@ from agent_skill.doc.chapter import (
 from agent_skill.ids import RuleId, cited, uncited
 from agent_skill.layout import ABSTRACT, CHECKOUT, SKILLS, documents
 from agent_skill.model import Skill, Tree, discover
-from agent_skill.revise.corpus import files
 from agent_skill.revise.renames import heading
+from agent_skill.revise.repository import files
 from support import seeded, snapshot
 lazy from agent_skill.doc.chapter import Becomes
 
 #: The parts of the repository a revision reads and rewrites.
-PARTS = ("plugins", "src", "tests", "abstract", "docs")
+PARTS: Final = ("plugins", "src", "tests", "abstract", "docs")
 
 
 @pytest.fixture(scope="module")
@@ -70,7 +71,7 @@ def apply(
     repo: Path,
     name: str,
     plan: revise.Plan | None = None,
-    chapters: dict[str, str] | None = None,
+    chapters: Mapping[str, str] | None = None,
 ) -> revise.Revision:
     revision = revise.revise(Tree.of([skill(repo, name)]), plan, chapters)
     revision.apply()
@@ -123,8 +124,8 @@ def test_renaming_errors_and_testing_then_back_restores_every_byte(
     """The chapters the shared how-to-use passage cites, by its map.
 
     A template spelling an ID of either chapter would be put back by
-    `shared.rewrite` after the renaming, and the inverse would refuse it
-    as a capture, so the passage reads its examples from the skill's
+    `passages.rewrite` after the renaming, and the inverse would refuse
+    it as a capture, so the passage reads its examples from the skill's
     own map.
     """
     stems = {c.path.stem for c in skill(repo, name).chapters}
@@ -135,7 +136,7 @@ def test_renaming_errors_and_testing_then_back_restores_every_byte(
     forward = apply(repo, name, chapters=renaming)
     renamed = skill(repo, name)
     assert {c.path.stem for c in renamed.chapters} >= set(renaming.values())
-    assert list(shared.compare(renamed)) == []
+    assert list(passages.compare(renamed)) == []
     apply(repo, name, chapters={new: old for old, new in renaming.items()})
 
     assert forward.renamed, renaming
@@ -248,7 +249,7 @@ def test_a_move_into_a_chapter_not_shipped_creates_it_and_back_removes_it(
     assert [e.id for e in typed.contents.entries] == [r.id for r in typed.rules]
     assert f"`references/{target}.md` | `ZS-{family}` (2) |" in created.text
     unscoped = [
-        f for f in skeleton.skeleton.each(created) if f.branch == skeleton.NO_SCOPE
+        f for f in skeleton.skeleton.of(created) if f.branch == skeleton.NO_SCOPE
     ]
     assert [f.where.file for f in unscoped] == [f"references/{target}.md"]
 
@@ -269,7 +270,7 @@ def test_a_move_into_a_chapter_not_shipped_creates_it_and_back_removes_it(
 
 
 #: An abstract entry naming one rule of each base standard, by title.
-NAMED = (
+NAMED: Final = (
     "Name the two halves of a pair symmetrically",
     "python-style",
     "rust-style",

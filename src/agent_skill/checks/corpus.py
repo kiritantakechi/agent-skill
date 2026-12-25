@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from weakref import WeakKeyDictionary
 lazy from collections.abc import Iterable
+lazy from typing import Final
 
 lazy from agent_skill.checks.patterns import Pattern
 lazy from agent_skill.ids import Location, RuleId
@@ -39,7 +40,8 @@ class Unit:
     skill: str | None = None  #: the skill whose markdown holds it
 
 
-@dataclass
+# Not frozen: `add` writes a unit and records it.
+@dataclass(slots=True)
 class Corpus:
     """Every line a rule's pattern may be run over, and its origin."""
 
@@ -124,10 +126,10 @@ def _read(skill: Skill, lang: str, work: Path) -> Corpus:
 #: Weakly, so a corpus and its directory go when the tree read goes:
 #: `controls` reads one tree per control, several at once, and evicting
 #: by count would delete a corpus another thread is still searching.
-_BUILT: WeakKeyDictionary[
-    Skill, dict[str, tuple[Corpus, tempfile.TemporaryDirectory[str]]]
+_BUILT: Final[
+    WeakKeyDictionary[Skill, dict[str, tuple[Corpus, tempfile.TemporaryDirectory[str]]]]
 ] = WeakKeyDictionary()
-_GUARD = threading.Lock()
+_GUARD: Final = threading.Lock()  # guards: `_BUILT` holds one corpus a language
 
 
 def corpus_for(skill: Skill, lang: str) -> Corpus:

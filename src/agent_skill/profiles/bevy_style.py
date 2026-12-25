@@ -8,8 +8,8 @@ implements.
 """
 
 import re
-from types import MappingProxyType
 lazy from collections.abc import Iterator
+lazy from typing import Final
 
 from agent_skill.ids import Pin
 from agent_skill.lang.rust import ATTRIBUTE_LINTS, Library, RustCrate
@@ -23,40 +23,40 @@ from agent_skill.profiles.record import (
     listed,
     rules,
 )
-from agent_skill.report import Finding, Level, declare, fail
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.text import group
 lazy from agent_skill.examples import Block
 
 #: `#[derive(Component, Debug, …)]`, possibly wrapped across lines by
 #: rustfmt.
-DERIVE = re.compile(r"#\[derive\(([^)]*)\)\]", re.DOTALL)
+DERIVE: Final = re.compile(r"#\[derive\(([^)]*)\)\]", re.DOTALL)
 
 #: A component declaration, with whatever attributes sit above it.
-COMPONENT = re.compile(
+COMPONENT: Final = re.compile(
     r"(?P<attrs>(?:#\[[^\]]*\]\n)*)(?:pub )?struct (?P<name>\w+)"
     r"(?:\((?P<tuple>[^)]*)\)\s*;|\s*\{(?P<named>[^}]*)\}|\s*;)",
     re.DOTALL,
 )
 
 #: An attribute on a field, which `pub` follows rather than precedes.
-FIELD_ATTR = re.compile(r"#\[[^\]]*\]\s*")
+FIELD_ATTR: Final = re.compile(r"#\[[^\]]*\]\s*")
 
 #: BV-ECS-03 on every component; BV-ECS-09 adds the rest on a marker.
-DATA_DERIVES = ("Debug", "Reflect")
-MARKER_DERIVES = ("Debug", "Clone", "Copy", "Default", "Reflect")
+DATA_DERIVES: Final = ("Debug", "Reflect")
+MARKER_DERIVES: Final = ("Debug", "Clone", "Copy", "Default", "Reflect")
 
 #: BV-ARCH-10 — the two traits whose implementors carry a suffix.
-SUFFIX = {"Plugin": "Plugin", "SystemSet": "Systems"}
+SUFFIX: Final = frozendict({"Plugin": "Plugin", "SystemSet": "Systems"})
 
-IMPL_PLUGIN = re.compile(r"^impl Plugin for (\w+)", re.MULTILINE)
+IMPL_PLUGIN: Final = re.compile(r"^impl Plugin for (\w+)", re.MULTILINE)
 
 # The branches of `conventions` this standard's own rules fire through.
-COMPONENT_DERIVE = declare("conventions", "bv_component_derive", Level.FAIL)
-COMPONENT_REFLECT = declare("conventions", "bv_component_reflect", Level.FAIL)
-PRIVATE_FIELD = declare("conventions", "bv_private_field", Level.FAIL)
-PLUGIN_SUFFIX = declare("conventions", "bv_plugin_suffix", Level.FAIL)
-PLUGIN_DERIVE = declare("conventions", "bv_plugin_derive", Level.FAIL)
-SET_SUFFIX = declare("conventions", "bv_set_suffix", Level.FAIL)
+COMPONENT_DERIVE: Final = Branch("conventions", "bv_component_derive", Level.FAIL)
+COMPONENT_REFLECT: Final = Branch("conventions", "bv_component_reflect", Level.FAIL)
+PRIVATE_FIELD: Final = Branch("conventions", "bv_private_field", Level.FAIL)
+PLUGIN_SUFFIX: Final = Branch("conventions", "bv_plugin_suffix", Level.FAIL)
+PLUGIN_DERIVE: Final = Branch("conventions", "bv_plugin_derive", Level.FAIL)
+SET_SUFFIX: Final = Branch("conventions", "bv_set_suffix", Level.FAIL)
 
 #: Bevy, as the examples use it: the `*_api` collections, which hold
 #: every type a game names, without `bevy_render`, winit or wgpu.
@@ -64,7 +64,7 @@ SET_SUFFIX = declare("conventions", "bv_set_suffix", Level.FAIL)
 #: Rust, and so the one that most needs a compiler behind it;
 #: `bevy_ui_widgets` for the text input, which the `ui` collection a
 #: game uses includes and `ui_api` does not.
-BEVY = Library(
+BEVY: Final = Library(
     Pin.parse("bevy=0.20.1"),
     features=("std", "2d_api", "3d_api", "ui_api", "scene", "bevy_ui_widgets"),
 )
@@ -83,17 +83,22 @@ BEVY = Library(
 #: `type_complexity` and `too_many_arguments` fire on ordinary Bevy code
 #: too, and stay on: a `type` alias and `#[derive(SystemParam)]` silence
 #: them, and both are the better code (BV-ECS-19, BV-SCHED-10).
-CRATE = RustCrate(
+CRATE: Final = RustCrate(
     name="bevy-style-verify",
     library=BEVY,
     clippy=rust_style.CRATE.clippy,
     unverifiable=ATTRIBUTE_LINTS | {"rust.missing_docs"},
-    excused=MappingProxyType({"missing_docs": rust_style.DOCUMENTS}),
+    excused={"missing_docs": rust_style.DOCUMENTS},
     lints={
-        "rust": rust_style.CRATE.lints["rust"]
-        | {"unsafe_code": '"forbid"', "elided_lifetimes_in_paths": '"allow"'},
-        "clippy": rust_style.CRATE.lints["clippy"]
-        | {"needless_pass_by_value": '"allow"'},
+        "rust": {
+            **rust_style.CRATE.lints["rust"],
+            "unsafe_code": '"forbid"',
+            "elided_lifetimes_in_paths": '"allow"',
+        },
+        "clippy": {
+            **rust_style.CRATE.lints["clippy"],
+            "needless_pass_by_value": '"allow"',
+        },
         "rustdoc": rust_style.CRATE.lints["rustdoc"],
     },
 )
@@ -119,13 +124,13 @@ def component_shape(block: Block) -> Iterator[Finding]:
         for trait in want:
             if trait not in derives:
                 rule = "BV-ECS-03" if trait in DATA_DERIVES else "BV-ECS-09"
-                yield fail(
+                yield Finding(
                     f"{rule}: component `{name}` does not derive `{trait}`",
                     where,
                     COMPONENT_DERIVE,
                 )
         if "#[reflect(Component)]" not in attrs:
-            yield fail(
+            yield Finding(
                 f"BV-ECS-03: component `{name}` has no `#[reflect(Component)]`",
                 where,
                 COMPONENT_REFLECT,
@@ -137,7 +142,7 @@ def component_shape(block: Block) -> Iterator[Finding]:
             continue
         for member in (f.strip() for f in fields.split(",") if f.strip()):
             if not FIELD_ATTR.sub("", member).strip().startswith("pub "):
-                yield fail(
+                yield Finding(
                     f"BV-ECS-01: `{name}` has a private field — {member}",
                     where,
                     PRIVATE_FIELD,
@@ -154,7 +159,7 @@ def suffixes(block: Block) -> Iterator[Finding]:
         name = m.group(1)
         where = block.where_at(block.body[: m.start()].count("\n"))
         if not name.endswith(SUFFIX["Plugin"]):
-            yield fail(
+            yield Finding(
                 f"BV-ARCH-10: `{name}` implements `Plugin` "
                 "and does not end in `Plugin`",
                 where,
@@ -170,7 +175,7 @@ def suffixes(block: Block) -> Iterator[Finding]:
             derives |= {t.strip() for t in d.group(1).split(",")}
         for required in ("Debug", "Default"):
             if required not in derives:
-                yield fail(
+                yield Finding(
                     f"BV-ARCH-09: plugin type `{name}` does not derive `{required}`",
                     where,
                     PLUGIN_DERIVE,
@@ -186,7 +191,7 @@ def suffixes(block: Block) -> Iterator[Finding]:
         )
         name = re.search(r"\b(?:struct|enum)\s+(\w+)", decl)
         if name and not name.group(1).endswith(SUFFIX["SystemSet"]):
-            yield fail(
+            yield Finding(
                 f"BV-ARCH-10: `{name.group(1)}` derives `SystemSet` "
                 "and does not end in `Systems`",
                 block.where_at(i),
@@ -194,7 +199,7 @@ def suffixes(block: Block) -> Iterator[Finding]:
             )
 
 
-PROFILE = Profile(
+PROFILE: Final = Profile(
     name="bevy-style",
     prefix="BV",
     languages=("rust",),

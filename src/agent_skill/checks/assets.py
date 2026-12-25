@@ -12,39 +12,39 @@ import zipfile
 from functools import partial
 from pathlib import Path
 lazy from collections.abc import Callable, Iterator
-lazy from typing import Any
+lazy from typing import Final
 
-from agent_skill.checks import check, per_skill
+from agent_skill.checks.record import check, per_skill
 from agent_skill.ids import cited
 from agent_skill.proc import have, run
-from agent_skill.report import Level, declare, fail, unrun
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.toolchains import TOOLCHAINS, needs
 lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Skill
-lazy from agent_skill.report import Finding
+lazy from agent_skill.text import Toml
 
 #: A workflow is not YAML we can parse without a dependency, so check
 #: the shape a broken one loses first: the top-level keys and the
 #: absence of tabs.
-WORKFLOW_KEYS = ("name:", "on:", "jobs:")
+WORKFLOW_KEYS: Final = ("name:", "on:", "jobs:")
 
 # The branches a finding of this check comes from. A toolchain that
 # reads an asset of its own declares the branches it reports through.
-NO_DIRECTORY = declare("assets", "no_directory", Level.FAIL)
-EMPTY = declare("assets", "empty", Level.FAIL)
-TAB = declare("assets", "tab", Level.FAIL)
-NEWLINE = declare("assets", "newline", Level.FAIL)
-TOML = declare("assets", "toml", Level.FAIL)
-UNREFERENCED = declare("assets", "unreferenced", Level.FAIL)
-CITES = declare("assets", "cites", Level.FAIL)
-UV_ABSENT = declare("assets", "uv_absent", Level.UNRUN)
-BUILD = declare("assets", "build", Level.FAIL)
-NO_WHEEL = declare("assets", "no_wheel", Level.FAIL)
-NO_PY_TYPED = declare("assets", "no_py_typed", Level.FAIL)
-WORKFLOW_KEY = declare("assets", "workflow_key", Level.FAIL)
-ODD_INDENT = declare("assets", "odd_indent", Level.FAIL)
-DELTA_UNCHANGED = declare("assets", "delta_unchanged", Level.FAIL)
-DELTA_UNNAMED = declare("assets", "delta_unnamed", Level.FAIL)
+NO_DIRECTORY: Final = Branch("assets", "no_directory", Level.FAIL)
+EMPTY: Final = Branch("assets", "empty", Level.FAIL)
+TAB: Final = Branch("assets", "tab", Level.FAIL)
+NEWLINE: Final = Branch("assets", "newline", Level.FAIL)
+TOML: Final = Branch("assets", "toml", Level.FAIL)
+UNREFERENCED: Final = Branch("assets", "unreferenced", Level.FAIL)
+CITES: Final = Branch("assets", "cites", Level.FAIL)
+UV_ABSENT: Final = Branch("assets", "uv_absent", Level.UNRUN)
+BUILD: Final = Branch("assets", "build", Level.FAIL)
+NO_WHEEL: Final = Branch("assets", "no_wheel", Level.FAIL)
+NO_PY_TYPED: Final = Branch("assets", "no_py_typed", Level.FAIL)
+WORKFLOW_KEY: Final = Branch("assets", "workflow_key", Level.FAIL)
+ODD_INDENT: Final = Branch("assets", "odd_indent", Level.FAIL)
+DELTA_UNCHANGED: Final = Branch("assets", "delta_unchanged", Level.FAIL)
+DELTA_UNNAMED: Final = Branch("assets", "delta_unnamed", Level.FAIL)
 
 
 @check(
@@ -57,10 +57,10 @@ def assets(skill: Skill) -> Iterator[Finding]:
     """Check each asset: well formed, referenced, citing real rules."""
     directory = skill.root / "assets"
     if not directory.is_dir():
-        yield fail("no assets/ directory", skill.at(), NO_DIRECTORY)
+        yield Finding("no assets/ directory", skill.at(), NO_DIRECTORY)
         return
     if not skill.assets:
-        yield fail("assets/ is empty", skill.at(), EMPTY)
+        yield Finding("assets/ is empty", skill.at(), EMPTY)
         return
 
     referenced = "\n".join(str(doc) for doc in skill.docs.values())
@@ -86,13 +86,13 @@ def _delta(skill: Skill, referenced: str) -> Iterator[Finding]:
         own = skill.root / "assets" / path.name
         rel = f"assets/{path.name}"
         if own.exists() and _same(own, path):
-            yield fail(
+            yield Finding(
                 f"ships {anchor}'s `{rel}` unchanged; the anchor's applies",
                 skill.at(own),
                 DELTA_UNCHANGED,
             )
         elif not own.exists() and rel not in referenced:
-            yield fail(
+            yield Finding(
                 f"applies {anchor}'s `{rel}` and never says so",
                 skill.at(),
                 DELTA_UNNAMED,
@@ -114,21 +114,21 @@ def _asset(skill: Skill, path: Path, referenced: str) -> Iterator[Finding]:
     tag = skill.at(path)
     text = path.read_text()
     if "\t" in text:
-        yield fail("hard tab", tag, TAB)
+        yield Finding("hard tab", tag, TAB)
     if not text.endswith("\n"):
-        yield fail("no trailing newline", tag, NEWLINE)
+        yield Finding("no trailing newline", tag, NEWLINE)
 
     yield from _kind(skill, path, text)
 
     # An asset nobody points at is not part of the skill.
     if f"assets/{path.name}" not in referenced:
-        yield fail("shipped but never referenced from the skill", tag, UNREFERENCED)
+        yield Finding("shipped but never referenced from the skill", tag, UNREFERENCED)
 
     # An asset cites rules to say why it is shaped the way it is, and
     # `_references` reads the chapters and `SKILL.md`, not `assets/`, so
     # those citations are checked here.
     for rid in sorted(set(cited(text, skill.prefix)) - skill.ids):
-        yield fail(f"cites {rid}, which is not a rule", tag, CITES)
+        yield Finding(f"cites {rid}, which is not a rule", tag, CITES)
 
 
 def _kind(skill: Skill, path: Path, text: str) -> Iterator[Finding]:
@@ -147,7 +147,7 @@ def _kind(skill: Skill, path: Path, text: str) -> Iterator[Finding]:
             try:
                 data = tomllib.loads(text)
             except tomllib.TOMLDecodeError as e:
-                yield fail(str(e), tag, TOML)
+                yield Finding(str(e), tag, TOML)
             else:
                 yield from _build(data, text, tag)
         case ".yml" | ".yaml":
@@ -156,7 +156,7 @@ def _kind(skill: Skill, path: Path, text: str) -> Iterator[Finding]:
             pass  # its toolchain, where it has one, is all that reads it
 
 
-def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
+def _build(data: Toml, text: str, tag: Location) -> Iterator[Finding]:
     """Build the project the metadata describes, if it describes one.
 
     Parsing is not verification. A `pyproject.toml` can be valid TOML,
@@ -173,7 +173,7 @@ def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
         # so a note lets a run where nothing built this template report
         # ALL CHECKS PASSED. `citations`, `pins` and `toolchain` use
         # `unrun` for the same reason.
-        yield unrun(
+        yield Finding(
             "`uv` is not on PATH, so nothing built this project", tag, UV_ABSENT
         )
         return
@@ -211,7 +211,7 @@ def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
                 ),
                 result.err.strip()[:90],
             )
-            yield fail(f"does not build: {first.strip()[:88]}", tag, BUILD)
+            yield Finding(f"does not build: {first.strip()[:88]}", tag, BUILD)
             return
 
         # A rule claims the marker ships. Read it off the artifact
@@ -219,11 +219,11 @@ def _build(data: dict[str, Any], text: str, tag: Location) -> Iterator[Finding]:
         # the claim came from.
         wheels = list((root / "dist").glob("*.whl"))
         if not wheels:
-            yield fail("build reported success but produced no wheel", tag, NO_WHEEL)
+            yield Finding("build reported success but produced no wheel", tag, NO_WHEEL)
             return
         shipped = zipfile.ZipFile(wheels[0]).namelist()
         if not any(n.endswith("/py.typed") for n in shipped):
-            yield fail("built wheel ships no `py.typed`", tag, NO_PY_TYPED)
+            yield Finding("built wheel ships no `py.typed`", tag, NO_PY_TYPED)
 
 
 def _workflow(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
@@ -233,9 +233,9 @@ def _workflow(text: str, at: Callable[..., Location]) -> Iterator[Finding]:
     """
     for key in WORKFLOW_KEYS:
         if not re.search(rf"^{re.escape(key)}", text, re.MULTILINE):
-            yield fail(f"no top-level `{key}`", at(), WORKFLOW_KEY)
+            yield Finding(f"no top-level `{key}`", at(), WORKFLOW_KEY)
     for i, line in enumerate(text.split("\n"), 1):
         if line.strip() and (len(line) - len(line.lstrip(" "))) % 2:
-            yield fail(
+            yield Finding(
                 "odd indent, which YAML reads as a different level", at(i), ODD_INDENT
             )

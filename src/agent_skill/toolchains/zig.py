@@ -12,13 +12,14 @@ parses.
 
 import re
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
-from types import MappingProxyType
 lazy from collections.abc import Callable, Iterable, Iterator, Mapping
+lazy from typing import ClassVar, Final
 
 from agent_skill.lang.zig import LANGUAGE, ZigBuild
 from agent_skill.proc import have, off_path, run
-from agent_skill.report import Finding, Level, declare, fail, unrun
+from agent_skill.report import Branch, Finding, Level
 from agent_skill.toolchains.extraction import Extraction, Unit, standalone
 from agent_skill.toolchains.step import Step
 lazy from agent_skill.examples import Block
@@ -28,24 +29,24 @@ lazy from agent_skill.model import Skill, ToolRow
 lazy from agent_skill.proc import Ran
 
 # The branches of `citations` a compiler row reports through.
-ROWS_ABSENT = declare("citations", "zig_absent", Level.UNRUN)
-NO_PROBE = declare("citations", "zig_no_probe", Level.FAIL)
-PROBE_COMPILES = declare("citations", "zig_probe_compiles", Level.FAIL)
-PROBE_OTHER = declare("citations", "zig_probe_other", Level.FAIL)
-PROBE_NO_ROW = declare("citations", "zig_probe_no_row", Level.FAIL)
+ROWS_ABSENT: Final = Branch("citations", "zig_absent", Level.UNRUN)
+NO_PROBE: Final = Branch("citations", "zig_no_probe", Level.FAIL)
+PROBE_COMPILES: Final = Branch("citations", "zig_probe_compiles", Level.FAIL)
+PROBE_OTHER: Final = Branch("citations", "zig_probe_other", Level.FAIL)
+PROBE_NO_ROW: Final = Branch("citations", "zig_probe_no_row", Level.FAIL)
 
 # The branches of `pins` a pin that follows this machine reports
 # through.
-LOCAL_SILENT = declare("pins", "local_silent", Level.UNRUN)
-LOCAL_MOVED = declare("pins", "local_moved", Level.FAIL)
+LOCAL_SILENT: Final = Branch("pins", "local_silent", Level.UNRUN)
+LOCAL_MOVED: Final = Branch("pins", "local_moved", Level.FAIL)
 
 # The branches of `assets` a shipped zig file reports through.
-ASSET_ABSENT = declare("assets", "zig_absent", Level.UNRUN)
-ASSET_FMT = declare("assets", "zig_fmt", Level.FAIL)
-ASSET_AST = declare("assets", "zig_ast", Level.FAIL)
+ASSET_ABSENT: Final = Branch("assets", "zig_absent", Level.UNRUN)
+ASSET_FMT: Final = Branch("assets", "zig_fmt", Level.FAIL)
+ASSET_AST: Final = Branch("assets", "zig_ast", Level.FAIL)
 
 
-_EXTERN_FN = re.compile(r'\bextern\s+(?:"[^"]*"\s+)?fn\b')
+_EXTERN_FN: Final = re.compile(r'\bextern\s+(?:"[^"]*"\s+)?fn\b')
 
 
 def needs_c_object(source: str) -> bool:
@@ -58,7 +59,7 @@ def needs_c_object(source: str) -> bool:
 
 
 #: A name a probe can look up: a declaration reached from `std`.
-STD_PATH = re.compile(r"std(?:\.[A-Za-z_]\w*)+")
+STD_PATH: Final = re.compile(r"std(?:\.[A-Za-z_]\w*)+")
 
 #: What a block names that only libc supplies. macOS links libc into
 #: everything and Linux into nothing, so a block calling `std.c`
@@ -66,7 +67,7 @@ STD_PATH = re.compile(r"std(?:\.[A-Za-z_]\w*)+")
 #: quotes — "dependency on libc must be explicitly specified in the
 #: build command". Such a block is verified with libc linked; every
 #: other block without, so `// verified` still proves it needs none.
-_LIBC = re.compile(r'\bstd\.c\b|\bextern\s+"c"|c_allocator\b|@cImport\b')
+_LIBC: Final = re.compile(r'\bstd\.c\b|\bextern\s+"c"|c_allocator\b|@cImport\b')
 
 
 def libc(source: str) -> list[str]:
@@ -76,7 +77,7 @@ def libc(source: str) -> list[str]:
 
 #: A top-level declaration as a block writes it, at column zero: its
 #: name, plain or `@"quoted"`.
-_DECL = re.compile(
+_DECL: Final = re.compile(
     r'^(?:pub\s+)?(?:export\s+|extern\s+(?:"[^"]*"\s+)?)?(?:inline\s+|noinline\s+)?'
     r'(?:threadlocal\s+)?(?:fn|const|var)\s+(@"[^"]+"|[A-Za-z_]\w*)',
     re.MULTILINE,
@@ -104,29 +105,32 @@ def force_analysis(body: str) -> str:
 
 #: The line between a block and what the harness adds after it. A
 #: comment, so `zig fmt` leaves it as it is, and `restore` cuts there.
-SENTINEL = "// The block ends above; the harness forces its analysis below."
+SENTINEL: Final = "// The block ends above; the harness forces its analysis below."
 
 
+@dataclass(frozen=True, slots=True)
 class Zig:
     """The `zig` toolchain: one standalone file per verified block."""
 
-    name = "zig"
-    tool = "zig"
-    language: Language = LANGUAGE
-    needs: tuple[str, ...] = ("zig",)
+    name: ClassVar[str] = "zig"
+    tool: ClassVar[str] = "zig"
+    language: ClassVar[Language] = LANGUAGE
+    needs: ClassVar[tuple[str, ...]] = ("zig",)
     #: A compile error has one level: the build stops.
-    rows: Mapping[str, frozenset[str]] = MappingProxyType({"zig": frozenset({"error"})})
+    rows: ClassVar[Mapping[str, frozenset[str]]] = frozendict(
+        {"zig": frozenset({"error"})}
+    )
     #: Its rows are the compiler's own errors, which no setting turns
     #: off.
-    compilers: frozenset[str] = frozenset({"zig"})
-    cites_with: tuple[str, ...] = ("zig",)
-    pins_with: tuple[str, ...] = ("zig",)
-    asset_suffixes: tuple[str, ...] = (".zig", ".zon")
-    assets_with: tuple[str, ...] = ("zig",)
+    compilers: ClassVar[frozenset[str]] = frozenset({"zig"})
+    cites_with: ClassVar[tuple[str, ...]] = ("zig",)
+    pins_with: ClassVar[tuple[str, ...]] = ("zig",)
+    asset_suffixes: ClassVar[tuple[str, ...]] = (".zig", ".zon")
+    assets_with: ClassVar[tuple[str, ...]] = ("zig",)
     #: A test that hangs is deleted loop progress; a passing one takes a
     #: second.
-    mutant_timeout: float = 15
-    outside: re.Pattern[str] | None = None
+    mutant_timeout: ClassVar[float] = 15
+    outside: ClassVar[re.Pattern[str] | None] = None
 
     def missing(self) -> list[str]:
         """Return `zig` itself, when it is not on PATH."""
@@ -205,7 +209,7 @@ class Zig:
         """Check each compiler row against the probe that proves it."""
         # Asked before looking for rows, as Rust's are.
         if not have("zig"):
-            yield unrun(
+            yield Finding(
                 "`zig` is not on PATH, so no compiler row was proved",
                 skill.at(),
                 ROWS_ABSENT,
@@ -229,7 +233,7 @@ class Zig:
         where, name = skill.at(), skill.profile.name
         pinned, running = str(build.compiler.version), _running()
         if not running:
-            yield unrun(
+            yield Finding(
                 "could not ask the local toolchain which version runs, "
                 f"so `{pinned}` was not compared",
                 where,
@@ -237,7 +241,7 @@ class Zig:
             )
         elif running != pinned:
             moved = f"follows this machine's toolchain, which is now {running}"
-            yield fail(
+            yield Finding(
                 f"{name} is pinned to {pinned} and {moved} — the cue to bump it",
                 where,
                 LOCAL_MOVED,
@@ -248,14 +252,14 @@ class Zig:
         if not have("zig"):
             # Not a note, which would let the check pass: a shipped
             # `build.zig` that nothing parsed is what it exists for.
-            yield unrun(
+            yield Finding(
                 "`zig` is not on PATH, so nothing parsed this file",
                 where,
                 ASSET_ABSENT,
             )
             return
         if not run(["zig", "fmt", "--check", str(path)], timeout=60).ok:
-            yield fail("not `zig fmt` clean", where, ASSET_FMT)
+            yield Finding("not `zig fmt` clean", where, ASSET_FMT)
         r = run(["zig", "ast-check", str(path)], timeout=60)
         if not r.ok:
             first = next(
@@ -263,7 +267,7 @@ class Zig:
             )
             # The absolute path is noise; the line and the message are
             # not.
-            yield fail(first.split(f"{path}:")[-1].strip()[:84], where, ASSET_AST)
+            yield Finding(first.split(f"{path}:")[-1].strip()[:84], where, ASSET_AST)
 
     def probe(
         self,
@@ -343,7 +347,7 @@ def zig_rows(
     for where, row in rows:
         source = probes.get(row.lint)
         if source is None:
-            yield fail(
+            yield Finding(
                 f"`{row.lint}` has no probe, so nothing shows the compiler reports it",
                 where,
                 NO_PROBE,
@@ -351,20 +355,20 @@ def zig_rows(
             continue
         errors = compile_errors(source)
         if errors is None:
-            yield fail(
+            yield Finding(
                 f"`{row.lint}`: its probe compiles, so the compiler does not report it",
                 where,
                 PROBE_COMPILES,
             )
         elif not any(phrase(row.lint).search(line) for line in errors):
             printed = errors[0] if errors else "no error line"
-            yield fail(
+            yield Finding(
                 f"`{row.lint}`: its probe fails with `{printed}` instead",
                 where,
                 PROBE_OTHER,
             )
     for lint in sorted(set(probes) - cited):
-        yield fail(
+        yield Finding(
             f"the probe for `{lint}` has no row in any chapter",
             profile,
             PROBE_NO_ROW,
@@ -376,10 +380,12 @@ def zig_rows(
 #: again, and in the shared cache each would stay for good, gigabytes of
 #: them. Zig reads both from the environment; each is hidden, so `zig
 #: fmt` over the directory does not walk into it.
-_CACHES = {
-    "ZIG_GLOBAL_CACHE_DIR": ".zig-global-cache",
-    "ZIG_LOCAL_CACHE_DIR": ".zig-cache",
-}
+_CACHES: Final = frozendict(
+    {
+        "ZIG_GLOBAL_CACHE_DIR": ".zig-global-cache",
+        "ZIG_LOCAL_CACHE_DIR": ".zig-cache",
+    }
+)
 
 
 def throwaway(work: Path) -> dict[str, str]:
@@ -408,4 +414,4 @@ def compile_errors(source: str) -> list[str] | None:
     return [line for line in r.err.splitlines() if "error:" in line]
 
 
-TOOLCHAIN = Zig()
+TOOLCHAIN: Final = Zig()

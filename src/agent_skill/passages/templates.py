@@ -4,20 +4,21 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 lazy from collections.abc import Mapping
+lazy from typing import Final
 
 from agent_skill.doc import Doc, Paragraph
-from agent_skill.shared.outline import MAP, REVIEW
+from agent_skill.passages.outline import MAP, REVIEW
 lazy from agent_skill.doc import Block
 lazy from agent_skill.lang import language
 lazy from agent_skill.model import Skill
 lazy from agent_skill.toolchains import toolchain_for
 
-_HERE = Path(__file__).parent
+_HERE: Final = Path(__file__).parent
 
 #: A template block that is only `…`: a region the skill writes itself.
-FREE = Paragraph(("…",))
+FREE: Final = Paragraph(("…",))
 
-_SLOT = re.compile(r"\{([a-z_]+)\}")
+_SLOT: Final = re.compile(r"\{([a-z_]+)\}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +37,7 @@ class Passage:
         return (_HERE / self.template).read_text()
 
 
-PASSAGES: tuple[Passage, ...] = (
+PASSAGES: Final[tuple[Passage, ...]] = (
     Passage("SKILL.md", "How to use this standard", "how-to-use.md"),
     Passage("SKILL.md", "1. Tiers", "tiers.md"),
     Passage("SKILL.md", "5. Review checklist", "review-checklist.md"),

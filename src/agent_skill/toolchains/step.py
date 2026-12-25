@@ -5,15 +5,15 @@ once, and applied by the driver (`checks.toolchain`) and by `fmt`.
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 lazy from collections.abc import Callable, Iterator, Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.proc import run
-from agent_skill.report import fail
-lazy from agent_skill.ids import Branch
+from agent_skill.report import Finding
 lazy from agent_skill.proc import Ran
-lazy from agent_skill.report import Finding
+lazy from agent_skill.report import Branch
 lazy from agent_skill.toolchains.extraction import Extraction, Unit
 
 
@@ -45,7 +45,7 @@ class Step:
     cmd: tuple[str, ...]
     cwd: Path
     timeout: float
-    env: Mapping[str, str] = field(default_factory=dict)
+    env: Mapping[str, str] = frozendict()
     #: The unit the step runs, or None for one over the whole
     #: extraction: a failure it cannot place lies there.
     unit: Unit | None = None
@@ -68,11 +68,13 @@ def execute(step: Step, timeout: float | None = None) -> Ran:
 
 #: `path:line:col: message`, as a compiler, a linter or a type checker
 #: names the line it means.
-DIAGNOSTIC = re.compile(r"^(?P<file>[^:\s][^:]*):(?P<line>\d+):\d+:\s*(?P<rest>.+)$")
+DIAGNOSTIC: Final = re.compile(
+    r"^(?P<file>[^:\s][^:]*):(?P<line>\d+):\d+:\s*(?P<rest>.+)$"
+)
 
 #: What opens a diagnostic that points at context rather than a defect:
 #: the declaration an error refers to, or a suggested fix.
-CONTEXT = ("note:", "help:")
+CONTEXT: Final = ("note:", "help:")
 
 
 def judged(
@@ -90,12 +92,12 @@ def judged(
     where = step.unit.where if step.unit is not None else ex.where
     if ran.timed_out:
         return [
-            fail(f"{step.name} did not finish in {step.timeout:g}s", where, timeout)
+            Finding(f"{step.name} did not finish in {step.timeout:g}s", where, timeout)
         ]
     if ran.ok:
         return []
     named = list(_named(step, ran, ex, failed)) if step.diagnostics else []
-    return named or [fail(f"{step.name}: {step.said(ran)[:120]}", where, failed)]
+    return named or [Finding(f"{step.name}: {step.said(ran)[:120]}", where, failed)]
 
 
 def _named(step: Step, ran: Ran, ex: Extraction, branch: Branch) -> Iterator[Finding]:
@@ -107,6 +109,6 @@ def _named(step: Step, ran: Ran, ex: Extraction, branch: Branch) -> Iterator[Fin
         unit = ex.unit_at(step.cwd / m["file"])
         if unit is not None:
             said = m["rest"].strip()[:120]
-            yield fail(
+            yield Finding(
                 f"{step.name}: {said}", unit.where_at(int(m["line"]) - 1), branch
             )

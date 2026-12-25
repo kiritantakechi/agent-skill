@@ -22,8 +22,7 @@ from agent_skill.checks.controls.runner import (
     controls,
     exercise,
     exercise_all,
-    target_of,
     verdict,
 )
 
-__all__ = ["CONTROLS", "controls", "exercise", "exercise_all", "target_of", "verdict"]
+__all__ = ["CONTROLS", "controls", "exercise", "exercise_all", "verdict"]

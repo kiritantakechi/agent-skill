@@ -4,6 +4,7 @@ import shutil
 from dataclasses import replace
 lazy from collections.abc import Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
 from agent_skill.checks import concepts
 from agent_skill.checks.controls import demo
@@ -19,18 +20,18 @@ from agent_skill.checks.controls.scratch import (
 )
 from agent_skill.layout import ABSTRACT, SKILLS
 lazy from agent_skill.checks.controls.record import Defect, Edited
-lazy from agent_skill.ids import Branch
 lazy from agent_skill.profiles import Profile
+lazy from agent_skill.report import Branch
 
 # The demo abstract standard's two chapters.
-_ERRORS = f"{ABSTRACT}/errors.md"
-_MIGRATION = f"{ABSTRACT}/migration.md"
+_ERRORS: Final = f"{ABSTRACT}/errors.md"
+_MIGRATION: Final = f"{ABSTRACT}/migration.md"
 
 #: The demo's row of the second entry of `_ERRORS`.
-_ROW = f"| {demo.PROFILE.name} | DS-ERR-02 | realizes | [M] | |\n"
+_ROW: Final = f"| {demo.PROFILE.name} | DS-ERR-02 | realizes | [M] | |\n"
 
 #: The demo's decided row, of the third entry.
-_DECIDED = (
+_DECIDED: Final = (
     f"| {demo.PROFILE.name} | `division-by-zero` | decided | | the checker proves it "
     "on its own |\n"
 )
@@ -61,7 +62,7 @@ def _with_domain(**domain: str) -> dict[str, Profile]:
     return {demo.PROFILE.name: replace(demo.PROFILE, domain=domain)}
 
 
-CONTROLS = (
+CONTROLS: Final = (
     _on_concepts(concepts.UNREAD, write(f"{ABSTRACT}/notes.md", "# Notes\n")),
     _on_concepts(
         concepts.TEMPLATE,

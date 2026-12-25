@@ -5,15 +5,16 @@ check does not interpret, so everything a check knows about one standard
 can be read without running anything.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 lazy from collections.abc import Callable, Iterable, Mapping
+lazy from typing import Final
 
 from agent_skill.ids import RuleId, Version
 lazy from agent_skill.examples import Block
-lazy from agent_skill.ids import Branch, Pin
+lazy from agent_skill.ids import Pin
 lazy from agent_skill.lang import Config
 lazy from agent_skill.lang.rust import RustCrate
-lazy from agent_skill.report import Finding
+lazy from agent_skill.report import Branch, Finding
 
 #: A rule of a standard's own that reads an example's structure rather
 #: than its lines: a derive list, or which of two imports comes first.
@@ -22,7 +23,7 @@ type Structural = Callable[[Block], Iterable[Finding]]
 
 #: What a comment says when it is about the example rather than the API
 #: the example documents.
-ABOUT_THE_EXAMPLE = (
+ABOUT_THE_EXAMPLE: Final = (
     r"\b(this example|this rule|the snippet|the wrapper|as shipped|the block|"
     r"what makes .* testable|for the purposes of)\b"
 )
@@ -37,7 +38,7 @@ def keyed[T](spelled: Mapping[str, T]) -> Mapping[RuleId, T]:
     and a check comparing it with a rule's printed ID would be a second
     reader of IDs.
     """
-    return {RuleId.parse(key): value for key, value in spelled.items()}
+    return frozendict((RuleId.parse(key), value) for key, value in spelled.items())
 
 
 def rules(*spelled: str) -> frozenset[RuleId]:
@@ -212,12 +213,12 @@ class Profile:
     judgment: int = 15
     #: Rule id -> what, around a hit of its pattern, makes the hit the
     #: case the rule permits.
-    exempt: Mapping[RuleId, Unless] = field(default_factory=dict)
+    exempt: Mapping[RuleId, Unless] = frozendict()
     #: Rule id -> why its pattern's hits are candidates. A reason names
     #: what the pattern finds and what, outside the match, decides
     #: whether a hit is a defect; never how many hits there are, which
     #: the report counts anew each run.
-    not_decisive: Mapping[RuleId, NotDecisive] = field(default_factory=dict)
+    not_decisive: Mapping[RuleId, NotDecisive] = frozendict()
     #: Rule id -> snippets of the defects that rule exists to catch,
     #: each written the way it turns up in real code: a fixture shaped
     #: to match proves the fixture, not the pattern.
@@ -232,7 +233,7 @@ class Profile:
     #: hit by some pattern. Without the second, a pattern narrowed until
     #: it stops matching could be "fixed" with a snippet that has
     #: nothing to do with the rule.
-    fires: Mapping[RuleId, tuple[str, ...]] = field(default_factory=dict)
+    fires: Mapping[RuleId, tuple[str, ...]] = frozendict()
     #: Rule ids whose Check ships an `rg` pattern that no entry in
     #: `fires` proves yet.
     #:
@@ -247,13 +248,13 @@ class Profile:
     #: against, so each row is proved by a probe, and each probe needs
     #: its row: a probe nothing cites would prove an error the standard
     #: never mentions.
-    probes: Mapping[str, str] = field(default_factory=dict)
+    probes: Mapping[str, str] = frozendict()
     #: Each domain chapter: a chapter whose word names no chapter of the
     #: abstract standard, and the feature of this standard's domain that
     #: owns it — rust-style's `ownership`, the borrow checker. Every
     #: other chapter is an abstract chapter's, and holds the standard's
     #: realizations of its concepts.
-    domain: Mapping[str, str] = field(default_factory=dict)
+    domain: Mapping[str, str] = frozendict()
     #: Whether the harness is written to this standard: its assets are
     #: the configuration in force in this repository, and each step the
     #: repository's workflows share with its shipped workflow is taken

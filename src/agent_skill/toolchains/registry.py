@@ -1,13 +1,21 @@
 """Every toolchain, and the one a skill's settings name."""
 
 lazy from collections.abc import Callable
+lazy from typing import Final
 
 from agent_skill.toolchains import python, rust, zig
 lazy from agent_skill.lang import Config
-lazy from agent_skill.toolchains.protocol import Toolchain
+
+#: Every toolchain there is. One added is given what the others have, or
+#: is an error where the driver asks it for what it lacks.
+type Toolchain = python.Python | rust.Rust | zig.Zig
 
 #: Every toolchain the harness can verify examples with.
-TOOLCHAINS: tuple[Toolchain, ...] = (python.TOOLCHAIN, rust.TOOLCHAIN, zig.TOOLCHAIN)
+TOOLCHAINS: Final[tuple[Toolchain, ...]] = (
+    python.TOOLCHAIN,
+    rust.TOOLCHAIN,
+    zig.TOOLCHAIN,
+)
 
 
 def toolchain_for(config: Config | None) -> Toolchain | None:

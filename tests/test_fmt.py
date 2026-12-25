@@ -2,10 +2,11 @@
 
 from dataclasses import replace
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
-from agent_skill import shared
+from agent_skill import passages
 from agent_skill.doc import canonical
 from agent_skill.fmt import format_skill, put_back
 from agent_skill.lang.zig import ZigBuild
@@ -117,13 +118,14 @@ def test_a_drifted_shared_passage_is_reported_and_rewritten(tmp_path: Path) -> N
     free region survives the repair.
     """
     demo = build(tmp_path)
-    assert list(shared.compare(demo)) == []
+    assert list(passages.compare(demo)) == []
     drifted = edit(demo, "SKILL.md", "Apply it literally.", "Apply it with judgment.")
     assert any(
-        "differs from the shared template" in f.message for f in shared.compare(drifted)
+        "differs from the shared template" in f.message
+        for f in passages.compare(drifted)
     )
     assert format_skill(drifted)
-    assert list(shared.compare(drifted)) == []
+    assert list(passages.compare(drifted)) == []
     text = drifted.skill_md.read_text()
     assert "Apply it literally." in text
     assert '**Code is "library"** — if it is published.' in text
@@ -134,9 +136,9 @@ def test_text_outside_a_free_region_is_left_for_a_person(tmp_path: Path) -> None
     stray = edit(
         demo, "SKILL.md", "Rules are cited by ID", "An aside.\n\nRules are cited by ID"
     )
-    assert any("no place for" in f.message for f in shared.compare(stray))
+    assert any("no place for" in f.message for f in passages.compare(stray))
     before = stray.skill_md.read_text()
-    (left,) = shared.rewrite(stray)
+    (left,) = passages.rewrite(stray)
     assert left.level is Level.FAIL
     assert "not rewritten" in left.message
     assert stray.skill_md.read_text() == before
@@ -173,24 +175,26 @@ def test_how_a_shared_passage_is_filled_is_never_a_finding(tmp_path: Path) -> No
     text = demo.skill_md.read_text()
     at = text.index("\n", text.index("Rules are cited by ID"))
     demo.skill_md.write_text(f"{text[:at]}   {text[at + 1 :]}")
-    assert list(shared.compare(reparse(demo))) == []
+    assert list(passages.compare(reparse(demo))) == []
 
 
 #: Each toolchain's settings, a block its formatter rewrites, and what
 #: it rewrites the block to.
-UNFORMATTED = {
-    "python": (python_style.SNIPPET, "# verified\nx=1\n", "# verified\nx = 1\n"),
-    "rust": (
-        rust_style.CRATE,
-        "// verified\nfn  a( ) {}\n",
-        "// verified\nfn a() {}\n",
-    ),
-    "zig": (
-        ZigBuild(),
-        "// verified\nfn a() void{}\n",
-        "// verified\nfn a() void {}\n",
-    ),
-}
+UNFORMATTED: Final = frozendict(
+    {
+        "python": (python_style.SNIPPET, "# verified\nx=1\n", "# verified\nx = 1\n"),
+        "rust": (
+            rust_style.CRATE,
+            "// verified\nfn  a( ) {}\n",
+            "// verified\nfn a() {}\n",
+        ),
+        "zig": (
+            ZigBuild(),
+            "// verified\nfn a() void{}\n",
+            "// verified\nfn a() void {}\n",
+        ),
+    }
+)
 
 
 @pytest.mark.toolchain

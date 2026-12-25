@@ -5,6 +5,7 @@ and its count cannot disagree.
 """
 
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -68,7 +69,7 @@ def test_a_compiler_ships_no_configuration(skills: list[Skill]) -> None:
 
 
 #: The rows the abstract standard adds, as `measure` labels them.
-ABSTRACT_ROWS = (
+ABSTRACT_ROWS: Final = (
     *(f"realizations `{r}`" for r in Relation),
     "look-alike pairs no entry holds",
     "domain chapters",

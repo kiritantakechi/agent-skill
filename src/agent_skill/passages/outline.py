@@ -1,11 +1,13 @@
 """The shape every `SKILL.md` and review protocol has: its headings."""
 
+lazy from typing import Final
+
 from agent_skill.doc import Heading
 lazy from agent_skill.model import Skill
 
 #: The severity model every review protocol uses: label, then meaning.
 #: The examples column is each standard's own.
-SEVERITIES: tuple[tuple[str, str], ...] = (
+SEVERITIES: Final[tuple[tuple[str, str], ...]] = (
     (
         "Unsound",
         "Corrupts memory or data, or crashes the runtime, from code that looks safe",
@@ -25,7 +27,7 @@ SEVERITIES: tuple[tuple[str, str], ...] = (
 )
 
 #: The H2s of a review protocol, in order.
-REVIEW_SECTIONS: tuple[str, ...] = (
+REVIEW_SECTIONS: Final[tuple[str, ...]] = (
     "Severity model",
     "Review order",
     "Mechanical pass",
@@ -33,10 +35,10 @@ REVIEW_SECTIONS: tuple[str, ...] = (
     "Refactoring a codebase to this standard",
 )
 
-REVIEW = "references/review-checklist.md"
+REVIEW: Final = "references/review-checklist.md"
 
 #: The `SKILL.md` section that maps each chapter to its family.
-MAP = "6. Reference map"
+MAP: Final = "6. Reference map"
 
 
 def skill_sections(skill: Skill) -> tuple[str, ...]:

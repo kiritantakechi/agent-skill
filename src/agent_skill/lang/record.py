@@ -6,6 +6,7 @@ vocabulary (`deletable`).
 
 from dataclasses import dataclass
 lazy from collections.abc import Callable, Iterator
+lazy from typing import Final
 
 from agent_skill.text import code_only, strip_comment, unquoted
 
@@ -71,7 +72,7 @@ class Language:
 
 
 #: Each bracket that closes, and the one it closes.
-_CLOSES = {")": "(", "]": "[", "}": "{"}
+_CLOSES: Final = frozendict({")": "(", "]": "[", "}": "{"})
 
 
 def terminated(language: Language, body: str) -> set[int]:

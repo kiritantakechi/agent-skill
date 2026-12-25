@@ -2,6 +2,7 @@
 
 import json
 lazy from pathlib import Path
+lazy from typing import Final
 
 import pytest
 
@@ -13,21 +14,25 @@ from agent_skill.report import Level
 from support import build
 lazy from agent_skill.report import Finding
 
-CLAUDE = {
-    "name": PLUGIN.name,
-    "displayName": "Demo",
-    "version": "1.0.0",
-    "license": "MIT",
-    "icon": "./icon.png",
-}
-ENTRY = {"name": PLUGIN.name, "source": f"./{PLUGIN.as_posix()}"}
+CLAUDE: Final = frozendict(
+    {
+        "name": PLUGIN.name,
+        "displayName": "Demo",
+        "version": "1.0.0",
+        "license": "MIT",
+        "icon": "./icon.png",
+    }
+)
+ENTRY: Final = frozendict({"name": PLUGIN.name, "source": f"./{PLUGIN.as_posix()}"})
 #: Antigravity's manifest for the same plugin: the shared fields as
 #: `CLAUDE` states them, and the icon as its logo.
-ANTIGRAVITY = {
-    "$schema": mod.ANTIGRAVITY_SCHEMA_URL,
-    **{k: v for k, v in CLAUDE.items() if k != "icon"},
-    "logo": "icon.png",
-}
+ANTIGRAVITY: Final = frozendict(
+    {
+        "$schema": mod.ANTIGRAVITY_SCHEMA_URL,
+        **{k: v for k, v in CLAUDE.items() if k != "icon"},
+        "logo": "icon.png",
+    }
+)
 
 
 @pytest.fixture
@@ -62,7 +67,7 @@ def png(width: int, height: int) -> bytes:
 
 def failed(repo: Path) -> list[Finding]:
     skill = Skill(repo / SKILLS / "demo-style")
-    return [f for f in mod.plugin(Tree.of([skill])) if f.level is Level.FAIL]
+    return [f for f in mod.plugin.fn(Tree.of([skill])) if f.level is Level.FAIL]
 
 
 def failures(repo: Path) -> list[str]:
@@ -71,7 +76,7 @@ def failures(repo: Path) -> list[str]:
 
 def test_a_conforming_plugin_only_waits_for_the_validator(repo: Path) -> None:
     skill = Skill(repo / SKILLS / "demo-style")
-    assert [f.level for f in mod.plugin(Tree.of([skill]))] == [Level.UNRUN]
+    assert [f.level for f in mod.plugin.fn(Tree.of([skill]))] == [Level.UNRUN]
 
 
 def test_a_manifest_naming_another_plugin(repo: Path) -> None:
@@ -253,6 +258,6 @@ def test_a_body_antigravity_cuts_when_inlined_is_noted(repo: Path) -> None:
     skill_md = repo / SKILLS / "demo-style" / "SKILL.md"
     skill_md.write_text(skill_md.read_text() + "\nPadding.\n" * 2_500)
     skill = Skill(repo / SKILLS / "demo-style")
-    [noted] = [f for f in mod.plugin(Tree.of([skill])) if f.level is Level.NOTE]
+    [noted] = [f for f in mod.plugin.fn(Tree.of([skill])) if f.level is Level.NOTE]
     assert noted.branch == mod.ANTIGRAVITY_BODY
     assert f"over the {mod.INLINED:,} Antigravity inlines whole" in noted.message

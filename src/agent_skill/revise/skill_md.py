@@ -3,8 +3,9 @@
 from dataclasses import replace
 lazy from collections.abc import Collection, Mapping
 lazy from pathlib import Path
+lazy from typing import Final
 
-from agent_skill import shared, vocabulary
+from agent_skill import passages, vocabulary
 from agent_skill.doc import Doc, ListBlock
 from agent_skill.doc import chapter as layer
 from agent_skill.doc.chapter import Entry, SkillMd, core_rule
@@ -70,7 +71,7 @@ def _core_lines(block: Block, lines: Mapping[RuleId, Item | None]) -> Block | No
 
 #: What a chapter a move creates says it covers in section 6, until its
 #: author says otherwise.
-UNCOVERED = "TODO"
+UNCOVERED: Final = "TODO"
 
 
 def remapped(
@@ -87,7 +88,7 @@ def remapped(
     rules, which the rewrite then restates with every other count.
     """
     typed = SkillMd.read(md)
-    section = typed.section(shared.MAP)
+    section = typed.section(passages.MAP)
     if section is None or not section.tables:
         return md  # `skeleton` reports a missing map
     table = section.tables[0]

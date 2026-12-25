@@ -16,9 +16,10 @@ which is a file that does not parse as written.
 
 import re
 from functools import partial
-lazy from collections.abc import Callable, Iterator
+lazy from collections.abc import Callable, Iterator, Sequence
+lazy from typing import Final
 
-from agent_skill.checks import check, per_skill
+from agent_skill.checks.record import check, per_skill
 from agent_skill.doc import (
     WIDTH,
     Block,
@@ -33,7 +34,7 @@ from agent_skill.doc import (
     walk,
     words,
 )
-from agent_skill.report import Finding, Level, declare, fail, note
+from agent_skill.report import Branch, Finding, Level
 lazy from agent_skill.ids import Location
 lazy from agent_skill.model import Skill
 
@@ -42,19 +43,19 @@ type At = Callable[[int], Location]
 
 #: What a line may open with before its text: a quote's `>`, an item's
 #: marker.
-_MARKS = re.compile(r">|-|\d{1,9}\.")
+_MARKS: Final = re.compile(r">|-|\d{1,9}\.")
 
 # The branches a finding of this check comes from.
-UNCLOSED = declare("layout", "unclosed", Level.FAIL)
-CANONICAL = declare("layout", "canonical", Level.FAIL)
-TAB = declare("layout", "tab", Level.FAIL)
-CR = declare("layout", "cr", Level.FAIL)
-CODE_WIDTH = declare("layout", "code_width", Level.FAIL)
-TITLE_WIDTH = declare("layout", "title_width", Level.NOTE)
-SPAN_WIDTH = declare("layout", "span_width", Level.NOTE)
-PROSE_WIDTH = declare("layout", "prose_width", Level.FAIL)
-INLINE_FENCE = declare("layout", "inline_fence", Level.FAIL)
-TABLE_CELLS = declare("layout", "table_cells", Level.FAIL)
+UNCLOSED: Final = Branch("layout", "unclosed", Level.FAIL)
+CANONICAL: Final = Branch("layout", "canonical", Level.FAIL)
+TAB: Final = Branch("layout", "tab", Level.FAIL)
+CR: Final = Branch("layout", "cr", Level.FAIL)
+CODE_WIDTH: Final = Branch("layout", "code_width", Level.FAIL)
+TITLE_WIDTH: Final = Branch("layout", "title_width", Level.NOTE)
+SPAN_WIDTH: Final = Branch("layout", "span_width", Level.NOTE)
+PROSE_WIDTH: Final = Branch("layout", "prose_width", Level.FAIL)
+INLINE_FENCE: Final = Branch("layout", "inline_fence", Level.FAIL)
+TABLE_CELLS: Final = Branch("layout", "table_cells", Level.FAIL)
 
 
 @check("layout", "canonical form, examples' tabs and width, table cells")
@@ -74,7 +75,9 @@ def layout(skill: Skill) -> Iterator[Finding]:
         at = partial(skill.at, path)
         opened = next((b for b in walk(Doc.parse(text).blocks) if _open(b)), None)
         if opened is not None:
-            yield fail("an example's fence is never closed", at(opened.line), UNCLOSED)
+            yield Finding(
+                "an example's fence is never closed", at(opened.line), UNCLOSED
+            )
             continue
         want = canonical(text)
         tree = Doc.parse(want)
@@ -113,14 +116,14 @@ def _canonical(text: str, want: str, at: At) -> Iterator[Finding]:
         differs = "the file does not end in a newline"
     else:
         differs = f"the line is {_shown(have, i)}, canonical is {_shown(wanted, i)}"
-    yield fail(
+    yield Finding(
         f"not in canonical form: {differs} — `agent-skill fmt` re-prints it",
         at(i + 1),
         CANONICAL,
     )
 
 
-def _shown(lines: list[str], i: int) -> str:
+def _shown(lines: Sequence[str], i: int) -> str:
     """Quote line `i` of `lines`, its tabs and CRs made visible."""
     if i >= len(lines):
         return "the end of the file"
@@ -136,7 +139,7 @@ def _kept(want: str, at: At) -> Iterator[Finding]:
     """
     for char, name, branch in (("\t", "hard tab", TAB), ("\r", "CR present", CR)):
         if (found := want.find(char)) >= 0:
-            yield fail(name, at(want.count("\n", 0, found) + 1), branch)
+            yield Finding(name, at(want.count("\n", 0, found) + 1), branch)
 
 
 def _titles(blocks: tuple[Block, ...]) -> Iterator[int]:
@@ -191,22 +194,22 @@ def _widths(want: str, tree: Doc, at: At) -> Iterator[Finding]:
             continue
         where = at(i)
         if i in code:
-            yield fail(
+            yield Finding(
                 f"code line is {len(line)} columns (limit {WIDTH})", where, CODE_WIDTH
             )
         elif i in titles:
-            yield note(
+            yield Finding(
                 f"rule title makes the line {len(line)} columns", where, TITLE_WIDTH
             )
         elif _lone(line):
-            yield note(
+            yield Finding(
                 f"a code span or link no line can hold makes the line {len(line)} "
                 "columns",
                 where,
                 SPAN_WIDTH,
             )
         else:
-            yield fail(
+            yield Finding(
                 f"prose line is {len(line)} columns (limit {WIDTH})", where, PROSE_WIDTH
             )
 
@@ -216,7 +219,7 @@ def _inline_fences(want: str, tree: Doc, at: At) -> Iterator[Finding]:
     code = _code(tree)
     for i, line in enumerate(want.split("\n"), 1):
         if i not in code and re.search(r"\S```", line):
-            yield fail("inline triple backtick", at(i), INLINE_FENCE)
+            yield Finding("inline triple backtick", at(i), INLINE_FENCE)
 
 
 def _table_cells(tree: Doc, at: At) -> Iterator[Finding]:
@@ -229,7 +232,7 @@ def _table_cells(tree: Doc, at: At) -> Iterator[Finding]:
     for table in (b for b in walk(tree.blocks) if isinstance(b, Table)):
         for k, row in enumerate(table.rows):
             if len(row) != len(table.header):
-                yield fail(
+                yield Finding(
                     f"a table row has {len(row)} cells where its header has "
                     f"{len(table.header)}; write a `|` inside a cell as `\\|`",
                     at(table.line + 2 + k),
